@@ -2827,13 +2827,15 @@ ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';save();setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
 ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem('primexi-v2');localStorage.removeItem('primexi-net')}catch(e){}location.reload()};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
- <p><b>The short version:</b> Tekkers Club only stores what it needs to save your club. We never sell or share your data, and there are no ads or trackers.</p>
- <p><b>Without an account.</b> Your club name, cards, coins and progress are saved on this device only, in the browser's local storage. Nothing is sent to us.</p>
- <p><b>With an account.</b> If you create an account, we store your username, your email address, a securely hashed version of your password (never the password itself) and a copy of your club, so you can play on more than one device. Your email is only used to send password reset links.</p>
- <p><b>Where it is stored.</b> Accounts and online saves are kept on Cloudflare's servers. Reset emails are sent through our email provider.</p>
+ <p><i>Last updated 17 December 2026</i></p>
+ <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. We never sell your data, and there are no ads or trackers.</p>
+ <p><b>Your account.</b> To play you need an account. We store your username, your email address and a securely hashed version of your password (never the password itself). Your email is only used to send password reset links.</p>
+ <p><b>Your club.</b> Your club name, badge, cards, coins, tactics and progress are saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline.</p>
+ <p><b>Friends.</b> Your username can be found by other players who type it in. When you accept a friend request, that friend can see your club name, badge, division, starting eleven, bench, tactics and rating, and play friendlies against that team. Results of friendlies between you are shown to both of you. You can remove a friend at any time.</p>
+ <p><b>Who handles the data.</b> Accounts and saves are stored on Cloudflare's servers. Password reset emails are sent through Resend. Emails to support@tekkersclub.com are forwarded by Cloudflare to the developer.</p>
  <p><b>No ads or tracking.</b> Tekkers Club has no advertising, no analytics and no third-party tracking.</p>
  <p><b>Purchases.</b> Tekkers Club is free. Packs are bought with coins earned in the game. There are no real-money purchases.</p>
- <p><b>Deleting your data.</b> Settings, then Delete account, removes your account and online save straight away. Settings, then Reset progress, removes the club on this device.</p>
+ <p><b>Deleting your data.</b> Settings, then Delete account, removes your account, your online save, your friends list and your friendly results straight away. Settings, then Reset progress, removes the club stored in this browser.</p>
  <p><b>Children.</b> Tekkers Club is not aimed at children under 13 and does not knowingly collect their data.</p>
  <p><b>Questions.</b> Email support@tekkersclub.com.</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
@@ -2989,14 +2991,12 @@ ACT.frPlay=async u=>{const d=FRT&&FRT.u===u&&Date.now()-(FRT.t||0)<6e4?FRT.d:awa
 /* ---------- landing page: an account is needed to play ---------- */
 function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  const c1=pk(p=>!p.sp&&p.tw==null&&p.ovr<=66&&p.ovr>=63),c2=pk(p=>p.sp&&p.ovr<92),c3=pk(p=>!p.sp&&p.tw==null&&p.ovr<=86&&p.ovr>=84);
- const r=S.rec,had=r.w+r.d+r.l>0||S.coins!==2000;
  return`<div class="gt-in">
  <div class="gt-hero"><i class="gt-beam l"></i><i class="gt-beam r"></i>
   <div class="gt-mark"><span class="gt-cr">${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</span><h1><span>Tekkers</span><span>Club</span></h1></div>
   <div class="gt-cards"><div class="gc a">${card(c1)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gc c">${card(c3)}</div></div>
   <p class="gt-tag">Build a club from bronze nobodies to legends, then take it to your mates.</p>
   <div class="gt-cta"><button class="btn w" data-a="gateUp">Create free account</button><button class="btn2 w" data-a="gateIn">I have an account</button></div>
-  ${had?`<p class="gt-keep">Already playing on this device? Your club comes with you when you create an account.</p>`:''}
  </div>
  <div class="gt-feats">
   <div><b>Rip packs open</b><p>Drag each pack up to reveal bronze, silver, gold and rare special cards.</p></div>
