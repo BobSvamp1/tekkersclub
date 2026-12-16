@@ -1073,6 +1073,12 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pk-prime .pk-hero svg{filter:grayscale(1) contrast(1.2) brightness(1.05) sepia(1) saturate(4) hue-rotate(-42deg)}
 .pk-bronze .pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.02) sepia(1) saturate(1.9) hue-rotate(-12deg)}
 .pk-band span{color:color-mix(in srgb,var(--k4) 85%,var(--k3))}
+.pk-act{position:absolute;left:-2%;right:-2%;top:12%;aspect-ratio:1;filter:drop-shadow(0 0 2.4cqw color-mix(in srgb,var(--kg) 75%,transparent)) drop-shadow(0 1.5cqw 1.5cqw rgba(0,0,0,.55))}.pk-act svg{width:100%;height:100%;overflow:visible}
+.pk-halo{top:40%;width:84%;opacity:.6}
+.pkpart{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+.pkpart .pack{position:absolute;top:0;left:0;filter:none}
+.pkpart.peel{overflow:visible;filter:drop-shadow(0 4px 5px rgba(0,0,0,.55));will-change:transform}
+.pkpart.peel .pack{clip-path:none}
 </style>
 </head><body>
 
@@ -1321,31 +1327,67 @@ document.documentElement.style.setProperty('--crimp',PK_CRIMP);
 const COVER={};
 function coverOf(a){if(COVER[a]!=null)return P[COVER[a]];const f={bronze:p=>!p.sp&&p.tw==null&&p.ovr<65,silver:p=>!p.sp&&p.tw==null&&p.ovr>=65&&p.ovr<75,gold:p=>!p.sp&&p.tw==null&&p.ovr>=75,prime:p=>p.sp}[a]||(p=>!p.sp);
  const p=P.filter(f).sort((x,y)=>y.ovr-x.ovr||x.id-y.id)[0]||P[0];COVER[a]=p.id;return p}
+/* action art for the packs: athletic silhouettes with a rim light, built from joints */
+const POSES={
+ bronze:{n:'header',ball:[63,17],trail:[[78,6],[63,17]],head:[54,22],sh:[52,31],hp:[52,50],
+  limbs:[[[52,50],[45,64],[51,78]],[[52,50],[59,63],[68,73]],[[48,32],[39,30],[33,21]],[[56,32],[64,27],[69,18]]],ground:null},
+ silver:{n:'volley',ball:[83,44],trail:[[60,47],[83,44]],head:[39,25],sh:[43,34],hp:[50,53],
+  limbs:[[[50,53],[48,69],[45,87]],[[50,53],[63,52],[77,47]],[[42,35],[32,40],[23,35]],[[45,35],[54,38],[61,31]]],ground:88},
+ gold:{n:'bicycle',ball:[47,12],trail:[[20,22],[47,12]],head:[27,63],sh:[35,57],hp:[54,47],
+  limbs:[[[54,47],[60,31],[52,16]],[[54,47],[68,42],[81,36]],[[34,59],[28,70],[22,79]],[[37,56],[45,66],[51,74]]],ground:84},
+ prime:{n:'kneeslide',ball:null,trail:null,head:[50,31],sh:[50,40],hp:[50,62],
+  limbs:[[[50,62],[38,74],[25,73]],[[50,62],[62,75],[75,76]],[[45,41],[35,34],[26,23]],[[55,41],[65,34],[74,23]]],ground:78}};
+function actionArt(a){const q=POSES[a]||POSES.gold,id='aa'+a,L=q.limbs;
+ const ln=(p,w)=>`<path d="M${p.map(x=>x.join(' ')).join('L')}" stroke-width="${w}"/>`;
+ const tp=(a,b,w1,w2,g)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*.5,ny=dx/l*.5,W1=w1+g,W2=w2+g;return`<path d="M${a[0]+nx*W1} ${a[1]+ny*W1}L${b[0]+nx*W2} ${b[1]+ny*W2}L${b[0]-nx*W2} ${b[1]-ny*W2}L${a[0]-nx*W1} ${a[1]-ny*W1}Z"/><circle cx="${b[0]}" cy="${b[1]}" r="${W2/2}"/><circle cx="${a[0]}" cy="${a[1]}" r="${W1/2}"/>`};
+ const boot=(k,f,g)=>{const dx=f[0]-k[0],dy=f[1]-k[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,px=-uy,py=ux,s=dx>=0?1:-1,tx=f[0]+ux*1.2+px*3.2*s,ty=f[1]+uy*1.2+py*3.2*s;return`<path d="M${f[0]-px*1.9} ${f[1]-py*1.9}Q${tx} ${ty} ${f[0]+ux*2.4+px*.6} ${f[1]+uy*2.4+py*.6}" stroke-width="${2.6+g}" stroke-linecap="round" fill="none"/>`};
+ const torsoP=(g)=>{const[s,h]=[q.sh,q.hp],dx=h[0]-s[0],dy=h[1]-s[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,m=[s[0]+dx*.68,s[1]+dy*.68],ws=8.6+g/2,wm=5.6+g/2,wh=6.4+g/2;
+  return`<path d="M${s[0]+nx*ws} ${s[1]+ny*ws}Q${s[0]+dx*.3+nx*(ws+.6)} ${s[1]+dy*.3+ny*(ws+.6)} ${m[0]+nx*wm} ${m[1]+ny*wm}L${h[0]+nx*wh} ${h[1]+ny*wh}L${h[0]-nx*wh} ${h[1]-ny*wh}L${m[0]-nx*wm} ${m[1]-ny*wm}Q${s[0]+dx*.3-nx*(ws+.6)} ${s[1]+dy*.3-ny*(ws+.6)} ${s[0]-nx*ws} ${s[1]-ny*ws}Z"/><circle cx="${s[0]+nx*(ws-3.4)+dx/l*1.2}" cy="${s[1]+ny*(ws-3.4)+dy/l*1.2}" r="${2.7+g/2}"/><circle cx="${s[0]-nx*(ws-3.4)+dx/l*1.2}" cy="${s[1]-ny*(ws-3.4)+dy/l*1.2}" r="${2.7+g/2}"/>`};
+ const body=(g)=>{const leg=(t)=>tp(t[0],t[1],7.6,5.6,g)+tp(t[1],t[2],5.4,3,g)+boot(t[1],t[2],g),arm=(t)=>tp(t[0],t[1],4.6,3.6,g)+tp(t[1],t[2],3.6,2.4,g)+`<circle cx="${t[2][0]}" cy="${t[2][1]}" r="${1.7+g/2}"/>`;
+  const nk=[q.sh[0]+(q.head[0]-q.sh[0])*.55,q.sh[1]+(q.head[1]-q.sh[1])*.55];
+  return leg(L[1])+arm(L[3])+torsoP(g)+tp(q.sh,nk,3.6,3.2,g)+leg(L[0])+arm(L[2])+`<circle cx="${q.head[0]}" cy="${q.head[1]}" r="${4.9+g/2}"/>`};
+ const lines=q.trail?(()=>{const[[x0,y0],[x1,y1]]=q.trail,dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;return[-3,0,3].map((o,i)=>`<path d="M${x0+nx*o} ${y0+ny*o}L${x1+nx*o*.3-dx/l*6} ${y1+ny*o*.3-dy/l*6}" stroke="url(#${id}t)" stroke-width="${1.6-i*.3}" stroke-linecap="round"/>`).join('')})():'';
+ const ball=q.ball?`<g transform="translate(${q.ball[0]} ${q.ball[1]})"><circle r="9" fill="url(#${id}g)" opacity=".7"/><circle r="4.2" fill="#fff"/><path d="M0-1.9 1.8-.6 1.1 1.5H-1.1L-1.8-.6Z" fill="#1b1b2b" opacity=".85"/><path d="M0-4.2V-1.9M4-1.3 1.8-.6M2.5 3.4 1.1 1.5M-2.5 3.4-1.1 1.5M-4-1.3-1.8-.6" stroke="#1b1b2b" stroke-width=".5" opacity=".6"/></g>`:'';
+ const spray=q.n==='kneeslide'?[[-14,-3],[-20,-8],[-10,-9],[14,-2],[22,-7],[12,-10],[-26,-2],[26,-3]].map(([dx,dy],i)=>`<path d="M${50+dx*.4} 77L${50+dx} ${77+dy}" style="stroke:var(--k1)" stroke-width="${.8+i%3*.3}" stroke-linecap="round" opacity=".8"/>`).join('')+[[20,20],[80,18],[30,12],[70,10],[14,34],[86,32]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="2.2" height="1.1" style="fill:${i%2?'#fff':'var(--k1)'}" transform="rotate(${i*37} ${x} ${y})"/>`).join(''):'';
+ const gr=q.ground?`<ellipse cx="50" cy="${q.ground}" rx="34" ry="3" fill="url(#${id}s)"/>`:'';
+ return`<svg viewBox="0 0 100 100" class="act"><defs><radialGradient id="${id}g"><stop offset="0" stop-color="#fff"/><stop offset=".35" style="stop-color:var(--kg)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--kg)" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}t" gradientUnits="userSpaceOnUse" x1="${q.trail?q.trail[0][0]:0}" y1="${q.trail?q.trail[0][1]:0}" x2="${q.trail?q.trail[1][0]:1}" y2="${q.trail?q.trail[1][1]:1}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>
+ <radialGradient id="${id}s"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="60" y2="95"><stop offset="0" style="stop-color:var(--k3)"/><stop offset="1" style="stop-color:var(--k4)"/></linearGradient></defs>
+ ${gr}${lines}${spray}<g style="fill:var(--k1);stroke:var(--k1)" transform="translate(-.6 -.6)" opacity=".95">${body(1.5)}</g><g fill="url(#${id}b)" stroke="url(#${id}b)">${body(0)}</g>${ball}</svg>`}
 const PKW={bronze:'Bronze',silver:'Silver',gold:'Gold',prime:'Prime'};
 const packArt=(k,big)=>{const d=PACKS[k],a=d.art||k,w=PKW[a]||a,cp=coverOf(a),t=d.n.replace(/ Pack$/,'');
- return`<div class="pack pk-${a}${big?' big':''}"><div class="pkw"><div class="pk-word"><span>${w} ${w}</span><span>${w} ${w}</span><span>${w} ${w}</span></div><i class="pk-beam l"></i><i class="pk-beam r"></i><i class="pk-stars"></i><i class="pk-halo"></i><div class="pk-hero">${face(cp)}</div>
+ return`<div class="pack pk-${a}${big?' big':''}"><div class="pkw"><div class="pk-word"><span>${w} ${w}</span><span>${w} ${w}</span><span>${w} ${w}</span></div><i class="pk-beam l"></i><i class="pk-beam r"></i><i class="pk-stars"></i><i class="pk-halo"></i><div class="pk-act">${actionArt(a)}</div>
  <div class="pk-title"><b>${esc(t)}</b><small>${d.c} player${d.c>1?'s':''}</small></div><div class="pk-band t"><span>Tekkers Club</span></div><div class="pk-band b"></div><i class="pk-perf"></i><i class="pk-notch l"></i><i class="pk-notch r"></i><i class="pk-frame"></i><i class="pk-wrin"></i><i class="pk-holo"></i></div></div>`};
-/* swipe across the top of the pack to tear the strip off */
+/* swipe across the top of the pack to tear the strip off: the torn part folds up from the finger as one flap */
 function tearOpen(o,lift,F){return new Promise(res=>{
- const pk=lift.querySelector('.pack'),TL=.14,N=14;const cut=document.createElement('div');cut.className='pkcut';cut.style.setProperty('--tl','0%');pk.before(cut);cut.append(pk);
+ const pk=lift.querySelector('.pack'),TL=.14;const cut=document.createElement('div');cut.className='pkcut';cut.style.setProperty('--tl',(TL*100)+'%');pk.before(cut);cut.append(pk);
  const strip=document.createElement('div');strip.className='pkstrip';const mouth=document.createElement('i');mouth.className='pkmouth';const guide=document.createElement('i');guide.className='pkguide';
- lift.append(strip,mouth,guide);let W=0,H=0,sl=[];
- const build=()=>{W=pk.offsetWidth;H=pk.offsetHeight;strip.style.width=W+'px';strip.style.height=H*TL+'px';mouth.style.top=guide.style.top=H*TL+'px';mouth.style.width=W+'px';const html=pk.outerHTML;strip.innerHTML='';sl=[];
-  for(let i=0;i<N;i++){const s=document.createElement('div');s.className='pks';s.style.left=(i*W/N)+'px';s.style.width=(W/N+.6)+'px';s.style.height=H*TL+1+'px';s.innerHTML=html;const c=s.firstChild;c.style.width=W+'px';c.style.left=(-i*W/N)+'px';s.append(c);strip.append(s);sl.push(s)}};
+ lift.append(strip,mouth,guide);let W=0,H=0,SH=0,flat=null,peel=null;
+ const mk=cls=>{const d=document.createElement('div');d.className='pkpart '+cls;d.innerHTML=pk.outerHTML;const c=d.firstChild;c.style.width=W+'px';return d};
+ const build=()=>{W=pk.offsetWidth;H=pk.offsetHeight;SH=H*TL;strip.style.width=W+'px';strip.style.height=(SH+2)+'px';mouth.style.top=guide.style.top=SH+'px';mouth.style.width=W+'px';
+  strip.innerHTML='';flat=mk('flat');peel=mk('peel');strip.append(flat,peel)};
  build();
  let p=0,dir=0,x0=null,base=0,pid=null,lastX=0,lastT=0,vel=0,tick=-1,done=0;
- const paint=()=>{const n=p*N;sl.forEach((s,i)=>{const j=dir<0?N-1-i:i,d=n-j;if(d<=0){s.style.transform='';return}const k=Math.min(1,d/3);s.style.transform=`translateY(${(-k*H*.05).toFixed(1)}px) rotate(${(-(dir||1)*k*9).toFixed(1)}deg)`});
-  mouth.style.transformOrigin=dir<0?'100% 50%':'0 50%';mouth.style.transform=`scaleX(${p.toFixed(3)})`;o.style.setProperty('--pull',p.toFixed(3))};
- const spark=()=>{if(!F)return;const r=lift.getBoundingClientRect(),x=r.left+(dir<0?W*(1-p):W*p),y=r.top+H*TL;for(let i=0;i<3;i++)fxP(F,{x,y,vx:(Math.random()-.5)*.25,vy:-Math.random()*.25,g:.0006,dr:.98,r:1.2+Math.random()*1.6,tr:10,life:300+Math.random()*300,col:Math.random()<.5?'#fff':getComputedStyle(o).getPropertyValue('--glow')||'#fff'})};
+ const jag=(a,b)=>{const n=Math.max(2,Math.round(Math.abs(b-a)/7)),pts=[];for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;pts.push(`${x.toFixed(1)}px ${(SH+2-(i%2?3.5:0)).toFixed(1)}px`)}return pts};
+ const paint=()=>{const d=dir||1,xc=d>0?p*W:(1-p)*W;
+  if(p<=0){flat.style.clipPath='none';peel.style.clipPath='polygon(0 0,0 0,0 0)';peel.style.transform=''}
+  else if(d>0){flat.style.clipPath=`inset(0 0 0 ${xc}px)`;peel.style.clipPath=`polygon(0 0,${xc}px 0,${jag(xc,0).join(',')})`}
+  else{flat.style.clipPath=`inset(0 ${W-xc}px 0 0)`;peel.style.clipPath=`polygon(${xc}px 0,${W}px 0,${jag(W,xc).join(',')})`}
+  const a=p<=0?0:Math.min(32,8+p*34);peel.style.transformOrigin=`${xc}px ${SH}px`;peel.style.transform=`rotate(${(-d*a).toFixed(1)}deg) translateY(${(-p*4).toFixed(1)}px)`;
+  mouth.style.transformOrigin=d<0?'100% 50%':'0 50%';mouth.style.transform=`scaleX(${p.toFixed(3)})`;o.style.setProperty('--pull',p.toFixed(3))};
+ paint();
+ const spark=()=>{if(!F)return;const r=lift.getBoundingClientRect(),x=r.left+(dir<0?W*(1-p):W*p),y=r.top+SH,c=getComputedStyle(o).getPropertyValue('--glow').trim()||'#fff';for(let i=0;i<3;i++)fxP(F,{x,y,vx:(Math.random()-.5)*.25,vy:-Math.random()*.25,g:.0006,dr:.98,r:1.2+Math.random()*1.6,tr:10,life:300+Math.random()*300,col:Math.random()<.5?'#fff':c})};
  const fin=()=>{if(done)return;done=1;['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();
-  SFX.tear();vib([20,20,40]);cut.style.setProperty('--tl',(TL*100)+'%');lift.closest('.pxpk').classList.add('open');
-  requestAnimationFrame(()=>{strip.classList.add('fly');strip.style.transform=`translate(${(dir||1)*W*.9}px,${-H*.55}px) rotate(${(dir||1)*38}deg)`});
-  if(F){const r=lift.getBoundingClientRect();fxBurst(F,r.left+W/2,r.top+H*TL,40,['#fff','#ffe9a8','#fff'],.8)}
+  SFX.tear();vib([20,20,40]);lift.closest('.pxpk').classList.add('open');const d=dir||1;
+  peel.style.transition=flat.style.transition='transform .75s cubic-bezier(.3,.6,.2,1),opacity .75s';
+  requestAnimationFrame(()=>{peel.style.transform=`translate(${d*W*.8}px,${-H*.5}px) rotate(${-d*60}deg)`;peel.style.opacity='0'});
+  if(F){const r=lift.getBoundingClientRect();fxBurst(F,r.left+W/2,r.top+SH,40,['#fff','#ffe9a8','#fff'],.8)}
   const h=o.querySelector('.pxhint');if(h)h.classList.add('off');setTimeout(()=>{strip.remove();res()},700)};
  const dn=e=>{if(done||x0!=null)return;x0=e.clientX;base=p;pid=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;try{o.setPointerCapture(pid)}catch(_){}guide.style.display='none'};
  const mv=e=>{if(x0==null||e.pointerId!==pid)return;e.preventDefault();const dx=e.clientX-x0;if(!dir){if(Math.abs(dx)<6)return;dir=dx>0?1:-1}
   const now=performance.now(),dt=Math.max(1,now-lastT);vel=vel*.5+((e.clientX-lastX)/dt)*dir*.5;lastX=e.clientX;lastT=now;
-  const np=clamp(base+dx*dir/(W*.85),0,1);if(np>p){p=np;paint();spark();const t=Math.floor(p*N);if(t>tick){tick=t;vib(6);noise(.045,{vol:.06+p*.05,fq:2200+t*180,q:.8,att:.004})}}
+  const np=clamp(base+dx*dir/(W*.85),0,1);if(np>p){p=np;paint();spark();const t=Math.floor(p*14);if(t>tick){tick=t;vib(6);noise(.045,{vol:.06+p*.05,fq:2200+t*180,q:.8,att:.004})}}
   if(p>=1)fin()};
  const up=e=>{if(x0==null||e.pointerId!==pid)return;x0=null;try{o.releasePointerCapture(pid)}catch(_){}if(!done&&p>.3&&vel>.9)fin();else if(!done&&p<.02){guide.style.display=''}};
  o.addEventListener('pointerdown',dn);o.addEventListener('pointermove',mv);o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
