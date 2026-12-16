@@ -2828,16 +2828,22 @@ ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
 ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem('primexi-v2');localStorage.removeItem('primexi-net')}catch(e){}location.reload()};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
  <p><i>Last updated 17 December 2026</i></p>
- <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. We never sell your data, and there are no ads or trackers.</p>
- <p><b>Your account.</b> To play you need an account. We store your username, your email address and a securely hashed version of your password (never the password itself). Your email is only used to send password reset links.</p>
- <p><b>Your club.</b> Your club name, badge, cards, coins, tactics and progress are saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline.</p>
- <p><b>Friends.</b> Your username can be found by other players who type it in. When you accept a friend request, that friend can see your club name, badge, division, starting eleven, bench, tactics and rating, and play friendlies against that team. Results of friendlies between you are shown to both of you. You can remove a friend at any time.</p>
- <p><b>Who handles the data.</b> Accounts and saves are stored on Cloudflare's servers. Password reset emails are sent through Resend. Emails to support@tekkersclub.com are forwarded by Cloudflare to the developer.</p>
+ <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. Your data is never sold, and there are no ads or trackers.</p>
+ <p><b>Who is responsible.</b> Tekkers Club is run by Emil Hogsnes, Sweden, who is the data controller for the personal data described here. Contact: support@tekkersclub.com.</p>
+ <p><b>What is stored and why.</b></p>
+ <p>Account: your username, email address and a securely hashed version of your password (never the password itself), plus when the account was created and last used. Needed to sign you in and to send password reset links.</p>
+ <p>Club: your club name, badge, cards, coins, tactics and progress, saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline. This is needed for the game to work, so no cookie banner is used.</p>
+ <p>Friends: your friends list, friend requests and results of friendlies. Other players can find you by typing your username. Friends can see your club name, badge, division, starting eleven, bench, tactics and rating, and play friendlies against that team.</p>
+ <p>Security: your IP address is used briefly in memory to stop repeated login attempts. It is not stored.</p>
+ <p><b>Legal basis.</b> Account, club and friends data are processed to provide the game you signed up for (performance of a contract, GDPR article 6(1)(b)). Blocking repeated login attempts is based on our legitimate interest in keeping accounts safe (article 6(1)(f)).</p>
+ <p><b>How long it is kept.</b> Your data is kept while you have an account. Deleting your account removes it straight away. Accounts that have not been used for two years are deleted automatically. Sign-in sessions end after 180 days without use, and password reset links expire after one hour.</p>
+ <p><b>Who handles the data.</b> Accounts and saves are stored by Cloudflare. Password reset emails are sent by Resend. Emails to support@tekkersclub.com are forwarded by Cloudflare. Nobody else gets your data.</p>
+ <p><b>Transfers outside the EU.</b> Cloudflare and Resend are based in the United States, so data may be processed there. Both rely on the EU–US Data Privacy Framework and the EU's standard contractual clauses to protect it.</p>
+ <p><b>Your rights.</b> You can get a copy of your data (Settings, then Download my data), have it corrected, have it deleted (Settings, then Delete account), restrict or object to processing, and take it with you to another service. For anything else, email support@tekkersclub.com. You can also complain to the Swedish Authority for Privacy Protection (IMY, imy.se) or the data protection authority where you live.</p>
  <p><b>No ads or tracking.</b> Tekkers Club has no advertising, no analytics and no third-party tracking.</p>
  <p><b>Purchases.</b> Tekkers Club is free. Packs are bought with coins earned in the game. There are no real-money purchases.</p>
- <p><b>Deleting your data.</b> Settings, then Delete account, removes your account, your online save, your friends list and your friendly results straight away. Settings, then Reset progress, removes the club stored in this browser.</p>
  <p><b>Children.</b> Tekkers Club is not aimed at children under 13 and does not knowingly collect their data.</p>
- <p><b>Questions.</b> Email support@tekkersclub.com.</p></div>`);
+ <p><b>Changes.</b> If this policy changes, the new version is shown here with a new date.</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
  <p>All players, clubs, leagues and sponsors in Tekkers Club are fictional. Any resemblance to real people or teams is a coincidence.</p>
  <p>Fonts: Kanit, Archivo, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p>
@@ -2932,11 +2938,13 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.acf');if
  if(m==='forgot'){f.innerHTML=`<p class="sub">If an account uses that email, a link is on its way. Check your inbox and spam folder.</p><button type="button" class="btn w" data-a="acMode" data-v="in">Back to sign in</button>`;return}
  await clAfterLogin(r.d);if(m==='new')toast('Password changed. You are signed in')});
 ACT.signOut=async()=>{if(AC.dirty)await clPush();await api('logout','POST');AC={};acSave();clState='';closeAll();gateShow();toast('Signed out')};
+ACT.dlData=async()=>{const r=await api('export');if(!r.ok)return toast(errT(r));
+ const url=URL.createObjectURL(new Blob([JSON.stringify(r.d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='tekkersclub-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Your data was downloaded')};
 ACT.delAcc=()=>{closeAll();setTimeout(()=>{sheet(`<h3>Delete account</h3><p class="sub">This deletes your account and the club saved online. The club on this device stays. Enter your password to confirm.</p><form class="acdel" novalidate><p class="acerr" role="alert"></p><label class="lbl">Password<input name="password" type="password" autocomplete="current-password"></label><button class="btn w dngb" type="submit">Delete my account</button></form>`).classList.add('acs')},330)};
 document.addEventListener('submit',async e=>{const f=e.target.closest('.acdel');if(!f)return;e.preventDefault();const r=await api('delete','POST',{password:new FormData(f).get('password')});
  if(!r.ok){f.querySelector('.acerr').textContent=errT(r);return}AC={};acSave();closeAll();gateShow();toast('Your account was deleted')});
 function acRow(){if(!AC.token)return`<div class="sgrp"><button class="srow2" data-a="account"><span><b>Sign in or create account</b><small>Save your club online and play on any device</small></span><i class="chev"></i></button></div>`;
- return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
+ return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="dlData"><span><b>Download my data</b><small>Everything stored about your account, as a file</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
 clBoot();
 
 /* ---------- friends: add each other, look at each other's teams, play friendlies ----------

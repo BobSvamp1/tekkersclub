@@ -86,6 +86,9 @@ export class Store extends DurableObject {
     `);
     // public team summary, filled from each cloud save
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
+    try { this.sql.exec("ALTER TABLE users ADD COLUMN seen INTEGER"); } catch {}
+    // a daily clean-up removes accounts nobody has used for two years (see the privacy policy)
+    ctx.blockConcurrencyWhile(async () => { if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + 36e5); });
   }
 
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
@@ -114,6 +117,7 @@ export class Store extends DurableObject {
     if (!s || s.exp < Date.now()) return null;
     if (s.exp - Date.now() < (SESSION_DAYS - 30) * DAY) this.sql.exec("UPDATE sessions SET exp=? WHERE th=?", Date.now() + SESSION_DAYS * DAY, th);
     const u = this.one("SELECT * FROM users WHERE id=?", s.uid);
+    if (u && (!u.seen || Date.now() - u.seen > DAY)) this.sql.exec("UPDATE users SET seen=? WHERE id=?", Date.now(), u.id);
     return u ? { u, th } : null;
   }
 
@@ -143,6 +147,7 @@ export class Store extends DurableObject {
       const login = String(b.login || "").trim().toLowerCase(), pw = String(b.password || "");
       const u = this.one("SELECT * FROM users WHERE ulow=? OR email=?", login, login);
       if (!u || !same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
+      this.sql.exec("UPDATE users SET seen=? WHERE id=?", Date.now(), u.id);
       return json({ token: await this.session(u.id), user: pub(u), save: this.saveMeta(u.id) });
     }
 
@@ -180,6 +185,20 @@ export class Store extends DurableObject {
     const { u } = a;
 
     if (route === "GET me") return json({ user: pub(u), save: this.saveMeta(u.id) });
+
+    if (route === "GET export") { // everything stored about this account (right of access / portability)
+      if (this.limited(u.id, "export", 10, 36e5)) return json({ error: "slow_down" }, 429);
+      const s = this.one("SELECT data,updated FROM saves WHERE uid=?", u.id), fl = this.friendList(u.id);
+      const games = this.sql.exec("SELECT a,b,ga,gb,at FROM friendlies WHERE a=? OR b=? ORDER BY id", u.id, u.id).toArray();
+      const nm = (id) => (this.one("SELECT username FROM users WHERE id=?", id) || {}).username || "(deleted account)";
+      return json({
+        exported: new Date().toISOString(),
+        account: { username: u.username, email: u.email, created: new Date(u.created).toISOString(), lastSeen: u.seen ? new Date(u.seen).toISOString() : null },
+        friends: fl.friends.map((f) => f.username), friendRequestsReceived: fl.incoming.map((f) => f.username), friendRequestsSent: fl.outgoing.map((f) => f.username),
+        friendlies: games.map((g) => ({ playedBy: g.a === u.id ? u.username : nm(g.a), againstTeamOf: g.b === u.id ? u.username : nm(g.b), score: g.ga + "-" + g.gb, at: new Date(g.at).toISOString() })),
+        club: s ? { savedAt: new Date(s.updated).toISOString(), save: JSON.parse(s.data) } : null,
+      }, 200, { "content-disposition": 'attachment; filename="tekkersclub-data.json"' });
+    }
 
     if (route === "POST logout") {
       this.sql.exec("DELETE FROM sessions WHERE th=?", a.th);
@@ -263,6 +282,20 @@ export class Store extends DurableObject {
     }
 
     return json({ error: "not_found" }, 404);
+  }
+
+  async alarm() {
+    const now = Date.now(), cut = now - 730 * DAY;
+    const old = this.sql.exec("SELECT id FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
+    for (const { id } of old) {
+      for (const t of ["sessions", "saves", "resets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+      this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
+      this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
+      this.sql.exec("DELETE FROM users WHERE id=?", id);
+    }
+    this.sql.exec("DELETE FROM sessions WHERE exp<?", now);
+    this.sql.exec("DELETE FROM resets WHERE exp<?", now);
+    await this.ctx.storage.setAlarm(now + DAY);
   }
 
   byName(n) {
