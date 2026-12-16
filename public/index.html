@@ -1417,7 +1417,7 @@ const divBadge=d=>{const[m1,m2,m3,p1]=DMET(d),n=d<=3?3:d<=6?2:1,S1='M50 3 92 18v
  <text x="50" y="35" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="9.5" letter-spacing="2.2" fill="${m1}">DIVISION</text>
  <text x="50" y="74" text-anchor="middle" font-family="Kanit,Arial,sans-serif" font-weight="800" font-size="${d>9?36:42}" fill="#fff" style="paint-order:stroke" stroke="${p1}" stroke-width="2">${d}</text>
  <g fill="${m1}">${Array.from({length:n},(_,k)=>{const y=82+k*5.5;return`<path d="M41 ${y}l9 4.2 9-4.2v2.6l-9 4.2-9-4.2Z"/>`}).join('')}</g></svg>`};
-function seasonOpp(){const s=S.season;if(!s.opp){s.opp=aiTeam(pick(CLUBS),DIVS[s.div][0]+Math.round(R()*4-2));save()}return s.opp}
+function seasonOpp(){const s=S.season;if(!s.opp){const n=S.rec.w+S.rec.d+S.rec.l,ez=s.div===10&&n<2?(n?52:49):0;s.opp=aiTeam(pick(CLUBS),ez||DIVS[s.div][0]+Math.round(R()*4-2));save()}return s.opp}
 const seasonOutcome=s=>s.div===1&&s.pts>=PROMO?'champ':s.pts>=PROMO&&s.div>1?'up':s.pts<RELEG&&s.div<10?'down':'stay';
 function seasonReward(s){const o=seasonOutcome(s),c=Math.round(DIVS[s.div][1]*(o==='champ'||o==='up'?1:o==='stay'?.6:.3)),p=o==='champ'?['prime']:o==='up'?[s.div>=9?'bronze':s.div>=7?'silver':'gold']:o==='stay'&&s.div<=3?['gold']:[];return{c,p,o}}
 const sdots=s=>`<div class="sdots">${Array.from({length:10},(_,i)=>`<i class="${s.res[i]||(i===s.m?'nx':'')}">${s.res[i]?s.res[i].toUpperCase():i+1}</i>`).join('')}</div>`;
@@ -2144,11 +2144,12 @@ const AW={CAM:3,CM:2.5,LW:2.2,RW:2.2,LM:2.2,RM:2.2,ST:1.5,LB:1.2,RB:1.2,CDM:1,CB
 const slotPos=(t,i)=>FORM[t.f][i].p;
 function minuteEv(M){const[A,B]=M.T,pa=A.mid**2.6/(A.mid**2.6+B.mid**2.6),side=R()<pa?0:1,at=M.T[side],df=M.T[1-side],t=M.sq[side],md=M.mods[side],fo=t.foc||{};
  const pe=1+clamp((at.pac-df.dpac)/50,-.15,.28);
- if(R()<clamp(.088*Math.pow(at.att/df.def,1.4)*pe,.035,.19)){
+ const ld=M.g[side]-M.g[1-side],ease=ld>=2?Math.pow(.62,ld-1):1;
+ if(R()<clamp(.088*Math.pow(at.att/df.def,1.4)*pe,.035,.19)*ease){
   const sh=wi(t.xi.map((id,i)=>{const p=P[id];return md[i]*SW[slotPos(t,i)]*(p.st[1]/70)**2*(p.pos==='GK'?0:1+(p.st[0]-70)/120)*(FOCW[fo[id]]||1)}));
   const as=R()<.75?wi(t.xi.map((id,i)=>{const p=P[id];return i===sh?0:md[i]*AW[slotPos(t,i)]*(p.st[2]/70)**2*(1+(p.st[3]-70)/150)*(1+.2*hasPS(p,'inc'))*(fo[id]==='inc'?1.7:1)})):null;
   const sp=P[t.xi[sh]],ty=shotType(sp,fo[sp.id]),gk=P[M.sq[1-side].xi[0]];
-  const gp=clamp(.25*Math.pow(at.fin/df.def,1.3)*Math.pow(78/df.gk,1.1)*shotMul(sp,ty,fo[sp.id],gk),.05,.55),sv=clamp(.55+(df.gk-at.fin)/90,.3,.75),r=R();
+  const gp=clamp(.25*Math.pow(at.fin/df.def,1.3)*Math.pow(1.1*at.fin/df.gk,1.1)*shotMul(sp,ty,fo[sp.id],gk),.05,.55),sv=clamp(.55+(df.gk-at.fin)/90,.3,.75),r=R();
   return{side,k:'chance',xg:gp,res:r<gp?'goal':r<gp+(1-gp)*sv?'save':'miss',sh,as,ty}}
  if(R()<.03*clamp(at.att/df.def,.8,1.25))return setPiece(M,side);
  const d=1-side,dt=M.sq[d],dfo=dt.foc||{};
