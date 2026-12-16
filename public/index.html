@@ -1018,7 +1018,62 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .gt-foot{margin-top:28px;text-align:center;font:500 13px/1.6 var(--bd);color:var(--mute)}.gt-foot p{margin:0}
 .gt-foot button,.gt-foot a{color:#9fb3ff;text-decoration:underline;text-underline-offset:2px;font:inherit}
 @media (min-width:700px){.gt-in{padding-top:56px}.gt-mark h1{font-size:56px}}
-.legal .lgsig{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}</style>
+.legal .lgsig{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}/* ---------- packs v2: crimped foil wrapper ---------- */
+.pack{--k1:#fff;--k2:#aaa;--k3:#444;--k4:#111;--kg:#fff;position:relative;aspect-ratio:3/4.3;overflow:visible;container-type:inline-size;background:none;clip-path:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.6));font-family:var(--hd);color:#fff}
+.pk-bronze{--k1:#ffd8b0;--k2:#d0854a;--k3:#6b3412;--k4:#190a02;--kg:#ff9a4d}
+.pk-silver{--k1:#ffffff;--k2:#bccada;--k3:#506179;--k4:#0b111b;--kg:#bfe3ff}
+.pk-gold{--k1:#fff4c2;--k2:#f2b83a;--k3:#8a5a06;--k4:#170f00;--kg:#ffd24a}
+.pk-prime{--k1:#ffc2d0;--k2:#ff2d55;--k3:#6d0018;--k4:#0e0010;--kg:#ff3b6b}
+.pkw{position:absolute;inset:0;overflow:hidden;clip-path:var(--crimp);background:radial-gradient(90% 55% at 50% 44%,color-mix(in srgb,var(--kg) 55%,transparent),transparent 70%),linear-gradient(172deg,var(--k3),var(--k4) 78%)}
+.pk-word{position:absolute;left:-30%;right:-30%;top:22%;display:grid;gap:1cqw;transform:rotate(-14deg);opacity:.16;font:900 italic 19cqw/.9 var(--hd);text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:.45cqw var(--k1);text-align:center}
+.pk-beam{position:absolute;top:10%;width:40%;height:80%;background:linear-gradient(180deg,color-mix(in srgb,var(--k1) 55%,transparent),transparent 80%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);mix-blend-mode:screen;opacity:.55}.pk-beam.l{left:-8%;transform:rotate(-22deg);transform-origin:top}.pk-beam.r{right:-8%;transform:rotate(22deg);transform-origin:top}
+.pk-hero{position:absolute;left:4%;right:4%;top:19%;aspect-ratio:1;filter:drop-shadow(0 0 3cqw color-mix(in srgb,var(--kg) 80%,transparent)) drop-shadow(0 2cqw 2cqw rgba(0,0,0,.5));-webkit-mask-image:linear-gradient(#000 70%,transparent 96%);mask-image:linear-gradient(#000 70%,transparent 96%)}.pk-hero svg{width:100%;height:100%}
+.pk-halo{position:absolute;left:50%;top:44%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--k1) 70%,transparent),transparent 65%);opacity:.75}
+.pk-title{position:absolute;left:0;right:0;top:71%;text-align:center;line-height:1}
+.pk-title b{display:block;font:900 italic 22cqw/.9 var(--hd);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(180deg,#fff 20%,var(--k1) 50%,var(--k2) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .8cqw 0 var(--k4)) drop-shadow(0 0 3cqw color-mix(in srgb,var(--kg) 70%,transparent))}
+.pk-title small{display:inline-block;margin-top:2cqw;padding:1.2cqw 4cqw;font:800 5.4cqw/1 var(--hd);letter-spacing:.16em;text-transform:uppercase;color:var(--k4);background:linear-gradient(180deg,var(--k1),var(--k2));clip-path:polygon(2cqw 0,100% 0,calc(100% - 2cqw) 100%,0 100%)}
+.pk-band{position:absolute;left:0;right:0;background:linear-gradient(180deg,var(--k1),var(--k2) 45%,var(--k3));display:grid;place-items:center}
+.pk-band.t{top:0;height:14%}.pk-band.b{bottom:0;height:8%;background:linear-gradient(0deg,var(--k1),var(--k2) 45%,var(--k3))}
+.pk-band::before{content:'';position:absolute;left:0;right:0;height:42%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 .7cqw,rgba(255,255,255,.35) .7cqw 1.6cqw)}
+.pk-band.t::before{top:0}.pk-band.b::before{bottom:0}
+.pk-band span{position:relative;margin-top:4%;font:900 italic 7.2cqw/1 var(--hd);letter-spacing:.04em;text-transform:uppercase;color:var(--k4);text-shadow:0 .3cqw 0 rgba(255,255,255,.45)}
+.pk-perf{position:absolute;left:3%;right:3%;top:14%;height:.7cqw;margin-top:-.35cqw;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 2.4cqw,transparent 2.4cqw 4cqw);filter:drop-shadow(0 0 1cqw var(--kg));opacity:.8}
+.pk-notch{position:absolute;top:14%;width:3.4cqw;height:5cqw;margin-top:-2.5cqw;background:var(--k4)}.pk-notch.l{left:0;clip-path:polygon(0 0,100% 50%,0 100%)}.pk-notch.r{right:0;clip-path:polygon(100% 0,0 50%,100% 100%)}
+.pk-wrin{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.4),transparent 5%,transparent 95%,rgba(255,255,255,.3)),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0,transparent 9cqw,rgba(255,255,255,.07) 17cqw,transparent 25cqw);pointer-events:none}
+.pk-holo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 22%,rgba(255,60,180,.32) 34%,rgba(60,240,255,.32) 44%,rgba(255,250,120,.32) 54%,rgba(120,255,160,.28) 62%,transparent 74%) 0 0/320% 100%;mix-blend-mode:color-dodge;animation:pkholo 5s ease-in-out infinite;pointer-events:none}
+@keyframes pkholo{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.pk-holo{animation:none}}
+.fan .pack .pk-holo,.fan .pack .pk-word,.fan .pack .pk-beam{display:none}
+.plk .pack{filter:grayscale(.9) brightness(.45)}
+/* tearing */
+.pkcut{position:relative;clip-path:inset(var(--tl) -40% -40% -40%)}
+.pkstrip{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.pks{position:absolute;top:0;overflow:hidden;transform-origin:50% 100%;transition:transform .12s linear}
+.pks .pack{position:absolute;top:0;filter:none}
+.pkmouth{position:absolute;left:0;height:3px;margin-top:-1.5px;z-index:4;pointer-events:none;background:linear-gradient(90deg,transparent,#fff 12%,#fff 88%,transparent);box-shadow:0 0 10px 3px var(--glow),0 0 30px 8px var(--glow);transform:scaleX(0);transition:transform .08s linear;opacity:.95}
+.pkguide{position:absolute;left:6%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px var(--glow);z-index:5;pointer-events:none;animation:pkg 1.8s ease-in-out infinite}
+@keyframes pkg{0%{left:8%;opacity:0}12%{opacity:1}80%{left:92%;opacity:1}100%{left:92%;opacity:0}}
+.pkstrip.fly{transition:transform .75s cubic-bezier(.3,.6,.2,1),opacity .75s;opacity:0}
+.pxpk.open .pkmouth{transform:scaleX(1)!important;height:6px;box-shadow:0 0 18px 6px var(--glow),0 -20px 60px 18px var(--glow)}
+.pxhint::before{transform:rotate(45deg);display:inline-block;margin:0 10px 0 0;vertical-align:middle;width:10px;height:10px}
+.pxhint{padding:0 24px}
+.pkw{background:radial-gradient(70% 42% at 50% 42%,color-mix(in srgb,var(--kg) 38%,transparent),transparent 72%),radial-gradient(120% 80% at 50% 50%,transparent 45%,rgba(0,0,0,.55)),linear-gradient(172deg,var(--k3),var(--k4) 70%)}
+.pk-beam{opacity:.28;background:linear-gradient(180deg,rgba(255,255,255,.8),transparent 80%)}
+.pk-halo{width:64%;opacity:.55}
+.pk-frame{position:absolute;left:4.5%;right:4.5%;top:17%;bottom:10.5%;border:.55cqw solid color-mix(in srgb,var(--k1) 70%,transparent);clip-path:polygon(5cqw 0,calc(100% - 5cqw) 0,100% 5cqw,100% calc(100% - 5cqw),calc(100% - 5cqw) 100%,5cqw 100%,0 calc(100% - 5cqw),0 5cqw);box-shadow:inset 0 0 4cqw color-mix(in srgb,var(--kg) 45%,transparent);pointer-events:none}
+.pk-frame::before,.pk-frame::after{content:'';position:absolute;width:7cqw;height:7cqw;border:solid var(--k1);opacity:.9}
+.pk-frame::before{left:-.2cqw;top:-.2cqw;border-width:1cqw 0 0 1cqw}.pk-frame::after{right:-.2cqw;bottom:-.2cqw;border-width:0 1cqw 1cqw 0}
+.pk-stars{position:absolute;inset:14% 0 8%;background:radial-gradient(circle at 14% 30%,#fff 0 .5cqw,transparent .9cqw),radial-gradient(circle at 86% 24%,#fff 0 .6cqw,transparent 1cqw),radial-gradient(circle at 78% 58%,var(--k1) 0 .4cqw,transparent .8cqw),radial-gradient(circle at 20% 62%,var(--k1) 0 .45cqw,transparent .85cqw),radial-gradient(circle at 60% 12%,#fff 0 .35cqw,transparent .7cqw);animation:pktw 2.4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes pktw{to{opacity:.35}}
+.pk-prime .pkw{background:radial-gradient(70% 42% at 50% 42%,rgba(255,45,85,.45),transparent 72%),radial-gradient(60% 40% at 80% 85%,rgba(150,60,255,.35),transparent 70%),radial-gradient(120% 80% at 50% 50%,transparent 45%,rgba(0,0,0,.6)),linear-gradient(172deg,#5a0020,#0e0010 70%)}
+.pk-holo{background:linear-gradient(115deg,transparent 25%,rgba(255,120,200,.22) 38%,rgba(120,220,255,.24) 48%,rgba(255,255,255,.3) 54%,transparent 68%) 0 0/320% 100%;mix-blend-mode:soft-light}
+.pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.05) sepia(.9) saturate(1.6)}
+.pk-silver .pk-hero svg{filter:grayscale(1) contrast(1.2) brightness(1.12)}
+.pk-gold .pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.15) sepia(1) saturate(2.6) hue-rotate(-4deg)}
+.pk-prime .pk-hero svg{filter:grayscale(1) contrast(1.2) brightness(1.05) sepia(1) saturate(4) hue-rotate(-42deg)}
+.pk-bronze .pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.02) sepia(1) saturate(1.9) hue-rotate(-12deg)}
+.pk-band span{color:color-mix(in srgb,var(--k4) 85%,var(--k3))}
+</style>
 </head><body>
 
 
@@ -1260,7 +1315,41 @@ const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
  return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
 const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
-const packArt=(k,big)=>`<div class="pack pk-${PACKS[k].art||k}${big?' big':''}"><i class="pfoil"></i><i class="pedge"></i><i class="pedge b"></i><div class="pemb"><b>TC</b></div><div class="pname"><span>${PACKS[k].n.replace(' Pack','')}</span><small>${PACKS[k].c} players</small></div><i class="pshine"></i></div>`;
+/* ---------- packs v2 ---------- */
+const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
+document.documentElement.style.setProperty('--crimp',PK_CRIMP);
+const COVER={};
+function coverOf(a){if(COVER[a]!=null)return P[COVER[a]];const f={bronze:p=>!p.sp&&p.tw==null&&p.ovr<65,silver:p=>!p.sp&&p.tw==null&&p.ovr>=65&&p.ovr<75,gold:p=>!p.sp&&p.tw==null&&p.ovr>=75,prime:p=>p.sp}[a]||(p=>!p.sp);
+ const p=P.filter(f).sort((x,y)=>y.ovr-x.ovr||x.id-y.id)[0]||P[0];COVER[a]=p.id;return p}
+const PKW={bronze:'Bronze',silver:'Silver',gold:'Gold',prime:'Prime'};
+const packArt=(k,big)=>{const d=PACKS[k],a=d.art||k,w=PKW[a]||a,cp=coverOf(a),t=d.n.replace(/ Pack$/,'');
+ return`<div class="pack pk-${a}${big?' big':''}"><div class="pkw"><div class="pk-word"><span>${w} ${w}</span><span>${w} ${w}</span><span>${w} ${w}</span></div><i class="pk-beam l"></i><i class="pk-beam r"></i><i class="pk-stars"></i><i class="pk-halo"></i><div class="pk-hero">${face(cp)}</div>
+ <div class="pk-title"><b>${esc(t)}</b><small>${d.c} player${d.c>1?'s':''}</small></div><div class="pk-band t"><span>Tekkers Club</span></div><div class="pk-band b"></div><i class="pk-perf"></i><i class="pk-notch l"></i><i class="pk-notch r"></i><i class="pk-frame"></i><i class="pk-wrin"></i><i class="pk-holo"></i></div></div>`};
+/* swipe across the top of the pack to tear the strip off */
+function tearOpen(o,lift,F){return new Promise(res=>{
+ const pk=lift.querySelector('.pack'),TL=.14,N=14;const cut=document.createElement('div');cut.className='pkcut';cut.style.setProperty('--tl','0%');pk.before(cut);cut.append(pk);
+ const strip=document.createElement('div');strip.className='pkstrip';const mouth=document.createElement('i');mouth.className='pkmouth';const guide=document.createElement('i');guide.className='pkguide';
+ lift.append(strip,mouth,guide);let W=0,H=0,sl=[];
+ const build=()=>{W=pk.offsetWidth;H=pk.offsetHeight;strip.style.width=W+'px';strip.style.height=H*TL+'px';mouth.style.top=guide.style.top=H*TL+'px';mouth.style.width=W+'px';const html=pk.outerHTML;strip.innerHTML='';sl=[];
+  for(let i=0;i<N;i++){const s=document.createElement('div');s.className='pks';s.style.left=(i*W/N)+'px';s.style.width=(W/N+.6)+'px';s.style.height=H*TL+1+'px';s.innerHTML=html;const c=s.firstChild;c.style.width=W+'px';c.style.left=(-i*W/N)+'px';s.append(c);strip.append(s);sl.push(s)}};
+ build();
+ let p=0,dir=0,x0=null,base=0,pid=null,lastX=0,lastT=0,vel=0,tick=-1,done=0;
+ const paint=()=>{const n=p*N;sl.forEach((s,i)=>{const j=dir<0?N-1-i:i,d=n-j;if(d<=0){s.style.transform='';return}const k=Math.min(1,d/3);s.style.transform=`translateY(${(-k*H*.05).toFixed(1)}px) rotate(${(-(dir||1)*k*9).toFixed(1)}deg)`});
+  mouth.style.transformOrigin=dir<0?'100% 50%':'0 50%';mouth.style.transform=`scaleX(${p.toFixed(3)})`;o.style.setProperty('--pull',p.toFixed(3))};
+ const spark=()=>{if(!F)return;const r=lift.getBoundingClientRect(),x=r.left+(dir<0?W*(1-p):W*p),y=r.top+H*TL;for(let i=0;i<3;i++)fxP(F,{x,y,vx:(Math.random()-.5)*.25,vy:-Math.random()*.25,g:.0006,dr:.98,r:1.2+Math.random()*1.6,tr:10,life:300+Math.random()*300,col:Math.random()<.5?'#fff':getComputedStyle(o).getPropertyValue('--glow')||'#fff'})};
+ const fin=()=>{if(done)return;done=1;['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();
+  SFX.tear();vib([20,20,40]);cut.style.setProperty('--tl',(TL*100)+'%');lift.closest('.pxpk').classList.add('open');
+  requestAnimationFrame(()=>{strip.classList.add('fly');strip.style.transform=`translate(${(dir||1)*W*.9}px,${-H*.55}px) rotate(${(dir||1)*38}deg)`});
+  if(F){const r=lift.getBoundingClientRect();fxBurst(F,r.left+W/2,r.top+H*TL,40,['#fff','#ffe9a8','#fff'],.8)}
+  const h=o.querySelector('.pxhint');if(h)h.classList.add('off');setTimeout(()=>{strip.remove();res()},700)};
+ const dn=e=>{if(done||x0!=null)return;x0=e.clientX;base=p;pid=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;try{o.setPointerCapture(pid)}catch(_){}guide.style.display='none'};
+ const mv=e=>{if(x0==null||e.pointerId!==pid)return;e.preventDefault();const dx=e.clientX-x0;if(!dir){if(Math.abs(dx)<6)return;dir=dx>0?1:-1}
+  const now=performance.now(),dt=Math.max(1,now-lastT);vel=vel*.5+((e.clientX-lastX)/dt)*dir*.5;lastX=e.clientX;lastT=now;
+  const np=clamp(base+dx*dir/(W*.85),0,1);if(np>p){p=np;paint();spark();const t=Math.floor(p*N);if(t>tick){tick=t;vib(6);noise(.045,{vol:.06+p*.05,fq:2200+t*180,q:.8,att:.004})}}
+  if(p>=1)fin()};
+ const up=e=>{if(x0==null||e.pointerId!==pid)return;x0=null;try{o.releasePointerCapture(pid)}catch(_){}if(!done&&p>.3&&vel>.9)fin();else if(!done&&p<.02){guide.style.display=''}};
+ o.addEventListener('pointerdown',dn);o.addEventListener('pointermove',mv);o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
+ addEventListener('resize',()=>{if(!done){build();paint()}},{once:true})})}
 const trophy=()=>`<svg viewBox="0 0 48 48" class="tro"><path class="f" d="M14 6h20v8c0 8-4.5 13-10 13S14 22 14 14Z"/><path class="s" d="M14 9H7c0 7 3.5 10 8 10M34 9h7c0 7-3.5 10-8 10" fill="none" stroke-width="3"/><path class="f" d="M21 27h6v6h-6ZM15 40c0-4 4-6 9-6s9 2 9 6v2H15Z"/><path d="M19 9v6c0 4 2 7 4 8" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/></svg>`;
 const arrow='<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 const pencil='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg>';
@@ -2157,10 +2246,10 @@ async function openPack(k){if(busy)return;busy=true;
  const ids=roll(k),best=P[ids[0]],res=ids.map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}});save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
  document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow','#9fb8ff');$('#ov').append(o);
- o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift">${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxhint pxdrag"><i class="pxarr"></i><i class="pxarr"></i><i class="pxarr"></i>Drag the pack up</p></div>`;
+ o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift">${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxhint">Swipe across the top to tear it open</p></div>`;
  o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});const F=fxLayer(o),pk=o.querySelector('.pxpk'),lift=o.querySelector('.pxlift'),cx=()=>F.w/2,cy=()=>F.h*.44;
  const emb=0;if(S.fxLite)o.classList.add('lite');F.q=S.fxLite?.45:1;{let n=0,t0=performance.now();const m=t=>{n++;if(t-t0<900&&F.on)return requestAnimationFrame(m);if(n<34&&!S.fxLite){S.fxLite=1;save();o.classList.add('lite');F.q=.45}else if(n>=50&&S.fxLite&&!o._lt){o._lt=1}};requestAnimationFrame(m)}
- await dragOpen(o,lift,F);ac();
+ await tearOpen(o,lift,F);ac();
  o.querySelector('.pxhint').classList.add('off');pk.classList.add('charge');SFX.tear();vib(20);
  const TS=['bronze','silver','gold','prime','mythic'],seq=TS.slice(0,Math.max(1,TS.indexOf(bt==='totw'?'gold':bt)+1));
  const beats=walk?7:feat?5:4;for(let i=0;i<beats;i++){const c=PKC[seq[Math.min(seq.length-1,Math.floor(i/beats*seq.length+.001))]];o.style.setProperty('--glow',c);pk.style.setProperty('--sh',(2+i*1.6)+'px');SFX.thump(.3+i*.06);vib(15+i*6);fxImplode(F,cx(),cy(),c,10+i*6);await sleep(Math.max(150,520-i*60))}
