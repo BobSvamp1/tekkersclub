@@ -1018,7 +1018,7 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .gt-foot{margin-top:28px;text-align:center;font:500 13px/1.6 var(--bd);color:var(--mute)}.gt-foot p{margin:0}
 .gt-foot button,.gt-foot a{color:#9fb3ff;text-decoration:underline;text-underline-offset:2px;font:inherit}
 @media (min-width:700px){.gt-in{padding-top:56px}.gt-mark h1{font-size:56px}}
-</style>
+.legal .lgsig{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}</style>
 </head><body>
 
 
@@ -2829,7 +2829,6 @@ ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeI
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
  <p><i>Last updated 17 December 2026</i></p>
  <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. Your data is never sold, and there are no ads or trackers.</p>
- <p><b>Who is responsible.</b> Tekkers Club is run by Emil Hogsnes, Sweden, who is the data controller for the personal data described here. Contact: support@tekkersclub.com.</p>
  <p><b>What is stored and why.</b></p>
  <p>Account: your username, email address and a securely hashed version of your password (never the password itself), plus when the account was created and last used. Needed to sign you in and to send password reset links.</p>
  <p>Club: your club name, badge, cards, coins, tactics and progress, saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline. This is needed for the game to work, so no cookie banner is used.</p>
@@ -2843,7 +2842,8 @@ ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><
  <p><b>No ads or tracking.</b> Tekkers Club has no advertising, no analytics and no third-party tracking.</p>
  <p><b>Purchases.</b> Tekkers Club is free. Packs are bought with coins earned in the game. There are no real-money purchases.</p>
  <p><b>Children.</b> Tekkers Club is not aimed at children under 13 and does not knowingly collect their data.</p>
- <p><b>Changes.</b> If this policy changes, the new version is shown here with a new date.</p></div>`);
+ <p><b>Changes.</b> If this policy changes, the new version is shown here with a new date.</p>
+ <p class="lgsig">Tekkers Club is run by Emil Hogsnes, Sweden, who is responsible for the data described here (the data controller). Questions about privacy or your data: support@tekkersclub.com</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
  <p>All players, clubs, leagues and sponsors in Tekkers Club are fictional. Any resemblance to real people or teams is a coincidence.</p>
  <p>Fonts: Kanit, Archivo, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p>
