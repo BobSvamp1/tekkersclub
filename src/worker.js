@@ -51,6 +51,43 @@ const same = (a, b) => {
 const USER_RE = /^[A-Za-z0-9_]{3,16}$/;
 const MAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 const DAY = 864e5, SESSION_DAYS = 180;
+/* What a member may change in a league. Returns a reason when the change is refused.
+   Everyone: their own manager entry, their own player claims, the bots, and results of rounds that have kicked off.
+   The owner also: settings, starting the season and the schedule while the league is in the lobby. */
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function lgCheck(o, n, uid, now) {
+  for (const k of ["id", "code", "owner", "created"]) if (!eq(o[k], n[k])) return k;
+  if (!o.members[uid] && !(o.status === "lobby" && n.members[uid])) return "not_member";
+  const own = uid === o.owner, lobby = o.status === "lobby";
+  for (const k of ["name", "coins", "kick", "max", "order", "fx", "start"]) if (!eq(o[k], n[k]) && !(own && lobby)) return k;
+  if (o.status !== n.status) {
+    const ok = (own && lobby && n.status === "active") || (o.status === "active" && n.status === "done" && Object.keys(n.res || {}).length >= (n.fx || []).length);
+    if (!ok) return "status";
+  }
+  const ids = new Set([...Object.keys(o.members), ...Object.keys(n.members)]);
+  for (const k of ids) {
+    const a = o.members[k], c = n.members[k];
+    if (eq(a, c)) continue;
+    if (k === uid) {
+      if (!a && (!lobby || Object.keys(n.members).filter((x) => !o.members[x]).length > 1 || Object.keys(n.members).length > (o.max || 10))) return "join";
+      if (!c) return "leave";
+      continue;
+    }
+    if (k.startsWith("bot") && (own || (a && c))) continue; // the owner adds bots in the lobby, anyone may play their turn
+    return "member";
+  }
+  const cl = new Set([...Object.keys(o.claims || {}), ...Object.keys(n.claims || {})]);
+  for (const k of cl) {
+    const a = (o.claims || {})[k], c = (n.claims || {})[k];
+    if (a === c) continue;
+    if (a != null && c != null) return "claim";
+    const who = a ?? c;
+    if (who !== uid && !String(who).startsWith("bot")) return "claim";
+  }
+  for (const r of Object.keys(o.res || {})) if (!eq(o.res[r], (n.res || {})[r])) return "result";
+  for (const r of Object.keys(n.res || {})) if (!(o.res || {})[r] && (n.start || 0) + Number(r) * 864e5 > now + 6e5) return "early";
+  return null;
+}
 // the part of a save that friends may see: club, line-up, tactics and the upgrades of those players
 function pubTeam(d) {
   const sq = d.squad || {}, ids = [...(sq.xi || []), ...(sq.bench || [])].filter((x) => x != null), boost = {}, foc = {};
@@ -83,6 +120,9 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS friendlies(id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, ga INTEGER NOT NULL, gb INTEGER NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS friendlies_a ON friendlies(a);
       CREATE INDEX IF NOT EXISTS friendlies_b ON friendlies(b);
+      CREATE TABLE IF NOT EXISTS leagues(id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, doc TEXT NOT NULL, ver INTEGER NOT NULL, updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS league_members(lid TEXT NOT NULL, uid TEXT NOT NULL, PRIMARY KEY(lid,uid));
+      CREATE INDEX IF NOT EXISTS league_members_u ON league_members(uid);
     `);
     // public team summary, filled from each cloud save
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
@@ -279,6 +319,55 @@ export class Store extends DurableObject {
       if (!(ga >= 0 && ga <= 30 && gb >= 0 && gb <= 30)) return json({ error: "bad_score" }, 400);
       this.sql.exec("INSERT INTO friendlies(a,b,ga,gb,at) VALUES(?,?,?,?,?)", u.id, t.id, ga, gb, Date.now());
       return json(this.friendList(u.id));
+    }
+
+    /* ---------- Friends League ---------- */
+    if (route === "GET lg/mine") {
+      const rows = this.sql.exec("SELECT l.doc,l.ver FROM leagues l JOIN league_members m ON m.lid=l.id WHERE m.uid=? ORDER BY l.updated DESC", u.id).toArray();
+      return json(rows.map((r) => ({ doc: JSON.parse(r.doc), ver: r.ver })));
+    }
+    if (route === "POST lg/get") {
+      const r = this.one("SELECT doc,ver FROM leagues WHERE id=?", String(b.id || ""));
+      if (!r) return json({ error: "no_league" }, 404);
+      const d = JSON.parse(r.doc);
+      if (!d.members[u.id]) return json({ error: "not_member" }, 403);
+      return json({ doc: d, ver: r.ver });
+    }
+    if (route === "POST lg/code") {
+      const r = this.one("SELECT doc,ver FROM leagues WHERE code=?", String(b.code || "").toUpperCase());
+      return r ? json({ doc: JSON.parse(r.doc), ver: r.ver }) : json({ error: "no_league" }, 404);
+    }
+    if (route === "POST lg/put") {
+      if (this.limited(u.id, "lgput", 240, 36e5)) return json({ error: "slow_down" }, 429);
+      const d = b.doc, ver = Number(b.ver || 0);
+      if (!d || typeof d !== "object" || typeof d.id !== "string" || !d.members) return json({ error: "bad_league" }, 400);
+      const txt = JSON.stringify(d);
+      if (txt.length > 600_000) return json({ error: "too_large" }, 413);
+      const cur = this.one("SELECT doc,ver FROM leagues WHERE id=?", d.id);
+      if (!cur) {
+        if (ver !== 0 || d.owner !== u.id || !d.members[u.id] || Object.keys(d.members).length !== 1 || d.status !== "lobby") return json({ error: "bad_league" }, 400);
+        if (!/^[A-Z2-9]{6}$/.test(d.code || "") || this.one("SELECT 1 AS x FROM leagues WHERE code=?", d.code)) return json({ error: "code_taken" }, 409);
+        if (this.one("SELECT COUNT(*) AS n FROM league_members WHERE uid=?", u.id).n >= 20) return json({ error: "too_many" }, 400);
+        this.sql.exec("INSERT INTO leagues(id,code,doc,ver,updated) VALUES(?,?,?,1,?)", d.id, d.code, txt, Date.now());
+        this.sql.exec("INSERT INTO league_members(lid,uid) VALUES(?,?)", d.id, u.id);
+        return json({ ver: 1 });
+      }
+      if (ver !== cur.ver) return json({ error: "conflict", ver: cur.ver }, 409);
+      const old = JSON.parse(cur.doc), why = lgCheck(old, d, u.id, Date.now());
+      if (why) return json({ error: "not_allowed", why }, 403);
+      const nv = cur.ver + 1;
+      this.sql.exec("UPDATE leagues SET doc=?,ver=?,updated=? WHERE id=?", txt, nv, Date.now(), d.id);
+      for (const k of Object.keys(d.members)) if (!d.members[k].bot && !old.members[k]) this.sql.exec("INSERT OR IGNORE INTO league_members(lid,uid) VALUES(?,?)", d.id, k);
+      return json({ ver: nv });
+    }
+    if (route === "POST lg/del") {
+      const cur = this.one("SELECT doc FROM leagues WHERE id=?", String(b.id || ""));
+      if (!cur) return json({ ok: 1 });
+      const d = JSON.parse(cur.doc);
+      if (d.owner !== u.id || d.status === "active") return json({ error: "not_allowed" }, 403);
+      this.sql.exec("DELETE FROM leagues WHERE id=?", d.id);
+      this.sql.exec("DELETE FROM league_members WHERE lid=?", d.id);
+      return json({ ok: 1 });
     }
 
     return json({ error: "not_found" }, 404);
