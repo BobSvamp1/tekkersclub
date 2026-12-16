@@ -51,6 +51,19 @@ const same = (a, b) => {
 const USER_RE = /^[A-Za-z0-9_]{3,16}$/;
 const MAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 const DAY = 864e5, SESSION_DAYS = 180;
+// the part of a save that friends may see: club, line-up, tactics and the upgrades of those players
+function pubTeam(d) {
+  const sq = d.squad || {}, ids = [...(sq.xi || []), ...(sq.bench || [])].filter((x) => x != null), boost = {}, foc = {};
+  for (const id of ids) {
+    if (d.boost && d.boost[id]) boost[id] = d.boost[id];
+    if (d.focus && d.focus[id]) foc[id] = d.focus[id];
+  }
+  const r = d.rec || {};
+  return {
+    name: String(d.name || "Club").slice(0, 40), club: d.club || {}, f: sq.f || "433", xi: (sq.xi || []).slice(0, 11), bench: (sq.bench || []).slice(0, 12),
+    tac: d.tac || { m: "bal", s: "bal" }, foc, boost, div: (d.season || {}).div || 10, rec: { w: r.w | 0, d: r.d | 0, l: r.l | 0 }, rating: Number(d.pr) || null,
+  };
+}
 const pub = (u) => ({ id: u.id, username: u.username, email: u.email });
 
 export class Store extends DurableObject {
@@ -65,7 +78,14 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS saves(uid TEXT PRIMARY KEY, data TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS resets(th TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS friends(a TEXT NOT NULL, b TEXT NOT NULL, st INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(a,b));
+      CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
+      CREATE TABLE IF NOT EXISTS friendlies(id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, ga INTEGER NOT NULL, gb INTEGER NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS friendlies_a ON friendlies(a);
+      CREATE INDEX IF NOT EXISTS friendlies_b ON friendlies(b);
     `);
+    // public team summary, filled from each cloud save
+    try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
   }
 
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
@@ -180,7 +200,7 @@ export class Store extends DurableObject {
       // the client sends the revision it last saw; a mismatch means another device saved in between
       if (!b.force && Number(b.base || 0) !== rev) return json({ error: "conflict", rev }, 409);
       const now = Date.now(), nrev = rev + 1;
-      this.sql.exec("INSERT INTO saves(uid,data,rev,updated) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated", u.id, data, nrev, now);
+      this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub", u.id, data, nrev, now, JSON.stringify(pubTeam(b.data)));
       return json({ rev: nrev, updated: now });
     }
 
@@ -188,11 +208,97 @@ export class Store extends DurableObject {
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
       for (const t of ["sessions", "saves", "resets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
+      this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
+      this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM users WHERE id=?", u.id);
       return json({ ok: 1 });
     }
 
+    /* ---------- friends ---------- */
+    if (route === "GET friends") return json(this.friendList(u.id));
+
+    if (route === "POST friends/add") {
+      if (this.limited(u.id, "fadd", 30, 36e5)) return json({ error: "slow_down" }, 429);
+      const t = this.byName(b.username);
+      if (!t) return json({ error: "no_user" }, 404);
+      if (t.id === u.id) return json({ error: "self" }, 400);
+      if (this.one("SELECT 1 AS x FROM friends WHERE a=? AND b=?", u.id, t.id)) return json(this.friendList(u.id)); // already sent or friends
+      const back = this.one("SELECT st FROM friends WHERE a=? AND b=?", t.id, u.id);
+      if (back) { // they already asked us: adding them back accepts
+        this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
+        return json(this.friendList(u.id));
+      }
+      if (this.one("SELECT COUNT(*) AS n FROM friends WHERE a=? OR b=?", u.id, u.id).n >= 200) return json({ error: "too_many" }, 400);
+      this.sql.exec("INSERT INTO friends(a,b,st,at) VALUES(?,?,0,?)", u.id, t.id, Date.now());
+      return json(this.friendList(u.id));
+    }
+
+    if (route === "POST friends/accept") {
+      const t = this.byName(b.username);
+      if (t) this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
+      return json(this.friendList(u.id));
+    }
+
+    if (route === "POST friends/remove") { // decline, cancel or unfriend
+      const t = this.byName(b.username);
+      if (t) this.sql.exec("DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", u.id, t.id, t.id, u.id);
+      return json(this.friendList(u.id));
+    }
+
+    if (route === "POST friend") { // a friend's public team
+      const t = this.byName(b.username);
+      if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
+      const s = this.one("SELECT pub,updated FROM saves WHERE uid=?", t.id);
+      if (!s || !s.pub) return json({ error: "no_team" }, 404);
+      return json({ username: t.username, team: JSON.parse(s.pub), updated: s.updated });
+    }
+
+    if (route === "POST friendly") { // result of a friendly I played against a friend's team
+      if (this.limited(u.id, "fr", 60, 36e5)) return json({ error: "slow_down" }, 429);
+      const t = this.byName(b.username), ga = Math.round(Number(b.ga)), gb = Math.round(Number(b.gb));
+      if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
+      if (!(ga >= 0 && ga <= 30 && gb >= 0 && gb <= 30)) return json({ error: "bad_score" }, 400);
+      this.sql.exec("INSERT INTO friendlies(a,b,ga,gb,at) VALUES(?,?,?,?,?)", u.id, t.id, ga, gb, Date.now());
+      return json(this.friendList(u.id));
+    }
+
     return json({ error: "not_found" }, 404);
+  }
+
+  byName(n) {
+    const k = String(n || "").trim().replace(/^@/, "").toLowerCase();
+    return k ? this.one("SELECT id,username FROM users WHERE ulow=?", k) : null;
+  }
+  areFriends(a, b) {
+    return !!this.one("SELECT 1 AS x FROM friends WHERE st=1 AND ((a=? AND b=?) OR (a=? AND b=?))", a, b, b, a);
+  }
+  friendList(me) {
+    const rows = this.sql.exec(
+      `SELECT f.a,f.b,f.st,f.at,u.id AS oid,u.username,s.pub FROM friends f
+       JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END
+       LEFT JOIN saves s ON s.uid=u.id WHERE f.a=? OR f.b=? ORDER BY u.ulow`, me, me, me).toArray();
+    const games = this.sql.exec("SELECT a,b,ga,gb,at FROM friendlies WHERE a=? OR b=? ORDER BY id DESC LIMIT 400", me, me).toArray();
+    const friends = [], incoming = [], outgoing = [];
+    for (const r of rows) {
+      if (r.st === 1) {
+        const h = { w: 0, d: 0, l: 0 };
+        for (const g of games) {
+          if (!((g.a === me && g.b === r.oid) || (g.b === me && g.a === r.oid))) continue;
+          const mine = g.a === me ? g.ga : g.gb, theirs = g.a === me ? g.gb : g.ga;
+          mine > theirs ? h.w++ : mine < theirs ? h.l++ : h.d++;
+        }
+        let card = null;
+        if (r.pub) { const p = JSON.parse(r.pub); card = { name: p.name, club: p.club, div: p.div, rating: p.rating }; }
+        friends.push({ username: r.username, team: card, h2h: h });
+      } else if (r.b === me) incoming.push({ username: r.username, at: r.at });
+      else outgoing.push({ username: r.username, at: r.at });
+    }
+    const names = {};
+    for (const r of rows) names[r.oid] = r.username;
+    const recent = games.slice(0, 12).filter((g) => names[g.a === me ? g.b : g.a]).map((g) => ({
+      mine: g.a === me, vs: names[g.a === me ? g.b : g.a], ga: g.ga, gb: g.gb, at: g.at,
+    }));
+    return { friends, incoming, outgoing, recent };
   }
 
   async mail(u, link) {
