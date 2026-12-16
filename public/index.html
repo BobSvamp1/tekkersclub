@@ -966,6 +966,15 @@ body.pxon #app,body.mxon #app{visibility:hidden}
 .card .gl{position:absolute;inset:0;clip-path:var(--cp);pointer-events:none;z-index:2;background:radial-gradient(55% 40% at var(--lx,30%) var(--ly,16%),rgba(255,255,255,var(--ga,.32)),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.1),transparent 30%,transparent 70%,rgba(0,0,0,.12));mix-blend-mode:soft-light}
 .pcard{transform-style:preserve-3d;transition:transform .12s}
 .card,.mini,.slot,.cell{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.acs h3{margin-top:4px}.acf{margin-top:12px}.acf .lbl{margin-bottom:2px}.acf input{margin-bottom:14px}
+.acf .btn.w,.acdel .btn.w{width:100%;margin-top:4px}.acerr{min-height:0;margin:0 0 10px;font:600 14px/1.4 var(--bd);color:#ff7a8a}.acerr:empty{display:none}
+.aclink{display:block;margin:14px auto 0;font:600 14px var(--bd);color:#9fb3ff;text-decoration:underline;text-underline-offset:3px}.aclink.in{display:inline;margin:0}
+.acfine{margin:12px 0 0;font:500 13px/1.5 var(--bd);color:var(--mute)}
+.acs .seg{margin-top:12px}
+.acpick{display:grid;gap:10px;margin-top:14px}.acpick>button{display:block;width:100%;text-align:left;padding:14px;background:rgba(255,255,255,.06);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.acpick>button:active{background:rgba(255,255,255,.12)}.acpick i{display:block;margin-top:10px;font:800 15px var(--hd);letter-spacing:.06em;text-transform:uppercase;font-style:normal;color:var(--acc)}
+.acbox small{display:block;font:700 12px var(--hd);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.acbox b{display:block;margin:4px 0 2px;font:800 20px var(--hd);color:var(--ink)}.acbox span{display:block;font:500 14px/1.45 var(--bd);color:#c9d4f0}
+.dngb{background:linear-gradient(180deg,#ff8a99,#e23a52)!important;color:#2a0007!important}
 </style>
 </head><body>
 
@@ -1113,7 +1122,7 @@ if(!S)S=fresh();
 if(S.name==='Prime XI FC')S.name='Tekkers FC';
 if(!S.squad.xi||S.squad.xi.length!==11||S.squad.xi.some(i=>!S.owned[i]))S.squad.xi=fitXI(S.squad.f,Object.keys(S.owned).map(Number));
 applyBoosts();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.CLM)CLM()};
 const myT=()=>team(S.squad.xi,S.squad.f,0,S.tac,null,S.focus);
 const abbr=n=>{const w=n.trim().split(/\s+/);return(w.length>1?w.map(x=>x[0]).join(''):n).slice(0,3).toUpperCase()};
 const myClub=()=>Object.assign({},S.club,{ab:S.club.ab||abbr(S.name)});
@@ -2762,7 +2771,7 @@ setInterval(()=>{try{tourTick()}catch(e){}},250);
 const GFX=()=>S.gfx==='lo';
 function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
- <div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}${sw('gfxT',!GFX(),'High quality graphics','Turn off on older phones for smoother matches')}</div>
+ ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}${sw('gfxT',!GFX(),'High quality graphics','Turn off on older phones for smoother matches')}</div>
  <div class="sgrp"><button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
@@ -2774,14 +2783,15 @@ ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';save();setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
 ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem('primexi-v2');localStorage.removeItem('primexi-net')}catch(e){}location.reload()};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
- <p><b>The short version:</b> Tekkers Club does not collect, sell or share any personal data.</p>
- <p><b>What is stored.</b> Your club name, cards, coins and progress are saved on this device only, in the app's local storage. Nothing is sent to us.</p>
- <p><b>No accounts, ads or tracking.</b> Tekkers Club has no sign-up, no advertising, no analytics and no third-party tracking.</p>
- <p><b>Friends League.</b> If you play a Friends League online, your club name, squad and results are shared with the friends in that league so the matches can be played. You can leave a league at any time.</p>
+ <p><b>The short version:</b> Tekkers Club only stores what it needs to save your club. We never sell or share your data, and there are no ads or trackers.</p>
+ <p><b>Without an account.</b> Your club name, cards, coins and progress are saved on this device only, in the browser's local storage. Nothing is sent to us.</p>
+ <p><b>With an account.</b> If you create an account, we store your username, your email address, a securely hashed version of your password (never the password itself) and a copy of your club, so you can play on more than one device. Your email is only used to send password reset links.</p>
+ <p><b>Where it is stored.</b> Accounts and online saves are kept on Cloudflare's servers. Reset emails are sent through our email provider.</p>
+ <p><b>No ads or tracking.</b> Tekkers Club has no advertising, no analytics and no third-party tracking.</p>
  <p><b>Purchases.</b> Tekkers Club is free. Packs are bought with coins earned in the game. There are no real-money purchases.</p>
- <p><b>Deleting your data.</b> Use Settings, then Reset progress, or uninstall the app. Either removes everything Tekkers Club has stored.</p>
- <p><b>Children.</b> Tekkers Club does not knowingly collect data from anyone, including children.</p>
- <p><b>Questions.</b> Contact the developer through the app's store listing.</p></div>`);
+ <p><b>Deleting your data.</b> Settings, then Delete account, removes your account and online save straight away. Settings, then Reset progress, removes the club on this device.</p>
+ <p><b>Children.</b> Tekkers Club is not aimed at children under 13 and does not knowingly collect their data.</p>
+ <p><b>Questions.</b> Email support@tekkersclub.com.</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
  <p>All players, clubs, leagues and sponsors in Tekkers Club are fictional. Any resemblance to real people or teams is a coincidence.</p>
  <p>Fonts: Kanit, Archivo, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p>
@@ -2799,6 +2809,89 @@ P.forEach(p=>{if(p&&p.look)p.look.hs=HCAT[hairOf(p)]});
   S.mkt.list=(S.mkt.list||[]).filter(x=>P[x.id]);for(const k in S.focus||{})if(!P[k])delete S.focus[k];for(const k in S.evo.active||{})if(!P[S.evo.active[k].pid])delete S.evo.active[k];setTimeout(()=>toast(`Team of the Week cards were retired. You got ${fmt(gone*2000)} coins back`),900)}}
 shownCoins=S.coins;$('#cv').textContent=fmt(S.coins);save();go('home');
 if(S.isNew){S.isNew=0;S.tour=0;save()}
+
+/* ---------- account + cloud save ----------
+   The server (src/worker.js) keeps one save per account with a revision number. Every local save marks
+   the club as changed and uploads it a few seconds later with the revision this device last saw.
+   If another device saved in between, the server answers "conflict" and the player picks which club to keep. */
+var AK='tekkers-acct',AC=(()=>{try{return JSON.parse(localStorage.getItem(AK))||{}}catch(e){return{}}})(),clT=0,clBusy=0,clState='',clConf=0;
+function acSave(){try{localStorage.setItem(AK,JSON.stringify(AC))}catch(e){}}
+async function api(p,m='GET',b,o={}){try{const r=await fetch('/api/'+p,{method:m,headers:Object.assign({'content-type':'application/json'},AC.token?{authorization:'Bearer '+AC.token}:{}),body:b?JSON.stringify(b):undefined,keepalive:!!o.ka});
+ let d={};try{d=await r.json()}catch(e){}if(r.status===401&&AC.token&&p!=='login'&&p!=='delete'){clSignedOut()}return{ok:r.ok,st:r.status,d}}catch(e){return{ok:false,st:0,d:{error:'offline'}}}}
+const clData=()=>{const o={};for(const k in S)if(k[0]!=='_')o[k]=S[k];return o};
+window.CLM=()=>{if(!AC.token)return;if(!AC.dirty){AC.dirty=1;acSave()}clearTimeout(clT);clT=setTimeout(clPush,4000)};
+async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy)return;clBusy=1;clState='saving';clPaint();
+ const r=await api('save','PUT',{base:AC.rev||0,data:clData(),force:force===true},{ka});clBusy=0;
+ if(r.ok){AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=0;acSave();clState='ok'}
+ else if(r.st===409)clConflict();
+ else if(r.st===0){clState='off';clearTimeout(clT);clT=setTimeout(clPush,30000)}
+ else if(r.st!==401){clState='err';clearTimeout(clT);clT=setTimeout(clPush,30000)}
+ clPaint()}
+function clPaint(){const e=document.querySelector('.acst');if(e)e.textContent=clStatus()}
+function clStatus(){if(!AC.token)return'';if(clState==='saving')return'Saving…';if(clState==='off')return'Offline. Saves when you are back online';if(clState==='err')return'Could not save. Trying again soon';if(AC.dirty)return'Changes not saved yet';return AC.at?'Saved '+ago(AC.at):'Saved'}
+function ago(t){const s=Math.max(0,(Date.now()-t)/1e3);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
+function clSignedOut(){const was=AC.user;AC={};acSave();clState='';if(was)setTimeout(()=>toast('You were signed out. Sign in again to keep saving'),300)}
+const sumOf=d=>{const r=d.rec||{w:0,d:0,l:0},s=d.season||{};return{name:d.name||'Your club',div:s.div||10,n:Object.keys(d.owned||{}).length,coins:d.coins||0,games:r.w+r.d+r.l,rec:r}};
+const freshClub=()=>{const r=S.rec;return r.w+r.d+r.l===0&&S.coins===2000&&(S.packs||[]).length>=2};
+function clubBox(d,lab,when){const s=sumOf(d);return`<div class="acbox"><small>${lab}${when?' · '+when:''}</small><b>${esc(s.name)}</b><span>Division ${s.div} · ${s.n} players · ${fmt(s.coins)} coins</span><span>${s.games} matches: ${s.rec.w}W ${s.rec.d}D ${s.rec.l}L</span></div>`}
+function clLoad(data,rev,at){AC.rev=rev;AC.at=at;AC.dirty=0;acSave();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}location.reload()}
+async function clConflict(){if(clConf)return;clConf=1;const r=await api('save');clConf=0;if(!r.ok||!r.d.data){clState='err';clPaint();return}
+ clChoose(r.d,'Your club was changed on another device','Pick the club to keep. The other one is replaced.')}
+function clChoose(cl,h,sub){window._clC=cl;const d=sheet(`<h3>${h}</h3><p class="sub">${sub}</p>
+ <div class="acpick"><button data-a="clUseCloud">${clubBox(cl.data,'Saved online',cl.updated?ago(cl.updated):'')}<i>Use this club</i></button>
+ <button data-a="clUseLocal">${clubBox(S,'On this device','')}<i>Use this club</i></button></div>`);d.classList.add('acs')}
+ACT.clUseCloud=()=>{const c=window._clC;if(c)clLoad(c.data,c.rev,c.updated)};
+ACT.clUseLocal=async()=>{const c=window._clC;ACT.close();AC.rev=c?c.rev:AC.rev;AC.dirty=1;acSave();await clPush(true);toast('This club is now saved to your account')};
+/* after signing in: decide between the club online and the club on this device */
+async function clAfterLogin(d){AC.token=d.token;AC.user=d.user;AC.rev=0;AC.dirty=0;acSave();
+ if(!d.save){AC.dirty=1;await clPush(true);closeAll();toast('Signed in. Your club is saved to your account');return}
+ const r=await api('save');if(!r.ok||!r.d.data){closeAll();toast('Signed in');return}
+ AC.rev=r.d.rev;acSave();
+ if(freshClub()){clLoad(r.d.data,r.d.rev,r.d.updated);return}
+ closeAll();clChoose(r.d,'Welcome back, '+esc(d.user.username),'This device has a different club than your account. Pick the club to keep.')}
+function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');setTimeout(()=>l.remove(),320)})}
+async function clBoot(){
+ const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
+ if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();
+ const sv=r.d.save;if(sv&&sv.rev>(AC.rev||0)){if(!AC.dirty){const g=await api('save');if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)}else clConflict()}
+ else if(AC.dirty)clPush()}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AC.token&&AC.dirty){clearTimeout(clT);clPush(false,JSON.stringify(S).length<60000)}
+ else if(document.visibilityState==='visible'&&AC.token&&!clBusy)api('me').then(r=>{const sv=r.ok&&r.d.save;if(sv&&sv.rev>(AC.rev||0))AC.dirty?clConflict():api('save').then(g=>{if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)})})});
+addEventListener('online',()=>{if(AC.dirty)clPush()});
+/* sign-in screens */
+const ERR={bad_username:'Username: 3–16 letters, numbers or _',bad_email:'Enter a valid email address',bad_password:'Password needs at least 8 characters',username_taken:'That username is taken',email_taken:'An account already uses this email. Sign in instead',wrong_login:'Wrong username, email or password',slow_down:'Too many tries. Wait a little and try again',offline:'No connection. Check your internet and try again',mail_off:'Password reset by email is not switched on yet',reset_expired:'This reset link has expired. Ask for a new one',server:'Something went wrong on our side. Try again'};
+const errT=r=>ERR[r.d.error]||'Something went wrong. Try again';
+function acSheet(mode,tok){closeAll();setTimeout(()=>{const d=sheet(acHTML(mode,tok));d.classList.add('acs');const i=d.querySelector('input');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},mode==='new'?0:330)}
+function acHTML(mode,tok){const tabs=mode==='in'||mode==='up'?`<div class="seg"><button type="button" class="${mode==='in'?'on':''}" data-a="acMode" data-v="in">Sign in</button><button type="button" class="${mode==='up'?'on':''}" data-a="acMode" data-v="up">Create account</button></div>`:'';
+ const f=(n,lab,t,ac,extra='')=>`<label class="lbl">${lab}<input name="${n}" type="${t}" autocomplete="${ac}" autocapitalize="off" spellcheck="false" ${extra}></label>`;
+ let body='';
+ if(mode==='in')body=f('login','Username or email','text','username')+f('password','Password','password','current-password')+`<button class="btn w" type="submit">Sign in</button><button type="button" class="aclink" data-a="acMode" data-v="forgot">Forgot password?</button>`;
+ if(mode==='up')body=f('username','Username','text','username','maxlength="16"')+f('email','Email','email','email')+f('password','Password','password','new-password')+`<button class="btn w" type="submit">Create account</button><p class="acfine">Your email is only used to reset your password. Read the <button type="button" class="aclink in" data-a="privacy">privacy policy</button>.</p>`;
+ if(mode==='forgot')body=`<p class="sub">Enter the email you signed up with. We'll send you a link to choose a new password.</p>`+f('email','Email','email','email')+`<button class="btn w" type="submit">Send link</button><button type="button" class="aclink" data-a="acMode" data-v="in">Back to sign in</button>`;
+ if(mode==='new')body=`<p class="sub">Choose a new password for your account.</p><input type="hidden" name="token" value="${esc(tok||'')}">`+f('password','New password','password','new-password')+`<button class="btn w" type="submit">Save password</button>`;
+ const h={in:'Your account',up:'Your account',forgot:'Reset password',new:'New password'}[mode];
+ const lead=mode==='in'||mode==='up'?`<p class="sub">Sign in to save your club online and play on your phone and your computer.</p>`:'';
+ return`<h3>${h}</h3>${lead}${tabs}<form class="acf" data-m="${mode}" novalidate><p class="acerr" role="alert"></p>${body}</form>`}
+ACT.acMode=m=>{const p=document.querySelector('.acs .shp');if(p)p.innerHTML='<i class="grab"></i>'+acHTML(m)};
+ACT.account=()=>acSheet('in');
+document.addEventListener('submit',async e=>{const f=e.target.closest('.acf');if(!f)return;e.preventDefault();if(f.dataset.busy)return;
+ const v=Object.fromEntries(new FormData(f)),m=f.dataset.m,er=f.querySelector('.acerr'),bt=f.querySelector('[type=submit]');
+ const busy=x=>{f.dataset.busy=x?1:'';if(!x)delete f.dataset.busy;bt.classList.toggle('dis',!!x)};er.textContent='';busy(1);
+ let r;
+ if(m==='in')r=await api('login','POST',{login:v.login,password:v.password});
+ if(m==='up')r=await api('register','POST',{username:v.username,email:v.email,password:v.password});
+ if(m==='forgot')r=await api('forgot','POST',{email:v.email});
+ if(m==='new')r=await api('reset','POST',{token:v.token,password:v.password});
+ busy(0);if(!r.ok){er.textContent=errT(r);return}
+ if(m==='forgot'){f.innerHTML=`<p class="sub">If an account uses that email, a link is on its way. Check your inbox and spam folder.</p><button type="button" class="btn w" data-a="acMode" data-v="in">Back to sign in</button>`;return}
+ await clAfterLogin(r.d);if(m==='new')toast('Password changed. You are signed in')});
+ACT.signOut=async()=>{if(AC.dirty)await clPush();await api('logout','POST');AC={};acSave();clState='';setOpen();toast('Signed out. Your club stays on this device')};
+ACT.delAcc=()=>{closeAll();setTimeout(()=>{sheet(`<h3>Delete account</h3><p class="sub">This deletes your account and the club saved online. The club on this device stays. Enter your password to confirm.</p><form class="acdel" novalidate><p class="acerr" role="alert"></p><label class="lbl">Password<input name="password" type="password" autocomplete="current-password"></label><button class="btn w dngb" type="submit">Delete my account</button></form>`).classList.add('acs')},330)};
+document.addEventListener('submit',async e=>{const f=e.target.closest('.acdel');if(!f)return;e.preventDefault();const r=await api('delete','POST',{password:new FormData(f).get('password')});
+ if(!r.ok){f.querySelector('.acerr').textContent=errT(r);return}AC={};acSave();closeAll();toast('Your account was deleted')});
+function acRow(){if(!AC.token)return`<div class="sgrp"><button class="srow2" data-a="account"><span><b>Sign in or create account</b><small>Save your club online and play on any device</small></span><i class="chev"></i></button></div>`;
+ return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
+clBoot();
 }
 
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
