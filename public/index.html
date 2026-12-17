@@ -839,7 +839,8 @@ body.pxon #app,body.mxon #app{visibility:hidden}
 .lgrd{margin-bottom:10px;background:var(--pan);clip-path:var(--cut);box-shadow:var(--edge);padding:10px 12px}.lgrd.nx{box-shadow:var(--edge),inset 3px 0 0 var(--gold)}
 .lgrh{display:flex;justify-content:space-between;margin-bottom:6px}.lgrh b{font:800 16px var(--hd);text-transform:uppercase}.lgrh span{font:600 13px var(--bd);color:var(--mute)}
 .lgfx{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:center;padding:6px 0;font:600 14px var(--bd)}.lgfx span:first-child{text-align:right}.lgfx b{font:800 17px var(--hd);min-width:52px;text-align:center}
-.lgfx.me span{color:var(--gold)}.lgfx small{font-size:11.5px;color:var(--mute);line-height:1.3}.lgfx small:nth-of-type(1){grid-column:1;text-align:right}.lgfx small:nth-of-type(2){grid-column:3}.lgfx .ff{grid-column:1/-1!important;text-align:center!important;color:var(--red)}
+.lgfx.me span{color:var(--gold)}.lgfx .lgw{grid-column:1/-1;justify-self:center;padding:5px 12px;margin-top:2px;border:1px solid rgba(255,255,255,.14);border-radius:999px;color:var(--ink);font:700 12px/1 var(--hd);letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.04)}
+.lgfx small{font-size:11.5px;color:var(--mute);line-height:1.3}.lgfx small:nth-of-type(1){grid-column:1;text-align:right}.lgfx small:nth-of-type(2){grid-column:3}.lgfx .ff{grid-column:1/-1!important;text-align:center!important;color:var(--red)}
 .lgbud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.lgbud>div{padding:10px 12px;background:var(--pan);clip-path:var(--sk);box-shadow:var(--edge)}.lgbud small{display:block;font:600 12px var(--bd);color:var(--mute)}.lgbud b{display:flex;align-items:center;gap:6px;font:800 20px var(--hd)}.lgbud .cn{font-size:16px}
 .lgfin{text-align:center;padding:18px;margin-bottom:12px;background:radial-gradient(70% 90% at 50% 0,rgba(255,200,61,.25),transparent 70%),var(--pan);clip-path:var(--cut);box-shadow:var(--edge)}.lgfin small{font:700 13px var(--hd);letter-spacing:.1em;color:var(--gold)}.lgfin b{display:block;font:800 64px/1 var(--hd)}.lgfin sup{font-size:24px}.lgfin .sbr{justify-content:center;margin:8px 0 12px}
 .lgf{display:block;margin:12px 0}.lgf span{display:block;font:600 13px var(--bd);color:var(--mute);margin-bottom:6px}.lgf input{width:100%;height:48px;padding:0 14px;font:700 18px var(--hd);color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(140,170,255,.25);outline:none}
@@ -2080,10 +2081,16 @@ function lgSide(l,u,r){const m=l.members[u],t=m.team,keys=Object.keys(t.lu||{}).
  if(xi.some(x=>x==null)){const free=t.own.filter(id=>!xi.includes(id)).map(id=>P[id]);FORM[lu.f].forEach((sl,i)=>{if(xi[i]!=null)return;let b=null,bv=-1;for(const p of free){if(xi.includes(p.id))continue;const v=p.b0*fit(p,sl.p);if(v>bv){bv=v;b=p}}if(b)xi[i]=b.id})}
  const short=xi.filter(x=>x==null).length;if(short){const taken=new Set(Object.keys(l.claims).map(Number));FORM[lu.f].forEach((sl,i)=>{if(xi[i]!=null)return;const y=P.find(p=>p.tw==null&&!p.sp&&p.b0<=54&&p.pos===sl.p&&!taken.has(p.id)&&!xi.includes(p.id))||P.find(p=>p.tw==null&&p.b0<=54&&!xi.includes(p.id));xi[i]=y.id})}
  return Object.assign({},m.club,{name:m.club.name,lg:1,xi,f:lu.f,bench:[],tac:{...lu.tac},foc:{...(lu.foc||{})},short})}
-function lgPlayRound(l,r){if(l.res[r])return;const seed=hsh(l.id.split('').reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)+r*7919);
+function lgPlayRound(l,r){if(l.res[r])return;const seed=lgSeed(l,r);
  l.res[r]=l.fx[r].map(([h,a],k)=>{const A=lgSide(l,h,r),B=lgSide(l,a,r);
-  if(A.short>=3||B.short>=3)return{h,a,g:[B.short>=3&&A.short<3?3:0,A.short>=3&&B.short<3?3:0],ff:1};
+  if(A.short>=11||B.short>=11)return{h,a,g:[B.short>=11&&A.short<11?3:0,A.short>=11&&B.short<11?3:0],ff:1};
   const q=withSeed(seed+k*104729,()=>withBase(()=>quick(A,B)));return{h,a,g:q.g.slice(),sc:q.scor}})}
+function lgSeed(l,r){return hsh(l.id.split('').reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)+r*7919)}
+ACT.lgWatch=v=>{const[r,k]=v.split(':').map(Number),l=lgCur();if(!l||!l.res[r]||!l.res[r][k])return;const x=l.res[r][k],[h,a]=l.fx[r][k];
+ if(x.ff)return toast('No match to watch: it was a forfeit');
+ const A=lgSide(l,h,r),B=lgSide(l,a,r),rec=withSeed(lgSeed(l,r)+k*104729,()=>withBase(()=>quickRec(lgSide(l,h,r),lgSide(l,a,r))));
+ if(rec.g[0]!==x.g[0]||rec.g[1]!==x.g[1])return toast('This match was played on an older version of the game and can\'t be replayed');
+ closeAll();startMatch(A,B,{title:`${esc(l.name)} · Round ${r+1}`,back:'league',script:rec.evs,watch:1},res=>({c:0,mode:'none',n:`Replay of round ${r+1}. The result already counts in the table.`}));setTimeout(()=>{if(M&&M.opt&&M.opt.watch)ACT.pmGo()},60)};
 function lgSync(l){if(l.status!=='active')return false;let ch=false;for(let r=0;r<l.fx.length;r++){if(lgKick(l,r)>lgNow())break;if(!l.res[r]){lgBotsTurn(l,r);lgPlayRound(l,r);ch=true}}
  if(Object.keys(l.res).length>=l.fx.length&&l.status!=='done'){l.status='done';ch=true}return ch}
 function lgTable(l){const t={};for(const u of l.order)t[u]={u,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
@@ -2147,7 +2154,11 @@ ACT.lgSlot=i=>{i=+i;const l=lgCur(),t=lgMe(l).team,pos=FORM[t.f][i].p,ls=t.own.m
  sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
 ACT.lgAssign=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team,j=t.xi.indexOf(id);if(j>=0)[t.xi[i],t.xi[j]]=[t.xi[j],t.xi[i]];else t.xi[i]=id;lgSnap(l)});lgRe()};
 ACT.lgMg=v=>{LGV.mk.g=v;lgRe()};ACT.lgMs=v=>{LGV.mk.sort=v;lgRe()};
+/* what it would cost, at the cheapest, to get to eleven players after signing someone */
+function lgFill(l,n,skip){if(n<=0)return 0;return P.filter(q=>q.tw==null&&!q.sp&&l.claims[q.id]==null&&q.id!==skip).map(lgPrice).sort((a,b)=>a-b).slice(0,n).reduce((a,b)=>a+b,0)}
+function lgReserve(l,t,skip){return lgFill(l,11-(t.own.length+1),skip)}
 ACT.lgBuy=async id=>{id=+id;const l=lgCur(),u=myUid(),p=P[id],pr=lgPrice(p);if(!l||l.status==='done')return;const t=lgMe(l).team;
+ if(l.claims[id]!==u&&l.claims[id]==null){const rs=lgReserve(l,t,id);if(t.coins-pr<rs&&t.coins>=pr)return toast(`Keep ${fmt(rs)} coins so you can still complete your eleven`)}
  if(l.claims[id]===u)return ACT.lgSellAsk(id);if(l.claims[id]!=null)return toast('Another manager owns him');if(t.coins<pr)return toast('Not enough league coins');if(t.own.length>=23)return toast('Your league squad is full (23)');
  let why='',sl=-1;const r=await lgMut(x=>{const tt=lgMe(x).team;if(x.claims[id]!=null){why='Someone just signed him';return false}if(tt.coins<pr){why='Not enough league coins';return false}
   tt.coins-=pr;tt.own.push(id);x.claims[id]=u;sl=FORM[tt.f].findIndex((s,i)=>tt.xi[i]==null&&fit(p,s.p)===1);if(sl>=0)tt.xi[sl]=id;lgSnap(x)});
@@ -2176,20 +2187,21 @@ VIEWS.league=()=>{const l=LGV.id&&LGC[LGV.id];if(!l)return lgHubHTML();if(!l._sy
  if(LGV.tab==='table')body+=`<div class="lgt"><div class="lgtr hd"><span>#</span><span>Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>${T.map((x,i)=>{const m=l.members[x.u];return`<div class="lgtr${x.u===myUid()?' me':''}"><span>${i+1}</span><span class="lgtc"><i>${lgCrest(m)}</i><em>${esc(m.club.name)}<small>${esc(m.name)}</small></em></span><span>${x.p}</span><span>${x.w}</span><span>${x.d}</span><span>${x.l}</span><span>${x.gf-x.ga>0?'+':''}${x.gf-x.ga}</span><b>${x.pts}</b></div>`}).join('')}</div>
   <div class="lgrw"><b>Season rewards</b>${(()=>{const n=lgN(l),k=n>=5?3:n>=3?2:1;return [...Array(k)].map((_,i)=>`<div><span>${i+1}${['st','nd','rd'][i]}</span><div class="sbr">${rwText(lgReward(i,n))}</div></div>`).join('')+(n>k?`<div><span>${k===1?'2nd':'Rest'}</span><div class="sbr">${rwText(lgReward(k,n))}</div></div>`:'')})()}<p class="note" style="margin:6px 0 0">Rewards grow with the number of managers.</p></div>`;
  if(LGV.tab==='matches')body+=l.fx.map((fx,r)=>`<div class="lgrd${r===nr?' nx':''}"><div class="lgrh"><b>Round ${r+1}</b><span>${l.res[r]?'Played':lgWhen(lgKick(l,r))}</span></div>${fx.map(([h,a],k)=>{const x=l.res[r]&&l.res[r][k],H=l.members[h],A=l.members[a],mine=h===myUid()||a===myUid();
-  return`<div class="lgfx${mine?' me':''}"><span>${esc(H.club.name)}</span><b>${x?x.g[0]+' – '+x.g[1]:'vs'}</b><span>${esc(A.club.name)}</span>${x&&x.sc&&(x.sc[0].length||x.sc[1].length)?`<small>${esc(x.sc[0].join(', '))}</small><small>${esc(x.sc[1].join(', '))}</small>`:x&&x.ff?'<small class="ff">Forfeit: not enough players</small>':''}</div>`}).join('')}</div>`).join('');
+  return`<div class="lgfx${mine?' me':''}"><span>${esc(H.club.name)}</span><b>${x?x.g[0]+' – '+x.g[1]:'vs'}</b><span>${esc(A.club.name)}</span>${x&&x.sc&&(x.sc[0].length||x.sc[1].length)?`<small>${esc(x.sc[0].join(', '))}</small><small>${esc(x.sc[1].join(', '))}</small>`:x&&x.ff?'<small class="ff">Forfeit: no players</small>':''}${x&&!x.ff?`<button class="lgw" data-a="lgWatch" data-v="${r}:${k}">▶ Watch</button>`:''}</div>`}).join('')}</div>`).join('');
  if(LGV.tab==='team'){const t=me.team,Tm=withBase(()=>team(t.xi,t.f,0,t.tac)),n=t.xi.filter(x=>x!=null).length;
   body+=`<div class="lgbud"><div><small>League coins</small><b><i class="cn"></i>${fmt(t.coins)}</b></div><div><small>Squad</small><b>${t.own.length}/23</b></div><div><small>Rating</small><b>${n?Tm.rating:'–'}</b></div></div>
-  ${n<11?`<div class="lgbox warn"><p>${11-n} empty spot${11-n>1?'s':''} in your XI. Missing players are filled from your squad at kick-off, and a team with fewer than 9 players forfeits.</p></div>`:''}
+  ${n<11?`<div class="lgbox warn"><p>${11-n} empty spot${11-n>1?'s':''} in your XI. At kick-off they are filled from your squad first, then by youth players, so you never forfeit. Sign players in the Market to get stronger.</p></div>`:''}
   <div class="chips">${Object.keys(FORM).map(f=>`<button class="chip${t.f===f?' on':''}" data-a="lgF" data-v="${f}">${FN[f]}</button>`).join('')}</div>${pitchHTML(t.f,t.xi,Tm,'lgSlot')}
   <h2 class="h">Tactics</h2><div class="tacp"><small>Mentality</small><div class="chips wrap">${Object.entries(MENT).map(([k,v])=>`<button class="chip${t.tac.m===k?' on':''}" data-a="lgTm" data-v="${k}">${v.n}</button>`).join('')}</div><small>Style</small><div class="chips wrap">${Object.entries(STY).map(([k,v])=>`<button class="chip${t.tac.s===k?' on':''}" data-a="lgTs" data-v="${k}">${v.n}</button>`).join('')}</div></div>
   <p class="note">Changes count from the next kick-off. Your main club's players and evolutions are not used here.</p>`}
  if(LGV.tab==='market'){const t=me.team,g=LGV.mk.g,MGp={All:null,GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};
   let ls=P.filter(p=>p.tw==null&&(!MGp[g]||MGp[g].includes(p.pos)));ls.sort(LGV.mk.sort==='price'?(a,b)=>lgPrice(a)-lgPrice(b):(a,b)=>b.b0-a.b0);
-  const afford=LGV.mk.sort==='afford';if(afford)ls=ls.filter(p=>lgPrice(p)<=t.coins&&l.claims[p.id]==null).sort((a,b)=>b.b0-a.b0);
+  const afford=LGV.mk.sort==='afford',rsv=lgReserve(l,t,null);if(afford)ls=ls.filter(p=>lgPrice(p)<=t.coins-rsv&&l.claims[p.id]==null).sort((a,b)=>b.b0-a.b0);
   body+=`<div class="lgbud"><div><small>League coins</small><b><i class="cn"></i>${fmt(t.coins)}</b></div><div><small>Squad</small><b>${t.own.length}/23</b></div></div>
+  ${t.own.length<11?`<p class="note" style="margin:0 0 10px">You need ${11-t.own.length} more player${11-t.own.length>1?'s':''} for a full eleven. The cheapest ones cost about <b>${fmt(lgFill(l,11-t.own.length,null))}</b> together, so keep that much.</p>`:''}
   <div class="chips">${Object.keys(MGp).map(k=>`<button class="chip${g===k?' on':''}" data-a="lgMg" data-v="${k}">${k}</button>`).join('')}</div>
   <div class="chips">${[['rating','Best rated'],['afford','I can afford'],['price','Cheapest']].map(([k,n])=>`<button class="chip${LGV.mk.sort===k?' on':''}" data-a="lgMs" data-v="${k}">${n}</button>`).join('')}</div>
-  <div class="plist">${ls.slice(0,60).map(p=>{const o=l.claims[p.id],mine=o===myUid(),pr=lgPrice(p),tp=tier(Object.assign({},p,{ovr:p.b0}));return`<button class="prow${o!=null&&!mine?' off':''}" data-a="lgBuy" data-v="${p.id}"><span class="rb t-${tp}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${mine?'ok':o!=null?'bad':pr<=t.coins?'mid':'bad'}">${mine?'Yours':o!=null?esc(l.members[o]?l.members[o].name:'Taken'):fmt(pr)}</span></button>`}).join('')}</div>`}
+  <div class="plist">${ls.slice(0,60).map(p=>{const o=l.claims[p.id],mine=o===myUid(),pr=lgPrice(p),tp=tier(Object.assign({},p,{ovr:p.b0}));return`<button class="prow${o!=null&&!mine?' off':''}" data-a="lgBuy" data-v="${p.id}"><span class="rb t-${tp}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${mine?'ok':o!=null?'bad':pr<=t.coins-rsv?'mid':'bad'}">${mine?'Yours':o!=null?esc(l.members[o]?l.members[o].name:'Taken'):fmt(pr)}</span></button>`}).join('')}</div>`}
  return head+tabs+body};
 function lgHubHTML(){const ls=(S.lgIds||[]).map(id=>LGC[id]).filter(Boolean);
  return`<div class="lghero"><b>Friends League</b><p>Create a league, share the code and build a squad from the same budget as your friends. One round every day at kick-off. The final table pays out packs and coins to your real club.</p><div class="lgact"><button class="btn" data-a="lgNew">Create league</button><button class="btn2" data-a="lgJoin">Join with code</button></div></div>
@@ -2465,6 +2477,11 @@ function quick(a,b){a=prepSide(a,b);b=prepSide(b,a);const M=newMS(a,b);
  let w=M.g[0]>M.g[1]?0:M.g[1]>M.g[0]?1:-1,pen=null;if(w<0){const x=3+Math.floor(R()*3);pen=R()<.5?[x+1,x]:[x,x+1];w=pen[0]>pen[1]?0:1}
  return{g:M.g,pen,w,scor:M.scor}}
 
+/* the same simulation as quick(), but it keeps every minute's event so the match can be watched later */
+function quickRec(a,b){a=prepSide(a,b);b=prepSide(b,a);const M=newMS(a,b),evs=[];
+ for(;M.min<90;){if(M.min===45&&!M.ht){M.ht=1;M.htg=[...M.g];[0,1].forEach(s=>aiHT(M,s))}M.min++;tire(M);aiTick(M);const ev=minuteEv(M);evs[M.min]=JSON.parse(JSON.stringify(ev));if(ev.k!=='none')applyEv(M,ev)}
+ return{g:M.g.slice(),evs}}
+
 let M=null;
 /* match stats: what the half-time and full-time screens show */
 function mStats(M){const pc=M.posC[0]/(M.posC[0]+M.posC[1]),sh=[pc,1-pc],mn=Math.max(1,M.min),sd=M.pseed||(M.pseed=1+R()*997),nz=k=>(Math.sin(sd*k)*43758.5453)%1,st=s=>(M.tc[s]||{}).s;
@@ -2497,7 +2514,7 @@ ACT.pmTab=v=>{if(!M)return;M.pmTab=v;pmRender()};ACT.oppSlot=()=>{};ACT.pmMe=()=
 ACT.pmGo=()=>{if(!M)return;const el=M.el.querySelector('.pmx');if(el){el.classList.add('out');setTimeout(()=>el.remove(),260)}M.paused=0;tone(660,.06,{type:"triangle",vol:.04})};
 ACT.htTab=v=>{if(!M)return;M.htTab=v;htRender();const c=M.el.querySelector('.htc');if(c)c.scrollTop=0};
 function startMatch(A,B,opt,cb){
- A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1),TA=ms.T[0],TB=ms.T[1];
+ A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
  const cd=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),(p>>8&255)-(q>>8&255),(p&255)-(q&255))};let kb=lum(B.c1)>.72?B.c2:B.c1;if(lum(kb)>.72)kb='#1d4ed8';if(cd(kb,A.c1)<120)kb=[B.c2,'#1d4ed8','#dc2626','#f5f5f5'].find(c=>c.length===7&&cd(c,A.c1)>=120&&c!==kb)||'#dc2626';const tb=kb===B.c1?B.c2:'#111';
  M=Object.assign(ms,{preIntro:1,A,B,opt,cb,posC:[1,1],q:[],act:null,ball:{x:.5,y:.5,z:0},carrier:null,carSide:0,recv:null,pend:null,speed:S.mspd||1,conf:[],dust:[],net:null,ref:{x:.58,y:.56,vx:0,vy:0,ph:0,lk:{s:1,h:0,hs:1,b:0},slot:5,side:2,k:3,spd:.00016,ref:1},over:0,paused:0,
   kits:[{body:A.c1,trim:A.c2,shorts:'#0f2d1e',gk:'#ff8a1f'},{body:kb,trim:tb,shorts:'#15171c',gk:'#b9f23d'}],pl:[]});M.tac=M.tc[0];
@@ -2508,7 +2525,7 @@ function startMatch(A,B,opt,cb){
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
  <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${{day:'☀ Day',night:'☾ Night · floodlights',rain:'☂ Rain',snow:'❄ Snow'}[M.wx]}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.round(TA[k]),b=Math.round(TB[k]);return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
- <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button><button class="btn2" data-a="mpause">❚❚ Team</button></div>`;
+ <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button>${opt&&opt.watch?'':'<button class="btn2" data-a="mpause">❚❚ Team</button>'}</div>`;
  el.insertAdjacentHTML('beforeend','<div class="pmx"></div>');M.paused=1;
  $('#ov').append(el);pmRender();
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');
@@ -2614,11 +2631,11 @@ function distribute(a){const g=a.g;if(!g||M.carrier!==g){a.d=0;a.k='wait';return
   lo.force=[lx+(R()-.5)*.02,ly];lo.sprint=1;Object.assign(a,{k:'pass',to,force:[lx,ly],style:'long',clr:1,duel:lo});feed(M,win?`${gn(g)} goes long. ${gn(T)} wins the header.`:`${gn(g)} goes long, but ${gn(D)} beats ${gn(T)} in the air.`,'fl')}}
 function winner(s){let b=null,bv=-1;for(const p of M.pl){if(p.side!==s||p.slot===0||p.gone)continue;const d=Math.hypot(p.x-M.ball.x,p.y-M.ball.y);if(d>.2)continue;const q=P[p.id],v=(q.st[4]+8*hasPS(q,'int')+6*hasPS(q,'bru'))/(1+d*14);if(v>bv){bv=v;b=p}}return b||nearest(s)}
 function nextMinute(){M.sp=null;M.held=null;M.bhide=0;M.pl.forEach(p=>{if(p.faceX)p.faceX=0});
- if(M.min===45&&!M.ht){M.ht=1;M.htg=[...M.g];banner('Half time');SFX.whistle(2);M.q.push({k:'wait',d:1300,hl:1},{k:'call',fn:openHT});return}
+ if(M.min===45&&!M.ht){M.ht=1;M.htg=[...M.g];banner('Half time');SFX.whistle(2);M.q.push({k:'wait',d:1300,hl:1},M.script?{k:'call',fn:()=>{kickoff(1);feed(M,'The second half is underway.')}}:{k:'call',fn:openHT});return}
  if(M.min>=90){endMatch();return}
  if(M.carrier&&M.carrier.slot===0&&!M.carrier.gone){M.q.push({k:'dist',g:M.carrier,d:900});return}
- M.min++;$('#clk').textContent=M.min+"'";tire(M);aiTick(M);
- const ev=minuteEv(M),s=ev.side;M.posC[s]++;{const v=ev.k==='chance'?.55+Math.min(.45,(ev.xg||.1)*1.6):ev.k==='card'?.25:.12+R()*.22;M.mom[M.min]=(s?-1:1)*v;if(ev.k==='none'){if(R()<.045)M.co[s]++;if(R()<.21)M.fo[1-s]++}}$('#pb').style.width=(M.posC[0]/(M.posC[0]+M.posC[1])*100).toFixed(1)+'%';
+ M.min++;$('#clk').textContent=M.min+"'";tire(M);if(!M.script)aiTick(M);
+ const ev=M.script?JSON.parse(JSON.stringify(M.script[M.min]||{k:'none',side:R()<.5?0:1})):minuteEv(M),s=ev.side;M.posC[s]++;{const v=ev.k==='chance'?.55+Math.min(.45,(ev.xg||.1)*1.6):ev.k==='card'?.25:.12+R()*.22;M.mom[M.min]=(s?-1:1)*v;if(ev.k==='none'){if(R()<.045)M.co[s]++;if(R()<.21)M.fo[1-s]++}}$('#pb').style.width=(M.posC[0]/(M.posC[0]+M.posC[1])*100).toFixed(1)+'%';
  if(M.carSide!==s){const D=winner(s),bx=M.ball.x;if(M.carrier&&M.carrier.side!==s&&M.carrier.slot===0)M.q.push({k:'clear',s,d:900});else if(M.carrier&&M.carrier.side!==s&&M.carrier.slot>0&&(bx<.22||bx>.78)&&R()<.45)M.q.push({k:'outt',s,d:600});else if(D&&M.carrier&&!M.carrier.gone&&M.carrier.slot>0&&M.carrier.side!==s&&R()<.55)M.q.push({k:'tackle',by:D,d:640});else M.q.push({k:'pass',to:D,d:380,icpt:1})}
  const hs=s,adv=(g,hl)=>M.q.push({k:'adv',s,goal:g,n:0});
  if(ev.k==='chance'&&ev.sp==='pen'){adv(.68);const tk=pl(s,ev.sh),spot=[.5,s?1-11/105:11/105];
