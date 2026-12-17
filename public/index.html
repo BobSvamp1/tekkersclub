@@ -1161,6 +1161,9 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .cdl b{font:800 15px/1 var(--hd);color:var(--mute)}.cdl b.up{color:var(--acc)}.cdl b.dn{color:#ff6b6b}
 .cdx{display:flex;gap:3px}.cdx i{width:7px;height:7px;transform:rotate(45deg);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3)}.cdx i.on{background:var(--acc);border-color:#c4ffee}
 .prow em.cw{font-style:normal;color:var(--gold)}.prow em.cbad{font-style:normal;color:#ff8a8a}
+.bask{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;margin:6px 0 16px}
+.bask-c{width:110px;font-size:11px}.bask small{color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font:700 11px/1 var(--hd)}
+.bask h3{margin:6px 0 8px}.bask-p{display:flex;align-items:center;gap:6px;font:800 22px/1 var(--hd);margin:0 0 6px}.bask .note{margin:0}
 </style>
 </head><body>
 
@@ -1804,7 +1807,10 @@ function mktBuyHTML(){const o=mktOffers(),ch=(k,list)=>`<div class="chips">${lis
 ACT.mView=id=>{const p=P[+id],price=ONLINE()?scoutPrice(p):offerPrice(p);sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>${LEAGUES[CLUBS[p.club].lg]}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p>${ONLINE()?'<p>Sold by the <em class="sct">Scout</em></p>':''}</div></div>
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  <button class="btn w${S.coins<price?' dis':''}" data-a="mBuy" data-v="${p.id}">Buy now · <i class="cn"></i>${fmt(price)}</button>`)};
-ACT.mBuy=async id=>{const p=P[+id],price=ONLINE()?scoutPrice(p):offerPrice(p);if(S.owned[p.id])return toast('Already in your club');if(S.coins<price)return toast('Not enough coins');if(ONLINE()){const x=await econ('aiBuy',{id:p.id,d:dayNo()});if(!x.ok)return toast(eMsg(x))}else{S.coins-=price;S.owned[p.id]=1;save();setCoins()}ACT.close();SFX.card(4);toast(`${p.last} joined your club`);go('store')};
+/* every player purchase asks first: it is easy to tap a row by mistake */
+function buyAsk(p,price,act,v,coinTxt,extra){sheet(`<div class="bask"><div class="bask-c">${card(p)}</div><div><small>Confirm purchase</small><h3>Buy ${esc(p.first[0])}. ${esc(p.last)}?</h3><p class="bask-p"><i class="cn"></i>${fmt(price)} ${coinTxt||'coins'}</p>${extra||''}</div></div>
+ <div class="two"><button class="btn2" data-a="close">Cancel</button><button class="btn" data-a="${act}" data-v="${v}:ok">Buy</button></div>`)}
+ACT.mBuy=async v=>{const[id,ok]=String(v).split(':'),p=P[+id],price=ONLINE()?scoutPrice(p):offerPrice(p);if(!ok&&!S.owned[p.id]&&S.coins>=price)return buyAsk(p,price,'mBuy',p.id,'coins',`<p class="note">You will have ${fmt(S.coins-price)} coins left.</p>`);if(S.owned[p.id])return toast('Already in your club');if(S.coins<price)return toast('Not enough coins');if(ONLINE()){const x=await econ('aiBuy',{id:p.id,d:dayNo()});if(!x.ok)return toast(eMsg(x))}else{S.coins-=price;S.owned[p.id]=1;save();setCoins()}closeAll();SFX.card(4);toast(`${p.last} joined your club`);go('store')};
 function mktSellHTML(){return`<p class="sub" style="margin-top:14px">List players for coins. Near the market value they sell fast. Ask too much and nobody bites. A 5% fee is taken from every sale.</p>
  <button class="btn w" data-a="mPick">List a player</button>
  <h2 class="h">Listed <small>${S.mkt.list.length}/10</small></h2><div class="plist">${S.mkt.list.map(l=>{const p=P[l.id];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ${fmtT(expT(l.price,p))}</small></span><span></span><button class="btn2 sm" data-a="mCancel" data-v="${p.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
@@ -2169,10 +2175,11 @@ ACT.lgMg=v=>{LGV.mk.g=v;lgRe()};ACT.lgMs=v=>{LGV.mk.sort=v;lgRe()};
 /* what it would cost, at the cheapest, to get to eleven players after signing someone */
 function lgFill(l,n,skip){if(n<=0)return 0;return P.filter(q=>q.tw==null&&!q.sp&&l.claims[q.id]==null&&q.id!==skip).map(lgPrice).sort((a,b)=>a-b).slice(0,n).reduce((a,b)=>a+b,0)}
 function lgReserve(l,t,skip){return lgFill(l,11-(t.own.length+1),skip)}
-ACT.lgBuy=async id=>{id=+id;const l=lgCur(),u=myUid(),p=P[id],pr=lgPrice(p);if(!l||l.status==='done')return;const t=lgMe(l).team;
+ACT.lgBuy=async v=>{const[id0,ok]=String(v).split(':'),id=+id0;const l=lgCur(),u=myUid(),p=P[id],pr=lgPrice(p);if(!l||l.status==='done')return;const t=lgMe(l).team;
  if(l.claims[id]!==u&&l.claims[id]==null){const rs=lgReserve(l,t,id);if(t.coins-pr<rs&&t.coins>=pr)return toast(`Keep ${fmt(rs)} coins so you can still complete your eleven`)}
  if(l.claims[id]===u)return ACT.lgSellAsk(id);if(l.claims[id]!=null)return toast('Another manager owns him');if(t.coins<pr)return toast('Not enough league coins');if(t.own.length>=23)return toast('Your league squad is full (23)');
- let why='',sl=-1;const r=await lgMut(x=>{const tt=lgMe(x).team;if(x.claims[id]!=null){why='Someone just signed him';return false}if(tt.coins<pr){why='Not enough league coins';return false}
+ if(!ok)return withBase(()=>buyAsk(p,pr,'lgBuy',id,'league coins',`<p class="note">You will have ${fmt(t.coins-pr)} league coins left${t.own.length<10?`, and need ${10-t.own.length} more player${10-t.own.length>1?'s':''} after him`:''}.</p>`));
+ closeAll(); let why='',sl=-1;const r=await lgMut(x=>{const tt=lgMe(x).team;if(x.claims[id]!=null){why='Someone just signed him';return false}if(tt.coins<pr){why='Not enough league coins';return false}
   tt.coins-=pr;tt.own.push(id);x.claims[id]=u;sl=FORM[tt.f].findIndex((s,i)=>tt.xi[i]==null&&fit(p,s.p)===1);if(sl>=0)tt.xi[sl]=id;lgSnap(x)});
  if(!r){if(why)toast(why);return lgRe()}SFX.coin();toast(`${p.last} signed${sl>=0?' and put in your XI':''}`);lgRe()};
 ACT.lgSellAsk=id=>{const p=P[+id];sheet(`<h3>Sell ${esc(p.last)}?</h3><p class="sub">You get ${fmt(lgSell(p))} league coins back, and any manager can then sign him.</p><button class="btn w" data-a="lgSellGo" data-v="${p.id}">Sell for ${fmt(lgSell(p))}</button>`)};
@@ -3474,8 +3481,9 @@ ACT.mkView=id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return toast('Th
  sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p><p>Listed by <b>${esc(l.seller)}</b></p></div></div>
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  ${S.owned[p.id]?'<p class="note">You already have him in your club.</p>':`<button class="btn w${S.coins<l.price?' dis':''}" data-a="mkBuy" data-v="${l.id}">Buy now · <i class="cn"></i>${fmt(l.price)}</button>`}`)};
-ACT.mkBuy=async id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return;const p=P[l.pid];if(S.coins<l.price)return toast('Not enough coins');
- const r=await api('market/buy','POST',{id:l.id});if(r.d&&r.d.w)applyW(r.d.w);ACT.close();
+ACT.mkBuy=async v=>{const[id,ok]=String(v).split(':'),l=(MK.list||[]).find(x=>x.id===+id);if(!l)return;const p=P[l.pid];if(S.coins<l.price)return toast('Not enough coins');
+ if(!ok)return buyAsk(p,l.price,'mkBuy',l.id,'coins',`<p class="note">Sold by ${esc(l.seller)}. You will have ${fmt(S.coins-l.price)} coins left.</p>`);
+ const r=await api('market/buy','POST',{id:l.id});if(r.d&&r.d.w)applyW(r.d.w);closeAll();
  if(!r.ok){toast(r.d.error==='gone'?'Too late, someone else bought him':r.d.error==='owned'?'Already in your club':errT(r));MK.list=null;return go('store')}
  MK.list=MK.list.filter(x=>x.id!==l.id);SFX.card(4);toast(`${p.last} joined your club`);go('store')};
 function mkSellOnline(){if(!MK.mine)mkLoad();const m=MK.mine||{open:[],sold:[]};
