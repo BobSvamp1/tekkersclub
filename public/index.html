@@ -2075,9 +2075,11 @@ const lgCode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Ma
 const lgTeam0=c=>({coins:c,own:[],xi:Array(11).fill(null),bench:Array(7).fill(null),f:'433',tac:{m:'bal',s:'bal'},foc:{},lu:{}});
 function lgKick(l,r){return l.start+r*864e5}
 function lgNextRound(l,t=lgNow()){if(l.status!=='active')return-1;for(let r=0;r<l.fx.length;r++)if(lgKick(l,r)>t)return r;return-1}
-function lgSchedule(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length,rounds=[];
- for(let r=0;r<n-1;r++){const fx=[];for(let i=0;i<n/2;i++){const h=a[i],w=a[n-1-i];if(h&&w)fx.push(r%2?[w,h]:[h,w])}rounds.push(fx);a.splice(1,0,a.pop())}
- return rounds.concat(rounds.map(fx=>fx.map(([h,w])=>[w,h])))}
+/* a season is one week: 7 rounds, one a day. Everyone meets everyone in turn; small leagues go round again with home and away swapped */
+const LG_ROUNDS=7;
+function lgSchedule(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length,base=[];
+ for(let r=0;r<n-1;r++){const fx=[];for(let i=0;i<n/2;i++){const h=a[i],w=a[n-1-i];if(h&&w)fx.push(r%2?[w,h]:[h,w])}base.push(fx);a.splice(1,0,a.pop())}
+ const out=[];for(let r=0;r<LG_ROUNDS;r++){const c=Math.floor(r/base.length),fx=base[r%base.length];out.push(c%2?fx.map(([h,w])=>[w,h]):fx.map(x=>x.slice()))}return out}
 /* use base cards (no evolutions from anyone's main club) while a league round is simulated */
 function withBase(fn){const ch=[];for(const k in S.boost||{}){const p=P[k];if(p){ch.push([p,p.ovr,p.st]);p.ovr=p.b0;p.st=p.s0.slice()}}try{return fn()}finally{ch.forEach(([p,o,s])=>{p.ovr=o;p.st=s})}}
 function lgSide(l,u,r){const m=l.members[u],t=m.team,keys=Object.keys(t.lu||{}).map(Number).filter(k=>k<=r).sort((a,b)=>b-a),lu=keys.length?t.lu[keys[0]]:{xi:t.xi,f:t.f,tac:t.tac,foc:t.foc};
@@ -2131,7 +2133,7 @@ ACT.lgBset=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMu
 function lgSnap(l){const me=lgMe(l),r=lgNextRound(l);if(r<0)return;me.team.lu[r]={xi:me.team.xi.slice(),bench:(me.team.bench||[]).slice(),f:me.team.f,tac:{...me.team.tac},foc:{...me.team.foc}}}
 const lgRe=()=>keepScroll(()=>go('league'));
 ACT.lgHub=async()=>{LGV.id=null;go('league');if(await lgRefreshMine()||cur==='league')go('league')};
-ACT.lgNew=()=>{sheet(`<h3>Create a league</h3><p class="sub">Everyone starts with the same budget and builds a squad from scratch. One round is played every day at kick-off.</p>
+ACT.lgNew=()=>{sheet(`<h3>Create a league</h3><p class="sub">Everyone starts with the same budget and builds a squad from scratch. A season lasts one week: 7 rounds, one every day at kick-off. With an odd number of managers a computer team joins so nobody sits out.</p>
  <label class="lgf"><span>League name</span><input id="lgn" maxlength="24" value="${esc(S.name)} League"></label>
  <h4 class="rd">Starting budget</h4><div class="chips wrap" id="lgb">${LG_BUD.map((b,i)=>`<button class="chip${i===1?' on':''}" data-a="lgPickB" data-v="${b}">${fmt(b)}</button>`).join('')}</div>
  <h4 class="rd">Daily kick-off</h4><div class="chips wrap" id="lgk">${LG_HOURS.map(h=>`<button class="chip${h===20?' on':''}" data-a="lgPickK" data-v="${h}">${h}:00</button>`).join('')}</div>
@@ -2152,7 +2154,7 @@ async function lgJoinWith(c){const l=await NET.byCode(c);if(!l)return toast('No 
  ACT.close();lgOpen(l.id)}
 ACT.lgBot=async()=>{const l=lgCur();if(!l||l.status!=='lobby')return;if(Object.keys(l.members).length>=l.max)return toast('The league is full');await lgMut(x=>{if(x.status!=='lobby'||Object.keys(x.members).length>=x.max)return false;lgAddBot(x)});go('league')};
 ACT.lgStart=async()=>{const l=lgCur();if(!l||l.owner!==myUid()||l.status!=='lobby')return;if(Object.keys(l.members).length<2)return toast('You need at least two managers');
- const r=await lgMut(x=>{if(x.status!=='lobby')return false;const ids=Object.keys(x.members);x.order=ids.slice().sort();x.fx=lgSchedule(x.order);const d=new Date(lgNow());d.setHours(x.kick,0,0,0);if(d.getTime()-lgNow()<3*36e5)d.setDate(d.getDate()+1);x.start=d.getTime();x.status='active';
+ const r=await lgMut(x=>{if(x.status!=='lobby')return false;if(Object.keys(x.members).length%2)lgAddBot(x);const ids=Object.keys(x.members);x.order=ids.slice().sort();x.fx=lgSchedule(x.order);const d=new Date(lgNow());d.setHours(x.kick,0,0,0);if(d.getTime()-lgNow()<3*36e5)d.setDate(d.getDate()+1);x.start=d.getTime();x.status='active';
   for(const u of ids)if(x.members[u].bot)lgBotBuild(x,u)});if(!r)return;LGV.tab='team';go('league');toast('The league has started. Build your squad before the first kick-off')};
 ACT.lgTab=v=>{LGV.tab=v;go('league')};
 ACT.lgBack=()=>ACT.lgHub();
