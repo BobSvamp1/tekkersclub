@@ -1399,8 +1399,10 @@ const hsh=n=>{n=Math.imul(n+1,2654435761)>>>0;n^=n>>>15;return Math.imul(n,22468
 const shade=(hx,t)=>{const n=parseInt(hx.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(t>0?v+(255-v)*t:v*(1+t)).toString(16).padStart(2,'0')).join('')};
 const SPON=['VOLTRA','NORVIA','AERIX','SOLMAR','KESTREL','ORBIQ','HALDEN','MIRAVO','LUMEN','TORVA'];
 const EYES=['#3a2414','#4a2e18','#5c3b20','#2f4f73','#4d6a3a','#6b7f8f'];
-function face(p){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>4)%3:(h>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
- let o=`<svg viewBox="0 0 100 100" class="face">`;o+=hairBack(hairOf(p),xl,xr,hg,hc);
+/* ink outline around card portraits; colour follows the card tier */
+const FOL={bronze:'#2e1405',silver:'#141c27',gold:'#2f1d00',prime:'#24040f',mythic:'#170630',totw:'#050505'};
+function face(p,ol){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>4)%3:(h>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
+ let o=`<svg viewBox="0 0 100 100" class="face">${ol?`<g filter="url(#fo-${tier(p)})">`:''}`;o+=hairBack(hairOf(p),xl,xr,hg,hc);
  o+=`<path d="M1 100C2 85 13 77 29 74L41 69H59L71 74C87 77 98 85 99 100Z" fill="url(#kt${k.id})"/>`;
  o+=`<path d="M10 82C19 77 28 75 37 72M90 82C81 77 72 75 63 72" stroke="${k.c2}" stroke-width="1.8" fill="none" opacity=".85"/>`;
  o+=`<path d="M28 86C32 92 31 97 29 100M72 86C68 92 69 97 71 100M50 86V100" stroke="#000" stroke-opacity=".16" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
@@ -1420,7 +1422,7 @@ function face(p){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,
  o+=`<path d="M45 54.3Q50 52.5 55 54.3Q50 55.3 45 54.3Z" fill="${shade(sk,-.38)}"/><path d="M45.5 54.5Q50 57.6 54.5 54.5Q50 55.7 45.5 54.5Z" fill="${shade(sk,-.2)}"/><path d="M44.8 54.35Q50 55.4 55.2 54.35" stroke="#2a140c" stroke-width=".6" fill="none" opacity=".6"/>`;
  o+=hair2(hairOf(p),xl,xr,hg,hc,h);
  o+=`<ellipse cx="46" cy="${HSTY[hairOf(p)]==='bald'?20:26}" rx="7" ry="4" fill="#fff" opacity=".13"/><path d="M${xl} 30C${xl-.4} 40 ${xl+1} 50 ${50-fw*.6} 57" stroke="#fff" stroke-opacity=".22" stroke-width="1" fill="none"/>`;
- return o+'</svg>'}
+ return o+(ol?'</g>':'')+'</svg>'}
 /* hairstyles: 15 cuts, picked per player so neighbours rarely match */
 const HSTY=['crop','sidepart','quiff','slick','buzz','fade','curltop','afro','hightop','twists','cornrows','bun','long','bald','hawk'];
 const HCAT=[0,0,0,0,1,1,0,3,3,3,1,2,2,4,5];
@@ -1463,8 +1465,8 @@ function hairSVG(t,xl,xr,g,c,h){const st=`stroke="${shade(c,-.45)}" stroke-opaci
  default:return`<path d="M${xl} 34C${xl-1.5} 17 44 7 57 8.5C65 9.5 ${xr+1.5} 17 ${xr} 33C${xr-2} 25.5 60 21.5 53.5 21.5C46.5 21.5 41.5 25.5 ${xl+1.5} 33Z" fill="${g}"/><path d="M45 10Q52 12 57 18M50 8.5Q58 10 61 16M42 13Q47 15 50 20" ${st}/>`}}
 const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.st[3]-48)/10)+(h%2),1,5),wf:clamp(2+(h>>3)%3+(p.ovr>=86?1:0),1,5)}};
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
-const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+ return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
+const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* ---------- packs v2 ---------- */
 const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
 document.documentElement.style.setProperty('--crimp',PK_CRIMP);
@@ -3362,7 +3364,8 @@ P.forEach(p=>{if(p&&p.look)p.look.hs=HCAT[hairOf(p)]});
 {let d='';SKIN.forEach((c,i)=>{d+=`<radialGradient id="sk${i}" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="${shade(c,.16)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.3)}"/></radialGradient><linearGradient id="nk${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c,-.38)}"/><stop offset="1" stop-color="${shade(c,-.05)}"/></linearGradient>`});
  HAIR.forEach((c,i)=>{d+=`<linearGradient id="hr${i}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${shade(c,.25)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.4)}"/></linearGradient>`});
  CLUBS.forEach(k=>{d+=`<linearGradient id="kt${k.id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${shade(k.c1,.22)}"/><stop offset=".45" stop-color="${k.c1}"/><stop offset="1" stop-color="${shade(k.c1,-.5)}"/></linearGradient>`});
- d+=`<pattern id="hstx" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".6" r=".45" fill="#000"/><circle cx="1.6" cy="1.5" r=".35" fill="#000"/></pattern>`;$('#gdefs').innerHTML=d;
+ d+=`<pattern id="hstx" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".6" r=".45" fill="#000"/><circle cx="1.6" cy="1.5" r=".35" fill="#000"/></pattern>`;Object.entries(FOL).forEach(([t,c])=>{d+=`<filter id="fo-${t}" x="-8%" y="-8%" width="116%" height="116%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="a"/><feMorphology in="a" operator="erode" radius="1.3" result="c"/><feMorphology in="c" operator="dilate" radius="1.6" result="d"/><feFlood flood-color="${c}"/><feComposite in2="d" operator="in" result="o"/><feGaussianBlur in="SourceGraphic" stdDeviation="1.3" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="table" tableValues="0 1 1 1"/></feComponentTransfer><feComposite in="b2" in2="c" operator="in" result="f"/><feMerge><feMergeNode in="o"/><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`});
+ $('#gdefs').innerHTML=d;
  const bk=[];for(let i=0;i<28;i++){const a=(.05+R()*.13).toFixed(2),r=2+R()*7;bk.push(`radial-gradient(circle at ${(R()*100).toFixed(1)}% ${(R()*38).toFixed(1)}%,rgba(220,230,255,${a}) ${r.toFixed(1)}px,transparent ${(r+1.6).toFixed(1)}px)`)}
  $('#app').style.setProperty('--bokeh',bk.join(','))}
 {/* drop cards that no longer exist (Team of the Week was removed) */let gone=0;for(const k in S.owned)if(!P[k]){delete S.owned[k];S.coins+=2000;gone++}
