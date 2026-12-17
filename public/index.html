@@ -2696,6 +2696,7 @@ function startAct(a){a.t=0;const b=M.ball;
   if(a.icpt){psTag(a.to,'int')||(a.hl&&tagP(a.to,'Interception'))}
   if(a.force)a.to.force=a.force;M.loose=null;a.fx=b.x;a.fy=b.y;a.tx=a.force?a.force[0]:a.to.x;a.ty=(a.force?a.force[1]:a.to.y)+(a.to.side?.012:-.012);if(a.curl){const mx=(a.fx+a.tx)/2,my=(a.fy+a.ty)/2,dx=a.tx-a.fx,dy=a.ty-a.fy,L=Math.hypot(dx,dy)||1;a.cx=mx-dy/L*a.curl*.06;a.cy=my+dx/L*a.curl*.06}if(a.corner&&M.sp){M.sp.go=1;M.sp.land=[a.tx,a.ty]}
   if(from&&!a.force&&!a.icpt){const pa=P[from.id].st[2];if(pa<78){const e=(78-pa)/100*.09;a.tx+=(R()-.5)*2*e;a.ty+=(R()-.5)*e}}
+  if(a.force&&a.to&&!a.corner&&!a.icpt){const r=a.to,rd=Math.hypot(a.tx-r.x,a.ty-r.y),reach=r.spd*1.5*(a.d||600)*1.15;if(rd>reach){const k=reach/rd;a.tx=r.x+(a.tx-r.x)*k;a.ty=r.y+(a.ty-r.y)*k;r.force=[a.tx,a.ty-(r.side?.012:-.012)]}}
   const L=Math.hypot(a.tx-a.fx,a.ty-a.fy);if(!a.hl||!a.force)a.d=a.style==='long'||a.style==='cross'?clamp(520+L*900,650,1250):clamp(240+L*1100,300,1000);else a.d=Math.max(a.d,clamp(260+L*1000,320,1100));a.lift=a.style==='long'||a.style==='cross'?1+L:a.style==='through'?.02:L>.3?.5:.05;a.trail=a.style==='through'||a.style==='long'||a.style==='cross';if(a.throwin){a.lift=.2;a.z0=.85;a.trail=0}
   M.carrier=null;M.recv=a.to;if(a.style==='through'&&a.to)a.to.sprint=1;
   if(a.corner&&a.force&&a.to){const r=a.to,dist=Math.hypot(a.force[0]-r.x,a.force[1]-r.y),walk=r.spd*.95,run=r.spd*1.3,need=dist/(a.d*.8),spr=need>walk;M.recv=null;r.force=null;a.run={p:r,spr,t0:clamp(1-dist/((spr?run:walk)*.93)/a.d,.12,.8)}}}
@@ -2740,6 +2741,8 @@ function skTick(a,t){const c=a.c,b=M.ball,sd=a.sd,dir=a.dir,D=a.D,mv=a.mv;if(!mv
   if(t>=t0){const around=D?[D.x-sd*.035,D.y]:T,past=Math.hypot(c.x-T[0],c.y-T[1])<.05||dir*(c.y-(D?D.y:T[1]))>0;c.force=past?[T[0],T[1]]:around;c.sprint=1}
   if(t>.9&&Math.hypot(c.x-b.x,c.y-b.y)<.05)foot(0,.012);if(t>.94&&Math.hypot(c.x-b.x,c.y-b.y)>.03&&(a.ext=(a.ext||0)+1)<120)a.t=a.d*.94}
  else{go(0,.02);foot(0,.012)}}
+/* if a team-mate is standing right by a free ball while the chosen player is still far away, the near one takes it */
+function closerMate(p){if(!p||M.sp)return p;const b=M.ball,dp=Math.hypot(p.x-b.x,p.y-b.y);if(dp<.06)return p;let best=p,bd=.028;for(const q of M.pl){if(q===p||q.gone||q.side!==p.side||q.slot===0)continue;const d=Math.hypot(q.x-b.x,q.y-b.y);if(d<bd){bd=d;best=q}}return best}
 /* keeper saves: the ball is aimed at where his hands will be, so they really meet */
 const GK_REACH=.028;
 /* where a keeper's hands are, relative to his feet: dx across the pitch, z as ball height (same geometry as drawPl) */
@@ -2780,14 +2783,17 @@ function endAct(a){
   else{SFX.ooh();ambLevel(.06);const g=pl(1-s,0);if(ev.res==='save'){if(!psTag(g,'far'))psTag(g,'refl');M.carSide=1-s;M.recv=null;const v=a.sv||{ty:'catch'};
     if(v.ty==='catch'){M.carrier=g;M.ball.z=0;M.q.unshift({k:'call',fn:()=>setPose(g,'hold',1100)},{k:'wait',d:900,hl:1})}
     else if(v.ty==='dcatch'){M.carrier=null;M.gkb={g,dd:v.dd};SFX.kick(.5);const left=g.pose==='dive'?Math.max(0,g.pd-g.pt):0;M.q.unshift({k:'wait',d:left+300,hl:1},{k:'call',fn:()=>{M.gkb=null;M.carrier=g;M.ball.z=0;setPose(g,'hold',1100)}},{k:'wait',d:800,hl:1})}
-    else{M.carrier=null;SFX.kick(.9);const B=M.ball,rx=clamp(B.x+v.dd*(.03+R()*.05),.3,.7),ry=s?1-(.07+R()*.06):.07+R()*.06;M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:g,d:2600,hl:1},{k:'call',fn:()=>setPose(g,'hold',1000)},{k:'wait',d:700,hl:1})}}else{M.carSide=1-s;M.carrier=null;M.q.unshift({k:'wait',d:500,hl:1},{k:'place',x:.5+(R()-.5)*.12,y:s?1-5.5/105:5.5/105,d:1600,tk:g,hl:1,pop:1},{k:'meet',p:g,d:900,hl:1})}}}}
+    else{M.carrier=null;SFX.kick(.9);const B=M.ball,att=M.pl.filter(p=>p.side===s&&!p.gone);let rx=.5,ry=.9,bs=-1;for(let i=0;i<6;i++){const x=clamp(B.x+v.dd*(.03+R()*.06),.3,.7),y=s?1-(.06+R()*.07):.06+R()*.07,d=Math.min(9,...att.map(p=>Math.hypot(p.x-x,p.y-y)));if(d>bs){bs=d;rx=x;ry=y}}const D=M.pl.filter(p=>p.side===g.side&&p.slot>0&&!p.gone).sort((p,q)=>Math.hypot(p.x-rx,p.y-ry)-Math.hypot(q.x-rx,q.y-ry))[0],dD=D?Math.hypot(D.x-rx,D.y-ry):9;
+     /* a defender on the spot cleans it up; otherwise the keeper gets up and gathers it */
+     if(D&&dD<.09)M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:D,d:1600,hl:1},{k:'wait',d:300,hl:1});
+     else M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:g,d:2600,hl:1},{k:'call',fn:()=>setPose(g,'hold',1000)},{k:'wait',d:700,hl:1})}}else{M.carSide=1-s;M.carrier=null;M.q.unshift({k:'wait',d:500,hl:1},{k:'place',x:.5+(R()-.5)*.12,y:s?1-5.5/105:5.5/105,d:1600,tk:g,hl:1,pop:1},{k:'meet',p:g,d:900,hl:1})}}}}
 function tick(dt,now){const b=M.ball;let a=M.act;
  if(a&&a.k==='rep'&&!M.paused){const RP=M.rep,slow=RP.tt>RP.g-650&&RP.tt<RP.g+250;RP.tt+=dt*(slow?.28:.6);if(RP.tt>=RP.end)a.t=a.d=1;const fr=RP.fr,tt=RP.tt;let i=0;while(i<fr.length-1&&fr[i+1].t<tt)i++;const f=fr[i];b.x=f.b[0];b.y=f.b[1];b.z=f.b[2];M.carrier=f.c;M.pl.forEach((p,j)=>{const q=f.p[j];p.x=q[0];p.y=q[1];p.ph=q[2];p.pose=q[3];p.pt=q[4];p.pd=q[5];p.dd=q[6];p.vx=q[7];p.vy=q[8]});
   tickFx(dt*.5);
   if(a.t>=a.d){M.act=null;endAct(a)}return}
  if(M.paused)return;
  let mul=a&&a.hl?1:M.speed,gdt=dt*mul;
- if(M.loose&&!a){const L=M.loose;L.force=[b.x,b.y+(L.side?-.01:.01)];M.looseT=(M.looseT||0)+gdt;if(Math.hypot(L.x-b.x,L.y-b.y)<.03||M.looseT>1500){L.force=null;M.carrier=L;M.carSide=L.side;M.loose=null}}
+ if(M.loose&&!a){const L0=M.loose,L=closerMate(L0);if(L!==L0){L0.force=null;M.loose=L}L.force=[b.x,b.y+(L.side?-.01:.01)];M.looseT=(M.looseT||0)+gdt;if(Math.hypot(L.x-b.x,L.y-b.y)<.03||M.looseT>3000){L.force=null;M.carrier=L;M.carSide=L.side;M.loose=null}}
  if(!M.over&&!M.loose){if(!a){if(M.q.length){a=M.act=M.q.shift();startAct(a);mul=a.hl?1:M.speed;gdt=dt*mul}else nextMinute()}
   if(a){a.t+=gdt;const t=clamp(a.t/(a.d||1),0,1);
    if(a.k==='intro'&&M.intro){M.intro.t=a.t;const it=a.t;
@@ -2795,6 +2801,7 @@ function tick(dt,now){const b=M.ball;let a=M.act;
     if(it>5700&&!M.intro.g){M.intro.g=1;M.pl.forEach(p=>{p.faceCam=0;p.walk=0;p.force=null});if(M.ref)M.ref.force=null;M.setup=1}}
    if((a.k==='place'&&!a.pop)||a.k==='block'||a.k==='outt'||a.k==='parry'){const e=a.k==='block'||a.k==='parry'?1-(1-t)**2:ease(t);b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e;b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)}
    if(a.k==='kow'){if(a.t>600&&!a.ok){const T0=teamTargets(now);let ok=1;for(const [p,q] of T0)if(Math.hypot(p.x-q.x,p.y-q.y)>.03){ok=0;break}if(ok)a.t=a.d}}
+   if(a.k==='meet'&&a.p&&!a.at&&!a.ko&&a.p.slot>0&&!a.auto){const q=closerMate(a.p);if(q!==a.p){a.p.force=null;a.p=q}}
    if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-.012:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.03)a.t=a.d}}
    if(a.k==='pick'&&a.p){a.p.force=[b.x,b.y];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.01)a.t=a.d}
    if(a.k==='foul'&&a.D&&a.c){a.D.force=[a.c.x,a.c.y];const dd=Math.hypot(a.D.x-a.c.x,a.D.y-a.c.y);if(!a.s1&&(t>.55||dd<.03)){a.s1=1;setPose(a.D,'slide',600,a.c.x>a.D.x?1:-1);a.D.vx=(a.c.x-a.D.x)*.004;a.D.vy=(a.c.y-a.D.y)*.004;setPose(a.c,'fall',1100,a.c.x>a.D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=null;a.c.force=null;if(!M.skip&&M.speed<4)SFX.whistle(1)}}
