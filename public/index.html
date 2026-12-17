@@ -1164,6 +1164,18 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .bask{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;margin:6px 0 16px}
 .bask-c{width:110px;font-size:11px}.bask-k{width:110px}.bask-k>*{max-width:100%}.bask small{color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font:700 11px/1 var(--hd)}
 .bask h3{margin:6px 0 8px}.bask-p{display:flex;align-items:center;gap:6px;font:800 22px/1 var(--hd);margin:0 0 6px}.bask .note{margin:0}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;margin:4px 0 12px}
+.cmp-p{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.cmp-p small{color:var(--mute);font:700 11px/1 var(--hd);text-transform:uppercase;letter-spacing:.08em}
+.cmp-c{font-size:12px}.cmp-vs{align-self:center;font:900 italic 22px/1 var(--hd);color:var(--gold);margin-top:40px}
+.cmp-rows{display:grid;gap:4px;margin-bottom:12px}
+.cmp-r{display:grid;grid-template-columns:34px 1fr 34px 40px;align-items:center;gap:8px;padding:6px 10px;background:rgba(255,255,255,.04)}
+.cmp-r>b{font:800 16px/1 var(--hd);text-align:center}.cmp-r>span{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px/1 var(--hd);color:var(--mute);letter-spacing:.08em}
+.cmp-r.big>b{font-size:22px}.cmp-r em{font:800 14px/1 var(--hd);font-style:normal;text-align:right;color:var(--mute)}.cmp-r em.up,.cmp-team em.up{color:var(--acc)}.cmp-r em.dn,.cmp-team em.dn{color:#ff6b6b}
+.cmp-bar{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;height:5px}.cmp-bar s{display:flex;height:100%;background:rgba(255,255,255,.06)}.cmp-bar s.l{justify-content:flex-end}
+.cmp-bar u{display:block;height:100%;background:#8d98bf}.cmp-bar s.r.up u{background:var(--acc)}.cmp-bar s.r.dn u{background:#ff6b6b}
+.cmp-team{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.cmp-team>div{padding:10px 12px;background:rgba(255,255,255,.05)}
+.cmp-team small{display:block;color:var(--mute);font:700 11px/1 var(--hd);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}.cmp-team b{font:800 18px/1 var(--hd);margin-right:8px}.cmp-team em{font:800 14px/1 var(--hd);font-style:normal;color:var(--mute)}
+.cmp-p small.cbad{color:#ff8a8a;text-transform:none;letter-spacing:0;font:600 12px/1.2 var(--bd)}
 </style>
 </head><body>
 
@@ -2295,9 +2307,26 @@ ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,
  const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
  const html=`${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
  <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
- <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="assign" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
+ <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
  if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
  sheet(html)};
+/* FIFA-style comparison: the player in the spot against the one you're thinking of bringing in */
+ACT.slotCmp=v=>{const[i,id]=v.split(':').map(Number),f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,a=P[xi[i]],b=P[id];if(!a)return ACT.assign(v);
+ const x2=xi.slice(),j=x2.indexOf(id);if(j>=0)[x2[i],x2[j]]=[x2[j],x2[i]];else x2[i]=id;
+ const c1=chemCalc(xi,f),c2=chemCalc(x2,f),r1=xiRating(xi),r2=xiRating(x2),gk=a.pos==='GK',same=(a.pos==='GK')===(b.pos==='GK'),L=gk?GKK:SK;
+ const d=(n,o)=>n>o?`<em class="up">+${n-o}</em>`:n<o?`<em class="dn">−${o-n}</em>`:'<em>=</em>',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
+ const fitT=p=>{const ft=fit(p,pos);return ft===1?'':`<small class="cbad">${ft>=.9?'Similar position':'Out of position'}</small>`};
+ sheet(`<h3>Compare · ${pos}</h3><div class="cmp">
+  <div class="cmp-p"><small>In the team</small><div class="cmp-c">${card(a)}</div>${dots(c1.ch[i])}${fitT(a)}</div>
+  <div class="cmp-vs">VS</div>
+  <div class="cmp-p"><small>${j>=0?'Swaps places':'Coming in'}</small><div class="cmp-c">${card(b)}</div>${dots(c2.ch[i])}${fitT(b)}</div></div>
+ <div class="cmp-rows">
+  <div class="cmp-r big"><b>${a.ovr}</b><span>Rating</span><b>${b.ovr}</b>${d(b.ovr,a.ovr)}</div>
+  ${same?L.map((k,n)=>{const va=a.st[n],vb=b.st[n],mx=Math.max(va,vb,1);return`<div class="cmp-r"><b>${va}</b><span>${k}<i class="cmp-bar"><s class="l"><u style="width:${va/mx*100}%"></u></s><s class="r${vb>va?' up':vb<va?' dn':''}"><u style="width:${vb/mx*100}%"></u></s></i></span><b>${vb}</b>${d(vb,va)}</div>`}).join(''):'<p class="note">Goalkeeper and outfield stats can\'t be compared.</p>'}
+ </div>
+ <div class="cmp-team"><div><small>Team rating</small><b>${r1} → ${r2}</b>${d(r2,r1)}</div><div><small>Team chemistry</small><b>${c1.tot} → ${c2.tot}</b>${d(c2.tot,c1.tot)}</div></div>
+ <div class="two"><button class="btn2" data-a="close">Back</button><button class="btn" data-a="slotDo" data-v="${i}:${id}">${j>=0?'Swap them':'Bring him in'}</button></div>`)};
+ACT.slotDo=v=>{closeAll();setTimeout(()=>ACT.assign(v),0)};
 ACT.assign=v=>{const[i,id]=v.split(':').map(Number),xi=S.squad.xi,j=xi.indexOf(id);if(j>=0)[xi[i],xi[j]]=[xi[j],xi[i]];else{const bj=(S.squad.bench||[]).indexOf(id);if(bj>=0)S.squad.bench[bj]=xi[i];xi[i]=id}save();ACT.close();go('squad');
  [i,j].forEach(k=>{if(k>=0){const s=document.querySelectorAll('.slot')[k];if(s)s.classList.add('pop')}})};
 ACT.filt=v=>{cf=v;go('club')};
