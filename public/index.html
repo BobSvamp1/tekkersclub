@@ -24,7 +24,7 @@ html,body{height:100%}
 body{margin:0;background:#04070f;color:var(--ink);font:16px/1.45 var(--bd);overflow:hidden;user-select:none;-webkit-user-select:none}
 button{touch-action:manipulation;font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes up{from{opacity:0;transform:translate(var(--dx,0px),12px)}}
 @keyframes sh{0%{background-position:160% 0}60%,100%{background-position:-90% 0}}
 @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes tw{0%{opacity:.25}100%{opacity:.95}}
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .cn{position:relative;display:inline-block;font-size:20px;width:1em;height:1em;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7cc,#ffcc4d 45%,#a46f0e);box-shadow:inset 0 0 0 .1em rgba(110,70,0,.45),inset 0 0 0 .17em rgba(255,240,190,.55),0 0 8px rgba(255,204,77,.4);vertical-align:middle;font-style:normal}
 .cn::after{content:'TC';position:absolute;inset:0;display:grid;place-items:center;font:900 .46em/1 var(--hd);color:#7a4a00;text-shadow:0 .04em 0 rgba(255,240,190,.8);letter-spacing:-.02em;padding-right:.04em}
 #view{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:4px 14px 28px;-webkit-overflow-scrolling:touch}
-#view.fade>*{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+#view.fade>*{animation:up .42s cubic-bezier(.16,.84,.24,1) both}
 #view.fade>*:nth-child(2){animation-delay:.04s}#view.fade>*:nth-child(3){animation-delay:.08s}#view.fade>*:nth-child(n+4){animation-delay:.12s}
 #nav{flex:none;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(180deg,rgba(9,15,34,.94),#05080f);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #nav::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(33,240,179,.6),transparent)}
@@ -1188,6 +1188,29 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .seg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;letter-spacing:.02em}
 @media (max-width:420px){.seg button{font-size:14px!important}}
 .plkb{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%}.plkb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* home stadium: sweeping spotlights, camera flashes in the crowd, drifting haze, breathing floodlights */
+.hh-art .sw{position:absolute;top:-8%;width:46%;height:120%;pointer-events:none;transform-origin:50% 0;will-change:transform;contain:strict;
+ background:conic-gradient(from 170deg at 50% 0,transparent 0 5deg,rgba(225,236,255,.2) 10deg,rgba(255,255,255,.07) 14deg,transparent 21deg)}
+.hh-art .sw.a{left:2%;animation:hhsw 9s ease-in-out infinite alternate}
+.hh-art .sw.b{right:2%;animation:hhsw2 11s ease-in-out -4s infinite alternate}
+@keyframes hhsw{from{transform:rotate(-24deg)}to{transform:rotate(18deg)}}
+@keyframes hhsw2{from{transform:rotate(22deg)}to{transform:rotate(-16deg)}}
+.hh-art .fl{position:absolute;left:0;right:0;top:24%;height:30%;pointer-events:none;will-change:opacity;
+ background:radial-gradient(circle,#fff 0 1.1px,transparent 2px) 13% 30%/1px 1px no-repeat,radial-gradient(circle,#fff 0 1.1px,transparent 2px) 38% 62%/1px 1px no-repeat,radial-gradient(circle,#fff 0 1px,transparent 2px) 71% 40%/1px 1px no-repeat,radial-gradient(circle,#fff 0 1.2px,transparent 2px) 86% 70%/1px 1px no-repeat,radial-gradient(circle,#fff 0 1px,transparent 2px) 55% 22%/1px 1px no-repeat}
+.hh-art .fl{background:none}
+.hh-art .fl::before,.hh-art .fl::after{content:'';position:absolute;inset:0;will-change:opacity;
+ background:radial-gradient(circle at 12% 35%,rgba(255,255,255,.95) 0 1.2px,transparent 3px),radial-gradient(circle at 37% 66%,rgba(255,255,255,.9) 0 1px,transparent 3px),radial-gradient(circle at 63% 28%,rgba(255,255,255,.95) 0 1.3px,transparent 3px),radial-gradient(circle at 88% 58%,rgba(255,255,255,.9) 0 1px,transparent 3px);animation:hhfl 3.1s steps(1) infinite}
+.hh-art .fl::after{background:radial-gradient(circle at 24% 58%,rgba(255,255,255,.95) 0 1.2px,transparent 3px),radial-gradient(circle at 49% 32%,rgba(255,240,210,.9) 0 1px,transparent 3px),radial-gradient(circle at 76% 70%,rgba(255,255,255,.95) 0 1.2px,transparent 3px),radial-gradient(circle at 94% 30%,rgba(255,255,255,.85) 0 1px,transparent 3px);animation-duration:4.3s;animation-delay:-1.7s}
+@keyframes hhfl{0%,100%{opacity:0}6%{opacity:1}9%{opacity:0}48%{opacity:0}52%{opacity:.9}55%{opacity:0}}
+.hh-art .mo{position:absolute;left:-20%;right:-20%;top:38%;height:34%;pointer-events:none;opacity:.5;will-change:transform;
+ background:radial-gradient(40% 60% at 30% 50%,rgba(190,210,255,.10),transparent 70%),radial-gradient(35% 55% at 72% 45%,rgba(190,210,255,.08),transparent 70%);animation:hhmo 18s ease-in-out infinite alternate}
+@keyframes hhmo{to{transform:translateX(8%)}}
+.hh-art .lt{animation:hhlt 4s ease-in-out infinite alternate}.hh-art .lt.r{animation-delay:-2s}
+@keyframes hhlt{to{opacity:.72}}
+.hh-card .card{animation:hhcd 5s ease-in-out infinite}
+@keyframes hhcd{50%{transform:translateY(-5px)}}
+body.lo .hh-art .sw,body.lo .hh-art .fl,body.lo .hh-art .mo{display:none}body.lo .hh-art .lt,body.lo .hh-card .card{animation:none}
+@media (prefers-reduced-motion:reduce){.hh-art .sw,.hh-art .fl::before,.hh-art .fl::after,.hh-art .mo,.hh-art .lt,.hh-card .card{animation:none!important}.fade>*{animation-duration:.01s!important}}
 </style>
 </head><body>
 
@@ -1589,8 +1612,10 @@ const sndIco=()=>SND.on?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z
 let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
-function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
-function go(v){cur=v;if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view');el.innerHTML=VIEWS[v]();el.scrollTop=0;el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
+function renderTop(){document.body.classList.toggle('lo',S.gfx==='lo');const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
+function go(v){cur=v;if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view'),TABS=['home','squad','play','store','club'],tab=x=>TABS.indexOf(x==='draft'||x==='league'||x==='friends'?'play':x),a=tab(goPrev),b2=tab(v),dir=a<0||b2<0||a===b2?0:b2>a?1:-1;goPrev=v;
+ el.innerHTML=VIEWS[v]();el.scrollTop=0;el.style.setProperty('--dx',dir*26+'px');el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
+var goPrev=null;
 function sheet(html){const d=document.createElement('div');d.className='sh';d.innerHTML=`<div class="shb" data-a="close"></div><div class="shp"><i class="grab"></i>${html}</div>`;$('#ov').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));return d}
 function tap(el,ms=1e9){return new Promise(res=>{let done=0,t;const f=()=>{if(done)return;done=1;el.removeEventListener('pointerdown',f);clearTimeout(t);res()};t=setTimeout(f,ms);setTimeout(()=>el.addEventListener('pointerdown',f),120)})}
 
@@ -1598,7 +1623,7 @@ const VIEWS={};
 VIEWS.home=()=>{const T=myT(),best=T.ps.slice().sort((a,b)=>b.sp-a.sp||b.ovr-a.ovr)[0],s=S.season,c=S.cup,live=c&&!c.done,avail=SBCS.filter(ch=>sbcOpenOk(ch)&&(ch.rep?sbcLeft(ch)>0:!S.sbc[ch.id])).length,evA=Object.values(S.evo.active),evR=evA.filter(evoReady).length,sd=s.m>=10;
  const op=sd?null:seasonOpp(),need=Math.max(0,PROMO-s.pts),k=wkState(),ob=wkObjs(),od=ob.filter(id=>(k.prog[id]||0)>=WOBJ[id].n).length,oc=ob.some(id=>(k.prog[id]||0)>=WOBJ[id].n&&!k.claimed[id])||(ob.every(id=>k.claimed[id])&&!k.pick);
  const res=Array.from({length:10},(_,i)=>`<i class="${s.res[i]||(i===s.m?'nx':'')}"></i>`).join('');
- return`${instBanner()}<div class="hh" style="--c:${divCol(s.div)}"><div class="hh-art"><i class="cr"></i><div class="pt">${PITCH_SVG}</div><i class="bm l"></i><i class="bm r"></i><i class="lt l"></i><i class="lt r"></i><i class="vg"></i></div>
+ return`${instBanner()}<div class="hh" style="--c:${divCol(s.div)}"><div class="hh-art"><i class="cr"></i><div class="pt">${PITCH_SVG}</div><i class="bm l"></i><i class="bm r"></i><i class="sw a"></i><i class="sw b"></i><i class="fl"></i><i class="lt l"></i><i class="lt r"></i><i class="mo"></i><i class="vg"></i></div>
  <button class="hh-hit" data-a="nav" data-v="play" aria-label="Season overview"></button>
  <div class="hh-card" style="--glow:${GLOW[tier(best)]}">${card(best,'shine')}</div>
  <div class="hh-top"><span class="db">${divBadge(s.div)}</span><div><small>${sd?'Season complete':`Season · match ${s.m+1} of 10`}</small><b>Division ${s.div}</b></div></div>
@@ -3296,7 +3321,7 @@ function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"
 function setOpen(){const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
 ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
-ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';save();setOpen()};
+ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';document.body.classList.toggle('lo',S.gfx==='lo');save();setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
 ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem('primexi-v2');localStorage.removeItem('primexi-net')}catch(e){}location.reload()};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
