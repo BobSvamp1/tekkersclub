@@ -1219,6 +1219,27 @@ body.lo .hh-art .sw,body.lo .hh-art .fl,body.lo .hh-art .mo{display:none}body.lo
 .hq>span:empty,.hm-t>span:empty{display:none}
 /* landing: one idea, one button */
 .gt-tag span{display:block}.gt-tag{font:800 italic 28px/1.08 var(--hd)!important;text-transform:uppercase;letter-spacing:.01em;color:#fff!important;margin:22px auto 22px!important;text-align:center}
+/* landing: a pack shakes, its top tears off, the star card rises out and two more fan out beside it */
+.gt-cards.rip .gc{animation:none}
+.gt-pk{position:absolute;left:50%;top:-6px;width:150px;margin-left:-75px;z-index:3;pointer-events:none;animation:gtpk .5s cubic-bezier(.2,.8,.3,1.2) both,gtsh .5s .6s linear both}
+.gt-pk .pack{width:100%}
+.gt-pkb,.gt-pkt{position:relative}.gt-pkt{position:absolute;inset:0}
+.gt-pkb{clip-path:inset(15% -20% -20% -20%);animation:gtdrop .4s 1.75s cubic-bezier(.5,0,.8,.4) forwards}
+.gt-pkt{clip-path:inset(-20% -20% 85% -20%);animation:gttop .7s 1.15s cubic-bezier(.3,.6,.2,1) forwards}
+.gt-pkm{position:absolute;left:4%;right:4%;top:15%;height:4px;margin-top:-2px;border-radius:2px;background:#fff;box-shadow:0 0 14px 5px #ff7ab0,0 -14px 40px 12px rgba(255,140,200,.6);opacity:0;transform:scaleX(0);animation:gtm .9s 1.1s ease-out forwards}
+.gt-cards.rip .b{z-index:2;animation:gtup .8s 1.35s cubic-bezier(.2,.9,.25,1.15) both,gtf2 4s 2.6s ease-in-out infinite}
+.gt-cards.rip .a{animation:gtfa .6s 2.05s cubic-bezier(.2,.9,.3,1.2) both}
+.gt-cards.rip .c{animation:gtfc .6s 2.05s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes gtpk{from{opacity:0;transform:translateY(30px) scale(.85)}}
+@keyframes gtsh{0%,100%{transform:none}15%{transform:rotate(-4deg)}35%{transform:rotate(4deg)}55%{transform:rotate(-3deg) translateY(-2px)}75%{transform:rotate(2deg)}}
+@keyframes gttop{to{transform:translate(70px,-150px) rotate(38deg);opacity:0}}
+@keyframes gtm{20%{opacity:1;transform:scaleX(1)}70%{opacity:1;transform:scaleX(1)}to{opacity:0;transform:scaleX(1)}}
+@keyframes gtdrop{60%{opacity:.25}to{transform:translateY(80px) scale(.92);opacity:0}}
+@keyframes gtup{from{transform:translateX(-50%) translateY(120px) scale(.9);opacity:0}25%{opacity:1}}
+@keyframes gtf2{0%,100%{transform:translateX(-50%) scale(1.12)}50%{transform:translateX(-50%) scale(1.12) translateY(-6px)}}
+@keyframes gtfa{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
+@keyframes gtfc{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gt-pk{display:none}.gt-cards.rip .gc{animation:none!important}}
 /* landing on a computer: centred on the screen and scaled up on big monitors */
 @media (min-width:1000px) and (min-height:560px){#gate{display:flex;flex-direction:column}#gate .gt-in{margin:auto;width:100%;box-sizing:border-box;padding-top:28px;padding-bottom:28px}}
 @media (min-width:1200px) and (min-height:760px){#gate .gt-in{zoom:1.2}}
@@ -3566,7 +3587,7 @@ function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  return`<div class="gt-in">
  <div class="gt-hero"><i class="gt-beam l"></i><i class="gt-beam r"></i>
   <div class="gt-mark"><span class="gt-cr">${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</span><h1><span>Tekkers</span><span>Club</span></h1></div>
-  <div class="gt-cards"><div class="gc a">${card(c1)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gc c">${card(c3)}</div></div>
+  <div class="gt-cards rip"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div>
   <p class="gt-tag"><span>Open packs.</span><span>Build your side.</span><span>Play your friends.</span></p>
   <div class="gt-cta"><button class="btn w gt-go" data-a="gateUp">Start your club</button><button class="gt-in2" data-a="gateIn">Already have a club? <u>Sign in</u></button></div>
  </div>
