@@ -2699,6 +2699,7 @@ function startAct(a){a.t=0;const b=M.ball;
   if(a.force&&a.to&&!a.corner&&!a.icpt){const r=a.to,rd=Math.hypot(a.tx-r.x,a.ty-r.y),reach=r.spd*1.5*(a.d||600)*1.15;if(rd>reach){if(a.style==='cross'){a.d=Math.min(1700,rd/(r.spd*1.5)*1.1);r.sprint=1}else{const k=reach/rd;a.tx=r.x+(a.tx-r.x)*k;a.ty=r.y+(a.ty-r.y)*k;r.force=[a.tx,a.ty-(r.side?.012:-.012)]}}}
   const L=Math.hypot(a.tx-a.fx,a.ty-a.fy);if(!a.hl||!a.force)a.d=a.style==='long'||a.style==='cross'?clamp(520+L*900,650,1250):clamp(240+L*1100,300,1000);else a.d=Math.max(a.d,clamp(260+L*1000,320,1100));a.lift=a.style==='long'||a.style==='cross'?1+L:a.style==='through'?.02:L>.3?.5:.05;a.trail=a.style==='through'||a.style==='long'||a.style==='cross';if(a.throwin){a.lift=.2;a.z0=.85;a.trail=0}
   M.carrier=null;M.recv=a.to;if(a.style==='through'&&a.to)a.to.sprint=1;
+  {const nx=M.q[0];a.hh=a.style==='cross'&&!!(nx&&nx.k==='shot'&&nx.ev&&nx.ev.ty==='head');if(a.hh){a.lift=.55+L*.45;a.zE=.95;a.zq=1;if(a.to&&!a.corner){a.to.force=[a.tx,a.ty-(a.to.side?.012:-.012)];a.to.sprint=1}}}
   if(a.corner&&a.force&&a.to){const r=a.to,dist=Math.hypot(a.force[0]-r.x,a.force[1]-r.y),walk=r.spd*.95,run=r.spd*1.3,need=dist/(a.d*.8),spr=need>walk;M.recv=null;r.force=null;a.run={p:r,spr,t0:clamp(1-dist/((spr?run:walk)*.93)/a.d,.12,.8)}}}
  if(a.k==='shot'){const ev=a.ev,s=ev.side,g=pl(1-s,0),sh=pl(s,ev.sh);M.pend=ev;SFX.kick(ev.ty==='pow'?2.2:1.6);ambLevel(.13);a.fx=b.x;a.fy=b.y;M.carrier=null;M.recv=null;a.g=g;a.trail=1;
   if(ev.ty==='head'&&(M.hdz||b.z)>.3){b.z=M.hdz||b.z;a.z0=b.z;a.hd=1}M.hdz=0;
@@ -2808,10 +2809,8 @@ function tick(dt,now){const b=M.ball;let a=M.act;
    if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-.012:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.03)a.t=a.d}}
    if(a.k==='pick'&&a.p){a.p.force=[b.x,b.y];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.01)a.t=a.d}
    if(a.k==='foul'&&a.D&&a.c){a.D.force=[a.c.x,a.c.y];const dd=Math.hypot(a.D.x-a.c.x,a.D.y-a.c.y);if(!a.s1&&(t>.55||dd<.03)){a.s1=1;setPose(a.D,'slide',600,a.c.x>a.D.x?1:-1);a.D.vx=(a.c.x-a.D.x)*.004;a.D.vy=(a.c.y-a.D.y)*.004;setPose(a.c,'fall',1100,a.c.x>a.D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=null;a.c.force=null;if(!M.skip&&M.speed<4)SFX.whistle(1)}}
-   if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:1-(1-t)**2.2);if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*e}
-   if(a.k==='pass'&&a.style==='cross'&&a.to&&!a.hj){const nx=M.q[0];if(a.hh==null)a.hh=!!(nx&&nx.k==='shot'&&nx.ev&&nx.ev.ty==='head');
-    if(a.hh){a.zE=.95;if(t>.55){const k=Math.min(1,(t-.55)/.3)*.25,ty=a.to.y+(a.to.side?.006:-.006);a.tx+=(a.to.x-a.tx)*k;a.ty+=(ty-a.ty)*k}if(t>=1-280/a.d){a.hj=1;setPose(a.to,'jump',600);psTag(a.to,'aer')}}}
-   if(a.k==='pass'&&a.hj&&a.to){const ty=a.to.y+(a.to.side?.006:-.006);a.tx+=(a.to.x-a.tx)*.25;a.ty+=(ty-a.ty)*.25}
+   if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:1-(1-t)**2.2);if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*(a.zq?e*e:e)}
+   if(a.k==='pass'&&a.hh&&a.to&&!a.hj&&t>=1-280/a.d){a.hj=1;setPose(a.to,'jump',600);psTag(a.to,'aer')}
    if(a.k==='pass'&&a.run&&!a.run.go&&t>=a.run.t0){a.run.go=1;a.run.p.force=[a.force[0],a.force[1]];a.run.p.sprint=a.run.spr?1:0}
    if(a.k==='shot'&&a.sv)svTick(a,t);
    if(a.k==='shot'&&a.g&&a.dive&&t>.42&&a.g.pose!=='dive'){a.g.dvx=clamp((a.tx-a.g.x)/450,-.00011,.00011);setPose(a.g,'dive',900,a.gd)}
