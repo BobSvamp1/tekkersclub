@@ -123,10 +123,13 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS leagues(id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, doc TEXT NOT NULL, ver INTEGER NOT NULL, updated INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS league_members(lid TEXT NOT NULL, uid TEXT NOT NULL, PRIMARY KEY(lid,uid));
       CREATE INDEX IF NOT EXISTS league_members_u ON league_members(uid);
+      CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS notes_u ON notes(uid);
     `);
     // public team summary, filled from each cloud save
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
     try { this.sql.exec("ALTER TABLE users ADD COLUMN seen INTEGER"); } catch {}
+    try { this.sql.exec("ALTER TABLE saves ADD COLUMN dev TEXT"); } catch {}
     // a daily clean-up removes accounts nobody has used for two years (see the privacy policy)
     ctx.blockConcurrencyWhile(async () => { if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + 36e5); });
   }
@@ -162,7 +165,7 @@ export class Store extends DurableObject {
   }
 
   saveMeta(uid) {
-    return this.one("SELECT rev,updated,length(data) AS size FROM saves WHERE uid=?", uid);
+    return this.one("SELECT rev,updated,length(data) AS size,dev FROM saves WHERE uid=?", uid);
   }
 
   async handle(path, method, authz, b, ip, origin) {
@@ -236,6 +239,7 @@ export class Store extends DurableObject {
         account: { username: u.username, email: u.email, created: new Date(u.created).toISOString(), lastSeen: u.seen ? new Date(u.seen).toISOString() : null },
         friends: fl.friends.map((f) => f.username), friendRequestsReceived: fl.incoming.map((f) => f.username), friendRequestsSent: fl.outgoing.map((f) => f.username),
         friendlies: games.map((g) => ({ playedBy: g.a === u.id ? u.username : nm(g.a), againstTeamOf: g.b === u.id ? u.username : nm(g.b), score: g.ga + "-" + g.gb, at: new Date(g.at).toISOString() })),
+        notifications: this.sql.exec("SELECT k,data,at FROM notes WHERE uid=? ORDER BY id", u.id).toArray().map((n) => ({ type: n.k, ...JSON.parse(n.data), at: new Date(n.at).toISOString() })),
         club: s ? { savedAt: new Date(s.updated).toISOString(), save: JSON.parse(s.data) } : null,
       }, 200, { "content-disposition": 'attachment; filename="tekkersclub-data.json"' });
     }
@@ -246,8 +250,8 @@ export class Store extends DurableObject {
     }
 
     if (route === "GET save") {
-      const s = this.one("SELECT data,rev,updated FROM saves WHERE uid=?", u.id);
-      return json(s ? { data: JSON.parse(s.data), rev: s.rev, updated: s.updated } : { data: null, rev: 0 });
+      const s = this.one("SELECT data,rev,updated,dev FROM saves WHERE uid=?", u.id);
+      return json(s ? { data: JSON.parse(s.data), rev: s.rev, updated: s.updated, dev: s.dev } : { data: null, rev: 0 });
     }
 
     if (route === "PUT save") {
@@ -259,14 +263,14 @@ export class Store extends DurableObject {
       // the client sends the revision it last saw; a mismatch means another device saved in between
       if (!b.force && Number(b.base || 0) !== rev) return json({ error: "conflict", rev }, 409);
       const now = Date.now(), nrev = rev + 1;
-      this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub", u.id, data, nrev, now, JSON.stringify(pubTeam(b.data)));
+      this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub,dev) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub,dev=excluded.dev", u.id, data, nrev, now, JSON.stringify(pubTeam(b.data)), String(b.dev || "").slice(0, 40));
       return json({ rev: nrev, updated: now });
     }
 
     if (route === "POST delete") {
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
-      for (const t of ["sessions", "saves", "resets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
+      for (const t of ["sessions", "saves", "resets", "notes"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM users WHERE id=?", u.id);
@@ -284,23 +288,32 @@ export class Store extends DurableObject {
       if (this.one("SELECT 1 AS x FROM friends WHERE a=? AND b=?", u.id, t.id)) return json(this.friendList(u.id)); // already sent or friends
       const back = this.one("SELECT st FROM friends WHERE a=? AND b=?", t.id, u.id);
       if (back) { // they already asked us: adding them back accepts
+        if (back.st !== 1) this.note(t.id, "fok", { from: u.username });
         this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
         return json(this.friendList(u.id));
       }
       if (this.one("SELECT COUNT(*) AS n FROM friends WHERE a=? OR b=?", u.id, u.id).n >= 200) return json({ error: "too_many" }, 400);
       this.sql.exec("INSERT INTO friends(a,b,st,at) VALUES(?,?,0,?)", u.id, t.id, Date.now());
+      this.note(t.id, "freq", { from: u.username });
       return json(this.friendList(u.id));
     }
 
     if (route === "POST friends/accept") {
       const t = this.byName(b.username);
-      if (t) this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
+      if (t && this.one("SELECT 1 AS x FROM friends WHERE a=? AND b=? AND st=0", t.id, u.id)) {
+        this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
+        this.note(t.id, "fok", { from: u.username });
+      }
+      this.sql.exec("DELETE FROM notes WHERE uid=? AND k='freq' AND data LIKE ?", u.id, '%"' + (t ? t.username : "") + '"%');
       return json(this.friendList(u.id));
     }
 
     if (route === "POST friends/remove") { // decline, cancel or unfriend
       const t = this.byName(b.username);
-      if (t) this.sql.exec("DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", u.id, t.id, t.id, u.id);
+      if (t) {
+        this.sql.exec("DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", u.id, t.id, t.id, u.id);
+        this.sql.exec("DELETE FROM notes WHERE (uid=? AND data LIKE ?) OR (uid=? AND k='freq' AND data LIKE ?)", u.id, '%"from":"' + t.username + '"%', t.id, '%"from":"' + u.username + '"%');
+      }
       return json(this.friendList(u.id));
     }
 
@@ -318,6 +331,7 @@ export class Store extends DurableObject {
       if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
       if (!(ga >= 0 && ga <= 30 && gb >= 0 && gb <= 30)) return json({ error: "bad_score" }, 400);
       this.sql.exec("INSERT INTO friendlies(a,b,ga,gb,at) VALUES(?,?,?,?,?)", u.id, t.id, ga, gb, Date.now());
+      this.note(t.id, "fr", { from: u.username, ga, gb });
       return json(this.friendList(u.id));
     }
 
@@ -360,6 +374,31 @@ export class Store extends DurableObject {
       for (const k of Object.keys(d.members)) if (!d.members[k].bot && !old.members[k]) this.sql.exec("INSERT OR IGNORE INTO league_members(lid,uid) VALUES(?,?)", d.id, k);
       return json({ ver: nv });
     }
+    if (route === "POST lg/invite") {
+      if (this.limited(u.id, "lginv", 60, 36e5)) return json({ error: "slow_down" }, 429);
+      const r = this.one("SELECT doc FROM leagues WHERE id=?", String(b.id || "")), t = this.byName(b.username);
+      if (!r || !t) return json({ error: "no_league" }, 404);
+      const d = JSON.parse(r.doc);
+      if (!d.members[u.id]) return json({ error: "not_member" }, 403);
+      if (!this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
+      if (d.members[t.id]) return json({ error: "already_in" }, 400);
+      if (d.status !== "lobby") return json({ error: "started" }, 400);
+      this.sql.exec("DELETE FROM notes WHERE uid=? AND k='lg' AND data LIKE ?", t.id, '%"lid":"' + d.id + '"%');
+      this.note(t.id, "lg", { from: u.username, lid: d.id, name: d.name, code: d.code });
+      return json({ ok: 1 });
+    }
+    if (route === "GET notes") {
+      const rows = this.sql.exec("SELECT id,k,data,at,seen FROM notes WHERE uid=? ORDER BY id DESC LIMIT 50", u.id).toArray();
+      return json({ items: rows.map((r) => ({ id: r.id, k: r.k, at: r.at, seen: !!r.seen, ...JSON.parse(r.data) })), unread: rows.filter((r) => !r.seen).length });
+    }
+    if (route === "POST notes/seen") {
+      this.sql.exec("UPDATE notes SET seen=1 WHERE uid=?", u.id);
+      return json({ ok: 1 });
+    }
+    if (route === "POST notes/del") {
+      this.sql.exec("DELETE FROM notes WHERE uid=? AND id=?", u.id, Number(b.id) || 0);
+      return json({ ok: 1 });
+    }
     if (route === "POST lg/del") {
       const cur = this.one("SELECT doc FROM leagues WHERE id=?", String(b.id || ""));
       if (!cur) return json({ ok: 1 });
@@ -377,14 +416,20 @@ export class Store extends DurableObject {
     const now = Date.now(), cut = now - 730 * DAY;
     const old = this.sql.exec("SELECT id FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
     for (const { id } of old) {
-      for (const t of ["sessions", "saves", "resets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+      for (const t of ["sessions", "saves", "resets", "notes"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM users WHERE id=?", id);
     }
     this.sql.exec("DELETE FROM sessions WHERE exp<?", now);
     this.sql.exec("DELETE FROM resets WHERE exp<?", now);
+    this.sql.exec("DELETE FROM notes WHERE at<?", now - 60 * DAY);
     await this.ctx.storage.setAlarm(now + DAY);
+  }
+
+  note(uid, k, data) {
+    this.sql.exec("INSERT INTO notes(uid,k,data,at) VALUES(?,?,?,?)", uid, k, JSON.stringify(data), Date.now());
+    this.sql.exec("DELETE FROM notes WHERE uid=? AND id NOT IN (SELECT id FROM notes WHERE uid=? ORDER BY id DESC LIMIT 100)", uid, uid);
   }
 
   byName(n) {
