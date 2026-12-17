@@ -2993,6 +2993,7 @@ ACT.mclose=()=>{document.body.classList.remove('mxon');if(!M)return;ambStop();co
 /* ---------- first-time guide ---------- */
 const TOUR=[
  {t:'Welcome to Tekkers Club',x:'Build a club from bronze nobodies to legends. Open packs, pick your best eleven and climb all ten divisions.',b:"Let's go"},
+ {s:'#top .prof',t:'Make the club yours',x:'Tap your club name to choose a name and design your crest. You can change both any time.',w:'club',b:'Later'},
  {s:'#nav [data-v=store]',t:'Your first packs',x:'Two free Bronze Packs are waiting for you in the Store.',w:'store'},
  {s:'[data-a=openOwn]',t:'Open a pack',x:'Tap Open. Every player you pull joins your club.',w:'pack',skip:()=>!S.packs.length},
  {s:'#nav [data-v=squad]',t:'Pick your XI',x:'New signings? Get the best of them into your starting eleven.',w:'squad'},
@@ -3007,6 +3008,7 @@ function tourTick(){if(S.tour==null||S.tour>=TOUR.length){if(tourEl){tourEl.remo
  const st=TOUR[S.tour];
  if((st.w==='store'||st.w==='squad'||st.w==='play')&&cur===st.w)return tourNext();
  if(st.w==='match'&&M)return tourNext();
+ if(st.w==='club'&&$('#edx'))return tourNext();
  if(st.skip&&st.skip())return tourNext();
  const blocked=busy||M||$('#ov').children.length>0,tg=st.s&&document.querySelector(st.s);
  if(!tourEl){tourEl=document.createElement('div');tourEl.id='tour';document.body.append(tourEl)}
@@ -3017,7 +3019,7 @@ function tourTick(){if(S.tour==null||S.tour>=TOUR.length){if(tourEl){tourEl.remo
   tourEl.className=st.s?'':'modal';tourEl.innerHTML=`${st.s?'<div class="th" data-a="tourHit"></div>':'<div class="bg"></div>'}<div class="tb"><small>Coach</small><b>${st.t}</b><p>${st.x}</p>${foot}</div>`}
  if(tg){const r=tg.getBoundingClientRect(),pad=6,h=tourEl.querySelector('.th'),tb=tourEl.querySelector('.tb');
   Object.assign(h.style,{left:(r.left-pad)+'px',top:(r.top-pad)+'px',width:(r.width+pad*2)+'px',height:(r.height+pad*2)+'px'});
-  h.style.pointerEvents=st.b?'none':'auto';
+  h.style.pointerEvents=st.b&&!st.w?'none':'auto';
   const below=!st.top&&r.bottom+200<innerHeight;tb.style.top=below?(r.bottom+16)+'px':'';tb.style.bottom=below?'':(st.top?'auto':(innerHeight-r.top+16)+'px');if(st.top&&!below){tb.style.top=Math.max(12,r.top-tb.offsetHeight-14)+'px';if(r.top-tb.offsetHeight-14<12){tb.style.top='';tb.style.bottom='calc(env(safe-area-inset-bottom) + 90px)'}}}}
 setInterval(()=>{try{tourTick()}catch(e){}},250);
 /* ---------- settings ---------- */
