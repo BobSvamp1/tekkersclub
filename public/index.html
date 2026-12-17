@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 /* shell */
 #app{position:fixed;inset:0;height:100%;height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(70% 26% at 10% -4%,rgba(140,180,255,.34),transparent 70%),radial-gradient(70% 26% at 90% -4%,rgba(140,180,255,.28),transparent 70%),radial-gradient(130% 42% at 50% 114%,rgba(16,170,120,.3),transparent 62%),linear-gradient(180deg,#0d1838 0,#080e23 40%,#05080f)}
 #app::before{content:'';position:absolute;inset:0;pointer-events:none;background:var(--bokeh,none);opacity:.6}
-#app::after{content:'';position:absolute;left:-30%;right:-30%;top:-6%;height:64%;pointer-events:none;background:conic-gradient(from 148deg at 6% 0,transparent 0 6deg,rgba(190,215,255,.11) 11deg,transparent 18deg),conic-gradient(from 196deg at 94% 0,transparent 0 4deg,rgba(190,215,255,.1) 10deg,transparent 18deg);filter:blur(5px);animation:beams 9s ease-in-out infinite alternate}
+#app::after{content:'';position:absolute;left:-30%;right:-30%;top:-6%;height:64%;pointer-events:none;background:conic-gradient(from 148deg at 6% 0,transparent 0 6deg,rgba(190,215,255,.11) 11deg,transparent 18deg),conic-gradient(from 196deg at 94% 0,transparent 0 4deg,rgba(190,215,255,.1) 10deg,transparent 18deg);animation:beams 9s ease-in-out infinite alternate}
 #top,#view,#nav{position:relative;z-index:1}
 #top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px}
 .prof{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -557,8 +557,8 @@ body{background:#05081a}
 .sub,.note,p{font-family:var(--bd)}
 /* buttons */
 .btn{background:linear-gradient(180deg,#ffe78f 0%,#ffc83d 42%,#f39a1c 100%);color:#2a1600;font:800 19px/1 var(--hd);letter-spacing:.06em;text-shadow:0 1px 0 rgba(255,255,255,.45);filter:drop-shadow(0 6px 14px rgba(255,160,30,.28));position:relative;overflow:hidden}
-.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%) -200% 0/250% 100% no-repeat;animation:sweep 4.5s ease-in-out infinite}
-@keyframes sweep{0%,70%{background-position:-200% 0}100%{background-position:200% 0}}
+.btn::after{content:'';position:absolute;top:0;bottom:0;left:0;width:250%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(120%);animation:sweep 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes sweep{0%,70%{transform:translateX(120%)}100%{transform:translateX(-120%)}}
 .btn:active,.btn2:active,.chip:active{transform:scale(.96)}
 .btn2{background:linear-gradient(180deg,#2d3f92,#18245e);box-shadow:var(--edge);font:700 16px/1 var(--hd);letter-spacing:.06em}
 .chip{background:rgba(70,95,190,.22);box-shadow:var(--edge);font:700 16px/1 var(--hd);color:#b6c2ea}
@@ -1040,8 +1040,8 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pk-perf{position:absolute;left:3%;right:3%;top:14%;height:.7cqw;margin-top:-.35cqw;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 2.4cqw,transparent 2.4cqw 4cqw);filter:drop-shadow(0 0 1cqw var(--kg));opacity:.8}
 .pk-notch{position:absolute;top:14%;width:3.4cqw;height:5cqw;margin-top:-2.5cqw;background:var(--k4)}.pk-notch.l{left:0;clip-path:polygon(0 0,100% 50%,0 100%)}.pk-notch.r{right:0;clip-path:polygon(100% 0,0 50%,100% 100%)}
 .pk-wrin{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.4),transparent 5%,transparent 95%,rgba(255,255,255,.3)),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0,transparent 9cqw,rgba(255,255,255,.07) 17cqw,transparent 25cqw);pointer-events:none}
-.pk-holo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 22%,rgba(255,60,180,.32) 34%,rgba(60,240,255,.32) 44%,rgba(255,250,120,.32) 54%,rgba(120,255,160,.28) 62%,transparent 74%) 0 0/320% 100%;mix-blend-mode:color-dodge;animation:pkholo 5s ease-in-out infinite;pointer-events:none}
-@keyframes pkholo{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.pk-holo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 22%,rgba(255,60,180,.32) 34%,rgba(60,240,255,.32) 44%,rgba(255,250,120,.32) 54%,rgba(120,255,160,.28) 62%,transparent 74%);inset:0 auto 0 0;width:320%;mix-blend-mode:color-dodge;animation:pkholo 5s ease-in-out infinite;pointer-events:none}
+@keyframes pkholo{0%,100%{transform:translateX(-68.75%)}50%{transform:none}}
 @media (prefers-reduced-motion:reduce){.pk-holo{animation:none}}
 .fan .pack .pk-holo,.fan .pack .pk-word,.fan .pack .pk-beam{display:none}
 .plk .pack{filter:grayscale(.9) brightness(.45)}
@@ -1066,7 +1066,7 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pk-stars{position:absolute;inset:14% 0 8%;background:radial-gradient(circle at 14% 30%,#fff 0 .5cqw,transparent .9cqw),radial-gradient(circle at 86% 24%,#fff 0 .6cqw,transparent 1cqw),radial-gradient(circle at 78% 58%,var(--k1) 0 .4cqw,transparent .8cqw),radial-gradient(circle at 20% 62%,var(--k1) 0 .45cqw,transparent .85cqw),radial-gradient(circle at 60% 12%,#fff 0 .35cqw,transparent .7cqw);animation:pktw 2.4s ease-in-out infinite alternate;pointer-events:none}
 @keyframes pktw{to{opacity:.35}}
 .pk-prime .pkw{background:radial-gradient(70% 42% at 50% 42%,rgba(255,45,85,.45),transparent 72%),radial-gradient(60% 40% at 80% 85%,rgba(150,60,255,.35),transparent 70%),radial-gradient(120% 80% at 50% 50%,transparent 45%,rgba(0,0,0,.6)),linear-gradient(172deg,#5a0020,#0e0010 70%)}
-.pk-holo{background:linear-gradient(115deg,transparent 25%,rgba(255,120,200,.22) 38%,rgba(120,220,255,.24) 48%,rgba(255,255,255,.3) 54%,transparent 68%) 0 0/320% 100%;mix-blend-mode:soft-light}
+.pk-holo{background:linear-gradient(115deg,transparent 25%,rgba(255,120,200,.22) 38%,rgba(120,220,255,.24) 48%,rgba(255,255,255,.3) 54%,transparent 68%);mix-blend-mode:soft-light}
 .pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.05) sepia(.9) saturate(1.6)}
 .pk-silver .pk-hero svg{filter:grayscale(1) contrast(1.2) brightness(1.12)}
 .pk-gold .pk-hero svg{filter:grayscale(1) contrast(1.15) brightness(1.15) sepia(1) saturate(2.6) hue-rotate(-4deg)}
@@ -1139,6 +1139,8 @@ body.gated #app,body.gated #tour{visibility:hidden}
  #gate .gt-cta{max-width:420px;margin:0 auto}
  #gate .gt-feats{grid-template-columns:repeat(4,1fr)}
 }
+.grid>.cell{content-visibility:auto;contain-intrinsic-size:auto 170px}
+body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *::after{animation-play-state:paused!important}
 </style>
 </head><body>
 
@@ -1501,32 +1503,41 @@ const SFX={
  win:()=>[523,659,784,1047,1319].forEach((fq,i)=>tone(fq,.55,{type:'triangle',vol:.07,at:i*.09})),
  lose:()=>[392,330,262].forEach((fq,i)=>tone(fq,.6,{type:'triangle',vol:.07,at:i*.18}))};
 /* crowd: built once from hundreds of tiny filtered "voices", so it sounds like people rather than static */
-function crowdBufs(c,extra){if(SND.cb&&(!extra||SND.cb.cheer))return SND.cb;const SR=22050,mk=(sec)=>c.createBuffer(2,Math.floor(SR*sec),SR);
+/* crowd: built once from hundreds of tiny filtered "voices", so it sounds like people rather than static.
+   The synthesis is heavy, so it runs in a background worker and never blocks the game. */
+function crowdSynth(){const SR=22050,mk=(sec)=>{const n=Math.floor(SR*sec);return[new Float32Array(n),new Float32Array(n)]};
  const grain=(L,R,at,dur,f0,f1,q,amp,pan,shape)=>{const n=Math.floor(dur*SR),st=Math.floor(at*SR),N=L.length;let x1=0,x2=0,y1=0,y2=0,b0=0,a1=0,a2=0;const gl=Math.sqrt(1-pan),gr=Math.sqrt(pan);
   for(let i=0;i<n;i++){if((i&63)===0){const f=f0+(f1-f0)*(i/n),w=2*Math.PI*f/SR,al=Math.sin(w)/(2*q),a0=1+al;b0=al/a0;a1=-2*Math.cos(w)/a0;a2=(1-al)/a0}
    const x=Math.random()*2-1,y=b0*x-b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;const t=i/n,e=shape?Math.pow(Math.sin(Math.PI*Math.pow(t,.55)),1.4):Math.sin(Math.PI*t)**2,v=y*e*amp,k=(st+i)%N;L[k]+=v*gl;R[k]+=v*gr}};
  const pink=(L,R,amp,lp)=>{let b0=0,b1=0,b2=0,l=0,r=0;for(let i=0;i<L.length;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;const p=(b0+b1+b2+w*.1848)*.12;l+=(p-l)*lp;r+=((Math.random()*2-1)*.12-r)*lp*.5;L[i]+=l*amp;R[i]+=(l*.8+r*.4)*amp}};
- const norm=(b,peak)=>{let m=0;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}const k=peak/(m||1);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}};
+ const norm=(b,peak)=>{let m=0;for(let ch=0;ch<2;ch++){const d=b[ch];for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}const k=peak/(m||1);for(let ch=0;ch<2;ch++){const d=b[ch];for(let i=0;i<d.length;i++)d[i]*=k}};
  /* the bed: low rumble plus a constant murmur of voices; it loops without a seam because grains wrap around */
- if(!SND.cb){const bed=mk(6),bL=bed.getChannelData(0),bR=bed.getChannelData(1);pink(bL,bR,.28,.22);
+ const bed=mk(6),bL=bed[0],bR=bed[1];pink(bL,bR,.28,.22);
   for(let i=0;i<700;i++){const f=300+Math.random()*1200;grain(bL,bR,Math.random()*6,.3+Math.random()*.5,f,f*(.92+Math.random()*.16),1.3+Math.random()*1.5,.3+Math.random()*.3,Math.random(),1)}
-  norm(bed,.5);SND.cb={bed}}
- if(!extra)return SND.cb;
+  norm(bed,.5);
  /* the cheer for a goal: thousands of voices rising together */
- const ch=mk(4.2),cL=ch.getChannelData(0),cR=ch.getChannelData(1);pink(cL,cR,.7,.3);
+ const ch=mk(4.2),cL=ch[0],cR=ch[1];pink(cL,cR,.7,.3);
  for(let i=0;i<420;i++){const at=Math.random()*.5+Math.random()*1.3,f=450+Math.random()*1500;grain(cL,cR,at,.5+Math.random()*.9,f*.92,f*(1.04+Math.random()*.2),1.4+Math.random()*2,.35+Math.random()*.4,Math.random(),1)}
  norm(ch,.9);
  /* the "ooh" for a near miss: an o-vowel that rises and falls */
- const oh=mk(1.8),oL=oh.getChannelData(0),oR=oh.getChannelData(1);
+ const oh=mk(1.8),oL=oh[0],oR=oh[1];
  for(let i=0;i<170;i++){const f=320+Math.random()*300;grain(oL,oR,Math.random()*.22,1.1+Math.random()*.5,f*1.1,f*.82,2.5+Math.random()*2,.5+Math.random()*.5,Math.random(),1)}
  for(let i=0;i<70;i++){const f=700+Math.random()*500;grain(oL,oR,Math.random()*.2,1+Math.random()*.4,f*1.1,f*.85,2.5,.22,Math.random(),1)}
  norm(oh,.8);
- SND.cb.cheer=ch;SND.cb.ooh=oh;return SND.cb}
-function crowdPlay(buf,vol,att,hold,rel){const c=ac();if(!c)return;try{const b=crowdBufs(c,1),sr=c.createBufferSource(),g=c.createGain(),t=c.currentTime;sr.buffer=b[buf];sr.playbackRate.value=.94+Math.random()*.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+att+hold);g.gain.exponentialRampToValueAtTime(.0005,t+att+hold+rel);sr.connect(g).connect(SND.out);sr.start(t);sr.stop(t+att+hold+rel+.1)}catch(e){}}
-function ambStart(){const c=ac();if(!c||SND.amb)return;try{const sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=crowdBufs(c).bed;sr.loop=true;fl.type='lowpass';fl.frequency.value=3800;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.06*AMBK,c.currentTime+1.5);sr.connect(fl).connect(g).connect(SND.out);sr.start();SND.amb={sr,g,fl};setTimeout(()=>{try{crowdBufs(c,1)}catch(e){}},900)}catch(e){}}
+ return{bed,cheer:ch,ooh:oh}}
+
+function crowdPrep(){if(SND.cbP)return SND.cbP;SND.cbP=new Promise(res=>{let w,u;try{u=URL.createObjectURL(new Blob(['onmessage=()=>{const r=('+crowdSynth+')();postMessage(r,[r.bed[0].buffer,r.bed[1].buffer,r.cheer[0].buffer,r.cheer[1].buffer,r.ooh[0].buffer,r.ooh[1].buffer])}'],{type:'text/javascript'}));w=new Worker(u)}catch(e){res(null);return}
+ w.onmessage=e=>{SND.cr=e.data;w.terminate();URL.revokeObjectURL(u);res(SND.cr)};w.onerror=()=>{w.terminate();URL.revokeObjectURL(u);SND.cbP=null;res(null)};w.postMessage(0)});return SND.cbP}
+function crowdBufs(c){if(SND.cb&&SND.cb.ctx===c)return SND.cb;if(!SND.cr){crowdPrep();return null}
+ const mk=a=>{const b=c.createBuffer(2,a[0].length,22050);b.copyToChannel(a[0],0);b.copyToChannel(a[1],1);return b};SND.cb={ctx:c,bed:mk(SND.cr.bed),cheer:mk(SND.cr.cheer),ooh:mk(SND.cr.ooh)};return SND.cb}
+setTimeout(()=>{try{crowdPrep()}catch(e){}},2500);
+function crowdPlay(buf,vol,att,hold,rel){const c=ac();if(!c)return;try{const b=crowdBufs(c);if(!b)return;const sr=c.createBufferSource(),g=c.createGain(),t=c.currentTime;sr.buffer=b[buf];sr.playbackRate.value=.94+Math.random()*.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+att+hold);g.gain.exponentialRampToValueAtTime(.0005,t+att+hold+rel);sr.connect(g).connect(SND.out);sr.start(t);sr.stop(t+att+hold+rel+.1)}catch(e){}}
+function ambStart(){const c=ac();if(!c||SND.amb)return;const tok=SND.ambTok={};
+ const go=()=>{const cb=crowdBufs(c);if(!cb||SND.ambTok!==tok||SND.amb)return;try{const sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=cb.bed;sr.loop=true;fl.type='lowpass';fl.frequency.value=3800;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.06*AMBK,c.currentTime+1.5);sr.connect(fl).connect(g).connect(SND.out);sr.start();SND.amb={sr,g,fl}}catch(e){}};
+ if(SND.cr)go();else crowdPrep().then(go)}
 const AMBK=2.6;
 const ambLevel=v=>{if(SND.amb){const t=SND.ctx.currentTime;SND.amb.g.gain.setTargetAtTime(v*AMBK,t,.45);SND.amb.fl.frequency.setTargetAtTime(1800+v*16000,t,.4)}};
-function ambStop(){if(!SND.amb)return;try{SND.amb.g.gain.setTargetAtTime(0,SND.ctx.currentTime,.2);SND.amb.sr.stop(SND.ctx.currentTime+1)}catch(e){}SND.amb=null}
+function ambStop(){SND.ambTok=null;if(!SND.amb)return;try{SND.amb.g.gain.setTargetAtTime(0,SND.ctx.currentTime,.2);SND.amb.sr.stop(SND.ctx.currentTime+1)}catch(e){}SND.amb=null}
 const sndIco=()=>SND.on?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>';
 let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
