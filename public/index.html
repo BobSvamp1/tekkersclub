@@ -1176,6 +1176,18 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .cmp-team{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.cmp-team>div{padding:10px 12px;background:rgba(255,255,255,.05)}
 .cmp-team small{display:block;color:var(--mute);font:700 11px/1 var(--hd);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}.cmp-team b{font:800 18px/1 var(--hd);margin-right:8px}.cmp-team em{font:800 14px/1 var(--hd);font-style:normal;color:var(--mute)}
 .cmp-p small.cbad{color:#ff8a8a;text-transform:none;letter-spacing:0;font:600 12px/1.2 var(--bd)}
+#top{gap:6px}#top .prof{flex:1 1 auto;min-width:0;gap:8px}#top .prof>span{min-width:0}
+@media (max-width:420px){#top .prof b{font-size:18px}#top .prof small{font-size:11px}.coins{height:34px;padding:0 11px 0 5px;font-size:17px;gap:6px}#top .bell,#top .snd{width:30px}#top .pcrest{width:34px}}
+.prof b{max-width:none}.prof small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .pcrest{flex:none}
+/* the bench always fits on one row */
+.bench{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;overflow:visible}
+.bslot{font-size:inherit;min-width:0}.bslot .mini{font-size:min(11.5px,calc((100vw - 60px)/7/4.5));margin:0 auto}
+@media (min-width:1000px){.bslot .mini{font-size:11.5px}}
+/* three-tab bars never cut a label */
+.seg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;letter-spacing:.02em}
+@media (max-width:420px){.seg button{font-size:14px!important}}
+.plkb{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%}.plkb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 </style>
 </head><body>
 
@@ -1577,7 +1589,7 @@ const sndIco=()=>SND.on?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z
 let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
-function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
+function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
 function go(v){cur=v;if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view');el.innerHTML=VIEWS[v]();el.scrollTop=0;el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
 function sheet(html){const d=document.createElement('div');d.className='sh';d.innerHTML=`<div class="shb" data-a="close"></div><div class="shp"><i class="grab"></i>${html}</div>`;$('#ov').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));return d}
 function tap(el,ms=1e9){return new Promise(res=>{let done=0,t;const f=()=>{if(done)return;done=1;el.removeEventListener('pointerdown',f);clearTimeout(t);res()};t=setTimeout(f,ms);setTimeout(()=>el.addEventListener('pointerdown',f),120)})}
@@ -1622,9 +1634,9 @@ VIEWS.club=()=>{if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return se
 VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  return segS()+`${S.packs.length?`<h2 class="h">My packs</h2><div class="pgrid">${S.packs.map((k,i)=>`<div class="ptile">${packArt(k)}<button class="btn" data-a="openOwn" data-v="${i}">Open</button></div>`).join('')}</div>`:''}
  <div class="daily"><div><b>Daily bonus</b><small>500 coins every day</small></div>${S.daily===today()?'<span class="done">Claimed today</span>':'<button class="btn sm" data-a="daily">Claim</button>'}</div>
- <h2 class="h">Pack store</h2><div class="pgrid">${Object.keys(PACKS).filter(k=>!PACKS[k].hide).map(k=>{const u=unl(k);return`<div class="ptile${u?'':' plk'}">${packArt(k)}${u?`<button class="btn${S.coins<PACKS[k].price?' dis':''}" data-a="buy" data-v="${k}"><i class="cn"></i>${fmt(PACKS[k].price)}</button>`:`<button class="btn2" data-a="buy" data-v="${k}">Division ${PUNL[k]}</button>`}</div>`}).join('')}</div>
+ <h2 class="h">Pack store</h2><div class="pgrid">${Object.keys(PACKS).filter(k=>!PACKS[k].hide).map(k=>{const u=unl(k);return`<div class="ptile${u?'':' plk'}">${packArt(k)}${u?`<button class="btn${S.coins<PACKS[k].price?' dis':''}" data-a="buy" data-v="${k}"><i class="cn"></i>${fmt(PACKS[k].price)}</button>`:`<button class="btn2 plkb" data-a="buy" data-v="${k}"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Division ${PUNL[k]}</button>`}</div>`}).join('')}</div>
  <p class="note">Better packs unlock as you climb the divisions. Gold Packs guarantee one gold player, Prime Packs one 82+. Red and purple special cards are very rare. Duplicates are quick-sold automatically.</p>`};
-const lgTile=()=>`<button class="lgpl" data-a="lgHub"><span><b>Friends League</b><small>Same budget, daily matches, real rewards</small></span><em class="btn sm">Open</em></button>`;
+const lgTile=()=>`<button class="lgpl" data-a="lgHub"><span><b>Friends League</b><small>One-week seasons against your mates</small></span><em class="btn sm">Open</em></button>`;
 VIEWS.play=()=>{if(S.cup)return lgTile()+seasonHTML()+cupView(S.cup);
  return lgTile()+seasonHTML()+`<h2 class="h">Tournaments</h2><p class="sub">Pay the entry fee and win three knockout matches. Every round you win pays a bonus. Your squad rating is <b style="color:#f1f6f2">${myT().rating}</b>.</p>
  <div class="cups">${CUPS.map((u,i)=>{const rt=myT().rating,ok=rt>=u.min&&rt<=u.max;return`<div class="cup${ok?'':' lock'}" style="--c:${u.col}">${trophy()}<div><b>${u.n}</b><small>Squad rating ${u.max>=99?u.min+'+':u.min?u.min+'–'+u.max:'up to '+u.max} · opponents about ${u.t}</small><small class="pz"><i class="cn"></i>Champion ${fmt(u.prize)}${u.pk?' + '+PACKS[u.pk].n:''}</small></div><button class="btn sm${ok&&S.coins>=u.fee?'':' dis'}" data-a="enter" data-v="${i}" aria-label="Enter for ${u.fee} coins"><i class="cn"></i>${fmt(u.fee)}</button></div>`}).join('')}</div>
