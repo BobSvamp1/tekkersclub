@@ -1157,6 +1157,10 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .inst .shi{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:#4da3ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grid>.cell{content-visibility:auto;contain-intrinsic-size:auto 170px}
 body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *::after{animation-play-state:paused!important}
+.cdl{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:46px}
+.cdl b{font:800 15px/1 var(--hd);color:var(--mute)}.cdl b.up{color:var(--acc)}.cdl b.dn{color:#ff6b6b}
+.cdx{display:flex;gap:3px}.cdx i{width:7px;height:7px;transform:rotate(45deg);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3)}.cdx i.on{background:var(--acc);border-color:#c4ffee}
+.prow em.cw{font-style:normal;color:var(--gold)}.prow em.cbad{font-style:normal;color:#ff8a8a}
 </style>
 </head><body>
 
@@ -2260,9 +2264,25 @@ VIEWS.draft=()=>{const d=S.draft;if(!d)return VIEWS.play();
  if(d.step==='play'){const o=d.opps[d.round];return head+sqbarHTML(T)+lad+`<button class="cta" data-a="dPlay"><span><small>${DRN[d.round]} · opponent rating ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button>`+rt+`<button class="lnk" data-a="dQuit">Retire from draft</button>`}
  return head+lad+`<div class="pnl dres"><small>Your result</small><b>${d.wins} win${d.wins===1?'':'s'}</b><div class="sbr">${rwText(DRAFT.rw[d.wins])}</div></div><button class="cta" data-a="dClaim"><span><small>Coins and packs go to your club</small><b>Claim rewards</b></span>${arrow}</button>`};
 ACT.form=ACT.form=f=>{S.squad.xi=fitXI(f,S.squad.xi);S.squad.f=f;save();go('squad')};
-ACT.slot=i=>{i=+i;const pos=FORM[S.squad.f][i].p,xi=S.squad.xi;
- const l=Object.keys(S.owned).map(Number).filter(id=>!listed(id)).map(id=>P[id]).sort((a,b)=>fit(b,pos)-fit(a,pos)||b.ovr-a.ovr);
- sheet(`${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><div class="plist">${l.map(p=>{const at=xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="assign" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div>`)};
+/* chemistry only (same rules as team()), cheap enough to try every candidate for a spot */
+function chemCalc(xi,f){const sl=FORM[f],ps=xi.map(i=>i==null?null:P[i]),cc={},nc={},lc={};ps.forEach(p=>{if(!p)return;cc[p.club]=(cc[p.club]||0)+1;nc[p.nat]=(nc[p.nat]||0)+1;lc[p.lg]=(lc[p.lg]||0)+1});
+ const ch=ps.map((p,i)=>!p||fit(p,sl[i].p)<1?0:Math.min(3,(cc[p.club]>=7?3:cc[p.club]>=4?2:cc[p.club]>=2?1:0)+(nc[p.nat]>=8?3:nc[p.nat]>=5?2:nc[p.nat]>=2?1:0)+(lc[p.lg]>=8?3:lc[p.lg]>=5?2:lc[p.lg]>=3?1:0)));
+ return{ch,tot:ch.reduce((a,b)=>a+b,0)}}
+const xiRating=xi=>{const v=xi.filter(x=>x!=null).map(id=>P[id].ovr);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
+let slotSort='fit';
+ACT.slotSort=v=>{slotSort=v;ACT.slot(SLOTI,1)};
+let SLOTI=0;
+ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,base=chemCalc(xi,f),r0=xiRating(xi);
+ /* what the eleven would look like with each candidate in this spot (a player already in the eleven swaps places) */
+ const tryXI=id=>{const x=xi.slice(),j=x.indexOf(id);if(j>=0)[x[i],x[j]]=[x[j],x[i]];else x[i]=id;return x};
+ const l=Object.keys(S.owned).map(Number).filter(id=>!listed(id)).map(id=>{const p=P[id],x=tryXI(id),c=chemCalc(x,f);return{p,ft:fit(p,pos),dc:c.tot-base.tot,my:c.ch[i],dr:xiRating(x)-r0}});
+ l.sort(slotSort==='chem'?(a,b)=>b.dc-a.dc||b.p.ovr-a.p.ovr:slotSort==='ovr'?(a,b)=>b.p.ovr-a.p.ovr||b.dc-a.dc:(a,b)=>b.ft-a.ft||b.p.ovr-a.p.ovr);
+ const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
+ const html=`${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
+ <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
+ <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="assign" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
+ if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
+ sheet(html)};
 ACT.assign=v=>{const[i,id]=v.split(':').map(Number),xi=S.squad.xi,j=xi.indexOf(id);if(j>=0)[xi[i],xi[j]]=[xi[j],xi[i]];else{const bj=(S.squad.bench||[]).indexOf(id);if(bj>=0)S.squad.bench[bj]=xi[i];xi[i]=id}save();ACT.close();go('squad');
  [i,j].forEach(k=>{if(k>=0){const s=document.querySelectorAll('.slot')[k];if(s)s.classList.add('pop')}})};
 ACT.filt=v=>{cf=v;go('club')};
