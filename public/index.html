@@ -2480,7 +2480,7 @@ function startMatch(A,B,opt,cb){
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
  <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${{day:'☀ Day',night:'☾ Night · floodlights',rain:'☂ Rain',snow:'❄ Snow'}[M.wx]}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.round(TA[k]),b=Math.round(TB[k]);return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
- <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button><button class="btn2" data-a="mpause">❚❚ Team</button><span class="mhint">Big chances play in real time</span></div>`;
+ <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button><button class="btn2" data-a="mpause">❚❚ Team</button></div>`;
  el.insertAdjacentHTML('beforeend','<div class="pmx"></div>');M.paused=1;
  $('#ov').append(el);pmRender();
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');
