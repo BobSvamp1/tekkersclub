@@ -58,7 +58,7 @@ function seasonReward(s) {
   const p = o === "champ" ? ["prime"] : o === "up" ? [s.div >= 9 ? "bronze" : s.div >= 7 ? "silver" : "gold"] : o === "stay" && s.div <= 3 ? ["gold"] : [];
   return { c, p, o };
 }
-const DRAFT = { fee: 15000, unl: 6, rw: [{ c: 1000, p: [] }, { c: 4000, p: ["silver"] }, { c: 9000, p: ["gold"] }, { c: 16000, p: ["gold"] }, { c: 25000, p: ["prime"] }] };
+const DRAFT = { fee: 15000, rw: [{ c: 1000, p: [] }, { c: 4000, p: ["silver"] }, { c: 9000, p: ["gold"] }, { c: 16000, p: ["gold"] }, { c: 25000, p: ["prime"] }] };
 const CUPS = [{ fee: 300, prize: 900 }, { fee: 1000, prize: 3000 }, { fee: 3000, prize: 7000 }, { fee: 15000, prize: 8000, pk: "prime" }];
 const BON = [0.15, 0.25, 1];
 const WOBJ = { wins: 600, goals: 500, cs: 500, sp: 600, fin: 600, foc: 700, sub: 500, subw: 500, cb: 800, counter: 500, wing: 500, poss: 500, long: 500 };
@@ -122,7 +122,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, wk: w.wk, daily: w.daily, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -203,9 +203,9 @@ export function act(w, op, a, ctx) {
     case "cupQuit": { w.cup = null; return {}; }
     case "draftEnter": {
       if (w.draft && !w.draft.done) return fail("in_draft");
-      if ((w.season.best || 10) > DRAFT.unl) return fail("locked");
-      if (w.coins < DRAFT.fee) return fail("no_coins");
-      w.coins -= DRAFT.fee; w.draft = { wins: 0, done: 0 }; return { c: -DRAFT.fee };
+      const fee = (w.drafts || 0) > 0 ? DRAFT.fee : 0; // the first draft is free
+      if (w.coins < fee) return fail("no_coins");
+      w.coins -= fee; w.drafts = (w.drafts || 0) + 1; w.draft = { wins: 0, done: 0 }; return { c: -fee };
     }
     case "draftClaim": {
       const d = w.draft; if (!d) return fail("no_draft");
