@@ -21,6 +21,7 @@ const hsh = (n) => { n = Math.imul(n + 1, 2654435761) >>> 0; n ^= n >>> 15; retu
 const dn = (id, d) => (hsh(id * 31 + d * 7919) % 1000) / 1000;
 export const mv = (p, d) => rnd(baseMV(p) * (0.88 + (0.24 * (dn(p.id, d) + dn(p.id, d - 1) + dn(p.id, d - 2))) / 3));
 export const offerPrice = (p, d) => rnd(mv(p, d) * (1 + ((hsh(p.id * 13 + d * 31337) % 21) - 5) / 100));
+export const scoutPrice = (p, d) => rnd(mv(p, d) * 1.1); // the scouts sell a little above value, so managers' listings are usually cheaper
 export const tierOf = (p) => (p.tw != null ? "totw" : p.sp ? (p.o >= 92 ? "mythic" : "prime") : p.o >= 75 ? "gold" : p.o >= 65 ? "silver" : "bronze");
 const grp = (p) => (p.tw != null ? "totw" : p.sp ? "prime" : p.o >= 75 ? "gold" : p.o >= 65 ? "silver" : "bronze");
 
@@ -156,7 +157,7 @@ export function act(w, op, a, ctx) {
       const p = card(a.id), d = Number(a.d); if (!p || p.tw != null) return fail("bad_player");
       if (Math.abs(d - Math.floor(now / DAY)) > 1) return fail("bad_day");
       if (w.owned[p.id]) return fail("owned");
-      const price = offerPrice(p, d); if (w.coins < price) return fail("no_coins");
+      const price = scoutPrice(p, d); if (w.coins < price) return fail("no_coins");
       w.coins -= price; w.owned[p.id] = 1; return { c: -price };
     }
     case "evo": {

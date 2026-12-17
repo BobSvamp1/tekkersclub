@@ -519,7 +519,7 @@ export class Store extends DurableObject {
     for (const l of this.sql.exec("SELECT * FROM market WHERE st='open'").toArray()) {
       if (now - l.at > 3 * DAY) { this.mkReturn(l, "expired"); continue; }
       const p = card(l.pid); if (!p) continue;
-      if (now - l.at < 30 * 60000) continue; // other managers get the first half hour
+      if (now - l.at < 60 * 60000) continue; // other managers get the first hour
       const r = l.price / mv(p, day), e = r > 1.15 ? Infinity : 120000 * Math.pow(r / 0.8, 14) * (p.sp ? 2.5 : 1), dt = now - l.chk;
       this.sql.exec("UPDATE market SET chk=? WHERE id=?", now, l.id);
       if (e !== Infinity && Math.random() < 1 - Math.exp(-dt / e)) this.mkSold(l, "ai", null);
