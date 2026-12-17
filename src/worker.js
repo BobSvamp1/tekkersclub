@@ -244,6 +244,23 @@ export class Store extends DurableObject {
       return json({ token: await this.session(u.id), user: pub(u), save: this.saveMeta(u.id) });
     }
 
+    // the owner's overview of who has signed up; only works when the ADMIN_KEY secret is set in Cloudflare
+    if (route === "GET admin/users") {
+      const key = this.env.ADMIN_KEY || "", given = String(authz || "").replace(/^Admin\s+/i, "");
+      if (!key) return json({ error: "not_found" }, 404);
+      if (this.limited(ip, "admin", 30, 36e5)) return json({ error: "slow_down" }, 429);
+      if (!given || !same(await sha(given), await sha(key))) return json({ error: "wrong_key" }, 401);
+      const now = Date.now(), rows = this.sql.exec("SELECT u.id,u.username,u.email,u.created,u.seen,w.w AS w,s.pub AS pub FROM users u LEFT JOIN wallets w ON w.uid=u.id LEFT JOIN saves s ON s.uid=u.id ORDER BY u.created DESC").toArray();
+      const users = rows.map((r) => {
+        let div = null, club = null, coins = null;
+        try { const w = r.w && JSON.parse(r.w); if (w) { div = w.season && w.season.div; coins = w.coins; } } catch {}
+        try { const p = r.pub && JSON.parse(r.pub); if (p) club = p.name; } catch {}
+        return { username: r.username, email: r.email, club, div, coins, created: r.created, seen: r.seen || r.created };
+      });
+      const n = (ms) => users.filter((x) => now - x.seen < ms).length;
+      return json({ total: users.length, newToday: users.filter((x) => now - x.created < DAY).length, active24h: n(DAY), active7d: n(7 * DAY), users });
+    }
+
     // everything below needs a signed-in user
     const a = await this.auth(authz);
     if (!a) return json({ error: "signed_out" }, 401);
