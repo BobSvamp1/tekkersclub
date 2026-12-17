@@ -1495,7 +1495,7 @@ let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
 function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
-function go(v){cur=v;if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view');el.innerHTML=VIEWS[v]();el.scrollTop=0;el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
+function go(v){cur=v;if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view');el.innerHTML=VIEWS[v]();el.scrollTop=0;el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
 function sheet(html){const d=document.createElement('div');d.className='sh';d.innerHTML=`<div class="shb" data-a="close"></div><div class="shp"><i class="grab"></i>${html}</div>`;$('#ov').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));return d}
 function tap(el,ms=1e9){return new Promise(res=>{let done=0,t;const f=()=>{if(done)return;done=1;el.removeEventListener('pointerdown',f);clearTimeout(t);res()};t=setTimeout(f,ms);setTimeout(()=>el.addEventListener('pointerdown',f),120)})}
 
@@ -3259,8 +3259,10 @@ ACT.ntFr=()=>{closeAll();ACT.friends()};
 ACT.ntMk=()=>{closeAll();stab='sell';MK.mine=null;go('store');mkLoad()};
 ACT.ntDel=async id=>{await api('notes/del','POST',{id:+id});NT.items=NT.items.filter(n=>n.id!==+id);ntOpen(true)};
 ACT.ntJoin=async v=>{const[c,id]=v.split(':');closeAll();await lgJoinWith(c);api('notes/del','POST',{id:+id})};
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ntLoad()});
-setInterval(()=>{if(document.visibilityState==='visible')ntLoad()},45000);
+/* check for notifications only on the home screen: every 30 s there, and straight away when coming back to it */
+function ntDue(){return document.visibilityState==='visible'&&cur==='home'&&Date.now()-(NT.t||0)>15000}
+addEventListener('visibilitychange',()=>{if(ntDue())ntLoad()});
+setInterval(()=>{if(document.visibilityState==='visible'&&cur==='home')ntLoad()},30000);
 /* invite friends to a league from its lobby */
 ACT.lgInv=async()=>{const l=lgCur();if(!l)return;const d=sheet(`<h3>Invite friends</h3><p class="sub">They get a notification with a button to join.</p><div class="plist lginv"><p class="note">Loading friends…</p></div>`);d.classList.add('lginvs');
  await frLoad();const box=d.querySelector('.lginv');if(!box)return;const inL=new Set(Object.values(l.members).map(m=>(m.name||'').toLowerCase()));const fs=(FR.d?FR.d.friends:[]).filter(f=>!inL.has(f.username.toLowerCase()));
