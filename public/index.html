@@ -1139,6 +1139,16 @@ body.gated #app,body.gated #tour{visibility:hidden}
  #gate .gt-cta{max-width:420px;margin:0 auto}
  #gate .gt-feats{grid-template-columns:repeat(4,1fr)}
 }
+.inb{display:flex;align-items:stretch;gap:2px;margin:6px 0 4px}
+.inb-go{flex:1;display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;background:linear-gradient(100deg,rgba(255,200,61,.16),rgba(255,255,255,.05));border-left:3px solid var(--gold)}
+.inb-go img{width:40px;height:40px;border-radius:10px;flex:none}
+.inb-go b{display:block;font:800 16px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.03em}
+.inb-go small{display:block;margin-top:3px;font-size:12.5px;color:var(--mute);line-height:1.3}
+.inb-x{width:42px;flex:none;background:rgba(255,255,255,.05);color:var(--mute);font-size:15px}
+.inst{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inst li{display:flex;gap:12px;align-items:flex-start;padding:12px;background:rgba(255,255,255,.05);font-size:15px;line-height:1.4}
+.inst li>i{flex:none;width:26px;height:26px;display:grid;place-items:center;background:var(--gold);color:#2a1a00;font:800 15px/1 var(--hd);font-style:normal}
+.inst .shi{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:#4da3ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grid>.cell{content-visibility:auto;contain-intrinsic-size:auto 170px}
 body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *::after{animation-play-state:paused!important}
 </style>
@@ -1551,7 +1561,7 @@ const VIEWS={};
 VIEWS.home=()=>{const T=myT(),best=T.ps.slice().sort((a,b)=>b.sp-a.sp||b.ovr-a.ovr)[0],s=S.season,c=S.cup,live=c&&!c.done,avail=SBCS.filter(ch=>sbcOpenOk(ch)&&(ch.rep?sbcLeft(ch)>0:!S.sbc[ch.id])).length,evA=Object.values(S.evo.active),evR=evA.filter(evoReady).length,sd=s.m>=10;
  const op=sd?null:seasonOpp(),need=Math.max(0,PROMO-s.pts),k=wkState(),ob=wkObjs(),od=ob.filter(id=>(k.prog[id]||0)>=WOBJ[id].n).length,oc=ob.some(id=>(k.prog[id]||0)>=WOBJ[id].n&&!k.claimed[id])||(ob.every(id=>k.claimed[id])&&!k.pick);
  const res=Array.from({length:10},(_,i)=>`<i class="${s.res[i]||(i===s.m?'nx':'')}"></i>`).join('');
- return`<div class="hh" style="--c:${divCol(s.div)}"><div class="hh-art"><i class="cr"></i><div class="pt">${PITCH_SVG}</div><i class="bm l"></i><i class="bm r"></i><i class="lt l"></i><i class="lt r"></i><i class="vg"></i></div>
+ return`${instBanner()}<div class="hh" style="--c:${divCol(s.div)}"><div class="hh-art"><i class="cr"></i><div class="pt">${PITCH_SVG}</div><i class="bm l"></i><i class="bm r"></i><i class="lt l"></i><i class="lt r"></i><i class="vg"></i></div>
  <button class="hh-hit" data-a="nav" data-v="play" aria-label="Season overview"></button>
  <div class="hh-card" style="--glow:${GLOW[tier(best)]}">${card(best,'shine')}</div>
  <div class="hh-top"><span class="db">${divBadge(s.div)}</span><div><small>${sd?'Season complete':`Season · match ${s.m+1} of 10`}</small><b>Division ${s.div}</b></div></div>
@@ -3033,12 +3043,32 @@ function tourTick(){if(S.tour==null||S.tour>=TOUR.length){if(tourEl){tourEl.remo
   h.style.pointerEvents=st.b&&!st.w?'none':'auto';
   const below=!st.top&&r.bottom+200<innerHeight;tb.style.top=below?(r.bottom+16)+'px':'';tb.style.bottom=below?'':(st.top?'auto':(innerHeight-r.top+16)+'px');if(st.top&&!below){tb.style.top=Math.max(12,r.top-tb.offsetHeight-14)+'px';if(r.top-tb.offsetHeight-14<12){tb.style.top='';tb.style.bottom='calc(env(safe-area-inset-bottom) + 90px)'}}}}
 setInterval(()=>{try{tourTick()}catch(e){}},250);
+
+/* ---------- install as an app ---------- */
+var BIP=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(cur==='home'&&!$('#ov').children.length)go('home')});
+addEventListener('appinstalled',()=>{BIP=null;S.instHide=1;save();if(cur==='home')go('home')});
+function isApp(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function canInst(){return !isApp()&&(isIOS()||!!BIP)}
+function instBanner(){if(!canInst()||S.instHide||S.tour!=null||(S.season.m<1&&S.season.div>=10))return'';
+ return`<div class="inb"><button class="inb-go" data-a="install"><img src="/apple-touch-icon.png" alt=""><span><b>Get the app</b><small>Add Tekkers Club to your home screen. Full screen, one tap away.</small></span></button><button class="inb-x" data-a="instHide" aria-label="Hide">✕</button></div>`}
+const SHARE_ICO='<svg viewBox="0 0 24 24" class="shi"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6v10h12V10h-2"/></svg>';
+ACT.install=async()=>{if(BIP){const e=BIP;BIP=null;try{e.prompt();await e.userChoice}catch(x){}if(cur==='home')go('home');return}
+ sheet(`<h2 class="h" style="margin-top:4px">Get the app</h2>
+ <p class="note" style="margin:0 0 14px">Tekkers Club works like a normal app from your home screen: full screen, no browser bars, and your club is the same as here.</p>
+ <ol class="inst">
+ <li><i>1</i><span>Tap the <b>Share</b> button ${SHARE_ICO} in your browser. In Safari it is at the bottom of the screen, or in the top corner on iPad.</span></li>
+ <li><i>2</i><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
+ <li><i>3</i><span>Tap <b>Add</b>. Open Tekkers Club from your home screen and sign in once.</span></li></ol>
+ <button class="btn" data-a="close" style="margin-top:16px">Got it</button>`)};
+ACT.instHide=()=>{S.instHide=1;save();go('home')};
 /* ---------- settings ---------- */
 const GFX=()=>S.gfx==='lo';
 function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
  ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}${sw('gfxT',!GFX(),'High quality graphics','Turn off on older phones for smoother matches')}</div>
- <div class="sgrp"><button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
+ <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
  <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your club, cards and coins are deleted for good':'Start over from a fresh bronze squad'}</small></span><i class="chev"></i></button></div>`}
