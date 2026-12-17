@@ -219,7 +219,10 @@ export function act(w, op, a, ctx) {
       w.wk.claimed[a.id] = 1; w.coins += c; return { c };
     }
     case "wkPick": {
-      const wk = weekNo(now); if (!w.wk || w.wk.w !== wk || w.wk.pick || Object.keys(w.wk.claimed).length < 5) return fail("not_ready");
+      const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
+      // objectives claimed on this device before the server kept the economy count too (their coins were already paid)
+      for (const id of (Array.isArray(a.ids) ? a.ids : []).slice(0, 5)) if (WOBJ[id] && Object.keys(w.wk.claimed).length < 5) w.wk.claimed[id] = 1;
+      if (w.wk.pick || Object.keys(w.wk.claimed).length < 5) return fail("not_ready");
       w.wk.pick = 1; const k = w.season.div >= 8 ? "silver" : "gold"; w.packs.push(k); return { p: [k] };
     }
     case "sbc": {
