@@ -1103,6 +1103,42 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .lginv{margin-top:10px}.lginv .frr{margin-bottom:6px}
 #top .bell,#top .snd{width:34px}#top .prof{min-width:0}
 .sct{display:inline-block;margin:0 4px 0 0;padding:1px 5px 0;font:800 10px/1.4 var(--hd);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#9fb3ff;border:1px solid rgba(159,179,255,.45);vertical-align:2px}
+
+/* ---------- desktop: sidebar, wide content, dialogs in the middle ---------- */
+@media (min-width:1000px) and (min-height:560px){
+ #app{max-width:none;display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #nav{grid-column:1;grid-row:1/span 2;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:26px 14px;background:linear-gradient(180deg,rgba(10,16,44,.92),rgba(3,5,20,.96));border-right:1px solid rgba(255,255,255,.06)}
+ #nav::before{content:'Tekkers Club';display:block;margin:2px 12px 26px;font:900 italic 27px/.95 var(--hd);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(180deg,#fff 30%,#ffd76a);-webkit-background-clip:text;background-clip:text;color:transparent}
+ #nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:13px 14px;min-height:0;font:700 15px/1 var(--hd);letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);transition:background .15s,color .15s}
+ #nav button:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+ #nav button.on{background:rgba(255,255,255,.09);color:var(--ink)}
+ #nav button::after{display:none!important}
+ #nav button svg{width:22px;height:22px}
+ #nav .pl{order:-1;margin:0 0 10px;filter:none;background:linear-gradient(90deg,#ffe07a,#ffc83d 45%,#e8860f);color:#2a1600}
+ #nav .pl:hover,#nav .pl.on{background:linear-gradient(90deg,#fff0b0,#ffd24a 45%,#f0951a);color:#2a1600}
+ #nav .pl span{width:22px;height:22px;margin:0;clip-path:none;background:none}
+ #nav .pl span svg{stroke:#2a1600!important;width:22px;height:22px}
+ #top{grid-column:2;grid-row:1;padding:20px 44px 10px;max-width:1268px;width:100%;margin:0 auto}
+ #view{grid-column:2;grid-row:2;padding:6px 44px 56px}
+ #view>*{max-width:1180px;margin-left:auto;margin-right:auto}
+ #view .plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #view .plist>.note{grid-column:1/-1}
+ #view .pgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ #view .hq-g{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #view .hq-g.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #view .pitch{max-width:470px}
+ #view .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+ #nav::before{order:-2;position:static;height:auto;left:auto;right:auto;top:auto}
+ #nav button::before{display:none!important}
+ #view .gt-feats{grid-template-columns:repeat(4,1fr)}
+ .shp{left:50%;right:auto;bottom:auto;top:50%;width:min(600px,92vw);max-width:none;max-height:86vh;margin:0;transform:translate(-50%,-47%) scale(.98);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s;clip-path:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px));padding:22px 26px 26px}
+ .sh.in .shp{transform:translate(-50%,-50%);opacity:1}
+ .shp .grab{display:none}
+ .mx{max-width:560px;box-shadow:0 0 0 100vmax rgba(2,4,14,.9)}
+ #gate .gt-in{max-width:920px;padding-top:6vh}
+ #gate .gt-cta{max-width:420px;margin:0 auto}
+ #gate .gt-feats{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head><body>
 
