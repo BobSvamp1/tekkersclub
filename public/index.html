@@ -1282,7 +1282,7 @@ const shade=(hx,t)=>{const n=parseInt(hx.slice(1),16);return'#'+[n>>16,n>>8&255,
 const SPON=['VOLTRA','NORVIA','AERIX','SOLMAR','KESTREL','ORBIQ','HALDEN','MIRAVO','LUMEN','TORVA'];
 const EYES=['#3a2414','#4a2e18','#5c3b20','#2f4f73','#4d6a3a','#6b7f8f'];
 function face(p){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>4)%3:(h>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
- let o=`<svg viewBox="0 0 100 100" class="face">`;
+ let o=`<svg viewBox="0 0 100 100" class="face">`;o+=hairBack(hairOf(p),xl,xr,hg,hc);
  o+=`<path d="M1 100C2 85 13 77 29 74L41 69H59L71 74C87 77 98 85 99 100Z" fill="url(#kt${k.id})"/>`;
  o+=`<path d="M10 82C19 77 28 75 37 72M90 82C81 77 72 75 63 72" stroke="${k.c2}" stroke-width="1.8" fill="none" opacity=".85"/>`;
  o+=`<path d="M28 86C32 92 31 97 29 100M72 86C68 92 69 97 71 100M50 86V100" stroke="#000" stroke-opacity=".16" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
@@ -1290,7 +1290,6 @@ function face(p){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,
  o+=`<path d="M40.6 50H59.4V60C55 64 45 64 40.6 60Z" fill="#000" opacity=".2"/><path d="M40.6 50V74M59.4 50V74" stroke="#000" stroke-opacity=".12" stroke-width="1.6"/><path d="M45 66Q50 69 55 66" stroke="#000" stroke-opacity=".1" stroke-width="1" fill="none"/>`;
  o+=h%2?`<path d="M38 70 50 83 62 70" fill="none" stroke="${k.c2}" stroke-width="3.4" stroke-linejoin="round"/>`:`<path d="M37.5 70.5Q50 79 62.5 70.5" fill="none" stroke="${k.c2}" stroke-width="3.4"/>`;
  o+=`<path d="M63 82.5h6v3.6c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4Z" fill="${k.c2}"/><text x="50" y="95.5" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-style="italic" font-size="6.4" fill="${k.c2}" opacity=".9">${SPON[k.id%SPON.length]}</text>`;
- o+=hairBack(hairOf(p),xl,xr,hg,hc);
  o+=`<path d="M${xl-.6} 36c-4-1.2-5.6 1.6-5 5.8.6 4.2 2.8 6.8 5.4 6.6Z" fill="url(#sk${s})"/><path d="M${xr+.6} 36c4-1.2 5.6 1.6 5 5.8-.6 4.2-2.8 6.8-5.4 6.6Z" fill="url(#sk${s})"/>`;
  o+=`<path d="M50 14.5C${xr+2.5} 14.5 ${xr} 27 ${xr} 37.5C${xr} 46.5 ${xr-2} 52.5 ${50+fw*.55} 57.5C56 ${J+1} 53.2 ${J+2.6} 50 ${J+2.6}S44 ${J+1} ${50-fw*.55} 57.5C${xl+2} 52.5 ${xl} 46.5 ${xl} 37.5C${xl} 27 ${xl-2.5} 14.5 50 14.5Z" fill="url(#sk${s})"/>`;
  o+=`<path d="M${xr} 33c.5 12-3 21-9.5 26 4.5-7 6-15 5.5-25Z" fill="#000" opacity=".13"/><path d="M${xl+3} 46c3 5 7 7 10 8M${xr-3} 46c-3 5-7 7-10 8" stroke="#000" stroke-opacity=".08" stroke-width="2" fill="none"/>`;
@@ -1311,9 +1310,8 @@ function hairOf(p){const L=p.look;if(L.st!=null)return L.st;const r=hsh(p.id*31+
  const W=s>=4?[0,0,0,0,16,16,10,14,7,11,9,3,0,10,4]:s>=2?[12,8,10,8,9,13,9,3,1,2,2,6,6,5,6]:[16,13,12,10,9,12,5,0,0,0,0,6,8,5,4];
  let t=r%W.reduce((a,b)=>a+b,0),i=0;while(t>=W[i]){t-=W[i];i++}return L.st=i}
 /* hair that sits behind the ears and the face (long hair) */
-function hairBack(st,xl,xr,g,c){if(HSTY[st]!=='long')return'';const tx=`stroke="${shade(c,-.45)}" stroke-opacity=".5" stroke-width=".7" fill="none" stroke-linecap="round"`;
- const side=(x0,d)=>{const X=v=>x0+v*d;return`<path d="M${X(3)} 24C${X(-3.6)} 25.4 ${X(-8)} 33 ${X(-8.4)} 41C${X(-8.7)} 48.5 ${X(-7.8)} 53.6 ${X(-10)} 58.8L${X(-7.2)} 58.2L${X(-7.8)} 61.4L${X(-4.8)} 58.4L${X(-4.4)} 61L${X(-2.4)} 57.2C${X(-.6)} 55 ${X(.6)} 52.6 ${X(2)} 49.4Z" fill="${g}"/><path d="M${X(-6)} 31.6C${X(-7.8)} 38 ${X(-7.4)} 47 ${X(-8.4)} 56.6M${X(-3.4)} 50Q${X(-4.6)} 54 ${X(-6)} 58" ${tx}/>`};
- return side(xl,1)+side(xr,-1)}
+function hairBack(st,xl,xr,g,c){if(HSTY[st]!=='long')return'';const tx=`stroke="${shade(c,-.45)}" stroke-opacity=".45" stroke-width=".7" fill="none" stroke-linecap="round"`;
+ return`<path d="M${xl+3} 21C${xl-4} 23 ${xl-8.8} 31 ${xl-9} 41C${xl-9.2} 49 ${xl-8.4} 54 ${xl-10.6} 59.8L${xl-7.4} 59L${xl-8} 62.4L${xl-4.4} 59.4L41 64H59L${xr+4.4} 59.4L${xr+8} 62.4L${xr+7.4} 59L${xr+10.6} 59.8C${xr+8.4} 54 ${xr+9.2} 49 ${xr+9} 41C${xr+8.8} 31 ${xr+4} 23 ${xr-3} 21Q50 4 ${xl+3} 21Z" fill="${g}"/><path d="M${xl-6.6} 32C${xl-8.2} 40 ${xl-7.8} 49 ${xl-9} 58M${xr+6.6} 32C${xr+8.2} 40 ${xr+7.8} 49 ${xr+9} 58M${xl-3.4} 44Q${xl-4.6} 52 ${xl-6} 59M${xr+3.4} 44Q${xr+4.6} 52 ${xr+6} 59" ${tx}/>`}
 function hair2(st,xl,xr,g,c,h){const dk=shade(c,-.45),lt=shade(c,.35),tx=`stroke="${dk}" stroke-opacity=".5" stroke-width=".7" fill="none" stroke-linecap="round"`;
  const cap=(o,hl,side,dip=0)=>`M${xl-.4} ${side}C${xl-1-o*.6} ${20-o*.8} ${40-o*.4} ${11-o} 50 ${11-o}S${xr+1+o*.6} ${20-o*.8} ${xr+.4} ${side}C${xr-.4} ${hl+5} ${xr-3} ${hl+.5} ${xr-7} ${hl}Q50 ${hl-2+dip} ${xl+7} ${hl}C${xl+3} ${hl+.5} ${xl+.4} ${hl+5} ${xl-.4} ${side}Z`;
  const top=(o,hl,ins)=>`M${xl+ins} ${hl+1.5}C${xl+ins-1.2} ${18-o} ${42-o*.3} ${10.5-o} 50 ${10.5-o}S${xr-ins+1.2} ${18-o} ${xr-ins} ${hl+1.5}Q50 ${hl-1.5} ${xl+ins} ${hl+1.5}Z`;
