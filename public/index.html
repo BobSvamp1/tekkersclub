@@ -1585,7 +1585,7 @@ VIEWS.home=()=>{const T=myT(),best=T.ps.slice().sort((a,b)=>b.sp-a.sp||b.ovr-a.o
  <div class="hq-g"><button class="hq" style="--c:#36d6ff" data-a="hubSbc"><i class="hq-i"><svg viewBox="0 0 48 48"><path d="M10 8h20l8 8v24H10Z" fill="rgba(54,214,255,.25)" stroke="#36d6ff" stroke-width="2.5"/><path d="M16 22h16M16 29h16M16 36h10" stroke="#bff1ff" stroke-width="2.5" stroke-linecap="round"/></svg></i><b>Challenges</b><span>${avail} available</span>${avail?'<i class="dot"></i>':''}</button><button class="hq" style="--c:#2be38b" data-a="hubEvo"><i class="hq-i"><svg viewBox="0 0 48 48" class="evico"><path d="M10 26 24 12l14 14"/><path d="M10 38 24 24l14 14" opacity=".45"/></svg></i><b>Evolutions</b><span>${evR?evR+' ready':evA.length?evA.length+' in progress':'Upgrade a player'}</span>${evR?'<i class="dot"></i>':''}</button></div>
  <div class="hm-rec"><div><b>${S.rec.w}</b><span>Wins</span></div><div><b>${S.rec.d}</b><span>Draws</span></div><div><b>${S.rec.l}</b><span>Losses</span></div><div><b>${S.trophies}</b><span>Trophies</span></div></div>`};
 function sqbarHTML(T){const L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.def],['Keeper',T.gk]];return`<div class="sqbar"><div><small>Rating</small><b>${T.rating}</b></div><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b><span class="meter"><s style="width:${(T.chem/33*100).toFixed(1)}%"></s></span></div></div>
- <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>${T.tac?`<p class="tsty">Tactics: <b>${MENT[T.tac.m].n} · ${STY[T.tac.s].n}</b> · pace up front ${Math.round(T.pac)}</p>`:`<p class="tsty">Pace up front ${Math.round(T.pac)}</p>`}`}
+ <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>${T.tac?`<p class="tsty">Tactics: <b>${tacName(T.tac)}</b> · pace up front ${Math.round(T.pac)}</p>`:`<p class="tsty">Pace up front ${Math.round(T.pac)}</p>`}`}
 function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,s.y/100),id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
  if(id==null)return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="Draft ${s.p}" style="${st}"><div class="mini empty"><b>+</b><span>${s.p}</span></div></button>`;
  const p=P[id],ok=fit(p,s.p)===1;return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}" style="${st}">${mini(p,T.ch[i])}${ok?'':`<em>${s.p}</em>`}${act==='slot'&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
@@ -1923,7 +1923,7 @@ ACT.bset=v=>{const[i,id]=v.split(':').map(Number),b=S.squad.bench;if(id<0)b[i]=n
 /* half time */
 /* match state: tactics vs tactics, cards, knocks, AI decisions */
 const CW={CB:1.5,CDM:1.6,LB:1.3,RB:1.3,CM:1.1,LM:.9,RM:.9,CAM:.7,LW:.6,RW:.6,ST:.7,GK:0};
-const tacName=t=>`${STY[t.s].n} · ${MENT[t.m].n}`;
+const tacName=t=>t.s==='bal'&&t.m==='bal'?'Balanced':t.s==='bal'?MENT[t.m].n:t.m==='bal'?STY[t.s].n:`${STY[t.s].n} · ${MENT[t.m].n}`;
 function avgSt(T,f,poss,si){const sl=FORM[f],v=T.ps.map((p,i)=>p&&poss.includes(sl[i].p)?p.st[si]:null).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function vsTac(T,O,fT,fO){const t=T.tac||{m:'bal',s:'bal'},o=O.tac||{m:'bal',s:'bal'};let a=1,m=1,d=1;
  if(t.s==='counter'){a*=o.m==='att'?1.08:o.m==='def'?.94:1;if(o.s==='poss')a*=1.03}
@@ -2555,6 +2555,8 @@ function teamTargets(now){if(M.setup){const T=new Map(),K=M.ko;for(const p of M.
      if(!p.run&&fwdp&&cu>.3&&cu<.82&&R()<.004){p.run={until:now+1400,x:clamp(p.x+(R()-.5)*.14,.1,.9)};p.sprint=1}
      if(p.run){T.set(p,{x:p.run.x,y:yOf(s,clamp(oline+.07,.1,.95))})}else if(p.sprint&&!p.force&&p!==M.recv)p.sprint=0}
     const pr=opp.reduce((a,o)=>Math.min(a,Math.hypot(o.x-c.x,o.y-c.y)),9);T.set(c,pr>.07?{x:c.x+(.5-c.x)*.05,y:yOf(s,clamp(cu+.07,.05,.95))}:{x:c.x+(c.x<.5?-.02:.02),y:c.y-fw*.01})}}}
+ /* a keeper with the ball in his hands walks out towards the edge of his six-yard box, facing up the pitch */
+ {const g=M.carrier;if(g&&g.slot===0&&!g.gone&&!M.sp)T.set(g,{x:clamp(.5+(g.x-.5)*.55,.38,.62),y:yOf(g.side,.095)})}
  if(M.sp)spApply(T,now);
  return T}
 /* set pieces: where every player stands at corners, free kicks, penalties and throw-ins */
@@ -2669,7 +2671,7 @@ function startAct(a){a.t=0;const b=M.ball;
   if(cp&&hasPS(cp,'lng')&&R()<.4){const far=mates.filter(p=>p.slot>0&&Math.abs(p.x-c.x)>.35&&Math.hypot(p.x-c.x,p.y-c.y)<.7);if(far.length){to=pick(far);style='long';a.d=760}}
   else if(cp&&hasPS(cp,'inc')&&R()<.4){const fwd=mates.filter(p=>p.slot>0&&(s0?p.y>c.y+.1:p.y<c.y-.1)&&Math.hypot(p.x-c.x,p.y-c.y)<.45);if(fwd.length){to=pick(fwd);style='through';a.d=440}}
   a.to=to;a.style=style}
- if(a.k==='place'){a.fx=b.x;a.fy=b.y;a.tx=a.here?clamp(b.x,.12,.88):a.x;a.ty=a.here?(a.fk?(a.fk>1?Math.min(b.y,.8):Math.max(b.y,.2)):b.y):a.y;a.lift=a.here?0:.12;M.carrier=null;M.recv=null;M.loose=null;if(a.pop)M.bhide=1;
+ if(a.k==='place'){a.fx=b.x;a.fy=b.y;a.tx=a.here?clamp(b.x,.12,.88):a.x;a.ty=a.here?(a.fk?(a.fk>1?clamp(b.y,.735,.8):clamp(b.y,.2,.265)):b.y):a.y;if(a.fk)a.tx=clamp(a.tx,.3,.7);a.lift=a.here?0:.12;M.carrier=null;M.recv=null;M.loose=null;if(a.pop)M.bhide=1;
   if(a.tk){const dir=a.tk.side?-1:1;a.tk.force=[clamp(a.tx+(a.tx<.5?-.02:.02)*(a.ty<.02||a.ty>.98?1:0),0,1),clamp(a.ty+dir*.03,-.01,1.01)]}
   if(a.clear){const s=a.tk.side,gk=pl(1-s,0);if(gk)gk.force=[.5,s?.995:.005];}return}
  if(a.k==='dist')distribute(a);
@@ -2831,7 +2833,7 @@ function drawPl(c,p,X,Y,s,now){const kit=p.ref?{body:'#1d2026',trim:'#e9c443',sh
  /* which way is he facing: towards the camera, away from it, or sideways */
  const mx=p.vx*68,my=p.vy*105;if(sp>.00002){if(Math.abs(mx)>Math.abs(my)*1.15){p.view='side';p.fd=mx>0?1:-1}else p.view=my>0?'front':'back'}
  if(!p.view)p.view=p.side?'front':'back';if(!p.fd)p.fd=1;
- let view=p.view;if(p.faceCam||pose==='celeb'||pose==='dejected'||pose==='card'||pose==='ready'||pose==='hold'||pose==='kneeslide')view='front';if(p.faceX&&pose!=='celeb'){view='side';p.fd=p.faceX}
+ let view=p.view;if(p.faceCam||pose==='celeb'||pose==='dejected'||pose==='card'||pose==='ready'||pose==='kneeslide'||(pose==='hold'&&sp<p.spd*.25))view=(pose==='ready'||pose==='hold')&&p.side===0&&p.slot===0?'back':'front';if(p.faceX&&pose!=='celeb'){view='side';p.fd=p.faceX}
  if(pose==='spin'){const k=Math.floor(u*4+(p.side?0:2))%4;view=['front','side','back','side'][k];p.fd=k===1?dd:-dd}
  const Hh=2.5*s*VZ,U=Hh/8,run=Math.min(1,sp/(p.spd*.55+1e-9)),ph=p.ph;
  let lift=0,rot=0,arms='swing',cr=0;
