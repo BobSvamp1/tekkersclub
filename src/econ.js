@@ -1,0 +1,250 @@
+// Tekkers Club economy, run on the server so coins, cards and packs can't be edited on the phone.
+// The numbers mirror the game's own tables in public/index.html. Keep them in step when the game changes.
+
+import RAW from "./catalog.json";
+
+/* ---------- catalog ---------- */
+// [id, rating, special, totw, position, club, nation, league]
+export const CAT = RAW.map(([id, o, sp, tw, pos, club, nat, lg]) => ({ id, o, sp: !!sp, tw: tw < 0 ? null : tw, pos, club, nat, lg }));
+const BY = new Map(CAT.map((p) => [p.id, p]));
+export const card = (id) => BY.get(Number(id));
+
+/* ---------- values ---------- */
+const DEM = { ST: 1.25, LW: 1.2, RW: 1.2, CAM: 1.15, CM: 1.05, CDM: 1, LM: 1, RM: 1, CB: 1, LB: 0.9, RB: 0.9, GK: 0.8 };
+const rnd = (v) => (v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 50) * 50 : v < 100000 ? Math.round(v / 250) * 250 : Math.round(v / 1000) * 1000);
+function baseMV(p) {
+  const o = p.o, v = p.sp ? (o >= 92 ? 900000 * Math.pow(1.3, o - 92) : 200000 * Math.pow(1.35, o - 88)) : o >= 75 ? 1200 * Math.pow(1.28, o - 75) : o >= 65 ? 260 + (o - 65) * 80 : 80 + (o - 50) * 12;
+  return v * DEM[p.pos] * (p.tw != null ? 2.2 : 1);
+}
+export const val = (p) => rnd(baseMV(p) * 0.2);
+const hsh = (n) => { n = Math.imul(n + 1, 2654435761) >>> 0; n ^= n >>> 15; return Math.imul(n, 2246822519) >>> 0; };
+const dn = (id, d) => (hsh(id * 31 + d * 7919) % 1000) / 1000;
+export const mv = (p, d) => rnd(baseMV(p) * (0.88 + (0.24 * (dn(p.id, d) + dn(p.id, d - 1) + dn(p.id, d - 2))) / 3));
+export const offerPrice = (p, d) => rnd(mv(p, d) * (1 + ((hsh(p.id * 13 + d * 31337) % 21) - 5) / 100));
+export const tierOf = (p) => (p.tw != null ? "totw" : p.sp ? (p.o >= 92 ? "mythic" : "prime") : p.o >= 75 ? "gold" : p.o >= 65 ? "silver" : "bronze");
+const grp = (p) => (p.tw != null ? "totw" : p.sp ? "prime" : p.o >= 75 ? "gold" : p.o >= 65 ? "silver" : "bronze");
+
+/* ---------- packs ---------- */
+export const PACKS = {
+  bronze: { price: 1000, c: 5, w: [88, 11.5, 0.5, 0], unl: 10 },
+  silver: { price: 3500, c: 6, w: [10, 85, 5, 0], unl: 8 },
+  gold: { price: 12000, c: 7, w: [0, 25, 74.9, 0.1], min: 75, unl: 6 },
+  prime: { price: 60000, c: 8, w: [0, 0, 98.5, 1.5], min: 82, unl: 3 },
+  upS: { c: 1, w: [0, 1, 0, 0], rng: [65, 69] },
+  upG: { c: 1, w: [0, 0, 1, 0], rng: [75, 78] },
+};
+const TIERS = ["bronze", "silver", "gold", "prime"];
+const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const wi = (w) => { let s = w.reduce((a, b) => a + b, 0), x = rand() * s; for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i; return w.length - 1; };
+export function roll(k) {
+  const d = PACKS[k], out = [], used = new Set();
+  for (let i = 0; i < d.c; i++) {
+    const tg = TIERS[wi(d.w)];
+    let pool = i === 0 && d.min ? CAT.filter((p) => p.o >= d.min && !p.sp && p.tw == null) : CAT.filter((p) => grp(p) === tg);
+    if (d.rng) pool = pool.filter((p) => p.o >= d.rng[0] && p.o <= d.rng[1]);
+    pool = pool.filter((p) => !used.has(p.id));
+    const p = pool[wi(pool.map((p) => (p.sp ? Math.pow(0.75, p.o - 88) * (p.o >= 92 ? 0.3 : 1) : p.o >= 75 ? Math.pow(0.72, p.o - 75) : 1)))];
+    used.add(p.id); out.push(p.id);
+  }
+  return out;
+}
+
+/* ---------- reward tables ---------- */
+const DIVS = [null, [88, 10000], [85, 7500], [82, 5500], [79, 4500], [76, 3800], [73, 2700], [70, 1900], [66, 1300], [61, 900], [55, 600]];
+const PROMO = 18, RELEG = 9;
+function seasonOutcome(s) { return s.pts >= PROMO ? (s.div === 1 ? "champ" : "up") : s.pts < RELEG && s.div < 10 ? "down" : "stay"; }
+function seasonReward(s) {
+  const o = seasonOutcome(s), c = Math.round(DIVS[s.div][1] * (o === "champ" || o === "up" ? 1 : o === "stay" ? 0.6 : 0.3));
+  const p = o === "champ" ? ["prime"] : o === "up" ? [s.div >= 9 ? "bronze" : s.div >= 7 ? "silver" : "gold"] : o === "stay" && s.div <= 3 ? ["gold"] : [];
+  return { c, p, o };
+}
+const DRAFT = { fee: 15000, unl: 6, rw: [{ c: 1000, p: [] }, { c: 4000, p: ["silver"] }, { c: 9000, p: ["gold"] }, { c: 16000, p: ["gold"] }, { c: 25000, p: ["prime"] }] };
+const CUPS = [{ fee: 300, prize: 900 }, { fee: 1000, prize: 3000 }, { fee: 3000, prize: 7000 }, { fee: 15000, prize: 8000, pk: "prime" }];
+const BON = [0.15, 0.25, 1];
+const WOBJ = { wins: 600, goals: 500, cs: 500, sp: 600, fin: 600, foc: 700, sub: 500, subw: 500, cb: 800, counter: 500, wing: 500, poss: 500, long: 500 };
+const LG_REW = [{ c: 20000, p: ["prime"] }, { c: 10000, p: ["gold", "gold"] }, { c: 5000, p: ["gold"] }], LG_REW_REST = { c: 2000, p: ["silver"] };
+const SBCS = {
+  bu: { c: 11, lim: 3, tier: "bronze", req: [], rw: { p: ["upS"] } },
+  su: { c: 11, lim: 2, tier: "silver", req: [], rw: { p: ["upG"] } },
+  cl: { c: 11, once: 1, req: [["same", "club", 3], ["avg", 62]], rw: { c: 1500 } },
+  np: { c: 11, once: 1, req: [["same", "nat", 4], ["avg", 68]], rw: { p: ["silver"] } },
+  ll: { c: 11, once: 1, req: [["same", "lg", 7], ["avg", 72]], rw: { p: ["gold"] } },
+  rs: { c: 11, lim: 1, req: [["avg", 76]], rw: { p: ["gold"] } },
+  pp: { c: 11, lim: 1, req: [["avg", 83], ["min", 86, 1]], rw: { p: ["prime"] } },
+};
+const EVOS = { rt: 2500, ss: 8000, gb: 15000, pm: 15000, wl: 15000 };
+const EVO_OK = {
+  rt: (p) => p.o <= 70 && !p.sp, ss: (p) => p.o >= 65 && p.o <= 74 && !p.sp,
+  gb: (p) => ["ST", "LW", "RW", "CAM"].includes(p.pos) && p.o <= 84 && !p.sp, pm: (p) => ["CM", "CAM", "CDM", "LM", "RM"].includes(p.pos) && p.o <= 84 && !p.sp,
+  wl: (p) => ["CB", "LB", "RB", "CDM", "GK"].includes(p.pos) && p.o <= 84 && !p.sp,
+};
+export function lgRank(l, uid) {
+  const t = {};
+  for (const u of l.order || []) t[u] = { u, pts: 0, gf: 0, ga: 0 };
+  for (const r in l.res || {}) for (const x of l.res[r]) {
+    const A = t[x.h], B = t[x.a]; if (!A || !B) continue;
+    A.gf += x.g[0]; A.ga += x.g[1]; B.gf += x.g[1]; B.ga += x.g[0];
+    if (x.g[0] > x.g[1]) A.pts += 3; else if (x.g[0] < x.g[1]) B.pts += 3; else { A.pts++; B.pts++; }
+  }
+  return Object.values(t).sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.u.localeCompare(b.u)).findIndex((x) => x.u === uid);
+}
+
+/* ---------- wallets ---------- */
+const DAY = 864e5;
+export const ECON_START = Date.UTC(2026, 11, 17, 9, 0); // accounts made before this keep the club they already had
+const fail = (e, extra = {}) => ({ err: e, ...extra });
+
+export function starter() {
+  const lo = CAT.filter((p) => p.o <= 61 && !p.sp && p.tw == null), used = new Set();
+  for (const pos of ["GK", "LB", "CB", "CB", "RB", "CM", "CM", "CM", "LW", "ST", "RW"]) {
+    const c = lo.filter((p) => p.pos === pos && !used.has(p.id)); const p = c[Math.floor(rand() * c.length)] || lo.find((p) => !used.has(p.id)); used.add(p.id);
+  }
+  while (used.size < 18) used.add(lo[Math.floor(rand() * lo.length)].id);
+  const owned = {}; for (const id of used) owned[id] = 1;
+  return owned;
+}
+
+export function newWallet(save, created) {
+  const w = { coins: 2000, owned: null, packs: ["bronze", "bronze"], season: { div: 10, m: 0, pts: 0, res: [], best: 10, titles: 0 }, cup: null, draft: null, wk: null, daily: 0, lgDone: {}, sbc: {}, sbcDay: null, mt: [], v: 1 };
+  if (save && save.owned && created < ECON_START) { // bring over a club that existed before the server took over the economy
+    const owned = {}; for (const k of Object.keys(save.owned)) if (card(k)) owned[k] = 1;
+    w.owned = owned; w.coins = Math.max(0, Math.min(3e6, Math.floor(Number(save.coins) || 0)));
+    w.packs = (Array.isArray(save.packs) ? save.packs : []).filter((k) => PACKS[k]).slice(0, 60);
+    const s = save.season || {}; const div = Math.min(10, Math.max(1, s.div | 0 || 10));
+    w.season = { div, m: Math.min(9, s.m | 0), pts: Math.min(27, s.pts | 0), res: (s.res || []).slice(0, 9), best: Math.min(div, Math.max(1, s.best | 0 || div)), titles: s.titles | 0 };
+    w.lgDone = save.lgDone || {}; w.sbc = save.sbc || {};
+  } else if (save && save.owned) { // a club made on the phone after the switch: keep the starter players only if they look like one
+    const ids = Object.keys(save.owned).filter((k) => card(k));
+    const ok = ids.length >= 11 && ids.length <= 18 && ids.every((k) => card(k).o <= 61 && !card(k).sp);
+    const owned = {}; for (const k of ok ? ids : Object.keys(starter())) owned[k] = 1; w.owned = owned;
+  } else w.owned = starter();
+  if (Object.keys(w.owned).length < 11) for (const k of Object.keys(starter())) w.owned[k] = 1;
+  return w;
+}
+
+export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, wk: w.wk, daily: w.daily, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+
+const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
+const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
+const matchOk = (w, now) => { w.mt = (w.mt || []).filter((t) => now - t < 36e5); if (w.mt.length >= 40) return false; w.mt.push(now); return true; };
+const lockedXI = (w, ids) => false;
+
+/* One economy action. Changes the wallet in place and returns what the game needs to show. */
+export function act(w, op, a, ctx) {
+  const now = ctx.now;
+  switch (op) {
+    case "buy": {
+      const d = PACKS[a.k]; if (!d || !d.price) return fail("bad_pack");
+      if ((w.season.best || 10) > d.unl) return fail("locked");
+      if (w.coins < d.price) return fail("no_coins");
+      w.coins -= d.price; return { cards: giveCards(w, roll(a.k)), k: a.k };
+    }
+    case "open": {
+      const i = w.packs.indexOf(a.k); if (i < 0) return fail("no_pack");
+      w.packs.splice(i, 1); return { cards: giveCards(w, roll(a.k)), k: a.k };
+    }
+    case "daily": {
+      if (now - (w.daily || 0) < 20 * 36e5) return fail("done");
+      w.daily = now; w.coins += 500; return { c: 500 };
+    }
+    case "qs": {
+      const p = card(a.id); if (!p || !w.owned[p.id]) return fail("not_owned");
+      if (Object.keys(w.owned).length <= 11) return fail("min_squad");
+      delete w.owned[p.id]; const c = val(p); w.coins += c; return { c };
+    }
+    case "aiBuy": { // buying a player from the game's own market
+      const p = card(a.id), d = Number(a.d); if (!p || p.tw != null) return fail("bad_player");
+      if (Math.abs(d - Math.floor(now / DAY)) > 1) return fail("bad_day");
+      if (w.owned[p.id]) return fail("owned");
+      const price = offerPrice(p, d); if (w.coins < price) return fail("no_coins");
+      w.coins -= price; w.owned[p.id] = 1; return { c: -price };
+    }
+    case "evo": {
+      const cost = EVOS[a.e], p = card(a.id); if (!cost || !p || !w.owned[p.id] || !EVO_OK[a.e](p)) return fail("bad_evo");
+      if (w.coins < cost) return fail("no_coins");
+      w.coins -= cost; return { c: -cost };
+    }
+    case "match": { // the end of a match: the server works out the coins from its own state
+      if (!matchOk(w, now)) return fail("slow_down");
+      const r = a.w === 0 ? 0 : a.w === 1 ? 1 : -1;
+      if (a.mode === "season") {
+        const s = w.season; if (s.m >= 10) return fail("season_over");
+        const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
+        const c = r === 0 ? 60 + (10 - s.div) * 30 : r < 0 ? 25 + (10 - s.div) * 10 : 10; w.coins += c; return { c };
+      }
+      if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
+      if (a.mode === "cup") {
+        const cu = w.cup; if (!cu || cu.done) return fail("no_cup"); const u = CUPS[cu.tier];
+        if (r !== 0) { cu.done = "lost"; w.cup = null; return { c: 0, out: 1 }; }
+        const c = Math.round(u.prize * BON[cu.round]); w.coins += c; cu.round++; let pk = null;
+        if (cu.round === 3) { w.cup = null; if (u.pk) { w.packs.push(u.pk); pk = u.pk; } }
+        return { c, won: cu.round === 3, pk };
+      }
+      if (a.mode === "draft") {
+        const d = w.draft; if (!d || d.done) return fail("no_draft");
+        if (r === 0) { d.wins++; if (d.wins >= 4) d.done = 1; } else d.done = 1;
+        return { c: 0 };
+      }
+      if (a.mode === "none") return { c: 0 };
+      return fail("bad_mode");
+    }
+    case "season": {
+      const s = w.season; if (s.m < 10) return fail("not_over");
+      const rw = seasonReward(s); w.coins += rw.c; w.packs.push(...rw.p);
+      if (rw.o === "champ") s.titles = (s.titles || 0) + 1; if (rw.o === "up") s.div--; if (rw.o === "down") s.div++;
+      s.best = Math.min(s.best || 10, s.div); s.m = 0; s.pts = 0; s.res = [];
+      return { c: rw.c, p: rw.p, o: rw.o };
+    }
+    case "cupEnter": {
+      const u = CUPS[a.i | 0]; if (!u || a.i < 0) return fail("bad_cup"); if (w.cup) return fail("in_cup");
+      if (w.coins < u.fee) return fail("no_coins");
+      w.coins -= u.fee; w.cup = { tier: a.i | 0, round: 0 }; return { c: -u.fee };
+    }
+    case "cupQuit": { w.cup = null; return {}; }
+    case "draftEnter": {
+      if (w.draft && !w.draft.done) return fail("in_draft");
+      if ((w.season.best || 10) > DRAFT.unl) return fail("locked");
+      if (w.coins < DRAFT.fee) return fail("no_coins");
+      w.coins -= DRAFT.fee; w.draft = { wins: 0, done: 0 }; return { c: -DRAFT.fee };
+    }
+    case "draftClaim": {
+      const d = w.draft; if (!d) return fail("no_draft");
+      const rw = DRAFT.rw[Math.min(4, d.wins)]; w.coins += rw.c; w.packs.push(...rw.p); w.draft = null; return { c: rw.c, p: rw.p };
+    }
+    case "wk": {
+      const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
+      const c = WOBJ[a.id]; if (!c) return fail("bad_obj"); if (w.wk.claimed[a.id]) return fail("done");
+      if (Object.keys(w.wk.claimed).length >= 5) return fail("done");
+      w.wk.claimed[a.id] = 1; w.coins += c; return { c };
+    }
+    case "wkPick": {
+      const wk = weekNo(now); if (!w.wk || w.wk.w !== wk || w.wk.pick || Object.keys(w.wk.claimed).length < 5) return fail("not_ready");
+      w.wk.pick = 1; const k = w.season.div >= 8 ? "silver" : "gold"; w.packs.push(k); return { p: [k] };
+    }
+    case "sbc": {
+      const ch = SBCS[a.id], ids = [...new Set((a.cards || []).map(Number))]; if (!ch) return fail("bad_sbc");
+      if (ids.length !== ch.c || ids.some((i) => !w.owned[i] || !card(i))) return fail("bad_cards");
+      if (Object.keys(w.owned).length - ids.length < 11) return fail("min_squad");
+      const ps = ids.map(card);
+      if (ch.tier && !ps.every((p) => tierOf(p) === ch.tier)) return fail("requirements");
+      for (const [k, x, y] of ch.req) {
+        if (k === "avg" && Math.round(ps.reduce((s, p) => s + p.o, 0) / ps.length) < x) return fail("requirements");
+        if (k === "same") { const m = {}; ps.forEach((p) => (m[p[x]] = (m[p[x]] || 0) + 1)); if (Math.max(...Object.values(m)) < y) return fail("requirements"); }
+        if (k === "min" && ps.filter((p) => p.o >= x).length < y) return fail("requirements");
+      }
+      const day = Math.floor(now / DAY);
+      if (ch.once && w.sbc[a.id]) return fail("done");
+      if (ch.lim) { if (!w.sbcDay || w.sbcDay.d !== day) w.sbcDay = { d: day, n: {} }; if ((w.sbcDay.n[a.id] || 0) >= ch.lim) return fail("limit"); w.sbcDay.n[a.id] = (w.sbcDay.n[a.id] || 0) + 1; }
+      for (const i of ids) delete w.owned[i];
+      w.sbc[a.id] = (w.sbc[a.id] || 0) + 1; if (ch.rw.c) w.coins += ch.rw.c; const p = (ch.rw.p || []).slice(); w.packs.push(...p);
+      return { c: ch.rw.c || 0, p };
+    }
+    case "lg": {
+      const l = ctx.league; if (!l || l.status !== "done" || !l.members[ctx.uid]) return fail("not_done");
+      if (w.lgDone[l.id]) return fail("done");
+      const rank = lgRank(l, ctx.uid), rw = LG_REW[rank] || LG_REW_REST;
+      w.lgDone[l.id] = 1; w.coins += rw.c; w.packs.push(...rw.p); return { c: rw.c, p: rw.p, rank };
+    }
+  }
+  return fail("bad_op");
+}

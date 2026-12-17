@@ -1536,7 +1536,7 @@ VIEWS.club=()=>{if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return se
  const l=ids.map(i=>P[i]).filter(p=>cf==='All'||G[cf].includes(p.pos)).sort((a,b)=>b.sp-a.sp||b.ovr-a.ovr);
  return`${seg()}<h2 class="h">My club <small>${ids.length} players</small></h2><div class="chips">${['All','GK','DEF','MID','ATT'].map(k=>`<button class="chip${k===cf?' on':''}" data-a="filt" data-v="${k}">${k}</button>`).join('')}</div>
  <div class="grid">${l.map(p=>`<button class="cell" data-a="detail" data-v="${p.id}">${card(p)}${S.squad.xi.includes(p.id)?'<i class="inxi">XI</i>':''}</button>`).join('')}</div>`};
-VIEWS.store=()=>{if(stab==='buy')return segS()+mktBuyHTML();if(stab==='sell')return segS()+mktSellHTML();
+VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  return segS()+`${S.packs.length?`<h2 class="h">My packs</h2><div class="pgrid">${S.packs.map((k,i)=>`<div class="ptile">${packArt(k)}<button class="btn" data-a="openOwn" data-v="${i}">Open</button></div>`).join('')}</div>`:''}
  <div class="daily"><div><b>Daily bonus</b><small>500 coins every day</small></div>${S.daily===today()?'<span class="done">Claimed today</span>':'<button class="btn sm" data-a="daily">Claim</button>'}</div>
  <h2 class="h">Pack store</h2><div class="pgrid">${Object.keys(PACKS).filter(k=>!PACKS[k].hide).map(k=>{const u=unl(k);return`<div class="ptile${u?'':' plk'}">${packArt(k)}${u?`<button class="btn${S.coins<PACKS[k].price?' dis':''}" data-a="buy" data-v="${k}"><i class="cn"></i>${fmt(PACKS[k].price)}</button>`:`<button class="btn2" data-a="buy" data-v="${k}">Division ${PUNL[k]}</button>`}</div>`}).join('')}</div>
@@ -1585,7 +1585,7 @@ const DRAFT={fee:15000,tg:[79,82,85,88],rw:[{c:1000,p:[]},{c:4000,p:['silver']},
 const DRN=['Round 1','Round 2','Semi-final','Final'];
 const formSVG=k=>`<svg viewBox="0 0 60 80" class="fsv"><rect x="1" y="1" width="58" height="78" fill="#13703f" stroke="rgba(255,255,255,.55)"/><path d="M1 40h58M20 1v10h20V1M20 79V69h20v10" stroke="rgba(255,255,255,.45)" fill="none"/><circle cx="30" cy="40" r="7" fill="none" stroke="rgba(255,255,255,.45)"/>${FORM[k].map(s=>`<circle cx="${(s.x*.58+1).toFixed(1)}" cy="${(s.y*.82).toFixed(1)}" r="3.6" fill="#fff"/>`).join('')}</svg>`;
 function pickW(pool,n,used=new Set()){const out=[],pl=pool.filter(p=>!used.has(p.id));while(out.length<n&&pl.length){const i=wi(pl.map(p=>p.sp?.7:p.ovr>=84?1.2:1));out.push(pl[i].id);pl.splice(i,1)}return out}
-ACT.dStart=()=>{if(S.draft)return go('draft');if((S.season.best||10)>6)return toast('Prime Draft unlocks in Division 6');if(S.coins<DRAFT.fee)return toast('Not enough coins for the draft');S.coins-=DRAFT.fee;setCoins();S.draft={step:'form',f:null,xi:Array(11).fill(null),opts:{},round:0,wins:0};save();go('draft')};
+ACT.dStart=async()=>{if(S.draft)return go('draft');if((S.season.best||10)>6)return toast('Prime Draft unlocks in Division 6');if(S.coins<DRAFT.fee)return toast('Not enough coins for the draft');if(ONLINE()){const x=await econ('draftEnter');if(!x.ok&&x.err!=='in_draft')return toast(eMsg(x))}else{S.coins-=DRAFT.fee;setCoins()}S.draft={step:'form',f:null,xi:Array(11).fill(null),opts:{},round:0,wins:0};save();go('draft')};
 ACT.dForm=f=>{const d=S.draft;d.f=f;d.step='cap';const ps=new Set(FORM[f].map(s=>s.p));d.capOpts=pickW(P.filter(p=>p.ovr>=85&&ps.has(p.pos)),5);save();go('draft')};
 ACT.dCap=id=>{const d=S.draft,p=P[+id],i=FORM[d.f].findIndex(s=>s.p===p.pos);d.xi[i]=p.id;d.step='pick';save();go('draft');toast(p.last+' is your captain')};
 ACT.dSlot=i=>{i=+i;const d=S.draft;if(d.xi[i]!=null)return toast('Already drafted');const pos=FORM[d.f][i].p,used=new Set(d.xi.filter(x=>x!=null));
@@ -1595,9 +1595,9 @@ ACT.dPick=v=>{const[i,id]=v.split(':').map(Number),d=S.draft;if(d.xi.includes(id
 ACT.dLock=()=>{const d=S.draft;if(d.xi.some(x=>x==null))return;d.step='play';const cl=CLUBS.slice().sort(()=>R()-.5);d.opps=DRAFT.tg.map((t,r)=>aiTeam(cl[r],t+Math.round(R()*2-1)));save();go('draft')};
 ACT.dPlay=()=>{const d=S.draft;if(!d||d.step!=='play')return;const A=Object.assign(me(),{me:0,draft:1,bench:[],f:d.f,xi:d.xi.slice(),rating:team(d.xi,d.f).rating});
  startMatch(A,d.opps[d.round],{ko:1,title:'Prime Draft · '+DRN[d.round],back:'draft'},r=>{if(r.w===0){d.wins++;d.round++;if(d.round===4)d.step='done'}else d.step='done';
-  return{c:0,n:d.step==='done'?`Draft over with ${d.wins} win${d.wins===1?'':'s'}. Claim your rewards.`:`${DRN[d.round-1]} won. ${DRN[d.round]} is next.`}})};
+  return{c:0,mode:'draft',n:d.step==='done'?`Draft over with ${d.wins} win${d.wins===1?'':'s'}. Claim your rewards.`:`${DRN[d.round-1]} won. ${DRN[d.round]} is next.`}})};
 ACT.dQuit=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to retire and claim';return}S.draft.step='done';save();go('draft')};
-ACT.dClaim=()=>{const d=S.draft;if(!d)return;const rw=DRAFT.rw[d.wins];S.coins+=rw.c;S.packs.push(...rw.p);S.draft=null;save();setCoins();toast(`+${fmt(rw.c)} coins${rw.p.length?` and ${rw.p.length} pack${rw.p.length>1?'s':''}`:''}`);go('store')};
+ACT.dClaim=async()=>{const d=S.draft;if(!d)return;let rw=DRAFT.rw[d.wins];if(ONLINE()){const x=await econ('draftClaim');if(!x.ok)return toast(eMsg(x));rw=x.r}else{S.coins+=rw.c;S.packs.push(...rw.p)}S.draft=null;save();setCoins();toast(`+${fmt(rw.c)} coins${rw.p.length?` and ${rw.p.length} pack${rw.p.length>1?'s':''}`:''}`);go('store')};
 /* ---------- juice helpers ---------- */
 const vib=p=>{if(S&&S.vib===0)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const confetti=()=>`<div class="cft">${Array.from({length:70},()=>`<i style="left:${(R()*100).toFixed(1)}%;background:${pick(['#21f0b3','#ffcc4d','#fff','#c58bff','#ff4466','#7fb2ff'])};animation-delay:${(R()*1.2).toFixed(2)}s;animation-duration:${(2.4+R()*2).toFixed(2)}s;--r:${Math.floor(R()*720-360)}deg;--x:${Math.floor(R()*120-60)}px"></i>`).join('')}</div>`;
@@ -1639,9 +1639,9 @@ function seasonHTML(){const s=S.season;
  <button class="cta" data-a="sPlay"><span><small>Match ${s.m+1} · opponent rating ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button></div>`}
 ACT.sPlay=()=>{const s=S.season;if(s.m>=10)return;const o=seasonOpp();
  startMatch(me(),o,{title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
-  const c=r.w===0?60+(10-s.div)*30:r.w<0?25+(10-s.div)*10:10;return{c,n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
-ACT.sClaim=()=>{const s=S.season;if(s.m<10)return;const rw=seasonReward(s);S.coins+=rw.c;S.packs.push(...rw.p);
- if(rw.o==='champ'){S.trophies++;s.titles=(s.titles||0)+1}if(rw.o==='up')s.div--;if(rw.o==='down')s.div++;s.best=Math.min(s.best||10,s.div);
+  const c=r.w===0?60+(10-s.div)*30:r.w<0?25+(10-s.div)*10:10;return{c,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
+ACT.sClaim=async()=>{const s=S.season;if(s.m<10)return;let rw;if(ONLINE()){const x=await econ('season');if(!x.ok)return toast(eMsg(x));rw=x.r;if(rw.o==='champ')S.trophies++}else{rw=seasonReward(s);S.coins+=rw.c;S.packs.push(...rw.p);
+ if(rw.o==='champ'){S.trophies++;s.titles=(s.titles||0)+1}if(rw.o==='up')s.div--;if(rw.o==='down')s.div++;s.best=Math.min(s.best||10,s.div)}
  s.m=0;s.pts=0;s.res=[];s.opp=null;save();setCoins();go('play');const sub=`+${fmt(rw.c)} coins${rw.p.length?' and a '+PACKS[rw.p[0]].n:''}`;
  if(rw.o==='up'||rw.o==='champ')fanfare({col:divCol(s.div),kicker:rw.o==='champ'?'Division 1 title':'Promoted',title:rw.o==='champ'?'Champions!':`Division ${s.div}`,html:`<div class="fbadge">${divBadge(s.div)}</div>`,sub});
  else toast((rw.o==='down'?'Relegated. ':'')+sub)};
@@ -1669,7 +1669,7 @@ function evoList(){const act=Object.values(S.evo.active);
 ACT.evStart=eid=>{const e=EVOS.find(x=>x.id===eid);if(S.evo.active[eid])return;if(S.coins<e.cost)return toast('Not enough coins');const done=S.evo.done[eid]||[];
  const l=Object.keys(S.owned).map(Number).map(i=>P[i]).filter(p=>e.ok(p)&&!evoOf(p.id)&&!done.includes(p.id)&&!listed(p.id)).sort((a,b)=>S.squad.xi.includes(b.id)-S.squad.xi.includes(a.id)||b.ovr-a.ovr);
  sheet(`<h3>${e.n}</h3><p class="sub">${e.el}. Costs ${fmt(e.cost)} coins. Players in your starting XI are listed first.</p><div class="plist">${l.map(p=>`<button class="prow" data-a="evPick" data-v="${eid}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${S.squad.xi.includes(p.id)?'ok':'mid'}">${S.squad.xi.includes(p.id)?'In XI':'Bench'}</span></button>`).join('')||'<p class="note">No eligible players in your club right now.</p>'}</div>`)};
-ACT.evPick=v=>{const[eid,pid]=v.split(':'),e=EVOS.find(x=>x.id===eid);if(S.coins<e.cost)return toast('Not enough coins');S.coins-=e.cost;S.evo.active[eid]={e:eid,pid:+pid,prog:{}};save();setCoins();ACT.close();go('club');toast(P[+pid].last+' started '+e.n)};
+ACT.evPick=async v=>{const[eid,pid]=v.split(':'),e=EVOS.find(x=>x.id===eid);if(S.coins<e.cost)return toast('Not enough coins');if(ONLINE()){const x=await econ('evo',{e:eid,id:+pid});if(!x.ok)return toast(eMsg(x))}else S.coins-=e.cost;S.evo.active[eid]={e:eid,pid:+pid,prog:{}};save();setCoins();ACT.close();go('club');toast(P[+pid].last+' started '+e.n)};
 ACT.evXI=pid=>{pid=+pid;const p=P[pid],sl=FORM[S.squad.f],xi=S.squad.xi;let i=sl.findIndex((s,j)=>s.p===p.pos&&fit(P[xi[j]],s.p)<1);if(i<0){let lo=1e9;sl.forEach((s,j)=>{if(s.p===p.pos&&P[xi[j]].ovr<lo){lo=P[xi[j]].ovr;i=j}})}
  if(i<0)return toast(`No ${p.pos} spot in your ${FN[S.squad.f]}. Change formation in Squad.`);xi[i]=pid;save();go('club');toast(p.last+' is in the starting XI')};
 function evoTrack(M,w){const out=[],xi=M.sq[0].xi,gl=(M.gid||[[]])[0]||[],as=(M.aid||[[]])[0]||[];
@@ -1726,8 +1726,8 @@ const MG={GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['
 const offerPrice=(p,d=dayNo())=>rnd(mv(p,d)*(1+((hsh(p.id*13+d*31337)%21)-5)/100));
 function mktOffers(){const d=dayNo();return P.filter(p=>!S.owned[p.id]&&hsh(p.id*7+d*104729)%100<(p.tw===WK?35:AVAIL[tier(p)])&&(mf.g==='All'||MG[mf.g].includes(p.pos))&&(mf.t==='All'||(mf.t==='Special'?p.sp||p.tw!=null:!p.sp&&p.tw==null&&tier(p)===mf.t.toLowerCase())))
  .map(p=>({p,price:offerPrice(p,d)})).sort((a,b)=>mf.s==='price'?a.price-b.price:b.p.ovr-a.p.ovr||a.price-b.price).slice(0,40)}
-const segS=()=>`<div class="seg"><button class="${stab==='packs'?'on':''}" data-a="stab" data-v="packs">Packs</button><button class="${stab==='buy'?'on':''}" data-a="stab" data-v="buy">Buy</button><button class="${stab==='sell'?'on':''}" data-a="stab" data-v="sell">Sell${S.mkt.list.length?' ('+S.mkt.list.length+')':''}</button></div>`;
-ACT.stab=v=>{stab=v;go('store')};ACT.mktGo=()=>{stab='buy';go('store')};
+const segS=()=>`<div class="seg"><button class="${stab==='packs'?'on':''}" data-a="stab" data-v="packs">Packs</button><button class="${stab==='buy'?'on':''}" data-a="stab" data-v="buy">Buy</button><button class="${stab==='sell'?'on':''}" data-a="stab" data-v="sell">Sell${(ONLINE()?(MK.mine?MK.mine.open.length:0):S.mkt.list.length)?' ('+(ONLINE()?MK.mine.open.length:S.mkt.list.length)+')':''}</button></div>`;
+ACT.stab=v=>{stab=v;if(ONLINE()&&v!=='packs'){MK.busy=0;mkLoad()}go('store')};ACT.mktGo=()=>{stab='buy';go('store')};
 ACT.mf=v=>{const[k,x]=v.split(':');mf[k]=x;go('store')};
 function mktBuyHTML(){const o=mktOffers(),ch=(k,list)=>`<div class="chips">${list.map(x=>`<button class="chip${mf[k]===x[0]?' on':''}" data-a="mf" data-v="${k}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
  return`<p class="sub" style="margin-top:14px">New players are listed every day and prices move daily. Buy low, sell high.</p>${ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])}${ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])}${ch('s',[['price','Cheapest'],['ovr','Best rated']])}
@@ -1735,14 +1735,14 @@ function mktBuyHTML(){const o=mktOffers(),ch=(k,list)=>`<div class="chips">${lis
 ACT.mView=id=>{const p=P[+id],price=offerPrice(p);sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>${LEAGUES[CLUBS[p.club].lg]}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p></div></div>
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  <button class="btn w${S.coins<price?' dis':''}" data-a="mBuy" data-v="${p.id}">Buy now · <i class="cn"></i>${fmt(price)}</button>`)};
-ACT.mBuy=id=>{const p=P[+id],price=offerPrice(p);if(S.owned[p.id])return toast('Already in your club');if(S.coins<price)return toast('Not enough coins');S.coins-=price;S.owned[p.id]=1;save();setCoins();ACT.close();SFX.card(4);toast(`${p.last} joined your club`);go('store')};
+ACT.mBuy=async id=>{const p=P[+id],price=offerPrice(p);if(S.owned[p.id])return toast('Already in your club');if(S.coins<price)return toast('Not enough coins');if(ONLINE()){const x=await econ('aiBuy',{id:p.id,d:dayNo()});if(!x.ok)return toast(eMsg(x))}else{S.coins-=price;S.owned[p.id]=1;save();setCoins()}ACT.close();SFX.card(4);toast(`${p.last} joined your club`);go('store')};
 function mktSellHTML(){return`<p class="sub" style="margin-top:14px">List players for coins. Near the market value they sell fast. Ask too much and nobody bites. A 5% fee is taken from every sale.</p>
  <button class="btn w" data-a="mPick">List a player</button>
  <h2 class="h">Listed <small>${S.mkt.list.length}/10</small></h2><div class="plist">${S.mkt.list.map(l=>{const p=P[l.id];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ${fmtT(expT(l.price,p))}</small></span><span></span><button class="btn2 sm" data-a="mCancel" data-v="${p.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
  ${S.mkt.sold.length?`<h2 class="h">Recently sold</h2><div class="plist">${S.mkt.sold.map(x=>{const p=P[x.id];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>Sold for ${fmt(x.price)} · you got ${fmt(x.net)}</small></span><span></span><span class="tag ok">Sold</span></div>`}).join('')}</div>`:''}`}
 ACT.mPick=()=>{const l=Object.keys(S.owned).map(Number).map(i=>P[i]).filter(p=>!S.squad.xi.includes(p.id)&&!listed(p.id)&&!evoOf(p.id)).sort((a,b)=>b.ovr-a.ovr);
- sheet(`<h3>List a player</h3><p class="sub">Starting XI players and players in an Evolution can't be listed.</p><div class="plist">${l.map(p=>`<button class="prow" data-a="mList" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · value ${fmt(mv(p))}</small></span><span></span><span class="tag mid">List</span></button>`).join('')||'<p class="note">No players free to list.</p>'}</div>`)};
-ACT.mList=id=>{const p=P[+id];if(S.squad.xi.includes(p.id))return toast('Take him out of your starting XI first');if(S.mkt.list.length>=10)return toast('You can list up to 10 players');document.querySelectorAll('#ov .sh').forEach(x=>x.remove());LS={id:p.id,price:mv(p)};sheet('<div id="lsx"></div>');lsRender()};
+ sheet(`<h3>List a player</h3><p class="sub">Starting XI players and players in an Evolution can't be listed.${ONLINE()?' Other managers and the scouts can buy the players you list.':''}</p><div class="plist">${l.map(p=>`<button class="prow" data-a="mList" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · value ${fmt(mv(p))}</small></span><span></span><span class="tag mid">List</span></button>`).join('')||'<p class="note">No players free to list.</p>'}</div>`)};
+ACT.mList=id=>{const p=P[+id];if(S.squad.xi.includes(p.id))return toast('Take him out of your starting XI first');if(!ONLINE()&&S.mkt.list.length>=10)return toast('You can list up to 10 players');document.querySelectorAll('#ov .sh').forEach(x=>x.remove());LS={id:p.id,price:mv(p)};sheet('<div id="lsx"></div>');lsRender()};
 function lsRender(){const b=$('#lsx');if(!b||!LS)return;const p=P[LS.id],m=mv(p),r=LS.price/m,e=expT(LS.price,p);
  b.innerHTML=`<h3>List ${esc(p.last)}</h3><div class="lsr"><div class="lsc">${card(p)}</div><div><small>Market value ${trTag(p)}</small><b><i class="cn"></i>${fmt(m)}</b><small>Your price</small><b class="lsp ${r>1.15?'hi':r<.95?'lo':''}"><i class="cn"></i>${fmt(LS.price)}</b><small>You get ${fmt(Math.round(LS.price*.95))} after the fee</small><small class="${e===Infinity?'bad':''}">Expected to sell: ${fmtT(e)}</small></div></div>
  <div class="pstep">${[-10,-2,2,10].map(x=>`<button class="btn2 sm" data-a="lsAdj" data-v="${x}">${x>0?'+':''}${x}%</button>`).join('')}</div>
@@ -1750,9 +1750,9 @@ function lsRender(){const b=$('#lsx');if(!b||!LS)return;const p=P[LS.id],m=mv(p)
  <button class="btn w" data-a="lsGo" style="margin-top:14px">List for ${fmt(LS.price)}</button>`}
 ACT.lsAdj=v=>{LS.price=Math.max(50,rnd(LS.price*(1+v/100)));lsRender()};
 ACT.lsSet=v=>{LS.price=rnd(mv(P[LS.id])*+v);lsRender()};
-ACT.lsGo=()=>{if(!LS)return;const p=P[LS.id];S.mkt.list.push({id:LS.id,price:LS.price,t:Date.now()});LS=null;save();ACT.close();toast(p.last+' is on the market');stab='sell';go('store')};
+ACT.lsGo=()=>{if(!LS)return;if(ONLINE())return mkListGo();const p=P[LS.id];S.mkt.list.push({id:LS.id,price:LS.price,t:Date.now()});LS=null;save();ACT.close();toast(p.last+' is on the market');stab='sell';go('store')};
 ACT.mCancel=id=>{S.mkt.list=S.mkt.list.filter(l=>l.id!==+id);save();document.querySelectorAll('#ov .sh').forEach(x=>x.remove());toast('Listing cancelled');go(cur)};
-function mktTick(){if(!S.mkt||!S.mkt.list.length)return;const now=Date.now(),sold=[];
+function mktTick(){if(ONLINE()||!S.mkt||!S.mkt.list.length)return;const now=Date.now(),sold=[];
  S.mkt.list=S.mkt.list.filter(l=>{const p=P[l.id],e=expT(l.price,p),dt=now-(l.chk||l.t);l.chk=now;if(e!==Infinity&&R()<1-Math.exp(-dt/e)){sold.push(l);return false}return true});
  if(!sold.length){save();return}
  sold.forEach(l=>{delete S.owned[l.id];const net=Math.round(l.price*.95);S.coins+=net;S.mkt.sold.unshift({id:l.id,price:l.price,net,t:now})});S.mkt.sold=S.mkt.sold.slice(0,15);save();setCoins();
@@ -1962,8 +1962,8 @@ const wkPack=()=>S.season.div>=8?'silver':'gold';
 ACT.hubWk=()=>{const k=wkState(),ob=wkObjs(),all=ob.every(id=>k.claimed[id]);
  sheet(`<h3>Weekly objectives</h3><p class="sub">Five new objectives every Monday. Finish all of them for a bonus pack.</p><div class="wql">${ob.map(id=>{const o=WOBJ[id],pr=k.prog[id]||0,ok=pr>=o.n,cl=k.claimed[id];return`<div class="wq${cl?' cl':''}"><div><b>${o.t(o.n)}</b><span><i><s style="width:${pr/o.n*100}%"></s></i>${pr}/${o.n}</span></div>${cl?'<em>Claimed</em>':ok?`<button class="btn sm" data-a="wkClaim" data-v="${id}">+${fmt(o.c)}</button>`:`<em><i class="cn"></i>${fmt(o.c)}</em>`}</div>`}).join('')}
  <div class="wq big${k.pick?' cl':''}"><div><b>Complete all five</b><span>${PACKS[wkPack()].n}</span></div>${k.pick?'<em>Claimed</em>':all?'<button class="btn sm" data-a="wkPick">Claim</button>':'<em>Locked</em>'}</div></div>`)};
-ACT.wkClaim=id=>{const k=wkState(),o=WOBJ[id];if(!o||k.claimed[id]||(k.prog[id]||0)<o.n)return;k.claimed[id]=1;S.coins+=o.c;save();setCoins();SFX.coin();ACT.close();setTimeout(ACT.hubWk,30);go('home')};
-ACT.wkPick=()=>{const k=wkState();if(k.pick||!wkObjs().every(id=>k.claimed[id]))return;k.pick=1;S.packs.push(wkPack());save();ACT.close();SFX.coin();toast(`${PACKS[wkPack()].n} added. Open it in the Store`);go('home')};
+ACT.wkClaim=async id=>{const k=wkState(),o=WOBJ[id];if(!o||k.claimed[id]||(k.prog[id]||0)<o.n)return;if(ONLINE()){const x=await econ('wk',{id});if(!x.ok&&x.err!=='done')return toast(eMsg(x))}else S.coins+=o.c;k.claimed[id]=1;save();setCoins();SFX.coin();ACT.close();setTimeout(ACT.hubWk,30);go('home')};
+ACT.wkPick=async()=>{const k=wkState();if(k.pick||!wkObjs().every(id=>k.claimed[id]))return;if(ONLINE()){const x=await econ('wkPick');if(!x.ok&&x.err!=='not_ready')return toast(eMsg(x))}else S.packs.push(wkPack());k.pick=1;save();ACT.close();SFX.coin();toast(`${PACKS[wkPack()].n} added. Open it in the Store`);go('home')};
 
 /* ================= Friends League =================
    One shared league per group of friends. Everyone starts with the same budget, buys players from a
@@ -2089,7 +2089,7 @@ ACT.lgBuy=async id=>{id=+id;const l=lgCur(),u=myUid(),p=P[id],pr=lgPrice(p);if(!
 ACT.lgSellAsk=id=>{const p=P[+id];sheet(`<h3>Sell ${esc(p.last)}?</h3><p class="sub">You get ${fmt(lgSell(p))} league coins back, and any manager can then sign him.</p><button class="btn w" data-a="lgSellGo" data-v="${p.id}">Sell for ${fmt(lgSell(p))}</button>`)};
 ACT.lgSellGo=async id=>{id=+id;const p=P[id];ACT.close();const r=await lgMut(l=>{const t=lgMe(l).team;if(!t.own.includes(id))return false;t.own=t.own.filter(x=>x!==id);t.xi=t.xi.map(x=>x===id?null:x);delete l.claims[id];t.coins+=lgSell(p);lgSnap(l)});if(r)toast(`${p.last} sold`);lgRe()};
 ACT.lgClaim=async()=>{const l=lgCur();if(!l||l.status!=='done')return;S.lgDone=S.lgDone||{};if(S.lgDone[l.id])return;const rank=lgTable(l).findIndex(x=>x.u===myUid()),rw=LG_REW[rank]||LG_REW_REST;
- S.lgDone[l.id]=1;S.coins+=rw.c;S.packs.push(...rw.p);save();setCoins();SFX.win();toast(`+${fmt(rw.c)} coins and ${rw.p.length} pack${rw.p.length>1?'s':''} for your club`);go('league')};
+ if(ONLINE()){const x=await econ('lg',{lid:l.id});if(!x.ok)return toast(x.err==='done'?'Already claimed':eMsg(x));S.lgDone[l.id]=1;save();SFX.win();toast(`+${fmt(x.r.c)} coins and ${x.r.p.length} pack${x.r.p.length>1?'s':''} for your club`);return go('league')}S.lgDone[l.id]=1;S.coins+=rw.c;S.packs.push(...rw.p);save();setCoins();SFX.win();toast(`+${fmt(rw.c)} coins and ${rw.p.length} pack${rw.p.length>1?'s':''} for your club`);go('league')};
 ACT.lgLeave=async()=>{const l=lgCur();if(!l)return;if(l.owner===myUid()&&l.status!=='active'){await NET.remove(l.id);delete LGC[l.id];S.lgIds=(S.lgIds||[]).filter(x=>x!==l.id);save();LGV.id=null;ACT.close();return go('league')}toast('You can leave once the season is over')};
 /* --------- views --------- */
 const lgWhen=t=>{const d=new Date(t),n=new Date(lgNow()),dd=Math.round((new Date(d).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/864e5);return(dd===0?'Today':dd===1?'Tomorrow':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -2233,23 +2233,23 @@ ACT.sbcAuto=()=>{const ch=SB.ch,av=sbcAvail(ch),n=ch.c,same=ch.req.find(r=>r[0]=
  if(same){const g={};av.forEach(p=>{if(!base.includes(p.id))(g[p[same[1]]]=g[p[same[1]]]||[]).push(p)});for(const k in g){if(g[k].length<same[2])continue;const r=build(base.concat(g[k].slice(0,same[2]).map(p=>p.id)));if(r&&(!best||cost(r)<cost(best)))best=r}}
  else best=build(base);
  if(!best)return toast('Not enough suitable players yet');SB.sel=best;sbcRender()};
-ACT.sbcGo=()=>{const{ch,sel}=SB;if(!sbcCheck(ch,sel).every(c=>c.ok))return toast('Requirements not met yet');
- if(ch.rep&&sbcLeft(ch)<=0)return toast('Daily limit reached');sel.forEach(i=>delete S.owned[i]);S.sbc[ch.id]=(S.sbc[ch.id]||0)+1;if(ch.lim){sbcLeft(ch);S.sbcDay.n[ch.id]=(S.sbcDay.n[ch.id]||0)+1}if(ch.rw.c)S.coins+=ch.rw.c;const ps=(ch.rw.p||[]).slice(),first=ps.shift();S.packs.push(...ps);save();setCoins();ACT.close();SB=null;
+ACT.sbcGo=async()=>{const{ch,sel}=SB;if(!sbcCheck(ch,sel).every(c=>c.ok))return toast('Requirements not met yet');
+ if(ch.rep&&sbcLeft(ch)<=0)return toast('Daily limit reached');if(ONLINE()){const x=await econ('sbc',{id:ch.id,cards:sel});if(!x.ok)return toast(eMsg(x));S.sbc[ch.id]=(S.sbc[ch.id]||0)+1;if(ch.lim){sbcLeft(ch);S.sbcDay.n[ch.id]=(S.sbcDay.n[ch.id]||0)+1}save();ACT.close();SB=null;toast(ch.n+' completed!');const f=(x.r.p||[])[0];if(f){const i=S.packs.lastIndexOf(f);setTimeout(()=>ACT.openOwn(i),380)}else go('club');return}sel.forEach(i=>delete S.owned[i]);S.sbc[ch.id]=(S.sbc[ch.id]||0)+1;if(ch.lim){sbcLeft(ch);S.sbcDay.n[ch.id]=(S.sbcDay.n[ch.id]||0)+1}if(ch.rw.c)S.coins+=ch.rw.c;const ps=(ch.rw.p||[]).slice(),first=ps.shift();S.packs.push(...ps);save();setCoins();ACT.close();SB=null;
  toast(ch.n+' completed!');if(first)setTimeout(()=>openPack(first),380);else go('club')};
 ACT.detail=id=>{const p=P[+id],k=CLUBS[p.club],lb=p.pos==='GK'?GKK:SK,inxi=S.squad.xi.includes(p.id);
  sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p><span style="width:18px;height:21px;display:inline-block">${crest(k)}</span> ${esc(k.n)}</p><p>${LEAGUES[k.lg]}</p><p>${p.pos} · ${p.tw!=null?'Team of the Week '+(p.tw+1):tier(p)[0].toUpperCase()+tier(p).slice(1)}</p><p>${p.pos==='GK'?'':xtra(p).sm+'★ skills · '}${xtra(p).wf}★ weak foot</p></div></div>${psChips(p)}
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${lb[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  ${detailActs(p)}`)};
-ACT.qs=(id,b)=>{if(b.disabled)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';b.classList.add('warn');return}
- const p=P[+id];if(Object.keys(S.owned).length<=11)return toast('You need at least 11 players');delete S.owned[p.id];S.coins+=val(p);save();setCoins();ACT.close();toast('+'+fmt(val(p))+' coins');go('club')};
-ACT.daily=()=>{if(S.daily===today())return;S.daily=today();S.coins+=500;save();setCoins();toast('+500 coins');go('store')};
-ACT.buy=k=>{const d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');S.coins-=d.price;save();setCoins();openPack(k)};
-ACT.openOwn=i=>{const k=S.packs.splice(+i,1)[0];if(!k)return;save();openPack(k)};
-ACT.enter=i=>{i=+i;const u=CUPS[i],rt=myT().rating;if(rt<u.min||rt>u.max)return toast(rt<u.min?`Your squad needs rating ${u.min}+`:`Squad too strong · max rating ${u.max}`);if(S.coins<u.fee)return toast('Not enough coins for the entry fee');S.coins-=u.fee;setCoins();const cl=CLUBS.slice().sort(()=>R()-.5).slice(0,7);S.cup={tier:i,teams:[{me:1}].concat(cl.map(k=>aiTeam(k,u.t+Math.round(R()*6-3)))),round:0,res:[]};save();go('play')};
-ACT.abandon=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to abandon';return}S.cup=null;save();go('play')};
+ACT.qs=async(id,b)=>{if(b.disabled)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';b.classList.add('warn');return}
+ const p=P[+id];if(Object.keys(S.owned).length<=11)return toast('You need at least 11 players');if(ONLINE()){const x=await econ('qs',{id:p.id});if(!x.ok)return toast(eMsg(x));ACT.close();toast('+'+fmt(x.r.c)+' coins');return go('club')}delete S.owned[p.id];S.coins+=val(p);save();setCoins();ACT.close();toast('+'+fmt(val(p))+' coins');go('club')};
+ACT.daily=async()=>{if(S.daily===today())return;if(ONLINE()){const x=await econ('daily');S.daily=today();save();if(!x.ok)return toast(x.err==='done'?'Already claimed today':eMsg(x)),go('store')}else{S.daily=today();S.coins+=500;save();setCoins()}toast('+500 coins');go('store')};
+ACT.buy=k=>{const d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');if(ONLINE()){if(busy)return;econ('buy',{k}).then(x=>{if(!x.ok)return toast(eMsg(x));openPack(k,x.r.cards)});return}S.coins-=d.price;save();setCoins();openPack(k)};
+ACT.openOwn=async i=>{if(ONLINE()){const k=S.packs[+i];if(!k||busy)return;const x=await econ('open',{k});if(!x.ok)return toast(eMsg(x));return openPack(k,x.r.cards)}const k=S.packs.splice(+i,1)[0];if(!k)return;save();openPack(k)};
+ACT.enter=async i=>{i=+i;const u=CUPS[i],rt=myT().rating;if(rt<u.min||rt>u.max)return toast(rt<u.min?`Your squad needs rating ${u.min}+`:`Squad too strong · max rating ${u.max}`);if(S.coins<u.fee)return toast('Not enough coins for the entry fee');if(ONLINE()){const x=await econ('cupEnter',{i});if(!x.ok&&x.err!=='in_cup')return toast(eMsg(x))}else{S.coins-=u.fee;setCoins()}const cl=CLUBS.slice().sort(()=>R()-.5).slice(0,7);S.cup={tier:i,teams:[{me:1}].concat(cl.map(k=>aiTeam(k,u.t+Math.round(R()*6-3)))),round:0,res:[]};save();go('play')};
+ACT.abandon=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to abandon';return}if(ONLINE())econ('cupQuit');S.cup=null;save();go('play')};
 ACT.endcup=()=>{S.cup=null;save();go('play')};
 ACT.friendly=()=>{const k=pick(CLUBS),opp=aiTeam(k,myT().rating+Math.round(R()*8-4));
- startMatch(me(),opp,{title:'Friendly',back:'home'},r=>({c:r.w===0?80:r.w===1?10:30,n:'Friendly reward'}))};
+ startMatch(me(),opp,{title:'Friendly',back:'home'},r=>({c:r.w===0?80:r.w===1?10:30,n:'Friendly reward',mode:'friendly'}))};
 ACT.playcup=()=>{const c=S.cup,al=alive(c,c.round),oi=al[al.indexOf(0)^1],u=CUPS[c.tier];
  startMatch(me(),c.teams[oi],{ko:1,title:u.n+' · '+RN[c.round],back:'play'},r=>{const out=[];
   for(let m=0;m<al.length/2;m++){const a=al[2*m],b=al[2*m+1];
@@ -2257,9 +2257,9 @@ ACT.playcup=()=>{const c=S.cup,al=alive(c,c.round),oi=al[al.indexOf(0)^1],u=CUPS
    else{const q=quick(c.teams[a],c.teams[b]);out.push({ga:q.g[0],gb:q.g[1],pen:q.pen,w:q.w===0?a:b})}}
   c.res[c.round]=out;let coins=0,n='';
   if(r.w===0){const rd=c.round;coins=Math.round(u.prize*BON[rd]);c.round++;n=RN[rd]+' won';
-   if(c.round===3){c.done='won';if(u.pk)S.packs.push(u.pk);S.trophies++;M.fan={col:u.col,kicker:u.n,title:'Champions!',html:`<div class="fbadge" style="--c:${u.col}">${trophy()}</div>`,sub:`+${fmt(coins)} coins${u.pk?' and a '+PACKS[u.pk].n:''}`};n='Champions!'+(u.pk?` A ${PACKS[u.pk].n} is waiting in the Store.`:'')}}
+   if(c.round===3){c.done='won';if(u.pk&&!ONLINE())S.packs.push(u.pk);S.trophies++;M.fan={col:u.col,kicker:u.n,title:'Champions!',html:`<div class="fbadge" style="--c:${u.col}">${trophy()}</div>`,sub:`+${fmt(coins)} coins${u.pk?' and a '+PACKS[u.pk].n:''}`};n='Champions!'+(u.pk?` A ${PACKS[u.pk].n} is waiting in the Store.`:'')}}
   else{c.done='lost';n='Knocked out of the cup'}
-  return{c:coins,n}})};
+  return{c:coins,n,mode:'cup'}})};
 function aiTeam(k,t){const f=pick(Object.keys(FORM)),used=new Set();
  const xi=FORM[f].map(sl=>{let b=null,bv=1e9;for(const p of P){if(used.has(p.id)||p.tw!=null)continue;const v=Math.abs(p.ovr-t)+(p.pos===sl.p?0:NEAR[sl.p].includes(p.pos)?6:40)+R()*4;if(v<bv){bv=v;b=p}}used.add(b.id);return b.id});
  return{name:k.n,ab:k.ab,c1:k.c1,c2:k.c2,f,xi,rating:team(xi,f,1).rating,tac:{m:'bal',s:'bal'}}}
@@ -2324,8 +2324,8 @@ function dragOpen(o,el,F){return new Promise(res=>{let y0=null,x0=0,dy=0,dx=0,do
   el.style.transition='transform .55s cubic-bezier(.2,1.7,.35,1)';el.style.transform='';if(halo){halo.style.transition='opacity .45s,transform .55s cubic-bezier(.2,1.7,.35,1)';halo.style.opacity='';halo.style.transform=''}if(leak){leak.style.transition='opacity .35s,transform .45s';leak.style.opacity='';leak.style.transform=''}
   if(p>.08){vib(10);tone(180,.06,{type:'sine',vol:.03})}};
  setTimeout(()=>{o.addEventListener('pointerdown',dn);o.addEventListener('pointermove',mv,{passive:false});o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up)},150)})}
-async function openPack(k){if(busy)return;busy=true;
- const ids=roll(k),best=P[ids[0]],res=ids.map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}});save();
+async function openPack(k,cards){if(busy)return;busy=true;
+ const res=cards?cards.slice().sort((a,b)=>(P[b.id].tw!=null)-(P[a.id].tw!=null)||P[b.id].sp-P[a.id].sp||P[b.id].ovr-P[a.id].ovr):roll(k).map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}}),ids=res.map(x=>x.id),best=P[ids[0]];save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
  document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow','#9fb8ff');$('#ov').append(o);
  o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift">${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxhint">Swipe across the top to tear it open</p></div>`;
@@ -2938,7 +2938,7 @@ async function endMatch(){if(M.over)return;M.over=1;M.act=null;M.q=[];banner('Fu
  const all=[];M.sq.forEach((t,s)=>t.xi.forEach((id,i)=>{const r=clamp((M.rat[s+'-'+id]??6.4)+(w===s?.4:w<0?0:-.3)+(R()*.6-.3),4.5,10);all.push({s,id,r})}));
  const mo=all.sort((a,b)=>b.r-a.r)[0];
  if(w===0)S.rec.w++;else if(w===1)S.rec.l++;else S.rec.d++;
- const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me?evoTrack(M,w):[],wd=M.A.me||M.A.draft?wkTrack(M,w):[];S.coins+=rw.c;save();setCoins();
+ const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me?evoTrack(M,w):[],wd=M.A.me||M.A.draft?wkTrack(M,w):[];if(ONLINE()){const x=await econ('match',{mode:rw.mode||'none',w});if(x.ok)rw.c=x.r.c;else if(x.err==='offline'){(S.pq=S.pq||[]).push({mode:rw.mode||'none',w});rw.c=0;rw.n+=' Your reward is saved and arrives when you are back online.'}else rw.c=0}else S.coins+=rw.c;save();setCoins();
  await sleep(M.skip?200:1400);if(!M||M.dead)return;
  const pc=Math.round(M.posC[0]/(M.posC[0]+M.posC[1])*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
  M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
@@ -3004,6 +3004,7 @@ ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><
  <p>Account: your username, email address and a securely hashed version of your password (never the password itself), plus when the account was created and last used. Needed to sign you in and to send password reset links.</p>
  <p>Club: your club name, badge, cards, coins, tactics and progress, saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline. This is needed for the game to work, so no cookie banner is used.</p>
  <p>Friends: your friends list, friend requests and results of friendlies. Other players can find you by typing your username. Friends can see your club name, badge, division, starting eleven, bench, tactics and rating, and play friendlies against that team.</p>
+ <p>Transfer market: when you list a player, every signed-in player can see the player, the price and your username. When someone buys him, you are told their username.</p>
  <p>Security: your IP address is used briefly in memory to stop repeated login attempts. It is not stored.</p>
  <p><b>Legal basis.</b> Account, club and friends data are processed to provide the game you signed up for (performance of a contract, GDPR article 6(1)(b)). Blocking repeated login attempts is based on our legitimate interest in keeping accounts safe (article 6(1)(f)).</p>
  <p><b>How long it is kept.</b> Your data is kept while you have an account. Deleting your account removes it straight away. Accounts that have not been used for two years are deleted automatically. Sign-in sessions end after 180 days without use, and password reset links expire after one hour.</p>
@@ -3043,9 +3044,9 @@ async function api(p,m='GET',b,o={}){try{const r=await fetch('/api/'+p,{method:m
  let d={};try{d=await r.json()}catch(e){}if(r.status===401&&AC.token&&p!=='login'&&p!=='delete'){clSignedOut()}return{ok:r.ok,st:r.status,d}}catch(e){return{ok:false,st:0,d:{error:'offline'}}}}
 const clData=()=>{const o={};for(const k in S)if(k[0]!=='_')o[k]=S[k];try{o.pr=myT().rating}catch(e){}return o};
 window.CLM=()=>{if(!AC.token)return;if(!AC.dirty){AC.dirty=1;acSave()}clearTimeout(clT);clT=setTimeout(clPush,4000)};
-async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy)return;clBusy=1;clState='saving';clPaint();
+async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy)return;clBusy=1;clState='saving';clPaint();const ev0=ECV;
  const r=await api('save','PUT',{base:AC.rev||0,data:clData(),force:force===true,dev:DEV},{ka});clBusy=0;
- if(r.ok){AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=0;acSave();clState='ok'}
+ if(r.ok){AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=0;acSave();clState='ok';if(r.d.w&&ECV===ev0)applyW(r.d.w)}
  else if(r.st===409)clConflict();
  else if(r.st===0){clState='off';clearTimeout(clT);clT=setTimeout(clPush,30000)}
  else if(r.st!==401){clState='err';clearTimeout(clT);clT=setTimeout(clPush,30000)}
@@ -3076,7 +3077,7 @@ async function clAfterLogin(d){AC.token=d.token;gateHide();setTimeout(()=>{if(ty
 function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');setTimeout(()=>l.remove(),320)})}
 async function clBoot(){
  const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
- if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();
+ if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();if(r.d.w)applyW(r.d.w);pqFlush();
  const sv=r.d.save;if(sv&&sv.rev>(AC.rev||0)&&sv.dev===DEV){AC.rev=sv.rev;acSave();if(AC.dirty)clPush()}
  else if(sv&&sv.rev>(AC.rev||0)){if(!AC.dirty){const g=await api('save');if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)}else clConflict()}
  else if(AC.dirty)clPush();frLoad().then(()=>{if(cur==='home'&&AC.inc)go('home')})}
@@ -3167,7 +3168,7 @@ ACT.frView=async u=>{const d=await frFetch(u);if(!d)return;frSet(d.team);const t
  const ob=new MutationObserver(()=>{if(!sh.isConnected){ob.disconnect();if(!M||M.over||M.dead)frUnset()}});ob.observe($('#ov'),{childList:true})};
 ACT.frNo=()=>{};
 ACT.frPlay=async u=>{const d=FRT&&FRT.u===u&&Date.now()-(FRT.t||0)<6e4?FRT.d:await frFetch(u);if(!d)return;closeAll();frSet(d.team);const B=frTeam(d.team);
- startMatch(me(),B,{title:'Friendly · vs '+u,back:'friends'},r=>{frUnset();api('friendly','POST',{username:u,ga:r.ga,gb:r.gb}).then(x=>{if(x.ok)FR.d=x.d});return{c:0,n:`Friendly against ${u}'s team. No coins at stake, just bragging rights.`}})};
+ startMatch(me(),B,{title:'Friendly · vs '+u,back:'friends'},r=>{frUnset();api('friendly','POST',{username:u,ga:r.ga,gb:r.gb}).then(x=>{if(x.ok)FR.d=x.d});return{c:0,mode:'none',n:`Friendly against ${u}'s team. No coins at stake, just bragging rights.`}})};
 
 /* ---------- landing page: an account is needed to play ---------- */
 function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
@@ -3190,15 +3191,62 @@ function gateShow(){let g=document.getElementById('gate');if(!g){g=document.crea
 function gateHide(){const g=document.getElementById('gate');document.body.classList.remove('gated');if(g){g.classList.add('out');setTimeout(()=>g.remove(),450)}}
 ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');
 
+
+/* ---------- the server keeps coins, cards and packs; the game shows its copy ---------- */
+const ONLINE=()=>!!(AC&&AC.token);
+const EMSG={no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
+const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
+var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
+function applyW(w){if(!w||!S)return;S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);
+ const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setCoins()}
+async function pqFlush(){if(!ONLINE()||!S.pq||!S.pq.length)return;const q=S.pq.slice();S.pq=[];let got=0;for(const it of q){const x=await econ('match',it);if(x.ok)got+=x.r.c;else if(x.err==='offline'){S.pq.push(it)}}save();if(got)toast(`+${fmt(got)} coins from matches played offline`)}
+addEventListener('online',()=>pqFlush());
+
+
+/* ---------- real transfer market (online) ---------- */
+var MK={list:null,mine:null,busy:0};
+async function mkLoad(){if(!ONLINE()||MK.busy)return;MK.busy=1;const[a,b]=await Promise.all([api('market'),api('market/mine')]);MK.busy=0;if(a.ok)MK.list=a.d.list;if(b.ok){MK.mine=b.d;if(b.d.w)applyW(b.d.w)}if(cur==='store'&&(stab==='buy'||stab==='sell')&&!document.querySelector('#ov .sh.in'))keepScroll(()=>go('store'))}
+const mkFit=p=>(mf.g==='All'||MG[mf.g].includes(p.pos))&&(mf.t==='All'||(mf.t==='Special'?p.sp||p.tw!=null:!p.sp&&p.tw==null&&tier(p)===mf.t.toLowerCase()));
+function mkChips(){const ch=(k,list)=>`<div class="chips">${list.map(x=>`<button class="chip${mf[k]===x[0]?' on':''}" data-a="mf" data-v="${k}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
+ return ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])+ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])+ch('s',[['price','Cheapest'],['ovr','Best rated']])}
+function mkBuyOnline(){if(!MK.list)mkLoad();const ls=(MK.list||[]).filter(l=>!l.mine&&P[l.pid]&&mkFit(P[l.pid])).sort((a,b)=>mf.s==='price'?a.price-b.price:P[b.pid].ovr-P[a.pid].ovr||a.price-b.price).slice(0,60);
+ const row=l=>{const p=P[l.pid];return`<button class="prow mrow" data-a="mkView" data-v="${l.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · listed by ${esc(l.seller)}</small></span>${S.owned[p.id]?'<span class="tag mid">Owned</span>':trTag(p)}<span class="mpr${S.coins<l.price?' no':''}"><i class="cn"></i>${fmt(l.price)}</span></button>`};
+ const o=mktOffers();
+ return`<p class="sub" style="margin-top:14px">Buy players listed by other managers. The sellers set the prices.</p>${mkChips()}
+ <h2 class="h">From other managers</h2><div class="plist">${MK.list==null?'<p class="note">Loading the market…</p>':ls.map(row).join('')||'<p class="note">No managers have listed players that match these filters right now.</p>'}</div>
+ <h2 class="h">Scout offers</h2><p class="sub">The game's scouts also sell players every day, usually at full market value.</p>
+ <div class="plist">${o.map(({p,price})=>`<button class="prow mrow" data-a="mView" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${trTag(p)}<span class="mpr${S.coins<price?' no':''}"><i class="cn"></i>${fmt(price)}</span></button>`).join('')||'<p class="note">No scout offers match these filters today.</p>'}</div>`}
+ACT.mkView=id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return toast('That listing is gone');const p=P[l.pid];
+ sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p><p>Listed by <b>${esc(l.seller)}</b></p></div></div>
+ <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
+ ${S.owned[p.id]?'<p class="note">You already have him in your club.</p>':`<button class="btn w${S.coins<l.price?' dis':''}" data-a="mkBuy" data-v="${l.id}">Buy now · <i class="cn"></i>${fmt(l.price)}</button>`}`)};
+ACT.mkBuy=async id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return;const p=P[l.pid];if(S.coins<l.price)return toast('Not enough coins');
+ const r=await api('market/buy','POST',{id:l.id});if(r.d&&r.d.w)applyW(r.d.w);ACT.close();
+ if(!r.ok){toast(r.d.error==='gone'?'Too late, someone else bought him':r.d.error==='owned'?'Already in your club':errT(r));MK.list=null;return go('store')}
+ MK.list=MK.list.filter(x=>x.id!==l.id);SFX.card(4);toast(`${p.last} joined your club`);go('store')};
+function mkSellOnline(){if(!MK.mine)mkLoad();const m=MK.mine||{open:[],sold:[]};
+ return`<p class="sub" style="margin-top:14px">List players for other managers to buy. While a player is listed he leaves your club. If no manager buys him within 30 minutes, the game's scouts may buy him when the price is close to his value. Listings end after 3 days, and a 5% fee is taken from every sale.</p>
+ <button class="btn w" data-a="mPick">List a player</button>
+ <h2 class="h">Listed <small>${m.open.length}/10</small></h2><div class="plist">${MK.mine==null?'<p class="note">Loading…</p>':m.open.map(l=>{const p=P[l.pid];const left=Math.max(0,l.at+3*864e5-Date.now());return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ends in ${left>864e5?Math.ceil(left/864e5)+' days':Math.ceil(left/36e5)+' h'}</small></span><span></span><button class="btn2 sm" data-a="mkCancel" data-v="${l.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
+ ${m.sold.length?`<h2 class="h">Recently sold</h2><div class="plist">${m.sold.map(x=>{const p=P[x.pid];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${x.to?'Bought by '+esc(x.to):'Bought by a scout'} · you got ${fmt(x.net)}</small></span><span></span><span class="tag ok">Sold</span></div>`}).join('')}</div>`:''}`}
+ACT.mkCancel=async id=>{const r=await api('market/cancel','POST',{id:+id});if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)toast('That listing has already ended');else toast('Listing cancelled. The player is back in your club');MK.mine=null;MK.list=null;go('store')};
+async function mkListGo(){const p=P[LS.id],price=LS.price;const r=await api('market/list','POST',{pid:p.id,price});if(r.d&&r.d.w)applyW(r.d.w);
+ if(!r.ok){if(r.d.error==='bad_price')return toast(`Pick a price between ${fmt(r.d.lo)} and ${fmt(r.d.hi)}`);return toast(r.d.error==='too_many'?'You can list up to 10 players':r.d.error==='min_squad'?'You need at least 11 players':errT(r))}
+ LS=null;ACT.close();toast(p.last+' is on the market');stab='sell';MK.mine=null;MK.list=null;go('store')}
+setInterval(()=>{if(ONLINE()&&cur==='store'&&(stab==='buy'||stab==='sell')&&document.visibilityState==='visible'&&!document.querySelector('#ov .sh.in')){MK.busy=0;mkLoad()}},40000);
+
 /* ---------- notifications: friend requests, accepted requests, friendlies against your team, league invites ---------- */
 var NT={items:[],unread:0,t:0,fresh:new Set()};
 async function ntLoad(){if(!AC||!AC.token)return;const r=await api('notes');if(!r.ok)return;const was=NT.unread;NT.items=r.d.items;NT.unread=r.d.unread;ntPaint();
- if(NT.t&&NT.unread>was){vib(15);toast(NT.unread===1?'You have a new notification':`You have ${NT.unread} new notifications`)}NT.t=Date.now();if(document.querySelector('.nts'))ntOpen(true)}
+ if(NT.t&&NT.unread>was){api('me').then(m=>{if(m.ok&&m.d.w)applyW(m.d.w)});vib(15);toast(NT.unread===1?'You have a new notification':`You have ${NT.unread} new notifications`)}NT.t=Date.now();if(document.querySelector('.nts'))ntOpen(true)}
 function ntPaint(){const b=document.querySelector('#top .bell');if(!b)return;b.querySelector('.bdg').textContent=NT.unread>9?'9+':NT.unread||'';b.classList.toggle('on',NT.unread>0)}
 function ntRow(n){const f=`<b>${esc(n.from)}</b>`,when=`<small>${ago(n.at)}</small>`;let txt='',btn='';
  if(n.k==='freq'){txt=`${f} wants to be friends`;btn=`<button class="btn sm" data-a="ntAcc" data-v="${esc(n.from)}">Accept</button><button class="btn2 sm" data-a="ntDec" data-v="${esc(n.from)}">Decline</button>`}
  else if(n.k==='fok'){txt=`${f} accepted your friend request`;btn=`<button class="btn2 sm" data-a="ntFr">See friends</button>`}
  else if(n.k==='fr'){const me=n.gb,th=n.ga;txt=`${f} played a friendly against your team. ${me>th?'Your team won':me<th?'Your team lost':'It ended'} ${me}–${th}`;btn=`<button class="btn2 sm" data-a="ntFr">Rematch</button>`}
+ else if(n.k==='mk'){const p=P[n.pid];txt=`${n.from?`<b>${esc(n.from)}</b>`:'A scout'} bought <b>${esc(p?p.last:'your player')}</b> for ${fmt(n.price)}. You got ${fmt(n.net)} coins`;btn=`<button class="btn2 sm" data-a="ntMk">Transfer market</button>`}
+ else if(n.k==='mkx'){const p=P[n.pid];txt=`Nobody bought <b>${esc(p?p.last:'your player')}</b>, so he is back in your club`;btn=''}
  else if(n.k==='lg'){txt=`${f} invited you to the Friends League <b>${esc(n.name)}</b>`;btn=`<button class="btn sm" data-a="ntJoin" data-v="${esc(n.code)}:${n.id}">Join</button><button class="btn2 sm" data-a="ntDel" data-v="${n.id}">Dismiss</button>`}
  else return'';
  return`<div class="ntr${n.seen&&!NT.fresh.has(n.id)?'':' new'}"><i class="nti k-${n.k}"></i><div class="ntt"><p>${txt}</p>${when}<div class="ntb">${btn}</div></div></div>`}
@@ -3208,6 +3256,7 @@ ACT.notes=async()=>{NT.fresh=new Set(NT.items.filter(n=>!n.seen).map(n=>n.id));n
 ACT.ntAcc=async u=>{await ACT.frAcc(u);closeAll();ntLoad()};
 ACT.ntDec=async u=>{await ACT.frDel(u);ntLoad()};
 ACT.ntFr=()=>{closeAll();ACT.friends()};
+ACT.ntMk=()=>{closeAll();stab='sell';MK.mine=null;go('store');mkLoad()};
 ACT.ntDel=async id=>{await api('notes/del','POST',{id:+id});NT.items=NT.items.filter(n=>n.id!==+id);ntOpen(true)};
 ACT.ntJoin=async v=>{const[c,id]=v.split(':');closeAll();await lgJoinWith(c);api('notes/del','POST',{id:+id})};
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ntLoad()});
