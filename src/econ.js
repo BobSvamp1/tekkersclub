@@ -63,7 +63,14 @@ const DRAFT = { fee: 15000, rw: [{ c: 1000, p: [] }, { c: 4000, p: ["silver"] },
 const CUPS = [{ fee: 300, prize: 900 }, { fee: 1000, prize: 3000 }, { fee: 3000, prize: 7000 }, { fee: 15000, prize: 8000, pk: "prime" }];
 const BON = [0.15, 0.25, 1];
 const WOBJ = { wins: 600, goals: 500, cs: 500, sp: 600, fin: 600, foc: 700, sub: 500, subw: 500, cb: 800, counter: 500, wing: 500, poss: 500, long: 500 };
-const LG_REW = [{ c: 20000, p: ["prime"] }, { c: 10000, p: ["gold", "gold"] }, { c: 5000, p: ["gold"] }], LG_REW_REST = { c: 2000, p: ["silver"] };
+// Friends League rewards grow with the number of managers (2-10), since a bigger league is harder to win and lasts longer
+export function lgReward(rank, n) {
+  n = Math.max(2, Math.min(10, n | 0));
+  if (rank === 0) return { c: 800 * n, p: n <= 3 ? ["silver"] : n <= 6 ? ["gold"] : ["gold", "silver"] };
+  if (rank === 1 && n >= 3) return { c: 450 * n, p: n >= 6 ? ["silver"] : [] };
+  if (rank === 2 && n >= 5) return { c: 300 * n, p: [] };
+  return { c: 150 * n, p: [] };
+}
 const SBCS = {
   bu: { c: 11, lim: 3, tier: "bronze", req: [], rw: { p: ["upS"] } },
   su: { c: 11, lim: 2, tier: "silver", req: [], rw: { p: ["upG"] } },
@@ -246,7 +253,7 @@ export function act(w, op, a, ctx) {
     case "lg": {
       const l = ctx.league; if (!l || l.status !== "done" || !l.members[ctx.uid]) return fail("not_done");
       if (w.lgDone[l.id]) return fail("done");
-      const rank = lgRank(l, ctx.uid), rw = LG_REW[rank] || LG_REW_REST;
+      const rank = lgRank(l, ctx.uid), rw = lgReward(rank, (l.order || Object.keys(l.members)).length);
       w.lgDone[l.id] = 1; w.coins += rw.c; w.packs.push(...rw.p); return { c: rw.c, p: rw.p, rank };
     }
   }
