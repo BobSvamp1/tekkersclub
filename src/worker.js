@@ -297,8 +297,8 @@ export class Store extends DurableObject {
     if (route === "POST push/test") {
       if (this.limited(u.id, "ptest", 5, 36e5)) return json({ error: "slow_down" }, 429);
       const subs = this.sql.exec("SELECT endpoint,p256dh,auth FROM push WHERE uid=?", u.id).toArray();
-      await this.pushOut(subs, { t: "Notifications are on", b: "You will hear about friend requests, invites and sales here.", tag: "test" });
-      return json({ ok: 1, n: subs.length });
+      const st = await this.pushOut(subs, { t: "Notifications are on", b: "You will hear about friend requests, invites and sales here.", tag: "test" });
+      return json({ ok: 1, n: subs.length, st });
     }
 
     if (route === "GET export") { // everything stored about this account (right of access / portability)
@@ -619,11 +619,12 @@ export class Store extends DurableObject {
 
   async pushOut(subs, msg) {
     const v = await this.vapid(), payload = JSON.stringify(msg);
-    await Promise.all(subs.map(async (sb) => {
+    return Promise.all(subs.map(async (sb) => {
       try {
         const st = await sendPush(v, sb, payload, "mailto:support@tekkersclub.com");
-        if (st === 404 || st === 410 || st === 403) this.sql.exec("DELETE FROM push WHERE endpoint=?", sb.endpoint);
-      } catch {}
+        if (st === 404 || st === 410) this.sql.exec("DELETE FROM push WHERE endpoint=?", sb.endpoint);
+        return st;
+      } catch (e) { return 0; }
     }));
   }
 
