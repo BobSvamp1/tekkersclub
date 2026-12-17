@@ -1969,7 +1969,7 @@ function aiSubs(M,s,max,only,ht){const q=M.sq[s],d=M.g[s]-M.g[1-s];let n=0;if(!c
   const cur=P[q.xi[c.i]];if(M.mods[s][c.i]>=1&&(fit(P[best],pos)<.9||bv<cur.ovr*fit(cur,pos)*staF(M.sta[s][c.i])-4))continue;
   doSub(M,s,c.i,best);n++}
  return n}
-function aiLate(M,s){const q=M.sq[s];if(q.me||q.draft)return;const t=M.tc[s],d=M.g[s]-M.g[1-s];
+function aiLate(M,s){const q=M.sq[s];if(q.me||q.draft)return;if(q.lg){if(M.min>=68){const t=M.tc[s],d=M.g[s]-M.g[1-s],m0=t.m;if(d<0)t.m='att';else if(d>0&&R()<.5)t.m='def';if(t.m!==m0){feed(M,`${esc(q.ab)} change tactics: ${tacName(t)}.`,'tc');recalc(M)}}return}const t=M.tc[s],d=M.g[s]-M.g[1-s];
  if(M.min>=68){const m0=t.m;if(d<0)t.m='att';else if(d>0&&R()<.5)t.m='def';if(t.m!==m0){feed(M,`${esc(q.ab)} change tactics: ${tacName(t)}.`,'tc');recalc(M)}}
  aiSubs(M,s,2)}
 function aiTick(M){M.aiWin.forEach((w,s)=>{if(w.includes(M.min))aiLate(M,s)})}
@@ -1979,14 +1979,14 @@ function aiHT(M,s){const q=M.sq[s];if(q.me||q.draft)return;const t=M.tc[s],o0={.
  else if(d>0){if(d>=2?R()<.6:R()<.4)t.m='def';if(t.m==='def'&&fits.counter>-.03&&R()<.6)t.s='counter'}
  else{if(M.sh[s]+1<M.sh[1-s]&&R()<.5&&t.m!=='att')t.m=t.m==='def'?'bal':'att';if(om==='att'&&fits.counter>-.02&&R()<.4)t.s='counter';if(om==='def'&&fits.poss>-.02&&R()<.4)t.s='poss'}
  if(t.m!==o0.m||t.s!==o0.s)feed(M,`${esc(q.ab)} change tactics: ${tacName(t)}.`,'tc');
- aiSubs(M,s,2,null,1);recalc(M)}
+ if(!q.lg)aiSubs(M,s,2,null,1);recalc(M)}
 function cardEv(M,d,p,red){if(M.cards){M.cards[d]++;M.fo[d]++}const q=M.sq[d],id=q.xi[p],key=d+'-'+id;
  if(red||M.yc[key]){M.mods[d][p]=0;rt(M,d,p,-1.2);const left=11-M.mods[d].filter(x=>x===0).length;
   feed(M,`${red?'Straight red card!':'Second yellow!'} ${nm(M,d,p)} is sent off. ${esc(q.ab)} are down to ${left} men.`,'rc');
   if(M.pl){const g=pl(d,p);g.gone=1;if(M.carrier===g)M.carrier=nearest(d,g);SFX.whistle(2)}recalc(M)}
  else{M.yc[key]=1;rt(M,d,p,-.25);feed(M,`Yellow card for ${nm(M,d,p)} after a cynical foul.`,'yc')}refCard(M,d,p,red||M.mods[d][p]===0)}
 function injEv(M,s,p){const q=M.sq[s];M.mods[s][p]=.8;rt(M,s,p,-.2);feed(M,`${nm(M,s,p)} goes down injured.`,'rc');recalc(M);
- if(M.live&&s===0){if(canSub(M,0)&&benchOf(M,0).length)openPanel('inj',p);else feed(M,`${nm(M,s,p)} has to play on, clearly hampered.`)}
+ if(M.live&&s===0&&!M.script){if(canSub(M,0)&&benchOf(M,0).length)openPanel('inj',p);else feed(M,`${nm(M,s,p)} has to play on, clearly hampered.`)}
  else if(!aiSubs(M,s,1,p))feed(M,`${nm(M,s,p)} plays on, clearly hampered.`)}
 /* team management panel: half time, pause, injury */
 function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.htTab=null;M.injAsk=0;M.pwin=0;M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
@@ -2072,7 +2072,7 @@ let LGC={};/* cache of loaded leagues for rendering */
 const lgPrice=p=>Math.max(150,Math.round(baseMV(Object.assign({},p,{ovr:p.b0,evo:0}))/50)*50);
 const lgSell=p=>Math.round(lgPrice(p)*.8/50)*50;
 const lgCode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
-const lgTeam0=c=>({coins:c,own:[],xi:Array(11).fill(null),f:'433',tac:{m:'bal',s:'bal'},foc:{},lu:{}});
+const lgTeam0=c=>({coins:c,own:[],xi:Array(11).fill(null),bench:Array(7).fill(null),f:'433',tac:{m:'bal',s:'bal'},foc:{},lu:{}});
 function lgKick(l,r){return l.start+r*864e5}
 function lgNextRound(l,t=lgNow()){if(l.status!=='active')return-1;for(let r=0;r<l.fx.length;r++)if(lgKick(l,r)>t)return r;return-1}
 function lgSchedule(ids){const a=ids.slice();if(a.length%2)a.push(null);const n=a.length,rounds=[];
@@ -2084,7 +2084,8 @@ function lgSide(l,u,r){const m=l.members[u],t=m.team,keys=Object.keys(t.lu||{}).
  let xi=lu.xi.slice();const own=new Set(t.own);xi=xi.map(id=>id!=null&&own.has(id)?id:null);
  if(xi.some(x=>x==null)){const free=t.own.filter(id=>!xi.includes(id)).map(id=>P[id]);FORM[lu.f].forEach((sl,i)=>{if(xi[i]!=null)return;let b=null,bv=-1;for(const p of free){if(xi.includes(p.id))continue;const v=p.b0*fit(p,sl.p);if(v>bv){bv=v;b=p}}if(b)xi[i]=b.id})}
  const short=xi.filter(x=>x==null).length;if(short){const taken=new Set(Object.keys(l.claims).map(Number));FORM[lu.f].forEach((sl,i)=>{if(xi[i]!=null)return;const y=P.find(p=>p.tw==null&&!p.sp&&p.b0<=54&&p.pos===sl.p&&!taken.has(p.id)&&!xi.includes(p.id))||P.find(p=>p.tw==null&&p.b0<=54&&!xi.includes(p.id));xi[i]=y.id})}
- return Object.assign({},m.club,{name:m.club.name,lg:1,xi,f:lu.f,bench:[],tac:{...lu.tac},foc:{...(lu.foc||{})},short})}
+ const bn=(lu.bench||t.bench||[]).filter(id=>id!=null&&own.has(id)&&!xi.includes(id));for(const id of t.own.filter(id=>!xi.includes(id)&&!bn.includes(id)).sort((a,b)=>P[b].b0-P[a].b0)){if(bn.length>=7)break;bn.push(id)}
+ return Object.assign({},m.club,{name:m.club.name,lg:1,xi,f:lu.f,bench:bn.slice(0,7),tac:{...lu.tac},foc:{...(lu.foc||{})},short})}
 function lgPlayRound(l,r){if(l.res[r])return;const seed=lgSeed(l,r);
  l.res[r]=l.fx[r].map(([h,a],k)=>{const A=lgSide(l,h,r),B=lgSide(l,a,r);
   if(A.short>=11||B.short>=11)return{h,a,g:[B.short>=11&&A.short<11?3:0,A.short>=11&&B.short<11?3:0],ff:1};
@@ -2122,7 +2123,12 @@ async function lgRefreshMine(){let ls=[];try{ls=await NET.mine(myUid())}catch(e)
 const lgCur=()=>LGC[LGV.id];
 const lgMe=l=>l.members[myUid()];
 const lgMgr=()=>({name:(AC&&AC.user&&AC.user.username)||S.name,club:Object.assign({name:S.name},myClub())});
-function lgSnap(l){const me=lgMe(l),r=lgNextRound(l);if(r<0)return;me.team.lu[r]={xi:me.team.xi.slice(),f:me.team.f,tac:{...me.team.tac},foc:{...me.team.foc}}}
+function lgBenchHTML(t){const b=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7).map(id=>id!=null&&t.own.includes(id)&&!t.xi.includes(id)?id:null),n=b.filter(x=>x!=null).length;
+ return withBase(()=>`<h2 class="h">Bench <small>${n}/7</small></h2><div class="bench">${b.map((id,i)=>`<button class="bslot" data-a="lgBslot" data-v="${i}">${id==null?'<div class="mini empty"><b>+</b><span>SUB</span></div>':mini(P[id],0)}</button>`).join('')}</div><p class="note" style="margin-top:6px">If a player gets injured, the best-suited player on your bench comes on (up to 3 changes). Empty bench spots are filled with your best remaining signings.</p>`)}
+ACT.lgBslot=i=>{i=+i;const l=lgCur();if(!l)return;const t=lgMe(l).team,b=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7),cur=b[i],ls=t.own.filter(id=>!t.xi.includes(id)).map(id=>P[id]).sort((a,c)=>c.b0-a.b0);
+ sheet(withBase(()=>`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="lgBset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${ls.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="lgBset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Sign some in the Market.</p>'}</div>`))};
+ACT.lgBset=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team;t.bench=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7);if(id<0)t.bench[i]=null;else{const j=t.bench.indexOf(id);if(j>=0)[t.bench[i],t.bench[j]]=[t.bench[j],t.bench[i]];else t.bench[i]=id}lgSnap(l)});lgRe()};
+function lgSnap(l){const me=lgMe(l),r=lgNextRound(l);if(r<0)return;me.team.lu[r]={xi:me.team.xi.slice(),bench:(me.team.bench||[]).slice(),f:me.team.f,tac:{...me.team.tac},foc:{...me.team.foc}}}
 const lgRe=()=>keepScroll(()=>go('league'));
 ACT.lgHub=async()=>{LGV.id=null;go('league');if(await lgRefreshMine()||cur==='league')go('league')};
 ACT.lgNew=()=>{sheet(`<h3>Create a league</h3><p class="sub">Everyone starts with the same budget and builds a squad from scratch. One round is played every day at kick-off.</p>
@@ -2195,7 +2201,7 @@ VIEWS.league=()=>{const l=LGV.id&&LGC[LGV.id];if(!l)return lgHubHTML();if(!l._sy
  if(LGV.tab==='team'){const t=me.team,Tm=withBase(()=>team(t.xi,t.f,0,t.tac)),n=t.xi.filter(x=>x!=null).length;
   body+=`<div class="lgbud"><div><small>League coins</small><b><i class="cn"></i>${fmt(t.coins)}</b></div><div><small>Squad</small><b>${t.own.length}/23</b></div><div><small>Rating</small><b>${n?Tm.rating:'–'}</b></div></div>
   ${n<11?`<div class="lgbox warn"><p>${11-n} empty spot${11-n>1?'s':''} in your XI. If you leave them empty, the game fills them at kick-off: first with players you've signed but not picked, then with weak youth players. Sign players in the Market and tap a spot to pick them.</p></div>`:''}
-  <div class="chips">${Object.keys(FORM).map(f=>`<button class="chip${t.f===f?' on':''}" data-a="lgF" data-v="${f}">${FN[f]}</button>`).join('')}</div>${pitchHTML(t.f,t.xi,Tm,'lgSlot')}
+  <div class="chips">${Object.keys(FORM).map(f=>`<button class="chip${t.f===f?' on':''}" data-a="lgF" data-v="${f}">${FN[f]}</button>`).join('')}</div>${pitchHTML(t.f,t.xi,Tm,'lgSlot')}${lgBenchHTML(t)}
   <h2 class="h">Tactics</h2><div class="tacp"><small>Mentality</small><div class="chips wrap">${Object.entries(MENT).map(([k,v])=>`<button class="chip${t.tac.m===k?' on':''}" data-a="lgTm" data-v="${k}">${v.n}</button>`).join('')}</div><small>Style</small><div class="chips wrap">${Object.entries(STY).map(([k,v])=>`<button class="chip${t.tac.s===k?' on':''}" data-a="lgTs" data-v="${k}">${v.n}</button>`).join('')}</div></div>
   <p class="note">Changes count from the next kick-off. Your main club's players and evolutions are not used here.</p>`}
  if(LGV.tab==='market'){const t=me.team,g=LGV.mk.g,MGp={All:null,GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};
