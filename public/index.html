@@ -2699,10 +2699,12 @@ function startAct(a){a.t=0;const b=M.ball;
   if(a.corner&&a.force&&a.to){const r=a.to,dist=Math.hypot(a.force[0]-r.x,a.force[1]-r.y),walk=r.spd*.95,run=r.spd*1.3,need=dist/(a.d*.8),spr=need>walk;M.recv=null;r.force=null;a.run={p:r,spr,t0:clamp(1-dist/((spr?run:walk)*.93)/a.d,.12,.8)}}}
  if(a.k==='shot'){const ev=a.ev,s=ev.side,g=pl(1-s,0),sh=pl(s,ev.sh);M.pend=ev;SFX.kick(ev.ty==='pow'?2.2:1.6);ambLevel(.13);a.fx=b.x;a.fy=b.y;M.carrier=null;M.recv=null;a.g=g;a.trail=1;
   if(sh){if(ev.ty==='head'){setPose(sh,'jump',560);psTag(sh,'aer')}else{setPose(sh,'kick',300,R()<.5?-1:1);if(ev.ty==='fin'||ev.ty==='pow')psTag(sh,ev.ty);if(ev.sp==='fk'||ev.sp==='pen')psTag(sh,'dead')}}
-  if(ev.res==='goal'){a.tx=.5+(R()<.5?-1:1)*(.02+R()*.035);a.ty=s?1.015:-.015;a.lift=ev.ty==='pow'?.25:ev.ty==='head'?.35:.45}
+  if(ev.res==='goal'){const xc=.5+(R()<.5?-1:1)*(.006+R()*.036);a.ty=s?1.015:-.015;const gl=s?1:0,k=Math.abs(gl-a.fy)>.01?(a.ty-a.fy)/(gl-a.fy):1;a.tx=a.fx+(xc-a.fx)*k;a.lift=ev.ty==='pow'?.25:ev.ty==='head'?.35:.45}
   else if(ev.res==='save')svPlan(a,g,ev)
-  else{a.tx=.5+(R()<.5?-1:1)*(.07+R()*.06);a.ty=s?1.04:-.04;a.lift=R()<.5?1.2:.3}
-  if(ev.ty==='fin'||ev.sp==='fk'){const mx=(a.fx+a.tx)/2,my=(a.fy+a.ty)/2,dx=a.tx-a.fx,dy=a.ty-a.fy,L=Math.hypot(dx,dy)||1,cu=(R()<.5?-1:1)*(ev.sp==='fk'?.09:.07)*Math.min(1,L*3);a.cx=mx-dy/L*cu;a.cy=my+dx/L*cu}
+  else{const xc=.5+(R()<.5?-1:1)*(.068+R()*.06);a.ty=s?1.04:-.04;const gl=s?1:0,k=Math.abs(gl-a.fy)>.01?(a.ty-a.fy)/(gl-a.fy):1;a.tx=a.fx+(xc-a.fx)*k;a.lift=R()<.5?1.2:.3}
+  if(ev.ty==='fin'||ev.sp==='fk'){const mx=(a.fx+a.tx)/2,my=(a.fy+a.ty)/2,dx=a.tx-a.fx,dy=a.ty-a.fy,L=Math.hypot(dx,dy)||1,cu=(R()<.5?-1:1)*(ev.sp==='fk'?.09:.07)*Math.min(1,L*3);a.cx=mx-dy/L*cu;a.cy=my+dx/L*cu;
+   /* a goal must cross the line between the posts: straighten the curl until it does */
+   if(ev.res!=='save'){const gy=s?1:0,inG=ev.res==='goal';let ok=0;for(let k=0;k<6&&!ok;k++){ok=1;for(let i=1;i<=120;i++){const e=i/120,u=1-e,x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx,y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty;if((s?y>=gy:y<=gy)){ok=inG?Math.abs(x-.5)<.046:Math.abs(x-.5)>.062;break}}if(!ok){a.cx=mx+(a.cx-mx)*.5;a.cy=my+(a.cy-my)*.5}}if(!ok){a.cx=null;a.cy=null}}}
   a.gd=a.tx<g.x?-1:1;a.dive=!a.sv&&(ev.res!=='miss'||R()<.5);if(a.wall&&M.wallP){M.wallP.forEach(p=>setPose(p,'jump',520));setTimeout(()=>{if(M&&M.wallP){M.wallP.forEach(p=>p.force=null);M.wallP=null}},700)}}}
 /* skill moves: what a dribbler can pull off depends on his dribbling */
 const SKN={step:'Step-over',cro:'La Croqueta',elas:'Elastico',roul:'Roulette',nut:'Nutmeg!',rain:'Rainbow flick'},SKD={step:1150,cro:820,elas:900,roul:1100,nut:1150,rain:1250};
