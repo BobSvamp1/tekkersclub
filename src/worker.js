@@ -5,6 +5,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, newWallet, pubWallet, card, mv, val, tierOf } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
+import { badName, cleanName } from "./names.js";
+/* club shown to other managers: offensive names and abbreviations are replaced */
+const cleanClub = (c) => { c = c && typeof c === "object" ? { ...c } : {}; if (badName(c.ab)) c.ab = "FC"; if (c.name != null) c.name = cleanName(String(c.name), "Club"); return c; };
+const cleanPub = (p) => (p ? { ...p, name: cleanName(String(p.name || "Club"), "Club"), club: cleanClub(p.club) } : p);
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -99,7 +103,7 @@ function pubTeam(d) {
   }
   const r = d.rec || {};
   return {
-    name: String(d.name || "Club").slice(0, 40), club: d.club || {}, f: sq.f || "433", xi: (sq.xi || []).slice(0, 11), bench: (sq.bench || []).slice(0, 12),
+    name: cleanName(String(d.name || "Club").slice(0, 40), "Club"), club: cleanClub(d.club), f: sq.f || "433", xi: (sq.xi || []).slice(0, 11), bench: (sq.bench || []).slice(0, 12),
     tac: d.tac || { m: "bal", s: "bal" }, foc, boost, div: (d.season || {}).div || 10, rec: { w: r.w | 0, d: r.d | 0, l: r.l | 0 }, rating: Number(d.pr) || null,
   };
 }
@@ -198,6 +202,7 @@ export class Store extends DurableObject {
       if (this.limited(ip, "reg", 8, 36e5)) return json({ error: "slow_down" }, 429);
       const username = String(b.username || "").trim(), email = String(b.email || "").trim().toLowerCase(), pw = String(b.password || "");
       if (!USER_RE.test(username)) return json({ error: "bad_username" }, 400);
+      if (badName(username)) return json({ error: "name_blocked" }, 400);
       if (!MAIL_RE.test(email) || email.length > 254) return json({ error: "bad_email" }, 400);
       if (pw.length < 8 || pw.length > 200) return json({ error: "bad_password" }, 400);
       if (this.one("SELECT 1 AS x FROM users WHERE ulow=?", username.toLowerCase())) return json({ error: "username_taken" }, 409);
@@ -402,7 +407,7 @@ export class Store extends DurableObject {
       if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
       const s = this.one("SELECT pub,updated FROM saves WHERE uid=?", t.id);
       if (!s || !s.pub) return json({ error: "no_team" }, 404);
-      return json({ username: t.username, team: JSON.parse(s.pub), updated: s.updated });
+      return json({ username: t.username, team: cleanPub(JSON.parse(s.pub)), updated: s.updated });
     }
 
     if (route === "POST friendly") { // result of a friendly I played against a friend's team
@@ -435,6 +440,8 @@ export class Store extends DurableObject {
       if (this.limited(u.id, "lgput", 240, 36e5)) return json({ error: "slow_down" }, 429);
       const d = b.doc, ver = Number(b.ver || 0);
       if (!d || typeof d !== "object" || typeof d.id !== "string" || !d.members) return json({ error: "bad_league" }, 400);
+      if (badName(d.name)) d.name = "Friends League";
+      for (const m of Object.values(d.members)) if (m && typeof m === "object" && m.club) m.club = cleanClub(m.club);
       const txt = JSON.stringify(d);
       if (txt.length > 600_000) return json({ error: "too_large" }, 413);
       const cur = this.one("SELECT doc,ver FROM leagues WHERE id=?", d.id);
@@ -651,7 +658,7 @@ export class Store extends DurableObject {
           mine > theirs ? h.w++ : mine < theirs ? h.l++ : h.d++;
         }
         let card = null;
-        if (r.pub) { const p = JSON.parse(r.pub); card = { name: p.name, club: p.club, div: p.div, rating: p.rating }; }
+        if (r.pub) { const p = cleanPub(JSON.parse(r.pub)); card = { name: p.name, club: p.club, div: p.div, rating: p.rating }; }
         friends.push({ username: r.username, team: card, h2h: h });
       } else if (r.b === me) incoming.push({ username: r.username, at: r.at });
       else outgoing.push({ username: r.username, at: r.at });
