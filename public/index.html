@@ -1239,7 +1239,7 @@ body.lo .hh-art .sw,body.lo .hh-art .fl,body.lo .hh-art .mo{display:none}body.lo
 @keyframes gtf2{0%,100%{transform:translateX(-50%) scale(1.12)}50%{transform:translateX(-50%) scale(1.12) translateY(-6px)}}
 @keyframes gtfa{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
 @keyframes gtfc{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
-#gate .gt-tag{position:relative;z-index:4}
+#gate .gt-tag{position:relative;z-index:4;max-width:none;font-size:clamp(17px,5.8vw,28px)!important}#gate .gt-tag span{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.gt-pk{display:none}.gt-cards.rip .gc{animation:none!important}}
 /* landing on a computer: centred on the screen and scaled up on big monitors */
 @media (min-width:1000px) and (min-height:560px){#gate{display:flex;flex-direction:column}#gate .gt-in{margin:auto;width:100%;box-sizing:border-box;padding-top:28px;padding-bottom:28px}}
@@ -3589,7 +3589,7 @@ function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  <div class="gt-hero"><i class="gt-beam l"></i><i class="gt-beam r"></i>
   <div class="gt-mark"><span class="gt-cr">${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</span><h1><span>Tekkers</span><span>Club</span></h1></div>
   <div class="gt-cards rip"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div>
-  <p class="gt-tag"><span>Open packs.</span><span>Build your side.</span><span>Play your friends.</span></p>
+  <p class="gt-tag"><span>Open packs.</span><span>Build your team.</span><span>Challenge your friends.</span></p>
   <div class="gt-cta"><button class="btn w gt-go" data-a="gateUp">Start your club</button><button class="gt-in2" data-a="gateIn">Already have a club? <u>Sign in</u></button></div>
  </div>
  <footer class="gt-foot"><p>Free. No ads. You can't pay for packs.</p><p><button data-a="privacy">Privacy policy</button> · <a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></p></footer></div>`}
