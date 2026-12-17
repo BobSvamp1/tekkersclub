@@ -1162,7 +1162,7 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .cdx{display:flex;gap:3px}.cdx i{width:7px;height:7px;transform:rotate(45deg);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3)}.cdx i.on{background:var(--acc);border-color:#c4ffee}
 .prow em.cw{font-style:normal;color:var(--gold)}.prow em.cbad{font-style:normal;color:#ff8a8a}
 .bask{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;margin:6px 0 16px}
-.bask-c{width:110px;font-size:11px}.bask small{color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font:700 11px/1 var(--hd)}
+.bask-c{width:110px;font-size:11px}.bask-k{width:110px}.bask-k>*{max-width:100%}.bask small{color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font:700 11px/1 var(--hd)}
 .bask h3{margin:6px 0 8px}.bask-p{display:flex;align-items:center;gap:6px;font:800 22px/1 var(--hd);margin:0 0 6px}.bask .note{margin:0}
 </style>
 </head><body>
@@ -2356,7 +2356,10 @@ ACT.detail=id=>{const p=P[+id],k=CLUBS[p.club],lb=p.pos==='GK'?GKK:SK,inxi=S.squ
 ACT.qs=async(id,b)=>{if(b.disabled)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';b.classList.add('warn');return}
  const p=P[+id];if(Object.keys(S.owned).length<=11)return toast('You need at least 11 players');if(ONLINE()){const x=await econ('qs',{id:p.id});if(!x.ok)return toast(eMsg(x));ACT.close();toast('+'+fmt(x.r.c)+' coins');return go('club')}delete S.owned[p.id];S.coins+=val(p);save();setCoins();ACT.close();toast('+'+fmt(val(p))+' coins');go('club')};
 ACT.daily=async()=>{if(S.daily===today())return;if(ONLINE()){const x=await econ('daily');S.daily=today();save();if(!x.ok)return toast(x.err==='done'?'Already claimed today':eMsg(x)),go('store')}else{S.daily=today();S.coins+=500;save();setCoins()}toast('+500 coins');go('store')};
-ACT.buy=k=>{const d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');if(ONLINE()){if(busy)return;econ('buy',{k}).then(x=>{if(!x.ok)return toast(eMsg(x));openPack(k,x.r.cards)});return}S.coins-=d.price;save();setCoins();openPack(k)};
+ACT.buy=v=>{const[k,ok]=String(v).split(':'),d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');
+ if(!ok)return sheet(`<div class="bask"><div class="bask-k">${packArt(k)}</div><div><small>Confirm purchase</small><h3>Buy a ${esc(d.n)}?</h3><p class="bask-p"><i class="cn"></i>${fmt(d.price)} coins</p><p class="note">${d.c} players. You will have ${fmt(S.coins-d.price)} coins left.</p></div></div>
+ <div class="two"><button class="btn2" data-a="close">Cancel</button><button class="btn" data-a="buy" data-v="${k}:ok">Buy</button></div>`);
+ closeAll();if(ONLINE()){if(busy)return;econ('buy',{k}).then(x=>{if(!x.ok)return toast(eMsg(x));openPack(k,x.r.cards)});return}S.coins-=d.price;save();setCoins();openPack(k)};
 ACT.openOwn=async i=>{if(ONLINE()){const k=S.packs[+i];if(!k||busy)return;const x=await econ('open',{k});if(!x.ok)return toast(eMsg(x));return openPack(k,x.r.cards)}const k=S.packs.splice(+i,1)[0];if(!k)return;save();openPack(k)};
 ACT.enter=async i=>{i=+i;const u=CUPS[i],rt=myT().rating;if(rt<u.min||rt>u.max)return toast(rt<u.min?`Your squad needs rating ${u.min}+`:`Squad too strong · max rating ${u.max}`);if(S.coins<u.fee)return toast('Not enough coins for the entry fee');if(ONLINE()){const x=await econ('cupEnter',{i});if(!x.ok&&x.err!=='in_cup')return toast(eMsg(x))}else{S.coins-=u.fee;setCoins()}const cl=CLUBS.slice().sort(()=>R()-.5).slice(0,7);S.cup={tier:i,teams:[{me:1}].concat(cl.map(k=>aiTeam(k,u.t+Math.round(R()*6-3)))),round:0,res:[]};save();go('play')};
 ACT.abandon=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to abandon';return}if(ONLINE())econ('cupQuit');S.cup=null;save();go('play')};
@@ -2753,6 +2756,7 @@ function startAct(a){a.t=0;const b=M.ball;
   if(a.force&&a.to&&!a.corner&&!a.icpt){const r=a.to,rd=Math.hypot(a.tx-r.x,a.ty-r.y),reach=r.spd*1.5*(a.d||600)*1.15;if(rd>reach){if(a.style==='cross'){a.d=Math.min(1700,rd/(r.spd*1.5)*1.1);r.sprint=1}else{const k=reach/rd;a.tx=r.x+(a.tx-r.x)*k;a.ty=r.y+(a.ty-r.y)*k;r.force=[a.tx,a.ty-(r.side?.012:-.012)]}}}
   const L=Math.hypot(a.tx-a.fx,a.ty-a.fy);if(!a.hl||!a.force)a.d=a.style==='long'||a.style==='cross'?clamp(520+L*900,650,1250):clamp(240+L*1100,300,1000);else a.d=Math.max(a.d,clamp(260+L*1000,320,1100));a.lift=a.style==='long'||a.style==='cross'?1+L:a.style==='through'?.02:L>.3?.5:.05;a.trail=a.style==='through'||a.style==='long'||a.style==='cross';if(a.throwin){a.lift=.2;a.z0=.85;a.trail=0}
   M.carrier=null;M.recv=a.to;if(a.style==='through'&&a.to)a.to.sprint=1;
+  if((a.corner||a.dead||a.throwin)&&from){from.sprint=0;from.force=null;from.walk=1;setTimeout(()=>{if(from)from.walk=0},2800)}
   {const nx=M.q[0];a.hh=a.style==='cross'&&!!(nx&&nx.k==='shot'&&nx.ev&&nx.ev.ty==='head');if(a.hh){a.lift=.55+L*.45;a.zE=.95;a.zq=1;if(a.to&&!a.corner){a.to.force=[a.tx,a.ty-(a.to.side?.012:-.012)];a.to.sprint=1}}}
   if(a.corner&&a.force&&a.to){const r=a.to,dist=Math.hypot(a.force[0]-r.x,a.force[1]-r.y),walk=r.spd*.95,run=r.spd*1.3,need=dist/(a.d*.8),spr=need>walk;M.recv=null;r.force=null;a.run={p:r,spr,t0:clamp(1-dist/((spr?run:walk)*.93)/a.d,.12,.8)}}}
  if(a.k==='shot'){const ev=a.ev,s=ev.side,g=pl(1-s,0),sh=pl(s,ev.sh);M.pend=ev;SFX.kick(ev.ty==='pow'?2.2:1.6);ambLevel(.13);a.fx=b.x;a.fy=b.y;M.carrier=null;M.recv=null;a.g=g;a.trail=1;
