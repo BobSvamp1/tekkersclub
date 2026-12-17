@@ -1139,6 +1139,11 @@ body.gated #app,body.gated #tour{visibility:hidden}
  #gate .gt-cta{max-width:420px;margin:0 auto}
  #gate .gt-feats{grid-template-columns:repeat(4,1fr)}
 }
+.psh{margin:4px 0 14px;padding:14px;background:linear-gradient(100deg,rgba(255,200,61,.14),rgba(255,255,255,.04));border-left:3px solid var(--gold)}
+.psh b{display:block;font:800 16px/1.15 var(--hd);text-transform:uppercase;letter-spacing:.03em}
+.psh p{margin:5px 0 12px;font-size:13.5px;line-height:1.4;color:var(--mute)}
+.psh-b{display:flex;align-items:center;gap:16px}
+.psh .lnk{margin:0;min-height:40px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .inb{display:flex;align-items:stretch;margin:6px 0 4px;background:linear-gradient(100deg,rgba(255,200,61,.16),rgba(255,255,255,.05));border-left:3px solid var(--gold)}
 .inb-go{flex:1;display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;background:none}
 .inb-go img{width:40px;height:40px;border-radius:10px;flex:none}
@@ -3063,17 +3068,43 @@ ACT.install=async()=>{if(BIP){const e=BIP;BIP=null;try{e.prompt();await e.userCh
  <li><i>3</i><span>Tap <b>Add</b>. Open Tekkers Club from your home screen and sign in once.</span></li></ol>
  <button class="btn" data-a="close" style="margin-top:16px">Got it</button>`)};
 ACT.instHide=()=>{S.instHide=1;save();go('home')};
+
+/* ---------- push notifications (when the game is closed) ---------- */
+var PUSH={on:false,checked:false};
+function pushOK(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s+'==='.slice((s.length+3)%4)),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}
+async function pushSub(){try{if(!pushOK())return null;const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
+async function pushCheck(){const sb=await pushSub();PUSH.on=!!(sb&&Notification.permission==='granted');PUSH.checked=true;return PUSH.on}
+async function pushOn(){
+ if(!pushOK()){if(isIOS()&&!isApp())return ACT.install();return toast('This browser cannot show notifications')}
+ let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
+ if(perm!=='granted'){toast(perm==='denied'?'Notifications are blocked. Allow them in your browser settings':'Notifications are off');return false}
+ busy(1);try{const reg=await navigator.serviceWorker.ready,k=await api('push/key');if(!k.ok)throw 0;
+  let sb=await reg.pushManager.getSubscription();
+  if(!sb)sb=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.d.key)});
+  const r=await api('push/sub','POST',sb.toJSON());if(!r.ok)throw 0;PUSH.on=true;S.pushAsk=1;save();toast('Notifications are on');return true}
+ catch(e){toast('Could not turn on notifications. Try again');return false}finally{busy(0)}}
+async function pushOff(){const sb=await pushSub();if(sb){try{await api('push/unsub','POST',{endpoint:sb.endpoint})}catch(e){}try{await sb.unsubscribe()}catch(e){}}PUSH.on=false}
+/* after sign-in: a device that already allowed push is linked to the account that is now signed in */
+async function pushRelink(){const sb=await pushSub();if(sb&&Notification.permission==='granted'&&AC.token){api('push/sub','POST',sb.toJSON());PUSH.on=true}}
+function pushPitch(){if(PUSH.on||S.pushAsk)return'';const ios=isIOS()&&!isApp();if(!pushOK()&&!ios)return'';
+ return`<div class="psh"><b>Get notified when the game is closed</b><p>${ios?'Add Tekkers Club to your home screen first, then turn on notifications there.':'Friend requests, league invites and sold players, straight to your phone.'}</p><div class="psh-b"><button class="btn sm" data-a="pushOn">${ios?'Show me how':'Turn on'}</button><button class="lnk" data-a="pushNo">Not now</button></div></div>`}
+ACT.pushOn=async()=>{const ok=await pushOn();if(ok!==undefined&&$('.nts'))ntOpen()};
+ACT.pushNo=()=>{S.pushAsk=1;save();if($('.nts'))ntOpen()};
+ACT.pushT=async()=>{if(PUSH.on){await pushOff();toast('Notifications are off')}else await pushOn();const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets'))setOpen()};
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.push&&AC.token)ntLoad();if(d.openNotes&&AC.token)ACT.notes()});
 /* ---------- settings ---------- */
 const GFX=()=>S.gfx==='lo';
 function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
  ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}${sw('gfxT',!GFX(),'High quality graphics','Turn off on older phones for smoother matches')}</div>
+ <div class="sgrp">${AC.token&&(pushOK()||isIOS())?sw('pushT',PUSH.on,'Push notifications',pushOK()?'Friend requests, invites and sales when the game is closed':'Add the game to your home screen first'):''}</div>
  <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
  <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your club, cards and coins are deleted for good':'Start over from a fresh bronze squad'}</small></span><i class="chev"></i></button></div>`}
 function setOpen(){const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
-ACT.settings=()=>{S._rst=0;setOpen()};
+ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
 ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';save();setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
@@ -3086,10 +3117,11 @@ ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><
  <p>Club: your club name, badge, cards, coins, tactics and progress, saved to your account so you can play on more than one device. A copy is also kept in your browser's local storage so the game works offline. This is needed for the game to work, so no cookie banner is used.</p>
  <p>Friends: your friends list, friend requests and results of friendlies. Other players can find you by typing your username. Friends can see your club name, badge, division, starting eleven, bench, tactics and rating, and play friendlies against that team.</p>
  <p>Transfer market: when you list a player, every signed-in player can see the player, the price and your username. When someone buys him, you are told their username.</p>
+ <p>Push notifications (only if you turn them on): your browser gives us a push address and keys, which we store with your account so we can tell you about friend requests, league invites and sold players when the game is closed. The short message is encrypted and delivered by your browser's push service (Google, Apple, Mozilla or Microsoft, depending on your device). Turn them off any time in Settings, or by signing out on that device.</p>
  <p>Security: your IP address is used briefly in memory to stop repeated login attempts. It is not stored.</p>
  <p><b>Legal basis.</b> Account, club and friends data are processed to provide the game you signed up for (performance of a contract, GDPR article 6(1)(b)). Blocking repeated login attempts is based on our legitimate interest in keeping accounts safe (article 6(1)(f)).</p>
  <p><b>How long it is kept.</b> Your data is kept while you have an account. Deleting your account removes it straight away. Accounts that have not been used for two years are deleted automatically. Sign-in sessions end after 180 days without use, and password reset links expire after one hour.</p>
- <p><b>Who handles the data.</b> Accounts and saves are stored by Cloudflare. Password reset emails are sent by Resend. Emails to support@tekkersclub.com are forwarded by Cloudflare. Nobody else gets your data.</p>
+ <p><b>Who handles the data.</b> Accounts and saves are stored by Cloudflare. Password reset emails are sent by Resend. Emails to support@tekkersclub.com are forwarded by Cloudflare. If you turn on push notifications, your browser's push service delivers them. Nobody else gets your data.</p>
  <p><b>Transfers outside the EU.</b> Cloudflare and Resend are based in the United States, so data may be processed there. Both rely on the EU–US Data Privacy Framework and the EU's standard contractual clauses to protect it.</p>
  <p><b>Your rights.</b> You can get a copy of your data (Settings, then Download my data), have it corrected, have it deleted (Settings, then Delete account), restrict or object to processing, and take it with you to another service. For anything else, email support@tekkersclub.com. You can also complain to the Swedish Authority for Privacy Protection (IMY, imy.se) or the data protection authority where you live.</p>
  <p><b>No ads or tracking.</b> Tekkers Club has no advertising, no analytics and no third-party tracking.</p>
@@ -3149,7 +3181,7 @@ function clChoose(cl,h,sub){window._clC=cl;const d=sheet(`<h3>${h}</h3><p class=
 ACT.clUseCloud=()=>{const c=window._clC;if(c)clLoad(c.data,c.rev,c.updated)};
 ACT.clUseLocal=async()=>{const c=window._clC;ACT.close();AC.rev=c?c.rev:AC.rev;AC.dirty=1;acSave();await clPush(true);toast('This club is now saved to your account')};
 /* after signing in: decide between the club online and the club on this device */
-async function clAfterLogin(d){AC.token=d.token;gateHide();setTimeout(()=>{if(typeof ntLoad==='function')ntLoad()},800);AC.user=d.user;AC.rev=0;AC.dirty=0;acSave();
+async function clAfterLogin(d){AC.token=d.token;gateHide();setTimeout(pushRelink,1500);setTimeout(()=>{if(typeof ntLoad==='function')ntLoad()},800);AC.user=d.user;AC.rev=0;AC.dirty=0;acSave();
  if(!d.save){AC.dirty=1;await clPush(true);closeAll();toast('Signed in. Your club is saved to your account');return}
  const r=await api('save');if(!r.ok||!r.d.data){closeAll();toast('Signed in');return}
  AC.rev=r.d.rev;acSave();
@@ -3158,7 +3190,8 @@ async function clAfterLogin(d){AC.token=d.token;gateHide();setTimeout(()=>{if(ty
 function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');setTimeout(()=>l.remove(),320)})}
 async function clBoot(){
  const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
- if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();if(r.d.w)applyW(r.d.w);pqFlush();
+ const wantN=q.get('notes');if(wantN)history.replaceState(null,'','/');
+ if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();pushRelink();if(wantN)setTimeout(()=>ACT.notes(),300);if(r.d.w)applyW(r.d.w);pqFlush();
  const sv=r.d.save;if(sv&&sv.rev>(AC.rev||0)&&sv.dev===DEV){AC.rev=sv.rev;acSave();if(AC.dirty)clPush()}
  else if(sv&&sv.rev>(AC.rev||0)){if(!AC.dirty){const g=await api('save');if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)}else clConflict()}
  else if(AC.dirty)clPush();frLoad().then(()=>{if(cur==='home'&&AC.inc)go('home')})}
@@ -3192,7 +3225,7 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.acf');if
  busy(0);if(!r.ok){er.textContent=errT(r);return}
  if(m==='forgot'){f.innerHTML=`<p class="sub">If an account uses that email, a link is on its way. Check your inbox and spam folder.</p><button type="button" class="btn w" data-a="acMode" data-v="in">Back to sign in</button>`;return}
  await clAfterLogin(r.d);if(m==='new')toast('Password changed. You are signed in')});
-ACT.signOut=async()=>{if(AC.dirty)await clPush();await api('logout','POST');AC={};NT.items=[];NT.unread=0;ntPaint();acSave();clState='';closeAll();gateShow();toast('Signed out')};
+ACT.signOut=async()=>{if(AC.dirty)await clPush();await pushOff();await api('logout','POST');AC={};NT.items=[];NT.unread=0;ntPaint();acSave();clState='';closeAll();gateShow();toast('Signed out')};
 ACT.dlData=async()=>{const r=await api('export');if(!r.ok)return toast(errT(r));
  const url=URL.createObjectURL(new Blob([JSON.stringify(r.d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='tekkersclub-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Your data was downloaded')};
 ACT.delAcc=()=>{closeAll();setTimeout(()=>{sheet(`<h3>Delete account</h3><p class="sub">This deletes your account and the club saved online. The club on this device stays. Enter your password to confirm.</p><form class="acdel" novalidate><p class="acerr" role="alert"></p><label class="lbl">Password<input name="password" type="password" autocomplete="current-password"></label><button class="btn w dngb" type="submit">Delete my account</button></form>`).classList.add('acs')},330)};
@@ -3332,7 +3365,7 @@ function ntRow(n){const f=`<b>${esc(n.from)}</b>`,when=`<small>${ago(n.at)}</sma
  else if(n.k==='lg'){txt=`${f} invited you to the Friends League <b>${esc(n.name)}</b>`;btn=`<button class="btn sm" data-a="ntJoin" data-v="${esc(n.code)}:${n.id}">Join</button><button class="btn2 sm" data-a="ntDel" data-v="${n.id}">Dismiss</button>`}
  else return'';
  return`<div class="ntr${n.seen&&!NT.fresh.has(n.id)?'':' new'}"><i class="nti k-${n.k}"></i><div class="ntt"><p>${txt}</p>${when}<div class="ntb">${btn}</div></div></div>`}
-function ntHTML(){return`<h3>Notifications</h3>${NT.items.length?`<div class="ntl">${NT.items.map(ntRow).join('')}</div>`:'<p class="sub">Nothing here yet. Friend requests, league invites and friendlies against your team show up here.</p>'}`}
+function ntHTML(){return`<h3>Notifications</h3>${pushPitch()}${NT.items.length?`<div class="ntl">${NT.items.map(ntRow).join('')}</div>`:'<p class="sub">Nothing here yet. Friend requests, league invites and friendlies against your team show up here.</p>'}`}
 function ntOpen(refresh){const p=document.querySelector('.nts .shp');if(p){p.innerHTML='<i class="grab"></i>'+ntHTML();return}if(refresh)return;sheet(ntHTML()).classList.add('nts')}
 ACT.notes=async()=>{NT.fresh=new Set(NT.items.filter(n=>!n.seen).map(n=>n.id));ntOpen();if(NT.unread){api('notes/seen','POST');NT.unread=0;ntPaint()}ntLoad()};
 ACT.ntAcc=async u=>{await ACT.frAcc(u);closeAll();ntLoad()};

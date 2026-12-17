@@ -4,6 +4,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { act, newWallet, pubWallet, card, mv, val, tierOf } from "./econ.js";
+import { newVapid, sendPush } from "./push.js";
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -104,6 +105,19 @@ function pubTeam(d) {
 }
 const pub = (u) => ({ id: u.id, username: u.username, email: u.email });
 
+// push services of the big browsers; subscriptions to anything else are refused
+const PUSH_HOSTS = ["fcm.googleapis.com", "android.googleapis.com", "push.apple.com", "push.services.mozilla.com", "notify.windows.com"];
+function pushText(k, d) {
+  const f = d.from || "";
+  if (k === "freq") return { t: "Friend request", b: `${f} wants to be your friend.`, tag: "fr-" + f };
+  if (k === "fok") return { t: "New friend", b: `${f} accepted your friend request.`, tag: "fok-" + f };
+  if (k === "fr") return { t: "Friendly played", b: `${f} played your team: ${f} ${d.ga}–${d.gb} you.`, tag: "fry-" + f };
+  if (k === "lg") return { t: "League invite", b: `${f} invited you to ${d.name || "a Friends League"}.`, tag: "lg-" + (d.lid || "") };
+  if (k === "mk") return { t: "Player sold", b: `${f || "A scout"} bought your player for ${Number(d.price || 0).toLocaleString("en-US")} coins.`, tag: "mk" };
+  if (k === "mkx") return { t: "Listing expired", b: "A player you listed did not sell and is back in your club.", tag: "mkx" };
+  return { t: "Tekkers Club", b: "Something happened at your club.", tag: k };
+}
+
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -126,6 +140,9 @@ export class Store extends DurableObject {
       CREATE INDEX IF NOT EXISTS league_members_u ON league_members(uid);
       CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, k TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
       CREATE INDEX IF NOT EXISTS notes_u ON notes(uid);
+      CREATE TABLE IF NOT EXISTS push(endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS push_u ON push(uid);
+      CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS wallets(uid TEXT PRIMARY KEY, w TEXT NOT NULL, updated INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, pid INTEGER NOT NULL, price INTEGER NOT NULL, at INTEGER NOT NULL, chk INTEGER NOT NULL, st TEXT NOT NULL, buyer TEXT, done INTEGER);
       CREATE INDEX IF NOT EXISTS market_open ON market(st, pid);
@@ -244,6 +261,29 @@ export class Store extends DurableObject {
       return json({ r: res, w: pubWallet(w) });
     }
 
+    if (route === "GET push/key") return json({ key: (await this.vapid()).pub });
+    if (route === "POST push/sub") {
+      const ep = String(b.endpoint || ""), k = b.keys || {};
+      let host = "";
+      try { const x = new URL(ep); if (x.protocol === "https:") host = x.hostname; } catch {}
+      if (!PUSH_HOSTS.some((h) => host === h || host.endsWith("." + h)) || ep.length > 800) return json({ error: "bad_push" }, 400);
+      const p256dh = String(k.p256dh || ""), auth = String(k.auth || "");
+      if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,30}$/.test(auth)) return json({ error: "bad_push" }, 400);
+      this.sql.exec("INSERT OR REPLACE INTO push(endpoint,uid,p256dh,auth,at) VALUES(?,?,?,?,?)", ep, u.id, p256dh, auth, Date.now());
+      this.sql.exec("DELETE FROM push WHERE uid=? AND endpoint NOT IN (SELECT endpoint FROM push WHERE uid=? ORDER BY at DESC LIMIT 10)", u.id, u.id);
+      return json({ ok: 1 });
+    }
+    if (route === "POST push/unsub") {
+      this.sql.exec("DELETE FROM push WHERE uid=? AND endpoint=?", u.id, String(b.endpoint || ""));
+      return json({ ok: 1 });
+    }
+    if (route === "POST push/test") {
+      if (this.limited(u.id, "ptest", 5, 36e5)) return json({ error: "slow_down" }, 429);
+      const subs = this.sql.exec("SELECT endpoint,p256dh,auth FROM push WHERE uid=?", u.id).toArray();
+      await this.pushOut(subs, { t: "Notifications are on", b: "You will hear about friend requests, invites and sales here.", tag: "test" });
+      return json({ ok: 1, n: subs.length });
+    }
+
     if (route === "GET export") { // everything stored about this account (right of access / portability)
       if (this.limited(u.id, "export", 10, 36e5)) return json({ error: "slow_down" }, 429);
       const s = this.one("SELECT data,updated FROM saves WHERE uid=?", u.id), fl = this.friendList(u.id);
@@ -256,6 +296,7 @@ export class Store extends DurableObject {
         friendlies: games.map((g) => ({ playedBy: g.a === u.id ? u.username : nm(g.a), againstTeamOf: g.b === u.id ? u.username : nm(g.b), score: g.ga + "-" + g.gb, at: new Date(g.at).toISOString() })),
         notifications: this.sql.exec("SELECT k,data,at FROM notes WHERE uid=? ORDER BY id", u.id).toArray().map((n) => ({ type: n.k, ...JSON.parse(n.data), at: new Date(n.at).toISOString() })),
         wallet: pubWallet(this.wallet(u)),
+        pushDevices: this.sql.exec("SELECT at FROM push WHERE uid=?", u.id).toArray().map((r) => ({ addedAt: new Date(r.at).toISOString() })),
         club: s ? { savedAt: new Date(s.updated).toISOString(), save: JSON.parse(s.data) } : null,
       }, 200, { "content-disposition": 'attachment; filename="tekkersclub-data.json"' });
     }
@@ -291,7 +332,7 @@ export class Store extends DurableObject {
     if (route === "POST delete") {
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
+      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
@@ -482,7 +523,7 @@ export class Store extends DurableObject {
     const now = Date.now(), cut = now - 730 * DAY;
     const old = this.sql.exec("SELECT id FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
     for (const { id } of old) {
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM market WHERE seller=?", id);
@@ -542,6 +583,31 @@ export class Store extends DurableObject {
   note(uid, k, data) {
     this.sql.exec("INSERT INTO notes(uid,k,data,at) VALUES(?,?,?,?)", uid, k, JSON.stringify(data), Date.now());
     this.sql.exec("DELETE FROM notes WHERE uid=? AND id NOT IN (SELECT id FROM notes WHERE uid=? ORDER BY id DESC LIMIT 100)", uid, uid);
+    const subs = this.sql.exec("SELECT endpoint,p256dh,auth FROM push WHERE uid=?", uid).toArray();
+    if (subs.length) {
+      const job = this.pushOut(subs, pushText(k, data)).catch(() => {});
+      if (this.ctx && this.ctx.waitUntil) this.ctx.waitUntil(job);
+    }
+  }
+
+  // VAPID keys are made once and kept in the database, so no secret has to be set up by hand
+  async vapid() {
+    if (this._vapid) return this._vapid;
+    const r = this.one("SELECT v FROM kv WHERE k='vapid'");
+    if (r) return (this._vapid = JSON.parse(r.v));
+    const v = await newVapid();
+    this.sql.exec("INSERT OR IGNORE INTO kv(k,v) VALUES('vapid',?)", JSON.stringify(v));
+    return (this._vapid = JSON.parse(this.one("SELECT v FROM kv WHERE k='vapid'").v));
+  }
+
+  async pushOut(subs, msg) {
+    const v = await this.vapid(), payload = JSON.stringify(msg);
+    await Promise.all(subs.map(async (sb) => {
+      try {
+        const st = await sendPush(v, sb, payload, "mailto:support@tekkersclub.com");
+        if (st === 404 || st === 410 || st === 403) this.sql.exec("DELETE FROM push WHERE endpoint=?", sb.endpoint);
+      } catch {}
+    }));
   }
 
   byName(n) {
