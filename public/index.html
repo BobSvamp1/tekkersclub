@@ -1953,7 +1953,9 @@ function lsRender(){const b=$('#lsx');if(!b||!LS)return;const p=P[LS.id],m=mv(p)
  <div class="pstep">${[-10,-2,2,10].map(x=>`<button class="btn2 sm" data-a="lsAdj" data-v="${x}">${x>0?'+':''}${x}%</button>`).join('')}</div>
  <div class="pstep three">${[['.9','Quick sale'],['1','Fair price'],['1.15','Greedy']].map(([f,l])=>`<button class="chip" data-a="lsSet" data-v="${f}">${l}</button>`).join('')}</div>
  <button class="btn w" data-a="lsGo" style="margin-top:14px">List for ${fmt(LS.price)}</button>`}
-ACT.lsAdj=v=>{LS.price=Math.max(50,rnd(LS.price*(1+v/100)));lsRender()};
+/* rounding to price steps can swallow a small change (2% of 1,100 rounds back to 1,100), so always move at least one step */
+const pStep=v=>v<1000?10:v<10000?50:v<100000?250:1000;
+ACT.lsAdj=v=>{v=+v;const o=LS.price;let n=rnd(o*(1+v/100));if(n===o)n=v>0?o+pStep(o):o-pStep(o-1);LS.price=Math.max(50,rnd(n));lsRender()};
 ACT.lsSet=v=>{LS.price=rnd(mv(P[LS.id])*+v);lsRender()};
 ACT.lsGo=()=>{if(!LS)return;if(ONLINE())return mkListGo();const p=P[LS.id];S.mkt.list.push({id:LS.id,price:LS.price,t:Date.now()});LS=null;save();ACT.close();toast(p.last+' is on the market');stab='sell';go('store')};
 ACT.mCancel=id=>{S.mkt.list=S.mkt.list.filter(l=>l.id!==+id);save();document.querySelectorAll('#ov .sh').forEach(x=>x.remove());toast('Listing cancelled');go(cur)};
