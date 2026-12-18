@@ -7,7 +7,7 @@ import { act, newWallet, pubWallet, card, mv, val, tierOf } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
 import { badName, cleanName } from "./names.js";
 /* club shown to other managers: offensive names and abbreviations are replaced */
-const cleanClub = (c) => { c = c && typeof c === "object" ? { ...c } : {}; if (badName(c.ab)) c.ab = "FC"; if (c.name != null) c.name = cleanName(String(c.name), "Club"); return c; };
+const cleanClub = (c) => { c = c && typeof c === "object" ? { ...c } : {}; if (badName(c.ab)) c.ab = "FC"; if (c.st && typeof c.st === "object" && badName(c.st.tx)) c.st = { ...c.st, tx: "", tifo: "name" }; if (c.name != null) c.name = cleanName(String(c.name), "Club"); return c; };
 const cleanPub = (p) => (p ? { ...p, name: cleanName(String(p.name || "Club"), "Club"), club: cleanClub(p.club) } : p);
 
 const json = (data, status = 200, extra = {}) =>
