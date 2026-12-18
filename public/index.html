@@ -3428,7 +3428,7 @@ function loop(now){if(!M||M.dead)return;const dt=Math.min(50,now-(M.last||now));
 const KY=1,KB=16,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}
 function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G||!C)return;
- const kb=Math.min(G.W/22,G.H/30),kw=Math.min(G.W/88,G.H/118),e3=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+ const kb=Math.min(G.W/24.5,G.H/32.5),kw=Math.min(G.W/88,G.H/118),e3=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  /* the walk-out is shot like a broadcast: a wide establishing shot, a tracking shot along the line-up, then the match camera */
  if(M.preIntro||M.intro){const it=M.intro?M.intro.t:0;let x,y,k,sh;
   if(it<2500){const u=e3(it/2500);x=34;y=55-u*2.5;k=kw*(1+.22*u);sh=0}
