@@ -1220,24 +1220,54 @@ body.lo .hh-art .sw,body.lo .hh-art .fl,body.lo .hh-art .mo{display:none}body.lo
 /* landing: one idea, one button */
 .gt-tag span{display:block}.gt-tag{font:800 italic 28px/1.08 var(--hd)!important;text-transform:uppercase;letter-spacing:.01em;color:#fff!important;margin:22px auto 22px!important;text-align:center}
 /* club page */
-.hqx{position:relative;max-width:760px;margin:0 auto}
-.hqh{display:flex;align-items:center;gap:10px;margin:2px 0 8px}.hqh b{flex:1;font:900 26px/1 var(--hd);text-transform:uppercase;letter-spacing:.01em}
+.hqx{position:relative;max-width:640px;margin:0 auto}
+.hqh{display:flex;align-items:center;gap:12px;margin:2px 0 10px}.hqh b{flex:1;font:900 italic 30px/1 var(--hd);text-transform:uppercase;letter-spacing:-.01em}
 .hqbk{width:42px;height:40px;display:grid;place-items:center;color:var(--ink);background:rgba(120,150,230,.14);clip-path:var(--sk)}.hqbk svg{width:20px;height:20px}
-.hqrs{font:700 14px var(--hd);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:8px 10px}
-.hqpv{position:sticky;top:-4px;z-index:3;margin:0 -14px;padding:10px 14px 12px;background:radial-gradient(80% 90% at 50% 0,rgba(80,120,255,.22),transparent 70%),linear-gradient(180deg,#0b1430 75%,rgba(11,20,48,.92));box-shadow:0 10px 18px -8px rgba(0,0,0,.6)}
-.hqkit{display:block;width:100%;height:172px}.hqst{display:block;width:100%;height:250px}
-.hqkw{max-width:240px;margin:6px auto 0;grid-template-columns:1fr 1fr!important}.hqtabs{margin:12px 0 4px}
-.hqcr{width:120px;height:136px;margin:4px auto 6px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}.hqnm{text-align:center;font:900 24px/1.1 var(--hd);text-transform:uppercase}
-.hqo .lbl{margin-top:12px}.hqo .note{margin-top:16px}
-.hqsw{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;padding:2px 0 4px}.hqsw .swt{min-height:0;width:100%}
-.hqo input{width:100%;font:600 18px var(--bd);padding:12px 14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
-.hqq{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.hqq .chip{font-size:14px;padding:0 12px}
-.hqpat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.hqpat button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 6px;background:rgba(120,150,230,.1);clip-path:var(--ch);color:var(--mute);font:700 12px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.03em}
-.hqpat button.on{background:linear-gradient(180deg,rgba(255,231,143,.35),rgba(243,154,28,.25));color:#ffe9a8;box-shadow:inset 0 0 0 2px #ffc83d}
-.hqpat canvas{width:58px;height:58px}
-.hqsv{position:sticky;bottom:-28px;z-index:4;margin:12px -14px -28px;padding:14px 14px 22px;background:linear-gradient(180deg,transparent,rgba(5,8,20,.96) 30%);pointer-events:none}
-.hqsv .btn{pointer-events:auto;max-width:520px;margin:0 auto;display:block}.hqsv .btn[disabled]{background:rgba(120,150,230,.16);color:var(--mute);box-shadow:none}
+.hqrs{font:700 13px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 4px}
+.hqstage{position:sticky;top:-4px;z-index:3;margin:0 -14px;height:212px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0,#1e3a8a 0,#0d1a45 45%,#060b22 100%);box-shadow:0 14px 24px -12px rgba(0,0,0,.8),inset 0 -1px 0 rgba(255,255,255,.08)}
+.hqstage::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 46px);pointer-events:none}
+.hqspot{position:absolute;left:50%;top:-40px;width:340px;height:300px;margin-left:-170px;background:radial-gradient(50% 50% at 50% 30%,rgba(190,215,255,.35),transparent 70%);pointer-events:none}
+.hqfloor{position:absolute;left:12%;right:12%;bottom:14px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+.hqkit{position:absolute;left:0;right:0;top:42px;width:100%;height:164px;z-index:1}
+.hqkw{position:absolute;left:50%;top:10px;z-index:2;transform:translateX(-50%);display:flex;padding:3px;background:rgba(0,0,0,.4);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.hqkw button{min-width:84px;padding:0 14px;text-align:center;height:30px;border-radius:999px;font:800 14px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.hqkw .on{background:linear-gradient(180deg,#ffe78f,#f5b52a);color:#2a1600}
+.hqcr{position:relative;z-index:1;width:112px;height:126px;margin:22px auto 4px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.7))}.hqnm{position:relative;z-index:1;text-align:center;font:900 italic 26px/1.05 var(--hd);text-transform:uppercase;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.hqst3{position:absolute;inset:0;perspective:520px;display:grid;place-items:center}
+.hqst{width:230px;height:270px;transform:translateY(-22px) rotateX(46deg) scale(.94);transform-origin:50% 50%;filter:drop-shadow(0 24px 22px rgba(0,0,0,.7))}
+.hqtabs{display:grid;grid-template-columns:repeat(3,1fr);margin:0 -14px 6px;background:#070c24;border-bottom:1px solid rgba(255,255,255,.07)}
+.hqtabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:48px;font:800 15px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hqtabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.hqtabs .on{color:#ffe08a}.hqtabs .on::after{content:'';position:absolute;left:22%;right:22%;bottom:-1px;height:3px;border-radius:3px;background:linear-gradient(90deg,#ffe78f,#f39a1c);box-shadow:0 0 12px rgba(255,200,61,.6)}
+.hqs{margin-top:18px}.hqs h4{margin:0 0 10px;font:800 13px var(--hd);letter-spacing:.14em;text-transform:uppercase;color:#8fa0d4}
+.hqrail{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:2px 14px 6px;scroll-snap-type:x proximity;scrollbar-width:none}.hqrail::-webkit-scrollbar{display:none}
+.hqrail button{flex:none;width:78px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);color:var(--mute);font:700 11.5px/1.1 var(--hd);letter-spacing:.04em;text-transform:uppercase;transition:transform .12s}
+.hqrail button:active{transform:scale(.95)}
+.hqrail button.on{background:linear-gradient(180deg,rgba(255,214,102,.22),rgba(243,154,28,.08));box-shadow:inset 0 0 0 2px #ffc83d,0 6px 16px -6px rgba(255,190,50,.6);color:#ffe9a8}
+.hqrail canvas{width:58px;height:58px}.hqrail.gr canvas{width:52px;height:62px;border-radius:6px}.hqrail.kc canvas{width:58px;height:48px}
+.hqmc{display:block;width:46px;height:54px}.hqmc svg{width:100%;height:100%}
+.hqparts{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:0 14px;scrollbar-width:none}.hqparts::-webkit-scrollbar{display:none}
+.hqparts button{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 7px;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font:700 14px var(--hd);letter-spacing:.03em;color:var(--mute)}
+.hqparts i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.25)}
+.hqparts .on{background:#eef2ff;color:#0a1233;box-shadow:none}
+.hqpal{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.hqpal button{aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.25);transition:transform .12s}
+.hqpal button.on{transform:scale(1.12);box-shadow:0 0 0 2.5px #0a1233,0 0 0 4.5px #ffc83d}
+.hqq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hqq button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);font:700 12.5px var(--hd);letter-spacing:.05em;text-transform:uppercase;color:#c3cdf0}
+.hqq svg{width:22px;height:22px;fill:none;stroke:#ffd166;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hqseg{display:flex;padding:3px;gap:3px;border-radius:12px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.hqseg button{flex:1;text-align:center;height:38px;border-radius:9px;font:800 14px var(--hd);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}.hqseg .on{background:#eef2ff;color:#0a1233}
+.hqtone{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.hqtone button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px;border-radius:10px;background:rgba(255,255,255,.05);font:700 11.5px var(--hd);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.hqtone i{width:34px;height:20px;border-radius:5px}.hqtone .on{box-shadow:inset 0 0 0 2px #ffc83d;color:#ffe9a8}
+.hqin{display:flex;gap:8px}.hqin label{flex:1;display:block}.hqin label.ab{flex:0 0 92px}
+.hqin span{display:block;margin-bottom:5px;font:700 11px var(--hd);letter-spacing:.12em;text-transform:uppercase;color:#7f8fc2}
+.hqin input{width:100%;height:46px;padding:0 13px;border-radius:10px;border:0;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font:700 18px var(--hd);color:var(--ink)}
+.hqin input:focus{outline:0;box-shadow:inset 0 0 0 2px #ffc83d}.hqin .ab input{text-transform:uppercase;text-align:center;letter-spacing:.1em}
+.hqnote{margin:20px 2px 6px;font:500 13px/1.45 var(--bd);color:#7f8bb8}
+.hqsv{position:sticky;bottom:-28px;z-index:4;margin:12px -14px -28px;padding:16px 14px 22px;background:linear-gradient(180deg,transparent,rgba(5,8,20,.96) 32%);pointer-events:none}
+.hqsv .btn{pointer-events:auto;max-width:520px;margin:0 auto;display:block;animation:hqin .25s ease-out}
+@keyframes hqin{from{transform:translateY(14px);opacity:0}}
 /* landing: a pack shakes, its top tears off, the star card rises out and two more fan out beside it */
 .gt-cards.rip .gc{animation:none}
 .gt-pk{position:absolute;left:50%;top:-6px;width:150px;margin-left:-75px;z-index:3;pointer-events:none;animation:gtpk .5s cubic-bezier(.2,.8,.3,1.2) both,gtsh .5s .6s linear both}
@@ -1809,7 +1839,7 @@ function hqInit(){const c=JSON.parse(JSON.stringify(S.club||{}));HQ={tab:HQ&&HQ.
 const hqDirty=()=>HQ&&JSON.stringify(HQ.d)!==HQ.o;
 const hqClub=()=>{const d=HQ.d;return{sh:d.sh,pat:d.pat,sym:d.sym,c1:d.c1,c2:d.c2,ab:(d.ab||'').trim().toUpperCase()||abbr(d.name||'XI')}};
 ACT.rename=()=>{hqInit();go('hq');requestAnimationFrame(hqDraw)};
-ACT.hqTab=v=>{HQ.tab=v;hqRe(1)};
+ACT.hqTab=v=>{HQ.tab=v;HQ.part=null;hqRe(1)};
 ACT.hqKw=v=>{HQ.kw=v;hqRe()};
 ACT.hqSet=v=>{const [grp,k,val]=v.split('|'),d=HQ.d;
  if(grp==='b'){d[k]=val;if(k==='c1'||k==='c2'){}}
@@ -1832,31 +1862,41 @@ ACT.hqSave=()=>{const d=HQ.d,nm=(d.name||'').trim();if(document.querySelector('#
 function hqRe(top){const v=$('#view');if(cur!=='hq'||!v)return;const st=v.scrollTop;v.innerHTML=VIEWS.hq();v.scrollTop=top?0:st;hqDraw()}
 const hqSw=(grp,k,cur0,list)=>`<div class="hqsw">${list.map(c=>`<button class="swt${cur0===c?' on':''}" style="background:${c}" data-a="hqSet" data-v="${grp}|${k}|${c}" aria-label="${c}"></button>`).join('')}</div>`;
 const hqCh=(grp,k,cur0,opts)=>`<div class="chips wrap">${Object.entries(opts).map(([v,l])=>`<button class="chip${cur0===v?' on':''}" data-a="hqSet" data-v="${grp}|${k}|${v}">${l}</button>`).join('')}</div>`;
-VIEWS.hq=()=>{if(!HQ)hqInit();const d=HQ.d,t=HQ.tab,k=d.kits[HQ.kw],dirty=hqDirty();let h=`<div class="hqx"><div class="hqh"><button class="hqbk" data-a="hqBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Your club</b>${dirty?'<button class="hqrs" data-a="hqReset">Undo</button>':''}</div>
- <div class="hqpv t-${t}">`;
+VIEWS.hq=()=>{if(!HQ)hqInit();const d=HQ.d,t=HQ.tab,k=d.kits[HQ.kw],dirty=hqDirty();
+ const IC={badge:'<path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/>',kits:'<path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 1.7-2 3-4 3s-3.5-1.3-4-3z"/>',stadium:'<path d="M2 9c0-2 4.5-4 10-4s10 2 10 4v6c0 2-4.5 4-10 4S2 17 2 15z"/><path d="M2 9c0 2 4.5 4 10 4s10-2 10-4"/><path d="M7 12.6V17M17 12.6V17M12 13v5"/>'};
+ const tab=(v,l)=>`<button class="${t===v?'on':''}" data-a="hqTab" data-v="${v}"><svg viewBox="0 0 24 24">${IC[v]}</svg><span>${l}</span></button>`;
+ let h=`<div class="hqx"><div class="hqh"><button class="hqbk" data-a="hqBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Club</b>${dirty?'<button class="hqrs" data-a="hqReset">Undo all</button>':''}</div>
+ <div class="hqstage s-${t}"><i class="hqspot"></i>`;
  if(t==='badge')h+=`<div class="hqcr">${crest(hqClub())}</div><div class="hqnm">${esc(d.name||'Your club')}</div>`;
- else if(t==='kits')h+=`<canvas class="hqkit" width="10" height="10"></canvas><div class="seg hqkw"><button class="${HQ.kw==='h'?'on':''}" data-a="hqKw" data-v="h">Home</button><button class="${HQ.kw==='a'?'on':''}" data-a="hqKw" data-v="a">Away</button></div>`;
- else h+=`<canvas class="hqst" width="10" height="10"></canvas>`;
- h+=`</div><div class="seg hqtabs"><button class="${t==='badge'?'on':''}" data-a="hqTab" data-v="badge">Badge</button><button class="${t==='kits'?'on':''}" data-a="hqTab" data-v="kits">Kits</button><button class="${t==='stadium'?'on':''}" data-a="hqTab" data-v="stadium">Stadium</button></div><div class="hqo">`;
- if(t==='badge'){const cap=v=>v[0].toUpperCase()+v.slice(1),o=l=>Object.fromEntries(l.map(v=>[v,cap(v)]));
-  h+=`<label class="lbl">Club name<input maxlength="24" value="${esc(d.name)}" autocomplete="off" data-hq="name"></label>
-  <label class="lbl">Badge initials<input maxlength="3" value="${esc(d.ab)}" placeholder="${esc(abbr(d.name||'XI'))}" autocomplete="off" data-hq="ab"></label>
-  <h4 class="rd">Shape</h4>${hqCh('b','sh',d.sh,o(Object.keys(EMB_SH)))}<h4 class="rd">Pattern</h4>${hqCh('b','pat',d.pat,o(['plain','halves','stripes','hoops','sash']))}<h4 class="rd">Symbol</h4>${hqCh('b','sym',d.sym,o(Object.keys(EMB_SYM)))}
-  <h4 class="rd">Primary colour</h4>${hqSw('b','c1',d.c1,EMB_COLS)}<h4 class="rd">Secondary colour</h4>${hqSw('b','c2',d.c2,EMB_COLS)}`}
- else if(t==='kits'){
-  h+=`<div class="hqq"><button class="chip" data-a="hqBadgeCols">Badge colours</button><button class="chip" data-a="hqSwap">Swap colours</button><button class="chip" data-a="hqRand">Surprise me</button></div>
-  <h4 class="rd">Pattern</h4><div class="hqpat">${KIT_PATS.map(p=>`<button class="${k.pat===p?'on':''}" data-a="hqSet" data-v="k|pat|${p}"><canvas data-kp="${p}" width="10" height="10"></canvas><span>${KIT_PN[p]}</span></button>`).join('')}</div>
-  <h4 class="rd">Collar</h4>${hqCh('k','co',k.co,{v:'V-neck',crew:'Crew neck',polo:'Polo'})}`;
-  for(const [key,lab] of HQ_KROWS){if(key==='c2'&&k.pat==='plain')continue;h+=`<h4 class="rd">${lab}</h4>${hqSw('k',key,k[key],KIT_COLS)}`}
-  h+=`<p class="note">Your home kit is used in every match. If it clashes with the other team, the away side changes. Friends see your kits when they play you.</p>`}
- else{const s=d.st;
-  h+=`<h4 class="rd">Grass</h4>${hqCh('s','gr',s.gr,HQ_GRN)}<h4 class="rd">Grass colour</h4>${hqCh('s','gt',s.gt,HQ_GTN)}
-  <h4 class="rd">Banner behind the goal</h4>${hqCh('s','tifo',s.tifo,{off:'None',name:'Club name',text:'Own text'})}${s.tifo==='text'?`<label class="lbl">Banner text<input maxlength="18" value="${esc(s.tx)}" autocomplete="off" data-hq="tx" placeholder="Come on you reds"></label>`:''}
-  <h4 class="rd">Advertising boards</h4>${hqCh('s','ad',s.ad,{spons:'Sponsors',mix:'Mixed',club:'Your club'})}
-  <h4 class="rd">Fans</h4>${hqCh('s','fans',s.fans,{mix:'Mixed crowd',club:'In your colours'})}
-  <h4 class="rd">Seats</h4>${hqSw('s','seat',s.seat,ST_SEAT)}<h4 class="rd">Corner flags</h4>${hqSw('s','fl',s.fl,KIT_COLS)}<h4 class="rd">Goal nets</h4>${hqSw('s','net',s.net,HQ_NETS)}
-  <p class="note">The banner and boards use your home kit colours. Matches you play are at your stadium.</p>`}
+ else if(t==='kits')h+=`<div class="hqkw"><button class="${HQ.kw==='h'?'on':''}" data-a="hqKw" data-v="h">Home</button><button class="${HQ.kw==='a'?'on':''}" data-a="hqKw" data-v="a">Away</button></div><canvas class="hqkit" width="10" height="10"></canvas><i class="hqfloor"></i>`;
+ else h+=`<div class="hqst3"><canvas class="hqst" width="10" height="10"></canvas></div>`;
+ h+=`</div><nav class="hqtabs">${tab('badge','Badge')}${tab('kits','Kits')}${tab('stadium','Stadium')}</nav><div class="hqo">`;
+ const sec=(title,body,extra='')=>`<section class="hqs"><h4>${title}${extra}</h4>${body}</section>`;
+ const rail=(grp,key,cur0,items,cls='')=>`<div class="hqrail ${cls}">${items.map(([v,lab,inner])=>`<button class="${cur0===v?'on':''}" data-a="hqSet" data-v="${grp}|${key}|${v}">${inner}<span>${lab}</span></button>`).join('')}</div>`;
+ const seg2=(grp,key,cur0,opts)=>`<div class="hqseg">${Object.entries(opts).map(([v,l])=>`<button class="${cur0===v?'on':''}" data-a="hqSet" data-v="${grp}|${key}|${v}">${l}</button>`).join('')}</div>`;
+ const pal=(grp,key,cur0,cols)=>`<div class="hqpal">${cols.map(c=>`<button class="${cur0===c?'on':''}" style="--c:${c}" data-a="hqSet" data-v="${grp}|${key}|${c}" aria-label="${c}"></button>`).join('')}</div>`;
+ const parts=(list,cur0,src)=>`<div class="hqparts">${list.map(([key,lab])=>`<button class="${cur0===key?'on':''}" data-a="hqPart" data-v="${key}"><i style="background:${src[key]}"></i>${lab}</button>`).join('')}</div>`;
+ if(t==='badge'){const cap=v=>v[0].toUpperCase()+v.slice(1),bc=hqClub(),pt=HQ.part==='c2'?'c2':'c1';
+  h+=sec('Name and initials',`<div class="hqin"><label><input maxlength="24" value="${esc(d.name)}" autocomplete="off" data-hq="name"></label><label class="ab"><input maxlength="3" value="${esc(d.ab)}" placeholder="${esc(abbr(d.name||'XI'))}" autocomplete="off" data-hq="ab"></label></div>`)
+  +sec('Shape',rail('b','sh',d.sh,Object.keys(EMB_SH).map(v=>[v,cap(v),`<b class="hqmc">${crest({...bc,sh:v})}</b>`])))
+  +sec('Symbol',rail('b','sym',d.sym,Object.keys(EMB_SYM).map(v=>[v,cap(v),`<b class="hqmc">${crest({...bc,sym:v})}</b>`])))
+  +sec('Pattern',rail('b','pat',d.pat,['plain','halves','stripes','hoops','sash'].map(v=>[v,cap(v),`<b class="hqmc">${crest({...bc,pat:v})}</b>`])))
+  +sec('Colours',parts([['c1','Primary'],['c2','Secondary']],pt,d)+pal('b',pt,d[pt],EMB_COLS))}
+ else if(t==='kits'){const pts=HQ_KROWS.filter(([key])=>key!=='c2'||k.pat!=='plain'),pt=pts.some(([key])=>key===HQ.part)?HQ.part:'c1';
+  h+=`<div class="hqq"><button data-a="hqBadgeCols"><svg viewBox="0 0 24 24">${IC.badge}</svg>Badge colours</button><button data-a="hqSwap"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Swap</button><button data-a="hqRand"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg>Surprise me</button></div>`
+  +sec('Pattern',rail('k','pat',k.pat,KIT_PATS.map(v=>[v,KIT_PN[v],`<canvas data-kp="${v}" width="10" height="10"></canvas>`]),'kp'))
+  +sec('Colours',parts(pts.map(([key,lab])=>[key,lab.replace(' colour','')]),pt,k)+pal('k',pt,k[pt],KIT_COLS))
+  +sec('Collar',rail('k','co',k.co,[['v','V-neck'],['crew','Crew'],['polo','Polo']].map(([v,l])=>[v,l,`<canvas data-kc="${v}" width="10" height="10"></canvas>`]),'kc'))
+  +`<p class="hqnote">Your home kit is worn in every match. If it clashes with the other team, they change. Friends see your kits when they play you.</p>`}
+ else{const s=d.st,SP={seat:['Seats',ST_SEAT],fl:['Corner flags',KIT_COLS],net:['Goal nets',HQ_NETS]},pt=SP[HQ.part]?HQ.part:'seat';
+  h+=sec('Grass',rail('s','gr',s.gr,ST_GR.map(v=>[v,HQ_GRN[v],`<canvas data-gr="${v}" width="10" height="10"></canvas>`]),'gr')+`<div class="hqtone">${Object.entries(ST_GT).map(([v,[a,b2]])=>`<button class="${s.gt===v?'on':''}" data-a="hqSet" data-v="s|gt|${v}"><i style="background:linear-gradient(90deg,${a} 50%,${b2} 50%)"></i>${HQ_GTN[v]}</button>`).join('')}</div>`)
+  +sec('Banner behind the goal',seg2('s','tifo',s.tifo,{off:'None',name:'Club name',text:'Own text'})+(s.tifo==='text'?`<div class="hqin"><label><span>Banner text</span><input maxlength="18" value="${esc(s.tx)}" autocomplete="off" data-hq="tx" placeholder="Come on you reds"></label></div>`:''))
+  +sec('Advertising boards',seg2('s','ad',s.ad,{spons:'Sponsors',mix:'Mixed',club:'Your club'}))
+  +sec('Fans',seg2('s','fans',s.fans,{mix:'Mixed crowd',club:'Your colours'}))
+  +sec('Colours',parts(Object.entries(SP).map(([key,[lab]])=>[key,lab]),pt,s)+pal('s',pt,s[pt],SP[pt][1]))
+  +`<p class="hqnote">The banner and boards use your home kit colours. Every match you play is at your stadium.</p>`}
  return h+`</div>${dirty?'<div class="hqsv"><button class="btn w" data-a="hqSave">Save changes</button></div>':''}</div>`};
+ACT.hqPart=v=>{HQ.part=v;hqRe()};
 /* drawing the previews */
 function hqCv(cv){const r=cv.getBoundingClientRect(),dp=Math.min(3,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dp));cv.height=Math.max(1,Math.round(r.height*dp));const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);return[c,r.width,r.height]}
 function shirtDraw(c,k,cx,y0,sc,back,num){c.save();c.translate(cx,y0);c.scale(sc,sc);c.lineJoin='round';const OL='rgba(6,10,20,.55)';
@@ -1876,8 +1916,13 @@ function kitDraw(c,k,cx,y0,sc,back,num){shirtDraw(c,k,cx,y0,sc,back,num);c.save(
  for(const sd of[-1,1]){c.fillStyle=k.so;c.beginPath();c.rect(sd*17-7,136,14,34);c.fill();c.stroke();c.fillStyle=k.tr;c.fillRect(sd*17-7,138,14,4);c.fillStyle='#15171c';c.beginPath();c.ellipse(sd*17+sd*3,172,10,4.6,0,0,7);c.fill()}
  c.restore()}
 function hqDraw(){if(!HQ)return;const d=HQ.d;
- const kc=$('#view .hqkit');if(kc){const[c,w,h]=hqCv(kc),k=d.kits[HQ.kw],sc=Math.min(h/185,w/260);kitDraw(c,k,w*.28,h*.04,sc,0,'');kitDraw(c,k,w*.72,h*.04,sc,1,'10')}
+ const kc=$('#view .hqkit');if(kc){const[c,w,h]=hqCv(kc),k=d.kits[HQ.kw],sc=Math.min(h/182,w/250);kitDraw(c,k,w*.3,h*.02,sc,0,'');kitDraw(c,k,w*.7,h*.02,sc,1,'10')}
  document.querySelectorAll('#view canvas[data-kp]').forEach(cv=>{const[c,w,h]=hqCv(cv),k={...d.kits[HQ.kw],pat:cv.dataset.kp};shirtDraw(c,k,w/2,h*.08,h/112,0,'')});
+ document.querySelectorAll('#view canvas[data-kc]').forEach(cv=>{const[c,w,h]=hqCv(cv),k={...d.kits[HQ.kw],co:cv.dataset.kc,pat:'plain'};c.save();c.beginPath();c.rect(0,0,w,h);c.clip();shirtDraw(c,k,w/2,h*.1,h/38,0,'');c.restore()});
+ document.querySelectorAll('#view canvas[data-gr]').forEach(cv=>{const[c,w,h]=hqCv(cv),[ga,gb]=ST_GT[d.st.gt]||ST_GT.classic,g=cv.dataset.gr;c.fillStyle=gb;c.fillRect(0,0,w,h);c.fillStyle=ga;
+  if(g==='stripes'||g==='wide'){const n=g==='wide'?3:6;for(let i=0;i<n;i++)if(i%2===0)c.fillRect(0,i*h/n,w,h/n)}else if(g==='checks'){for(let i=0;i<6;i++)for(let j=0;j<6;j++)if((i+j)%2===0)c.fillRect(j*w/6,i*h/6,w/6+.5,h/6+.5)}
+  else if(g==='diagonal'){c.save();c.translate(w/2,h/2);c.rotate(Math.PI/4);for(let i=-6;i<6;i+=2)c.fillRect(-w,i*h/8,2*w,h/8);c.restore()}else if(g==='circles'){for(let r=Math.max(w,h);r>0;r-=h/8){c.fillStyle=Math.round(r/(h/8))%2?ga:gb;c.beginPath();c.arc(w/2,h/2,r,0,7);c.fill()}}
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.2;c.strokeRect(w*.12,h*.1,w*.76,h*.8);c.beginPath();c.moveTo(w*.12,h/2);c.lineTo(w*.88,h/2);c.stroke();c.beginPath();c.arc(w/2,h/2,h*.14,0,7);c.stroke()});
  const sc=$('#view .hqst');if(sc){const[c,w,h]=hqCv(sc);stDraw(c,w,h,d.st,d.kits.h,d.name)}}
 /* small top-down stadium for the preview: same colours and patterns as the match */
 function stDraw(c,w,h,st,k,name){const m=Math.min(w/120,h/150),ox=(w-120*m)/2,oy=(h-150*m)/2;c.save();c.translate(ox,oy);c.scale(m,m);
