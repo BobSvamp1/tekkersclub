@@ -3053,6 +3053,9 @@ function nextMinute(){M.sp=null;M.bdead=0;M.held=null;M.bhide=0;M.pl.forEach(p=>
   M.q.push({k:'pass',dyn:1,d:520+R()*140});
   if(ev.k==='none'&&R()<.045&&c&&c.side===s){const mates=M.pl.filter(p=>p.side===s&&p!==c&&!p.gone&&p.slot>0);if(mates.length)flavour(c,pick(mates))}}}
 function startAct(a){a.t=0;const b=M.ball;
+ /* nobody kicks a ball that is not at his feet: if it has run away from him, he steps up to it first */
+ if((a.k==='pass'||a.k==='shot')&&!a.near&&!M.rep){const kp=a.k==='pass'?(a.throwin||a.icpt?null:M.carrier):(a.ev&&a.ev.ty!=='head'?pl(a.ev.side,a.ev.sh):null);
+  if(kp&&!kp.gone&&kp.slot>0&&!M.gkb&&!M.held&&b.z<.3&&Math.hypot((kp.x-b.x)*68,(kp.y-b.y)*105)>1.3){const cp=Object.assign({},a,{near:1});for(const k in a)delete a[k];Object.assign(a,{k:'meet',p:kp,keep:1,d:800,hl:cp.hl,hs:cp.hs,t:0});M.q.unshift(cp);return startAct(a)}}
  /* never shoot from metres away: get the ball to the shooter first */
  if(a.k==='shot'&&!a.prep&&a.ev&&a.ev.sp!=='pen'){const sh0=pl(a.ev.side,a.ev.sh);if(sh0&&!sh0.gone&&Math.hypot((sh0.x-b.x)*68,(sh0.y-b.y)*105)>2.4){a.prep=1;M.q.unshift(Object.assign({},a,{prep:1}));const hl=a.hl,hs=a.hs,hdr=a.ev.ty==='head';for(const k in a)delete a[k];Object.assign(a,{k:'pass',to:sh0,d:hdr?760:420,style:hdr?'cross':'short',hl,hs,t:0})}}if(a.k==='rep'){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3100&&f.t<=g+700);if(fr.length<20||M.speed>=4){a.d=0;return}
   M.rep={fr,t0:fr[0].t,tt:fr[0].t,end:fr[fr.length-1].t,g,ox:50,oy:50,save:{b:{...M.ball},c:M.carrier,pl:M.pl.map(p=>({x:p.x,y:p.y,ph:p.ph,pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,vx:p.vx,vy:p.vy,force:p.force}))}};a.d=1e9;
@@ -3221,7 +3224,7 @@ function tick(dt,now){const b=M.ball;let a=M.act;
   if(a.k==='meet'&&a.p&&a.chase!=null){if(!a.chasers)a.chasers=M.pl.filter(p=>p.side===a.chase&&!p.gone&&p.slot>0&&Math.hypot(p.x-b.x,p.y-b.y)<.32).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y)).slice(0,2);
    for(const p of a.chasers){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);if(d>.042){p.force=[b.x-dx/d*.038,b.y-dy/d*.038];p.sprint=1}else{p.force=[p.x,p.y];p.sprint=0}}
    a.p.sprint=1;if(!a.lg&&Math.hypot(a.p.x-b.x,a.p.y-b.y)<.055){a.lg=1;setPose(a.p,'lunge',380,b.x>a.p.x?1:-1)}}
-  if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-.012:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.03)a.t=a.d}}
+  if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-1:1)*(a.keep?.007:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<(a.keep?.016:.03))a.t=a.d}}
    if(a.k==='pick'&&a.p){a.p.force=[b.x,b.y];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.01)a.t=a.d}
    if(a.k==='foul'&&a.D&&a.c){a.D.force=[a.c.x,a.c.y];const dd=Math.hypot(a.D.x-a.c.x,a.D.y-a.c.y);if(!a.s1&&(t>.55||dd<.03)){a.s1=1;setPose(a.D,'slide',600,a.c.x>a.D.x?1:-1);a.D.vx=(a.c.x-a.D.x)*.004;a.D.vy=(a.c.y-a.D.y)*.004;setPose(a.c,'fall',1100,a.c.x>a.D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=null;a.c.force=null;if(!M.skip&&M.speed<4)SFX.whistle(1)}}
    if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:1-(1-t)**2.2);if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*(a.zq?e*e:e)}
