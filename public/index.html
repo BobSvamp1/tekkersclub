@@ -3186,7 +3186,7 @@ function endAct(a){
  if(a.k==='pass'&&a.duel){a.duel.force=null;a.duel.sprint=0}
  if(a.k==='pass'&&a.to){M.carSide=a.to.side;M.recv=null;a.to.sprint=0;if(Math.hypot(a.to.x-M.ball.x,a.to.y-M.ball.y)>.035&&!a.hj){M.loose=a.to;M.looseT=0;M.carrier=null}else{M.carrier=a.to;if(!a.to.pose&&!(a.lift>.6)&&a.to.slot>0)setPose(a.to,'trap',300,M.ball.x>a.to.x?1:-1);
    /* heavy first touch: the poorer his control, the more often the ball gets away a few metres */
-   const nx=M.q[0],dr=P[a.to.id].st[3];if(a.to.slot>0&&!a.hh&&!a.corner&&!a.icpt&&(!nx||(nx.k!=='shot'&&nx.k!=='foul'&&nx.k!=='tackle'))&&Math.random()<clamp((78-dr)/70,0,.38)){const dx=a.tx-a.fx,dy=a.ty-a.fy,L2=Math.hypot(dx,dy)||1,k=.038+Math.random()*.025;M.ball.x=clamp(M.ball.x+dx/L2*k+(Math.random()-.5)*.02,.03,.97);M.ball.y=clamp(M.ball.y+dy/L2*k,.03,.97);M.ball.z=.12;M.bounce={t:0};M.carrier=null;SFX.kick(.35);if(a.hl&&a.to.side===0)tagP(a.to,'Heavy touch');M.q.unshift({k:'meet',p:a.to,keep:1,d:1200})}}}
+   const nx=M.q[0],dr=P[a.to.id].st[3];if(a.to.slot>0&&!a.hh&&!a.corner&&!a.icpt&&(!nx||(nx.k!=='shot'&&nx.k!=='foul'&&nx.k!=='tackle'))&&Math.random()<clamp((78-dr)/70,0,.38)){const dx=a.tx-a.fx,dy=a.ty-a.fy,L2=Math.hypot(dx,dy)||1,k=.038+Math.random()*.025,B0=M.ball;M.carrier=null;SFX.kick(.35);if(a.hl&&a.to.side===0)tagP(a.to,'Heavy touch');M.q.unshift({k:'parry',fx:B0.x,fy:B0.y,tx:clamp(B0.x+dx/L2*k+(Math.random()-.5)*.02,.03,.97),ty:clamp(B0.y+dy/L2*k,.03,.97),lift:.1,z0:0,d:420},{k:'meet',p:a.to,keep:1,d:1200})}}}
  if(a.k==='meet'&&a.chasers)a.chasers.forEach(p=>{p.force=null;p.sprint=0});
  if(a.k==='meet'&&a.p){a.p.force=null;M.carrier=a.p;M.bdead=0;M.carSide=a.p.side;M.loose=null;if(a.ko)M.setup=0}
  if(a.k==='foul'&&a.D){a.D.force=null;a.D.sprint=0}
@@ -3227,13 +3227,13 @@ function tick(dt,now){const b=M.ball;let a=M.act;
   if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-1:1)*(a.keep?.007:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<(a.keep?.016:.03))a.t=a.d}}
    if(a.k==='pick'&&a.p){a.p.force=[b.x,b.y];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.01)a.t=a.d}
    if(a.k==='foul'&&a.D&&a.c){a.D.force=[a.c.x,a.c.y];const dd=Math.hypot(a.D.x-a.c.x,a.D.y-a.c.y);if(!a.s1&&(t>.55||dd<.03)){a.s1=1;setPose(a.D,'slide',600,a.c.x>a.D.x?1:-1);a.D.vx=(a.c.x-a.D.x)*.004;a.D.vy=(a.c.y-a.D.y)*.004;setPose(a.c,'fall',1100,a.c.x>a.D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=null;a.c.force=null;if(!M.skip&&M.speed<4)SFX.whistle(1)}}
-   if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:1-(1-t)**2.2);if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*(a.zq?e*e:e)}
+   if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:t*(1.5-.5*t));if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*(a.zq?e*e:e)}
    if(a.k==='pass'&&a.hh&&a.to&&!a.hj&&t>=1-280/a.d){a.hj=1;setPose(a.to,'jump',600);psTag(a.to,'aer')}
    if(a.k==='pass'&&a.run&&!a.run.go&&t>=a.run.t0){a.run.go=1;a.run.p.force=[a.force[0],a.force[1]];a.run.p.sprint=a.run.spr?1:0}
    if(a.k==='shot'&&a.sv)svTick(a,t);
    if(a.k==='shot'&&a.g&&a.dive&&t>.42&&a.g.pose!=='dive'){a.g.dvx=clamp((a.tx-a.g.x)/450,-.00011,.00011);setPose(a.g,'dive',900,a.gd)}
    if(a.k==='skill'&&a.c)skTick(a,t);
-   if(a.k==='tackle'&&a.c&&a.by){const D=a.by,dd=Math.hypot(D.x-a.c.x,D.y-a.c.y);if(!a.s1&&(t>.5||dd<.03)){a.s1=1;const bru=hasPS(P[D.id],'bru');setPose(D,bru?'barge':'slide',bru?350:620,a.c.x>D.x?1:-1);D.vx=(a.c.x-D.x)*.004;D.vy=(a.c.y-D.y)*.004;bru?psTag(D,'bru'):psTag(D,'int')||(a.hl&&tagP(D,'Tackle'));
+   if(a.k==='tackle'&&a.c&&a.by){const D=a.by,dd=Math.hypot(D.x-a.c.x,D.y-a.c.y);if(!a.s1&&(t>.85||dd<.03)){a.s1=1;const bru=hasPS(P[D.id],'bru');setPose(D,bru?'barge':'slide',bru?350:620,a.c.x>D.x?1:-1);D.vx=(a.c.x-D.x)*.004;D.vy=(a.c.y-D.y)*.004;bru?psTag(D,'bru'):psTag(D,'int')||(a.hl&&tagP(D,'Tackle'));
      setPose(a.c,'fall',850,a.c.x>D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=D;M.carSide=D.side;if(!M.skip&&M.speed<4)SFX.kick(.4)}}
    if(a.k==='touch'&&!M.carrier){const k=clamp(a.t/(a.d*.5),0,1);b.x+=(a.bx-b.x)*.2*k;b.y+=(a.by-b.y)*.2*k}
    if(a.t>=a.d){M.act=null;endAct(a)}}}
@@ -3241,7 +3241,7 @@ function tick(dt,now){const b=M.ball;let a=M.act;
  if(M.bounce){M.bounce.t+=gdt;const bt=M.bounce.t;b.z=bt<520?Math.abs(Math.sin(bt/520*Math.PI*2))*.25*(1-bt/520):0;if(bt>=520||c)M.bounce=null}
  if(M.gkb&&!flying){const k=M.gkb,g=k.g,h=gkHand(g);b.x=g.x+k.dd*h.dx;b.y=g.y;b.z=h.z}
  if(M.held&&!flying){const h=M.held;b.x=h.x+(h.faceX||0)*.004;b.y=h.y;b.z=0}
- if(c&&!flying&&!M.hdz&&!(M.act&&M.act.k==='skill'&&M.act.mv)){const sp=Math.hypot(c.vx,c.vy),fx=sp>1e-6?c.vx/sp:0,fy=sp>1e-6?c.vy/sp:(c.side?1:-1);{const tx=c.x+fx*.012,ty=c.y+fy*.012+(sp<1e-6?(c.side?.01:-.01):0),dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),mv=Math.min(d,(c.spd*(d>.03?4:1.7)+sp)*gdt);if(d>1e-7){b.x+=dx/d*mv;b.y+=dy/d*mv}}b.z=0}
+ if(c&&!flying&&!M.hdz&&!(M.act&&M.act.k==='skill'&&M.act.mv)){const sp=Math.hypot(c.vx,c.vy),fx=sp>1e-6?c.vx/sp:0,fy=sp>1e-6?c.vy/sp:(c.side?1:-1);{const tx=c.x+fx*.012,ty=c.y+fy*.012+(sp<1e-6?(c.side?.01:-.01):0),dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),mv=Math.min(d,(c.spd*(d>.03?2.2:1.7)+sp)*gdt);if(d>1e-7){b.x+=dx/d*mv;b.y+=dy/d*mv}}b.z=0}
  const TG=M.over?null:teamTargets(now);
  for(const p of M.pl){if(p.gone)continue;let t;
   if(p===M.recv&&flying&&M.act.k==='pass')t={x:M.act.tx,y:M.act.ty};else if(p===M.recv&&p!==M.carrier)t={x:b.x,y:b.y};else if(p.force)t={x:p.force[0],y:p.force[1]};else{t=(TG&&TG.get(p))||home(p,now);t={x:clamp(t.x,.025,.975),y:clamp(t.y,.01,.99)}}
