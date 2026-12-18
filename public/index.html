@@ -3238,7 +3238,7 @@ function tick(dt,now){const b=M.ball;let a=M.act;
  if(M.bounce){M.bounce.t+=gdt;const bt=M.bounce.t;b.z=bt<520?Math.abs(Math.sin(bt/520*Math.PI*2))*.25*(1-bt/520):0;if(bt>=520||c)M.bounce=null}
  if(M.gkb&&!flying){const k=M.gkb,g=k.g,h=gkHand(g);b.x=g.x+k.dd*h.dx;b.y=g.y;b.z=h.z}
  if(M.held&&!flying){const h=M.held;b.x=h.x+(h.faceX||0)*.004;b.y=h.y;b.z=0}
- if(c&&!flying&&!M.hdz&&!(M.act&&M.act.k==='skill'&&M.act.mv)){const sp=Math.hypot(c.vx,c.vy),fx=sp>1e-6?c.vx/sp:0,fy=sp>1e-6?c.vy/sp:(c.side?1:-1);b.x+=(c.x+fx*.012-b.x)*.5;b.y+=(c.y+fy*.012+(sp<1e-6?(c.side?.01:-.01):0)-b.y)*.5;b.z=0}
+ if(c&&!flying&&!M.hdz&&!(M.act&&M.act.k==='skill'&&M.act.mv)){const sp=Math.hypot(c.vx,c.vy),fx=sp>1e-6?c.vx/sp:0,fy=sp>1e-6?c.vy/sp:(c.side?1:-1);{const tx=c.x+fx*.012,ty=c.y+fy*.012+(sp<1e-6?(c.side?.01:-.01):0),dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),mv=Math.min(d,(c.spd*(d>.03?4:1.7)+sp)*gdt);if(d>1e-7){b.x+=dx/d*mv;b.y+=dy/d*mv}}b.z=0}
  const TG=M.over?null:teamTargets(now);
  for(const p of M.pl){if(p.gone)continue;let t;
   if(p===M.recv&&flying&&M.act.k==='pass')t={x:M.act.tx,y:M.act.ty};else if(p===M.recv&&p!==M.carrier)t={x:b.x,y:b.y};else if(p.force)t={x:p.force[0],y:p.force[1]};else{t=(TG&&TG.get(p))||home(p,now);t={x:clamp(t.x,.025,.975),y:clamp(t.y,.01,.99)}}
@@ -3294,7 +3294,13 @@ function drawPl(c,p,X,Y,s,now){const kit=p.ref?{body:'#1d2026',trim:'#e9c443',sh
  else if(pose==='slide'){rot=0;lift=0}
  else if(pose==='barge'){rot=dd*.35*Math.sin(Math.PI*u)}
  else if(pose==='lunge'){rot=dd*.45*Math.sin(Math.PI*u);cr=.3}
- else if(pose==='fall'){rot=dd*Math.min(1.45,u*5);if(u>.75)rot*=(1-u)/.25}
+ else if(pose==='fall'){const eo=v=>1-(1-v)*(1-v);let k;
+  if(u<.16){k=0;cr=.45*u/.16;rot=dd*.12*u/.16;arms='guard'}
+  else if(u<.4){const v=(u-.16)/.24;k=v*v;cr=.45;arms='reach'}
+  else if(u<.48){const v=(u-.4)/.08;k=1+Math.sin(v*Math.PI)*.07;cr=.35;arms='reach'}
+  else if(u<.74){k=1;cr=.3;arms='guard';rot=Math.sin((u-.48)*14)*.03}
+  else{const v=(u-.74)/.26;k=1-eo(v);cr=.55*(1-v)+.1;arms='guard'}
+  p._fk=k;if(u>=.16)rot=(rot||0)+dd*1.42*k}
  else if(pose==='dive'){rot=dd*Math.min(1.35,u*4);lift=Math.sin(Math.PI*Math.min(1,u*1.6))*U*(2+.8*hasPS(P[p.id],'far'));arms='reach'}
  else if(pose==='celeb'){arms='up';lift=Math.abs(Math.sin(now*.012+p.k))*U*.8}
  else if(pose==='skill'){rot=dd*.25*Math.sin(Math.PI*u*2)}
@@ -3326,7 +3332,7 @@ function drawPl(c,p,X,Y,s,now){const kit=p.ref?{body:'#1d2026',trim:'#e9c443',sh
  c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(X,Y,U*(1.15+Math.abs(rot)*1.6),U*.4,0,0,7);c.fill();
  const shL=Hh*(pose==='slide'?.45:rot?1.1:.8)*Math.max(.35,1-lift/(Hh*1.5)),sh1=(dx,dy,al)=>{const l=Math.hypot(dx,dy);c.fillStyle=`rgba(0,0,0,${al})`;c.beginPath();c.ellipse(X+dx/l*shL*.5,Y+dy/l*shL*.5*CS,shL*.5,U*.55,Math.atan2(dy*CS,dx),0,7);c.fill()};
  if(S.gfx==='lo'){}else if(M.wx==='night'){sh1(.8,.45,.1);sh1(-.8,.45,.1);sh1(.8,-.45,.08);sh1(-.8,-.45,.08)}else sh1(.85,.5,M.wx==='rain'?.1:.2);
- c.save();c.translate(X,Y-lift);c.rotate(rot+(view==='side'&&!pose?p.fd*(.2*run+clamp(((p.acx||0)*p.fd)*9000,-.08,.12)):0));c.lineCap='round';c.lineJoin='round';
+ c.save();c.translate(X,Y-lift);if(pose==='fall'&&p._fk){const H=4.05*U,k=Math.min(1,p._fk);c.translate(0,(H-.9*U)*k);c.translate(0,-H);c.rotate(rot);c.translate(0,H);rot=0}c.rotate(rot+(view==='side'&&!pose?p.fd*(.2*run+clamp(((p.acx||0)*p.fd)*9000,-.08,.12)):0));c.lineCap='round';c.lineJoin='round';
  const OL='rgba(10,14,22,.5)',ow=Math.max(.7,U*.2),kickA=pose==='kick'?(u<.35?-.6*Math.sin(Math.PI*u/.35):Math.sin(Math.PI*(u-.35)/.65)):pose==='trap'?.42*Math.sin(Math.PI*u):pose==='stepover'?Math.sin(Math.PI*((u*3)%1))*.9:0,kD=pose==='stepover'?(Math.floor(u*3)%2?-dd:dd):dd,lp=(a,b,t)=>a+(b-a)*t;
  const ln=(pts,w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()};
  /* limbs are tapered and shaded: the light comes from the upper left of the screen */
