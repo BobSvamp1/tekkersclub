@@ -3174,6 +3174,7 @@ function endAct(a){
  if(a.k==='pass'&&a.to&&a.lift>.6&&!a.hj){const dd=Math.hypot(a.to.x-M.ball.x,a.to.y-M.ball.y);if(dd<.05){const op=nearest(1-a.to.side);if(op&&Math.hypot(op.x-a.to.x,op.y-a.to.y)<.05){setPose(a.to,'jump',480);setPose(op,'jump',480)}else setPose(a.to,'chest',320)}else M.bounce={t:0}}
  if(a.k==='pass'&&a.duel){a.duel.force=null;a.duel.sprint=0}
  if(a.k==='pass'&&a.to){M.carSide=a.to.side;M.recv=null;a.to.sprint=0;if(Math.hypot(a.to.x-M.ball.x,a.to.y-M.ball.y)>.035&&!a.hj){M.loose=a.to;M.looseT=0;M.carrier=null}else{M.carrier=a.to;if(!a.to.pose&&!(a.lift>.6)&&a.to.slot>0)setPose(a.to,'trap',300,M.ball.x>a.to.x?1:-1)}}
+ if(a.k==='meet'&&a.chasers)a.chasers.forEach(p=>{p.force=null;p.sprint=0});
  if(a.k==='meet'&&a.p){a.p.force=null;M.carrier=a.p;M.carSide=a.p.side;M.loose=null;if(a.ko)M.setup=0}
  if(a.k==='foul'&&a.D){a.D.force=null;a.D.sprint=0}
  if(a.k==='place'&&a.tk&&!a.clear){a.tk.force=null}
@@ -3187,8 +3188,8 @@ function endAct(a){
     else if(v.ty==='dcatch'){M.carrier=null;M.gkb={g,dd:v.dd};SFX.kick(.5);const left=g.pose==='dive'?Math.max(0,g.pd-g.pt):0;M.q.unshift({k:'wait',d:left+300,hl:1},{k:'call',fn:()=>{M.gkb=null;M.carrier=g;M.ball.z=0;setPose(g,'hold',1100)}},{k:'wait',d:800,hl:1})}
     else{M.carrier=null;SFX.kick(.9);const B=M.ball,att=M.pl.filter(p=>p.side===s&&!p.gone);let rx=.5,ry=.9,bs=-1;for(let i=0;i<6;i++){const x=clamp(B.x+v.dd*(.03+R()*.06),.3,.7),y=s?1-(.06+R()*.07):.06+R()*.07,d=Math.min(9,...att.map(p=>Math.hypot(p.x-x,p.y-y)));if(d>bs){bs=d;rx=x;ry=y}}const D=M.pl.filter(p=>p.side===g.side&&p.slot>0&&!p.gone).sort((p,q)=>Math.hypot(p.x-rx,p.y-ry)-Math.hypot(q.x-rx,q.y-ry))[0],dD=D?Math.hypot(D.x-rx,D.y-ry):9;
      /* a defender on the spot cleans it up; otherwise the keeper gets up and gathers it */
-     if(D&&dD<.09)M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:D,d:1600,hl:1},{k:'wait',d:300,hl:1});
-     else M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:g,d:2600,hl:1},{k:'call',fn:()=>setPose(g,'hold',1000)},{k:'wait',d:700,hl:1})}}else{M.carSide=1-s;M.carrier=null;M.q.unshift({k:'wait',d:500,hl:1},{k:'place',x:.5+(R()-.5)*.12,y:s?1-5.5/105:5.5/105,d:1600,tk:g,hl:1,pop:1},{k:'meet',p:g,d:900,hl:1})}}}}
+     if(D&&dD<.11)M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:D,d:1600,hl:1,chase:s},{k:'wait',d:300,hl:1});
+     else M.q.unshift({k:'parry',fx:B.x,fy:B.y,tx:rx,ty:ry,lift:.2+R()*.2,z0:B.z,d:520,hl:1},{k:'meet',p:g,d:2600,hl:1,chase:s},{k:'call',fn:()=>setPose(g,'hold',1000)},{k:'wait',d:700,hl:1})}}else{M.carSide=1-s;M.carrier=null;M.q.unshift({k:'wait',d:500,hl:1},{k:'place',x:.5+(R()-.5)*.12,y:s?1-5.5/105:5.5/105,d:1600,tk:g,hl:1,pop:1},{k:'meet',p:g,d:900,hl:1})}}}}
 function tick(dt,now){const b=M.ball;let a=M.act;
  if(a&&a.k==='rep'&&!M.paused){const RP=M.rep,slow=RP.tt>RP.g-650&&RP.tt<RP.g+250;RP.tt+=dt*(slow?.28:.6);if(RP.tt>=RP.end)a.t=a.d=1;const fr=RP.fr,tt=RP.tt;let i=0;while(i<fr.length-1&&fr[i+1].t<tt)i++;const f=fr[i];b.x=f.b[0];b.y=f.b[1];b.z=f.b[2];M.carrier=f.c;M.pl.forEach((p,j)=>{const q=f.p[j];p.x=q[0];p.y=q[1];p.ph=q[2];p.pose=q[3];p.pt=q[4];p.pd=q[5];p.dd=q[6];p.vx=q[7];p.vy=q[8]});
   tickFx(dt*.5);
@@ -3204,7 +3205,10 @@ function tick(dt,now){const b=M.ball;let a=M.act;
    if((a.k==='place'&&!a.pop)||a.k==='block'||a.k==='outt'||a.k==='parry'){const e=a.k==='block'||a.k==='parry'?1-(1-t)**2:ease(t);b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e;b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)}
    if(a.k==='kow'){if(a.t>600&&!a.ok){const T0=teamTargets(now);let ok=1;for(const [p,q] of T0)if(Math.hypot(p.x-q.x,p.y-q.y)>.03){ok=0;break}if(ok)a.t=a.d}}
    if(a.k==='meet'&&a.p&&!a.at&&!a.ko&&a.p.slot>0&&!a.auto){const q=closerMate(a.p);if(q!==a.p){a.p.force=null;a.p=q}}
-   if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-.012:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.03)a.t=a.d}}
+   if(a.k==='meet'&&a.p&&a.chase!=null){if(!a.chasers)a.chasers=M.pl.filter(p=>p.side===a.chase&&!p.gone&&p.slot>0&&Math.hypot(p.x-b.x,p.y-b.y)<.32).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y)).slice(0,2);
+   for(const p of a.chasers){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);if(d>.042){p.force=[b.x-dx/d*.038,b.y-dy/d*.038];p.sprint=1}else{p.force=[p.x,p.y];p.sprint=0}}
+   a.p.sprint=1;if(!a.lg&&Math.hypot(a.p.x-b.x,a.p.y-b.y)<.055){a.lg=1;setPose(a.p,'lunge',380,b.x>a.p.x?1:-1)}}
+  if(a.k==='meet'&&a.p){if(a.at){a.p.force=a.at;if(Math.hypot(a.p.x-a.at[0],a.p.y-a.at[1])<.008)a.t=a.d}else{a.p.force=[b.x,b.y+(a.p.side?-.012:.012)];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.03)a.t=a.d}}
    if(a.k==='pick'&&a.p){a.p.force=[b.x,b.y];if(Math.hypot(a.p.x-b.x,a.p.y-b.y)<.01)a.t=a.d}
    if(a.k==='foul'&&a.D&&a.c){a.D.force=[a.c.x,a.c.y];const dd=Math.hypot(a.D.x-a.c.x,a.D.y-a.c.y);if(!a.s1&&(t>.55||dd<.03)){a.s1=1;setPose(a.D,'slide',600,a.c.x>a.D.x?1:-1);a.D.vx=(a.c.x-a.D.x)*.004;a.D.vy=(a.c.y-a.D.y)*.004;setPose(a.c,'fall',1100,a.c.x>a.D.x?1:-1);dust(a.c.x,a.c.y,8);M.carrier=null;a.c.force=null;if(!M.skip&&M.speed<4)SFX.whistle(1)}}
    if(a.k==='pass'||a.k==='shot'){const e=a.k==='shot'?(a.ev.ty==='pow'?1-(1-t)**3:1-(1-t)**2):(a.lift>.6?t:1-(1-t)**2.2);if(a.cx!=null){const u=1-e;b.x=u*u*a.fx+2*u*e*a.cx+e*e*a.tx;b.y=u*u*a.fy+2*u*e*a.cy+e*e*a.ty}else{b.x=a.fx+(a.tx-a.fx)*e;b.y=a.fy+(a.ty-a.fy)*e}b.z=a.lift*Math.sin(Math.PI*t)+(a.z0||0)*(1-t)+(a.zE||0)*(a.zq?e*e:e)}
