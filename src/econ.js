@@ -32,6 +32,9 @@ export const PACKS = {
   gold: { price: 12000, c: 7, w: [0, 25, 74.9, 0.1], min: 75, unl: 6 },
   prime: { price: 60000, c: 8, w: [0, 0, 98.5, 1.5], min: 82, unl: 3 },
   upS: { c: 1, w: [0, 1, 0, 0], rng: [65, 69] },
+  mBronze: { c: 2, w: [90, 10, 0, 0] }, // daily login mini packs: two players, never game-changing
+  mSilver: { c: 2, w: [12, 86, 2, 0] },
+  mGold: { c: 2, w: [0, 45, 55, 0] },
   upG: { c: 1, w: [0, 0, 1, 0], rng: [75, 78] },
 };
 const TIERS = ["bronze", "silver", "gold", "prime"];
@@ -99,6 +102,12 @@ export function lgRank(l, uid) {
 
 /* ---------- wallets ---------- */
 const DAY = 864e5;
+/* daily login: a seven-day ladder that moves one step per day logged in (a missed day only pauses it),
+   plus bigger packs when the total number of days logged in reaches a milestone */
+export const DLY = [{ c: 250, p: ["mBronze"] }, { c: 0, p: ["mBronze"] }, { c: 400, p: ["mBronze"] }, { c: 0, p: ["mSilver"] }, { c: 600, p: ["mSilver"] }, { c: 400, p: ["mSilver"] }, { c: 1000, p: ["mGold"] }];
+export const DMS = { 14: "silver", 30: "gold", 60: "gold", 100: "prime" };
+export const dlyMs = (n) => DMS[n] || (n > 100 && n % 50 === 0 ? "gold" : null);
+export const dayNo = (now) => Math.floor((now + 36e5) / DAY); // days turn at midnight Swedish time
 export const ECON_START = Date.UTC(2026, 11, 17, 9, 0); // accounts made before this keep the club they already had
 const fail = (e, extra = {}) => ({ err: e, ...extra });
 
@@ -130,7 +139,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -152,8 +161,12 @@ export function act(w, op, a, ctx) {
       w.packs.splice(i, 1); return { cards: giveCards(w, roll(a.k)), k: a.k };
     }
     case "daily": {
-      if (now - (w.daily || 0) < 20 * 36e5) return fail("done");
-      w.daily = now; w.coins += 500; return { c: 500 };
+      const d = dayNo(now), ls = w.ls || { d: -9, n: 0 };
+      if (ls.d === d) return fail("done");
+      ls.n++; ls.d = d; w.ls = ls; w.daily = now;
+      const r = DLY[(ls.n - 1) % 7], p = r.p.slice(), ms = dlyMs(ls.n); if (ms) p.push(ms);
+      w.coins += r.c; w.packs.push(...p);
+      return { c: r.c, p, n: ls.n, day: (ls.n - 1) % 7 + 1, ms };
     }
     case "qs": {
       const p = card(a.id); if (!p || !w.owned[p.id]) return fail("not_owned");

@@ -199,7 +199,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .shp h3{font:900 26px/1.05 var(--hd);margin:4px 0 12px;text-transform:uppercase}
 .shp input{width:100%;font:600 18px var(--bd);padding:12px 14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);margin-bottom:12px}
 .plist{display:flex;flex-direction:column;gap:6px}
-.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.mvb{min-width:0;padding:0 10px!important}button.btn2.mvb{width:40px;padding:0!important;font-size:18px}.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .prow.cur{background:linear-gradient(160deg,rgba(33,240,179,.25),rgba(12,20,44,.94))}
 .pf{width:40px;height:40px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2c3d6e,#111a33)}
 .pi b{display:block;font:700 17px/1.15 var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -246,7 +246,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .pname span{display:block;font:900 12cqw/1 var(--hd);text-transform:uppercase;letter-spacing:.03em}
 .pname small{display:block;font:700 6cqw/1.2 var(--hd);letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 .pshine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%) 0 0/300% 100% no-repeat;animation:sh 4.2s ease-in-out infinite}
-.daily{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 16px}
+.daily{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 16px}.dly{margin-top:14px;padding:14px 14px 12px;background:linear-gradient(180deg,#16213f,#101830);border:1px solid #26345e;border-radius:14px}.dlh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.dlh b{display:block;font-size:16px}.dlh small{color:#9fb0d8;font-size:12px}.dlh .done{font-size:12px;color:#9fb0d8}.dlg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dc{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 2px 6px;border-radius:10px;background:#0b1226;border:1px solid #1d2850;opacity:.85}.dc small{font-size:10px;color:#8fa0c8;font-weight:700}.dc span{font-size:10px;color:#ffd24a;font-weight:800;white-space:nowrap}.dc.got{opacity:.42}.dc.got .dpk::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;background:rgba(0,0,0,.35);border-radius:4px}.dc.now{opacity:1;border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a,0 0 14px rgba(255,210,74,.35)}.dc.big{grid-column:auto}.pk-mini{position:absolute;z-index:6;left:50%;top:19%;transform:translateX(-50%) rotate(-4deg);font-style:normal;font-family:var(--hd);font-weight:900;letter-spacing:.06em;font-size:max(8px,10cqw);line-height:1;padding:max(2px,1.4cqw) max(4px,4cqw);border-radius:max(3px,2cqw);background:linear-gradient(180deg,#ffe066,#ffb52e);color:#1a1200;box-shadow:0 2px 6px rgba(0,0,0,.45)}.dpw{width:34px;margin:1px 0}.dpw .pack{width:100%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}.dc.got .dpw{position:relative}.dc.got .dpw::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;text-shadow:0 1px 3px #000}.dc .nc{height:13px}.dlm{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#0b1226;border:1px solid #1d2850}.dmp{width:40px;flex:none}.dmp .pack{width:100%;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}.dmt{flex:1;min-width:0}.dmt b{display:block;font-size:14px}.dmt small{display:block;color:#9fb0d8;font-size:11px;margin:2px 0 7px}.dmb{display:block;height:6px;border-radius:3px;background:#1d2850;overflow:hidden}.dmb i{display:block;height:100%;background:linear-gradient(90deg,#ffb52e,#ffd24a);border-radius:3px}.dlx{display:flex;align-items:center;gap:12px;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#0b1226;border:1px solid #ffd24a55}.dlx b{display:block}.dlx small{color:#9fb0d8;font-size:12px}.dpk{position:relative;width:24px;height:32px;border-radius:4px;display:block;background:linear-gradient(160deg,#f0b07c,#b9622b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.dpk.silver{background:linear-gradient(160deg,#f3f7fb,#9aa8b8)}.dpk.gold{background:linear-gradient(160deg,#ffe38a,#d49b1c)}.dpk em{position:absolute;right:-5px;bottom:-5px;font-style:normal;font-size:9px;font-weight:900;background:#0b1226;color:#fff;border-radius:7px;padding:1px 4px;border:1px solid #2b3a6a}.dlt{margin:0 0 -4px}.dlr{text-align:center}.dlr h3{margin:4px 0 12px}.dls{color:#ffd24a;font-weight:800;letter-spacing:.04em}.dlp{display:flex;justify-content:center;margin:6px 0 10px}.dlp .pack{width:150px}.sh .dly{margin-top:4px}.dlc{color:#ffd24a;font-weight:800;font-size:18px;margin:0 0 12px}.dlr .btn{width:100%;margin-top:8px}.dlr .btn.ghost{background:none;color:#9fb0d8;box-shadow:none;border:1px solid #2b3a6a}
 .daily b{font:800 20px/1.1 var(--hd);display:block;text-transform:uppercase}.daily small{color:var(--mute)}
 .daily .done{color:var(--mute);font:700 15px var(--hd);text-transform:uppercase}
 
@@ -1030,7 +1030,7 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pk-beam{position:absolute;top:10%;width:40%;height:80%;background:linear-gradient(180deg,color-mix(in srgb,var(--k1) 55%,transparent),transparent 80%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);mix-blend-mode:screen;opacity:.55}.pk-beam.l{left:-8%;transform:rotate(-22deg);transform-origin:top}.pk-beam.r{right:-8%;transform:rotate(22deg);transform-origin:top}
 .pk-hero{position:absolute;left:4%;right:4%;top:19%;aspect-ratio:1;filter:drop-shadow(0 0 3cqw color-mix(in srgb,var(--kg) 80%,transparent)) drop-shadow(0 2cqw 2cqw rgba(0,0,0,.5));-webkit-mask-image:linear-gradient(#000 70%,transparent 96%);mask-image:linear-gradient(#000 70%,transparent 96%)}.pk-hero svg{width:100%;height:100%}
 .pk-halo{position:absolute;left:50%;top:44%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--k1) 70%,transparent),transparent 65%);opacity:.75}
-.pk-title{position:absolute;left:0;right:0;top:71%;text-align:center;line-height:1}
+.pk-title{position:absolute;left:0;right:0;top:71%;text-align:center;line-height:1}.pk-title{z-index:4}.pk-band span,.pk-title small{white-space:nowrap}.dpw .pk-band span,.dmp .pk-band span,.dpw .pk-title small,.dmp .pk-title small{display:none}
 .pk-title b{display:block;font:900 italic 22cqw/.9 var(--hd);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(180deg,#fff 20%,var(--k1) 50%,var(--k2) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .8cqw 0 var(--k4)) drop-shadow(0 0 3cqw color-mix(in srgb,var(--kg) 70%,transparent))}
 .pk-title small{display:inline-block;margin-top:2cqw;padding:1.2cqw 4cqw;font:800 5.4cqw/1 var(--hd);letter-spacing:.16em;text-transform:uppercase;color:var(--k4);background:linear-gradient(180deg,var(--k1),var(--k2));clip-path:polygon(2cqw 0,100% 0,calc(100% - 2cqw) 100%,0 100%)}
 .pk-band{position:absolute;left:0;right:0;background:linear-gradient(180deg,var(--k1),var(--k2) 45%,var(--k3));display:grid;place-items:center}
@@ -1404,6 +1404,19 @@ const FN={'433':'4-3-3','442':'4-4-2','4231':'4-2-3-1','352':'3-5-2'};
 const PACKS={bronze:{n:'Bronze Pack',price:1000,c:5,w:[88,11.5,.5,0]},silver:{n:'Silver Pack',price:3500,c:6,w:[10,85,5,0]},gold:{n:'Gold Pack',price:12000,c:7,w:[0,25,74.9,.1],min:75},prime:{n:'Prime Pack',price:60000,c:8,w:[0,0,98.5,1.5],min:82}};
 const UPG={upS:{n:'Silver Player',c:1,w:[0,1,0,0],rng:[65,69],art:'silver',hide:1},upG:{n:'Gold Player',c:1,w:[0,0,1,0],rng:[75,78],art:'gold',hide:1}};
 Object.assign(PACKS,UPG);
+/* daily login: mini packs of two players on a seven-day ladder that restarts if a day is missed */
+Object.assign(PACKS,{mBronze:{n:'Mini Bronze Pack',t:'Bronze',mini:1,c:2,w:[90,10,0,0],art:'bronze',hide:1},mSilver:{n:'Mini Silver Pack',t:'Silver',mini:1,c:2,w:[12,86,2,0],art:'silver',hide:1},mGold:{n:'Mini Gold Pack',t:'Gold',mini:1,c:2,w:[0,45,55,0],art:'gold',hide:1}});
+const DLY=[{c:250,p:['mBronze']},{c:0,p:['mBronze']},{c:400,p:['mBronze']},{c:0,p:['mSilver']},{c:600,p:['mSilver']},{c:400,p:['mSilver']},{c:1000,p:['mGold']}],dlyDay=t=>Math.floor((t+36e5)/864e5);
+const DMS={14:'silver',30:'gold',60:'gold',100:'prime'},dlyMs=n=>DMS[n]||(n>100&&n%50===0?'gold':null);
+/* the ladder moves one step per day logged in; a missed day only pauses it */
+function dlyState(){const d=dlyDay(Date.now()),ls=S.ls||{d:-9,n:0},can=ls.d!==d,next=can?ls.n+1:ls.n;let m=ls.n+1;while(!dlyMs(m))m++;return{can,next,idx:(Math.max(1,next)-1)%7,total:ls.n,ms:m,msk:dlyMs(m)}}
+function dlyHTML(){const st=dlyState(),prev=Object.keys(DMS).map(Number).filter(n=>n<st.ms).pop()||0,pc=Math.max(0,Math.min(1,(st.total-prev)/(st.ms-prev)));
+ return`<div class="dly"><div class="dlh"><div><b>Daily reward</b><small>${st.total?`${st.total} day${st.total>1?'s':''} logged in`:'A new reward every day you log in'}</small></div>${st.can?'<button class="btn sm" data-a="daily">Claim</button>':'<span class="done">Back tomorrow</span>'}</div>
+ <div class="dlg">${DLY.map((r,i)=>{const got=i<st.idx||(!st.can&&i===st.idx),now=st.can&&i===st.idx,k=r.p[0];return`<div class="dc${got?' got':''}${now?' now':''}${i===6?' big':''}"><small>Day ${i+1}</small><div class="dpw">${packArt(k)}</div>${r.c?`<span>+${fmt(r.c)}</span>`:'<span class="nc">&nbsp;</span>'}</div>`}).join('')}</div>
+ <div class="dlm"><div class="dmp">${packArt(st.msk)}</div><div class="dmt"><b>${esc(PACKS[st.msk].n)} at ${st.ms} days</b><small>${st.total} / ${st.ms} days logged in. Missing a day won't reset it.</small><i class="dmb"><i style="width:${(pc*100).toFixed(1)}%"></i></i></div></div></div>`}
+/* only for a signed-in player on the home screen, never during the intro tour, a match or another popup */
+function dlyOk(){return!!S&&!M&&S.tour==null&&!document.body.classList.contains('gated')&&!document.getElementById('gate')&&!document.querySelector('#tour,.sh,#ov>*')}
+function dlySheet(){sheet(dlyHTML())}
 const TIERS=['bronze','silver','gold','prime'],GLOW={totw:'#ffd24a',bronze:'#e8995a',silver:'#e4edf3',gold:'#ffd24a',prime:'#ff2d4f',mythic:'#b46bff'};
 const CUPS=[{n:'Amateur Cup',t:62,min:0,max:70,fee:300,prize:900,col:'#d79460'},{n:'Pro Cup',t:71,min:66,max:77,fee:1000,prize:3000,col:'#d5dee5'},{n:'Elite Cup',t:79,min:74,max:83,fee:3000,prize:7000,col:'#f5c542'},{n:'Prime Cup',t:86,min:82,max:99,fee:15000,prize:8000,pk:'prime',col:'#ff4562'}];
 const BON=[.15,.25,1];
@@ -1621,9 +1634,9 @@ function actionArt(a){const q=POSES[a]||POSES.gold,id='aa'+a,L=q.limbs;
  <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="60" y2="95"><stop offset="0" style="stop-color:var(--k3)"/><stop offset="1" style="stop-color:var(--k4)"/></linearGradient></defs>
  ${gr}${lines}${spray}<g style="fill:var(--k1);stroke:var(--k1)" transform="translate(-.6 -.6)" opacity=".95">${body(1.5)}</g><g fill="url(#${id}b)" stroke="url(#${id}b)">${body(0)}</g>${ball}</svg>`}
 const PKW={bronze:'Bronze',silver:'Silver',gold:'Gold',prime:'Prime'};
-const packArt=(k,big)=>{const d=PACKS[k],a=d.art||k,w=PKW[a]||a,cp=coverOf(a),t=d.n.replace(/ Pack$/,'');
+const packArt=(k,big)=>{const d=PACKS[k],a=d.art||k,w=PKW[a]||a,cp=coverOf(a),t=d.t||d.n.replace(/ Pack$/,'');
  return`<div class="pack pk-${a}${big?' big':''}"><div class="pkw"><div class="pk-word"><span>${w} ${w}</span><span>${w} ${w}</span><span>${w} ${w}</span></div><i class="pk-beam l"></i><i class="pk-beam r"></i><i class="pk-stars"></i><i class="pk-halo"></i><div class="pk-act">${actionArt(a)}</div>
- <div class="pk-title"><b>${esc(t)}</b><small>${d.c} player${d.c>1?'s':''}</small></div><div class="pk-band t"><span>Tekkers Club</span></div><div class="pk-band b"></div><i class="pk-perf"></i><i class="pk-notch l"></i><i class="pk-notch r"></i><i class="pk-frame"></i><i class="pk-wrin"></i><i class="pk-holo"></i></div></div>`};
+ ${d.mini?'<i class="pk-mini">MINI</i>':''}<div class="pk-title"><b>${esc(t)}</b><small>${d.mini?'Mini · ':''}${d.c} player${d.c>1?'s':''}</small></div><div class="pk-band t"><span>Tekkers Club</span></div><div class="pk-band b"></div><i class="pk-perf"></i><i class="pk-notch l"></i><i class="pk-notch r"></i><i class="pk-frame"></i><i class="pk-wrin"></i><i class="pk-holo"></i></div></div>`};
 /* swipe across the top of the pack to tear the strip off: the torn part folds up from the finger as one flap */
 function tearOpen(o,lift,F){return new Promise(res=>{
  const pk=lift.querySelector('.pack'),TL=.14;const cut=document.createElement('div');cut.className='pkcut';cut.style.setProperty('--tl',(TL*100)+'%');pk.before(cut);cut.append(pk);
@@ -1743,7 +1756,7 @@ let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
 function renderTop(){document.body.classList.toggle('lo',S.gfx==='lo');const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
-function go(v){cur=v;if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view'),TABS=['home','squad','play','store','club'],tab=x=>TABS.indexOf(x==='draft'||x==='league'||x==='friends'?'play':x),a=tab(goPrev),b2=tab(v),dir=a<0||b2<0||a===b2?0:b2>a?1:-1;goPrev=v;
+function go(v){cur=v;if(v==='home'&&dlyOk()&&dlyState().can&&S.dlySeen!==dlyDay(Date.now())){S.dlySeen=dlyDay(Date.now());setTimeout(()=>{if(cur==='home'&&dlyOk())dlySheet()},700)}if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view'),TABS=['home','squad','play','store','club'],tab=x=>TABS.indexOf(x==='draft'||x==='league'||x==='friends'?'play':x),a=tab(goPrev),b2=tab(v),dir=a<0||b2<0||a===b2?0:b2>a?1:-1;goPrev=v;
  el.innerHTML=VIEWS[v]();el.scrollTop=0;el.style.setProperty('--dx',dir*26+'px');el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
 var goPrev=null;
 function sheet(html){const d=document.createElement('div');d.className='sh';d.innerHTML=`<div class="shb" data-a="close"></div><div class="shp"><i class="grab"></i>${html}</div>`;$('#ov').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));return d}
@@ -1788,7 +1801,7 @@ VIEWS.club=()=>{if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return se
  <div class="grid">${l.map(p=>`<button class="cell" data-a="detail" data-v="${p.id}">${card(p)}${S.squad.xi.includes(p.id)?'<i class="inxi">XI</i>':''}</button>`).join('')}</div>`};
 VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  return segS()+`${S.packs.length?`<h2 class="h">My packs</h2><div class="pgrid">${S.packs.map((k,i)=>`<div class="ptile">${packArt(k)}<button class="btn" data-a="openOwn" data-v="${i}">Open</button></div>`).join('')}</div>`:''}
- <div class="daily"><div><b>Daily bonus</b><small>500 coins every day</small></div>${S.daily===today()?'<span class="done">Claimed today</span>':'<button class="btn sm" data-a="daily">Claim</button>'}</div>
+ ${dlyHTML()}
  <h2 class="h">Pack store</h2><div class="pgrid">${Object.keys(PACKS).filter(k=>!PACKS[k].hide).map(k=>{const u=unl(k);return`<div class="ptile${u?'':' plk'}">${packArt(k)}${u?`<button class="btn${S.coins<PACKS[k].price?' dis':''}" data-a="buy" data-v="${k}"><i class="cn"></i>${fmt(PACKS[k].price)}</button>`:`<button class="btn2 plkb" data-a="buy" data-v="${k}"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Division ${PUNL[k]}</button>`}</div>`}).join('')}</div>
  `};
 const lgTile=()=>`<button class="lgpl" data-a="lgHub"><span><b>Friends League</b><small>A week-long season with your mates</small></span><em class="btn sm">Open</em></button>`;
@@ -2263,8 +2276,13 @@ function tire(M){for(const s of[0,1]){const q=M.sq[s],t=M.tc[s],k=(t.m==='att'?1
  q.xi.forEach((id,i)=>{if(!M.mods[s][i])return;M.sta[s][i]=Math.max(0,M.sta[s][i]-(i===0?.12:.62*(1.3-P[id].st[5]/200)*k))})}if(M.min%5===0)recalc(M)}
 const canSub=(M,s)=>M.subs[s]<3;
 const benchOf=(M,s)=>{const q=M.sq[s];return(q.bench||[]).filter(id=>id!=null&&!q.xi.includes(id)&&!M.out[s].includes(id))};
-function doSub(M,s,i,id){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id])}}
- feed(M,`${s?esc(q.ab)+' substitution':'Substitution'}: ${esc(P[id].last)} replaces ${esc(P[out].last)}.`,'sub');recalc(M)}
+function doSub(M,s,i,id,ai){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id])}}
+ feed(M,`${s?esc(q.ab)+' substitution':'Substitution'}: ${esc(P[id].last)} replaces ${esc(P[out].last)}.`,'sub');
+ let bj=-1,bf=fit(P[id],slotPos(q,i))+.05;if(ai)M.mods[s].forEach((m,j)=>{if(m!==0)return;const f=fit(P[id],slotPos(q,j));if(f>bf){bf=f;bj=j}});
+ if(bj>=0){const ps=slotPos(q,bj);swapSlots(M,s,i,bj);feed(M,`${esc(P[id].last)} fills the gap at ${ps}.`,'sub')}recalc(M)}
+/* two places in the formation swap players; a sent-off player's empty place can be moved too (as in FIFA) */
+function swapSlots(M,s,a,b){if(a===b)return;const q=M.sq[s];[q.xi[a],q.xi[b]]=[q.xi[b],q.xi[a]];for(const A of[M.mods[s],M.sta[s]])[A[a],A[b]]=[A[b],A[a]];
+ if(M.pl){const pa=M.pl.find(p=>p.side===s&&p.slot===a),pb=M.pl.find(p=>p.side===s&&p.slot===b);if(pa)pa.slot=b;if(pb)pb.slot=a}recalc(M)}
 function aiSubs(M,s,max,only,ht){const q=M.sq[s],d=M.g[s]-M.g[1-s];let n=0;if(!canSub(M,s,ht))return 0;
  const cand=q.xi.map((id,i)=>{if(i===0&&only==null)return null;if((only!=null&&i!==only)||M.mods[s][i]===0)return null;const r=M.rat[s+'-'+id]??6.4,pos=slotPos(q,i);let sc=0;
   if(M.mods[s][i]<1)sc=100;else if(only==null){if(M.yc[s+'-'+id]&&CW[pos]>=1.1&&R()<.6)sc=8;if(r<6.1)sc=Math.max(sc,(6.3-r)*12);const st=M.sta[s][i];if(i>0&&st<58)sc=Math.max(sc,(62-st)*.8);if(d<0&&['ST','LW','RW','CAM','LM','RM'].includes(pos)&&R()<.45)sc=Math.max(sc,4)}
@@ -2272,7 +2290,7 @@ function aiSubs(M,s,max,only,ht){const q=M.sq[s],d=M.g[s]-M.g[1-s];let n=0;if(!c
  for(const c of cand){if(n>=max||M.subs[s]>=3)break;const pos=slotPos(q,c.i),bl=benchOf(M,s);if(!bl.length)break;
   let best=null,bv=-1;for(const id of bl){const p=P[id];const v=p.ovr*fit(p,pos)+(d<0&&CW[pos]<1?p.st[1]*.05:0);if(v>bv){bv=v;best=id}}
   const cur=P[q.xi[c.i]];if(M.mods[s][c.i]>=1&&(fit(P[best],pos)<.9||bv<cur.ovr*fit(cur,pos)*staF(M.sta[s][c.i])-4))continue;
-  doSub(M,s,c.i,best);n++}
+  doSub(M,s,c.i,best,1);n++}
  return n}
 function aiLate(M,s){const q=M.sq[s];if(q.me||q.draft)return;if(q.lg){if(M.min>=68){const t=M.tc[s],d=M.g[s]-M.g[1-s],m0=t.m;if(d<0)t.m='att';else if(d>0&&R()<.5)t.m='def';if(t.m!==m0){feed(M,`${esc(q.ab)} change tactics: ${tacName(t)}.`,'tc');recalc(M)}}return}const t=M.tc[s],d=M.g[s]-M.g[1-s];
  if(M.min>=68){const m0=t.m;if(d<0)t.m='att';else if(d>0&&R()<.5)t.m='def';if(t.m!==m0){feed(M,`${esc(q.ab)} change tactics: ${tacName(t)}.`,'tc');recalc(M)}}
@@ -2294,7 +2312,7 @@ function injEv(M,s,p){const q=M.sq[s];M.mods[s][p]=.8;rt(M,s,p,-.2);feed(M,`${nm
  if(M.live&&s===0&&!M.script){if(canSub(M,0)&&benchOf(M,0).length)openPanel('inj',p);else feed(M,`${nm(M,s,p)} has to play on, clearly hampered.`)}
  else if(!aiSubs(M,s,1,p))feed(M,`${nm(M,s,p)} plays on, clearly hampered.`)}
 /* team management panel: half time, pause, injury */
-function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.htTab=null;M.injAsk=0;M.pwin=0;M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
+function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.mv=null;M.htTab=null;M.injAsk=0;M.pwin=0;M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
 function openHT(){openPanel('ht')}
 ACT.mpause=()=>{if(!M||M.over||M.paused)return;openPanel('pause')};
 const subOK=()=>M.subs[0]<3;
@@ -2304,18 +2322,21 @@ function htRender(){const el=M.el.querySelector('.htp');if(!el)return;const A=M.
  const pk=M.selOut!=null?`<p class="sub">Bring on a player for <b>${esc(P[A.xi[M.selOut]].last)}</b> (${slotPos(A,M.selOut)})</p><div class="plist">${bench.slice().sort((x,y)=>{const ps=slotPos(A,M.selOut);return fit(P[y],ps)*100+P[y].ovr-fit(P[x],ps)*100-P[x].ovr}).map(id=>{const p=P[id],ft=fit(p,slotPos(A,M.selOut));return`<button class="prow" data-a="htIn" data-v="${id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${p.pos} · PAC ${p.st[0]} · SHO ${p.st[1]} · PHY ${p.st[5]}</small></span><span></span><span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div>`:'';
  const injI=M.injP,tab=M.htTab||(md==='ht'?'stats':'team'),tabs=`<div class="seg htab"><button class="${tab==='stats'?'on':''}" data-a="htTab" data-v="stats">Match stats</button><button class="${tab==='team'?'on':''}" data-a="htTab" data-v="team">Team</button></div>`,head=hsbHTML(M,md==='ht'?'HT':M.min+"'"),info=`Substitutions ${M.subs[0]}/3`;
  if(md==='inj'&&M.selOut!=null&&!M.injAsk){M.injAsk=1}
+ const mvB=(i,gone)=>M.mv==null?(gone?'<span></span>':`<button class="btn2 sm mvb" data-a="htMv" data-v="${i}" aria-label="Move">⇅</button>`):i===M.mv?'<button class="btn2 sm mvb" data-a="htMvX" aria-label="Cancel">✕</button>':`<button class="btn sm mvb" data-a="htMvTo" data-v="${i}">Here</button>`;
  const subs=M.selOut!=null?pk+`<button class="btn2 w" data-a="htCancel" style="margin-top:8px">Back</button>`
-  :`<div class="plist">${A.xi.map((id,i)=>{const p=P[id],gone=M.mods[0][i]===0;return`<div class="prow${gone?' off':''}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}${bdg(id,i)}</b><small>${slotPos(A,i)} · ${gone?'sent off':rt2(id)}${gone?'':staBar(M.sta[0][i])}</small></span><span></span>${!ok||gone||!bench.length?'<span></span>':`<button class="btn${i===injI?'':'2'} sm" data-a="htOff" data-v="${i}">Sub off</button>`}</div>`}).join('')}</div>`;
+  :`<div class="plist">${A.xi.map((id,i)=>{const p=P[id],gone=M.mods[0][i]===0;return`<div class="prow${gone?' off':''}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}${bdg(id,i)}</b><small>${slotPos(A,i)} · ${gone?'sent off · empty':rt2(id)}${gone?'':staBar(M.sta[0][i])}</small></span>${mvB(i,gone)}${M.mv!=null||!ok||gone||!bench.length?'<span></span>':`<button class="btn${i===injI?'':'2'} sm" data-a="htOff" data-v="${i}">Sub off</button>`}</div>`}).join('')}</div>`;
  const why=!bench.length?' · bench empty':M.subs[0]>=3?' · all used':'';
  el.innerHTML=`<div class="htc"><small>${md==='ht'?'Half time':md==='inj'?`Injury · ${M.min}'`:`Team management · ${M.min}'`}</small>${head}${md==='inj'&&injI!=null?`<p class="injn"><b>${esc(P[A.xi[injI]].last)}</b> is hurt and plays at reduced strength until he is replaced. Sub him off, change someone else, or play on.</p>`:''}${tabs}${tab==='stats'?statsHTML(M,0)+`<p class="otac" style="margin-top:12px">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>`:`<p class="otac">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>
  <h4 class="rd">Mentality</h4><div class="chips wrap">${Object.entries(MENT).map(([k,v])=>`<button class="chip${M.tac.m===k?' on':''}" data-a="htm" data-v="${k}">${v.n}</button>`).join('')}</div>
  <h4 class="rd">Style</h4><div class="chips wrap">${Object.entries(STY).map(([k,v])=>`<button class="chip${M.tac.s===k?' on':''}" data-a="hts" data-v="${k}">${v.n}</button>`).join('')}</div>
- <h4 class="rd">${info}${why}</h4>${subs}`}
+ <h4 class="rd">${info}${why}</h4>${M.mv!=null?`<p class="sub">Pick a new place for <b>${esc(P[A.xi[M.mv]].last)}</b> (${slotPos(A,M.mv)}). Players swap places.</p>`:''}${subs}`}
  <button class="btn w" data-a="htGo" style="margin-top:16px">${md==='ht'?'Start second half':md==='inj'?'Play on':'Resume'}</button></div>`}
 ACT.htm=v=>{M.tac.m=v;htRender()};ACT.hts=v=>{M.tac.s=v;htRender()};
 ACT.htOff=i=>{if(!subOK())return toast('No substitutions available');M.selOut=+i;htRender();const c=M.el.querySelector('.htc');if(c)c.scrollTop=c.scrollHeight};
 ACT.htCancel=()=>{M.selOut=null;htRender()};
-const closePanel=()=>{const el=M.el.querySelector('.htp');if(el)el.remove();M.selOut=null;M.paused=0;M.pmode=null};
+ACT.htMv=i=>{M.mv=+i;M.selOut=null;htRender()};ACT.htMvX=()=>{M.mv=null;htRender()};
+ACT.htMvTo=j=>{if(!M||M.mv==null)return;const a=M.mv,A=M.sq[0],id=A.xi[a];j=+j;M.mv=null;swapSlots(M,0,a,j);feed(M,`${esc(P[id].last)} moves to ${slotPos(A,j)}.`,'sub');htRender()};
+const closePanel=()=>{const el=M.el.querySelector('.htp');if(el)el.remove();M.selOut=null;M.mv=null;M.paused=0;M.pmode=null};
 ACT.htIn=id=>{if(!M||M.selOut==null||!subOK())return;if(M.selOut===M.injP)M.injP=null;doSub(M,0,M.selOut,+id);SFX.whistle(1);M.selOut=null;htRender()};
 ACT.injOn=()=>{if(!M)return;feed(M,`${esc(P[M.sq[0].xi[M.selOut]].last)} plays on, clearly hampered.`);closePanel()};
 ACT.htGo=()=>{if(!M||!M.paused)return;if(M.pmode==='inj'&&M.injP!=null)feed(M,`${esc(P[M.sq[0].xi[M.injP]].last)} plays on, clearly hampered.`);const ht=M.pmode==='ht',ch=M.tac.m!==M.tac0.m||M.tac.s!==M.tac0.s;
@@ -2552,7 +2573,7 @@ ACT.m=(v,btn)=>{const d=S.draft;
  case'c10k':S.coins+=1e4;break;case'c100k':S.coins+=1e5;break;case'c1m':S.coins+=1e6;break;case'c0':S.coins=0;break;
  case'pbronze':case'psilver':case'pgold':case'pprime':S.packs.push(v.slice(1));break;
  case'all':P.forEach(p=>S.owned[p.id]=1);break;
- case'sbc':S.sbc={};S.sbcDay=null;break;case'daily':S.daily='';break;
+ case'sbc':S.sbc={};S.sbcDay=null;break;case'daily':S.daily='';S.ls=null;break;
  case'dfree':if(d)return toast('A draft is already running');S.draft={step:'form',f:null,xi:Array(11).fill(null),opts:{},round:0,wins:0};break;
  case'dauto':if(!d)return toast('Start a draft first');if(d.step==='play'||d.step==='done')return toast('Squad is already locked in');autoDraft(d);break;
  case'dwin':if(!d||d.step!=='play')return toast('Lock in a draft squad first');d.wins++;d.round++;if(d.round===4)d.step='done';break;
@@ -2671,7 +2692,11 @@ ACT.detail=id=>{const p=P[+id],k=CLUBS[p.club],lb=p.pos==='GK'?GKK:SK,inxi=S.squ
  ${detailActs(p)}`)};
 ACT.qs=async(id,b)=>{if(b.disabled)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';b.classList.add('warn');return}
  const p=P[+id];if(Object.keys(S.owned).length<=11)return toast('You need at least 11 players');if(ONLINE()){const x=await econ('qs',{id:p.id});if(!x.ok)return toast(eMsg(x));ACT.close();toast('+'+fmt(x.r.c)+' coins');return go('club')}delete S.owned[p.id];S.coins+=val(p);save();setCoins();ACT.close();toast('+'+fmt(val(p))+' coins');go('club')};
-ACT.daily=async()=>{if(S.daily===today())return;if(ONLINE()){const x=await econ('daily');S.daily=today();save();if(!x.ok)return toast(x.err==='done'?'Already claimed today':eMsg(x)),go('store')}else{S.daily=today();S.coins+=500;save();setCoins()}toast('+500 coins');go('store')};
+ACT.daily=async()=>{if(!dlyState().can||busy)return;let r;if(ONLINE()){const x=await econ('daily');if(!x.ok){ACT.close();return toast(x.err==='done'?'Already claimed today':eMsg(x))}r=x.r}
+ else{const d=dlyDay(Date.now()),ls=S.ls||{d:-9,n:0};ls.n++;ls.d=d;S.ls=ls;const q=DLY[(ls.n-1)%7],ms=dlyMs(ls.n),pp=q.p.slice();if(ms)pp.push(ms);S.coins+=q.c;S.packs.push(...pp);r={c:q.c,p:pp,n:ls.n,day:(ls.n-1)%7+1,ms}}
+ S.daily=today();save();setCoins();ACT.close();const k=r.p[0];S._dk=k;if(cur==='store')go('store');
+ sheet(`<div class="dlr"><small class="dls">Day ${r.day}${r.n>1?` · ${r.n} days logged in`:''}</small><h3>${esc(PACKS[k].n)}</h3><div class="dlp">${packArt(k)}</div>${r.c?`<p class="dlc">+${fmt(r.c)} coins</p>`:''}${r.ms?`<div class="dlx"><div class="dmp">${packArt(r.ms)}</div><div><b>Milestone: ${r.n} days</b><small>${esc(PACKS[r.ms].n)} added to your packs</small></div></div>`:''}<button class="btn" data-a="dlyOpen">Open now</button><button class="btn ghost" data-a="close">Later</button></div>`)};
+ACT.dlyOpen=()=>{const i=S.packs.lastIndexOf(S._dk);ACT.close();if(i>=0)ACT.openOwn(i)};
 ACT.buy=v=>{const[k,ok]=String(v).split(':'),d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');
  if(!ok)return sheet(`<div class="bask"><div class="bask-k">${packArt(k)}</div><div><small>Confirm purchase</small><h3>Buy a ${esc(d.n)}?</h3><p class="bask-p"><i class="cn"></i>${fmt(d.price)} coins</p><p class="note">${d.c} players. You will have ${fmt(S.coins-d.price)} coins left.</p></div></div>
  <div class="two"><button class="btn2" data-a="close">Cancel</button><button class="btn" data-a="buy" data-v="${k}:ok">Buy</button></div>`);
@@ -4726,7 +4751,7 @@ const ONLINE=()=>!!(AC&&AC.token);
 const EMSG={no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
 const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
 var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
-function applyW(w){if(!w||!S)return;S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
+function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
  const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setCoins()}
 async function pqFlush(){if(!ONLINE()||!S.pq||!S.pq.length)return;const q=S.pq.slice();S.pq=[];let got=0;for(const it of q){const x=await econ('match',it);if(x.ok)got+=x.r.c;else if(x.err==='offline'){S.pq.push(it)}}save();if(got)toast(`+${fmt(got)} coins from matches played offline`)}
