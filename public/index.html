@@ -2101,7 +2101,7 @@ const expT=(price,p)=>{const r=price/mv(p);return r>1.15?Infinity:120000*Math.po
 const fmtT=ms=>ms===Infinity?'unlikely to sell at this price':ms<9e4?'about a minute':ms<36e5?'about '+Math.round(ms/6e4)+' min':'about '+(ms/36e5).toFixed(1)+' h';
 const listed=id=>S.mkt.list.some(l=>l.id===id);
 const AVAIL={totw:8,bronze:70,silver:60,gold:45,prime:14,mythic:7};
-const PUNL={bronze:10,silver:8,gold:6,prime:3};
+const PUNL={bronze:10,silver:10,gold:10,prime:10} // every pack can be bought from the start; the price is the only gate;
 const unl=k=>(S.season.best||10)<=PUNL[k];
 let mf={g:'All',t:'All',s:'price'},stab='packs',LS=null;
 const MG={GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};

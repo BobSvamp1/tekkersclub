@@ -28,9 +28,9 @@ const grp = (p) => (p.tw != null ? "totw" : p.sp ? "prime" : p.o >= 75 ? "gold" 
 /* ---------- packs ---------- */
 export const PACKS = {
   bronze: { price: 1000, c: 5, w: [88, 11.5, 0.5, 0], unl: 10 },
-  silver: { price: 3500, c: 6, w: [10, 85, 5, 0], unl: 8 },
-  gold: { price: 12000, c: 7, w: [0, 25, 74.9, 0.1], min: 75, unl: 6 },
-  prime: { price: 60000, c: 8, w: [0, 0, 98.5, 1.5], min: 82, unl: 3 },
+  silver: { price: 3500, c: 6, w: [10, 85, 5, 0], unl: 10 },
+  gold: { price: 12000, c: 7, w: [0, 25, 74.9, 0.1], min: 75, unl: 10 },
+  prime: { price: 60000, c: 8, w: [0, 0, 98.5, 1.5], min: 82, unl: 10 },
   upS: { c: 1, w: [0, 1, 0, 0], rng: [65, 69] },
   mBronze: { c: 2, w: [90, 10, 0, 0] }, // daily login mini packs: two players, never game-changing
   mSilver: { c: 2, w: [12, 86, 2, 0] },
