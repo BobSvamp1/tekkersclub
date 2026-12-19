@@ -4346,8 +4346,10 @@ const KM_MAX=4,KM_GAP=11,KM_T=10;
 function e2KmWant(E,o){const K=E.km||(E.km={n:0,lt:-99});
  if(o.side!==0||!M.sq[0].me||M.noKM||o.slot===0||E.dead||E.rep||M.over||M.km||M.el.querySelector('.htp'))return false;
  if(K.n>=KM_MAX||M.min<4||M.min-K.lt<KM_GAP||M.min>=89)return false;
- const dg=e2h(o.e.x-34,o.e.y-e2gy(0));if(dg>38||e2Press(o)>.82)return false;
- return Math.random()<(dg<28?.7:M.min>70&&K.n<2?.5:.18)}
+ /* about one moment every 20 minutes: when one is due the next decent attack in the opposition half counts too */
+ const dg=e2h(o.e.x-34,o.e.y-e2gy(0)),due=M.min>=(K.n+1)*20-4,pr=e2Press(o);
+ if(due)return dg<52&&pr<.9&&Math.random()<.6;
+ if(dg>36||pr>.82)return false;return Math.random()<(dg<26?.5:.12)}
 function e2KmOpts(E,o){E.col=[];const best=e2Decide(E,o);const C=E.col;E.col=null;const a=e2At(o),dir=e2dir(o.side),e=o.e,A=M.sq[0],out=[],used=new Set();
  const nmq=q=>`${esc(P[q.id].last)} <small>${slotPos(M.sq[q.side],q.slot)}</small>`,top=f=>C.filter(f).sort((x,y)=>y.u-x.u)[0];
  const sh=top(c=>c.k==='shot');if(sh)out.push({l:'Shoot',c:sh});
