@@ -2801,7 +2801,9 @@ const slotPos=(t,i)=>FORM[t.f][i].p;
 function minuteEv(M){const[A,B]=M.T,pa=A.mid**2.6/(A.mid**2.6+B.mid**2.6),side=R()<pa?0:1,at=M.T[side],df=M.T[1-side],t=M.sq[side],md=M.mods[side],fo=t.foc||{};
  const pe=1+clamp((at.pac-df.dpac)/50,-.15,.28);
  const ld=M.g[side]-M.g[1-side],ease=ld>=2?Math.pow(.62,ld-1):1;
- if(R()<clamp(.088*Math.pow(at.att/df.def,1.4)*pe,.035,.19)*ease){
+ /* the level of the two sides: good players make and finish more chances (matches the real-time engine) */
+ if(M.lvl==null){const xs=[...M.sq[0].xi,...M.sq[1].xi].filter(i=>i!=null&&P[i]);M.lvl=clamp(.75*Math.exp(.038*(xs.reduce((t,i)=>t+(P[i].ovr||65),0)/Math.max(1,xs.length)-72)),.38,1.45)}
+ if(R()<clamp(.088*Math.pow(at.att/df.def,1.4)*pe,.035,.19)*ease*M.lvl){
   const sh=wi(t.xi.map((id,i)=>{const p=P[id];return md[i]*SW[slotPos(t,i)]*(p.st[1]/70)**2*(p.pos==='GK'?0:1+(p.st[0]-70)/120)*(FOCW[fo[id]]||1)}));
   const as=R()<.75?wi(t.xi.map((id,i)=>{const p=P[id];return i===sh?0:md[i]*AW[slotPos(t,i)]*(p.st[2]/70)**2*(1+(p.st[3]-70)/150)*(1+.2*hasPS(p,'inc'))*(fo[id]==='inc'?1.7:1)})):null;
   const sp=P[t.xi[sh]],ty=shotType(sp,fo[sp.id]),gk=P[M.sq[1-side].xi[0]];
