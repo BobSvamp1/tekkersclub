@@ -1,0 +1,101 @@
+// Node 24. MATCHES=200 node match-engine.test.mjs for seeded offline trials.
+// Trial fields: seed, target ratings, goals, shots, fouls, corners, xG, passes (attempted, completed per side), frames.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from "node:crypto";
+const file = path => readFileSync(new URL("./"+path,import.meta.url),"utf8");
+const script = file('public/index.html').split('<script>')[1].split('</script>')[0];
+function client(storage=new Map()) {
+  const timers = new Map(), noop=()=>{};
+  const node = new Proxy(function(){},{
+    get(_,k){
+      if(k===Symbol.toPrimitive)return ()=>0;
+      if(k==='querySelectorAll')return ()=>[];
+      if(k==='contains'||k==='matches')return ()=>false;
+      return node;
+    },apply(){return node},construct(){return node}
+  });
+  const doc={documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,
+    querySelectorAll:()=>[],getElementById:()=>null,addEventListener:noop};
+  const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},
+    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    matchMedia:node,requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,
+    URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    setTimeout:(f,ms)=>{let id=Symbol();timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),
+    fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
+  ctx.window=ctx;
+  ctx.Math=Object.create(Math);
+  const end=script.lastIndexOf('ntLoad();');
+  new Function(...Object.keys(ctx),script.slice(0,end)+`
+    window.runTest=source=>eval(source);
+  `+script.slice(end))(...Object.values(ctx));
+  return ctx.runTest;
+}
+const run=client();
+run(`
+ S.gfx='lo';S.snd=0;endMatch=()=>{M.over=1};
+ window.setup=(seed,l,r,speed)=>{
+  Math.random=_rng=mulberry(seed);
+  const a=aiTeam(CLUBS[0],l),b=aiTeam(CLUBS[1],r);
+  startMatch(a,b,{title:'test'},()=>({mode:'none',c:0,n:''}));
+  M.paused=0;M.noKM=1;M.speed=speed;M.q.at(-1).fn()
+ };
+ window.play=(seed,l,r)=>{
+  window.setup(seed,l,r,8);
+  let i=0;
+  for(;i<11000&&!M.over;i++){
+   if(M.e2.dead?.k==='ht')e2Resume();
+   e2Tick(1000/60,i*1000/60)
+  }
+  if(!M.over)throw Error('Timeout '+seed+' '+M.min+' '+M.e2.dead?.k);
+  return [seed,l,r,...M.g,...M.sh,...M.fo,...M.co,...M.xg,...M.e2.ps.flat(),i]
+ };
+`);
+const count=Number(process.env.MATCHES||0);
+for(let i=Number(process.env.OFFSET||0);i<count+Number(process.env.OFFSET||0);i++){
+ const d=[0,0,10,-10][i%4];
+ console.log(JSON.stringify(run('window.play('+(i+100)+','+(75+d)+','+(75-d)+')')));
+}
+if(!count){
+ test('1x through 8x advance identical physics at 30, 60 and 120 fps',()=>{
+  let first;
+  for(const fps of [30,60,120])for(const speed of [1,2,4,8]){
+   const state=run(`(()=>{
+    window.setup(714,75,75,${speed});
+    for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
+    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y])]
+   })()`);
+   assert.ok(Math.abs(state[0]-11.2)<1e-8);
+   assert.ok(Math.abs(state[1]-2.4)<1e-8);
+   first??=state;
+   assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
+  }
+ });
+ test('no clock debt during team panel, half time or replay',()=>{
+  run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
+  assert.equal(run('M.e2.t'),0);
+  run('e2Resume();M.e2.rep={};const oldReplay=e2Replay;e2Replay=()=>{};e2Tick(2000);e2Replay=oldReplay;M.e2.rep=null;e2Tick(1000/60)');
+  assert.equal(run('Math.round(M.e2.t*60)'),11);
+  run('e2Tick(10000)');
+  assert.ok(run('M.e2.t<1.31'));
+ });
+ test('live statistics start neutral, include partial minutes and exclude dead time',()=>{
+  run('window.setup(11,75,75,1);e2Tick(50)');
+  assert.deepEqual(run('mStats(M)[0].slice(1,3)'),[50,50]);
+  assert.deepEqual(run('mStats(M)[4].slice(1,3)'),[0,0]);
+  assert.deepEqual(run('M.posC'),[0,0]);
+  run('M.posC=[3,1];M.e2.poss=[3,1];e2Minute(M.e2);M.posC[1]++');
+  assert.deepEqual(run('mStats(M)[0].slice(1,3)'),[60,40]);
+ });
+ test('a card and follow-up attempts do not count a restart twice',()=>{
+  run(`window.setup(17,75,75,1);
+   M.fo[1]++;cardEv(M,1,7,false);M.co[0]++;
+   for(const sp of ['fk','pen','corner'])applyEv(M,{k:'chance',side:0,sh:9,as:null,res:'miss',sp,xg:.1})`);
+  assert.deepEqual(run('[M.fo[1],M.co[0],M.cards[1],M.sh[0]]'),[1,1,1,3]);
+ });
+ test('fast mode avoids recording unusable replay frames and resumes at 2x',()=>{
+  run('window.setup(10,75,75,8);M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
+  assert.deepEqual(run('M.rec.map(f=>f.t)'),[140]);
+ });
+}
