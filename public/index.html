@@ -1446,7 +1446,21 @@ function fitXI(f,ids){const sl=FORM[f],ps=ids.map(i=>P[i]),used=new Set(),out=Ar
  return out}
 
 /* ---------- state ---------- */
-const KEY='primexi-v2';try{localStorage.removeItem('primexi-v1')}catch(e){}
+const AK='tekkers-acct',legacyKey='primexi-v2';
+function localRead(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+var AC=localRead(AK)||{};
+const clubKey=id=>legacyKey+':'+(id||'guest');
+const KEY=clubKey(AC.user?.id);
+// Record the original owner once. A signed-out legacy save has no proven owner.
+if(!localRead('tekkers-migrated')){
+ const old=localRead(legacyKey);
+ try{
+   if(AC.token&&AC.user?.id&&!localRead(KEY)&&old?.owned&&old.squad)
+     localStorage.setItem(KEY,JSON.stringify(old));
+   localStorage.setItem('tekkers-migrated','true');
+ }catch{toastStorage()}
+}
+function toastStorage(){setTimeout(()=>toast('Device storage unavailable. Check your cloud save before leaving.'),200)}
 function fresh(){const used=new Set(),lo=P.filter(p=>p.ovr<=61&&!p.sp&&p.tw==null);
  FORM['433'].forEach(s=>{const c=lo.filter(p=>p.pos===s.p&&!used.has(p.id));used.add(pick(c.length?c:lo.filter(p=>!used.has(p.id))).id)});
  while(used.size<18)used.add(pick(lo).id);
@@ -1454,11 +1468,11 @@ function fresh(){const used=new Set(),lo=P.filter(p=>p.ovr<=61&&!p.sp&&p.tw==nul
  return{coins:2000,owned,squad:(()=>{const xi=fitXI('433',[...used]);return{f:'433',xi,bench:[...used].filter(i=>!xi.includes(i)).slice(0,7)}})(),tac:{m:'bal',s:'bal'},name:'Tekkers FC',rec:{w:0,d:0,l:0},cup:null,draft:null,season:{div:10,m:0,pts:0,res:[],opp:null,best:10},evo:{active:{},done:{}},boost:{},club:{sh:'shield',pat:'plain',sym:'none',c1:'#0c9b5f',c2:'#f5c542',ab:''},mkt:{list:[],sold:[]},trophies:0,packs:['bronze','bronze'],daily:'',sbc:{},isNew:1}}
 let S;
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.owned&&v.squad)S=Object.assign(fresh(),v,{isNew:0})}catch(e){}
-if(!S)S=fresh();
+if(!S){S=fresh();if(AC.token){AC.rev=0;AC.dirty=0}}
 if(S.name==='Prime XI FC')S.name='Tekkers FC';
 if(!S.squad.xi||S.squad.xi.length!==11||S.squad.xi.some(i=>!S.owned[i]))S.squad.xi=fitXI(S.squad.f,Object.keys(S.owned).map(Number));
 applyBoosts();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.CLM)CLM()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}if(window.CLM)CLM()};
 const myT=()=>team(S.squad.xi,S.squad.f,0,S.tac,null,S.focus);
 const abbr=n=>{const w=n.trim().split(/\s+/);return(w.length>1?w.map(x=>x[0]).join(''):n).slice(0,3).toUpperCase()};
 const myClub=()=>Object.assign({},S.club,{ab:S.club.ab||abbr(S.name)});
@@ -2109,7 +2123,7 @@ const offerPrice=(p,d=dayNo())=>rnd(mv(p,d)*(1+((hsh(p.id*13+d*31337)%21)-5)/100
 function mktOffers(){const d=dayNo();return P.filter(p=>!S.owned[p.id]&&hsh(p.id*7+d*104729)%100<(p.tw===WK?35:AVAIL[tier(p)])&&(mf.g==='All'||MG[mf.g].includes(p.pos))&&(mf.t==='All'||(mf.t==='Special'?p.sp||p.tw!=null:!p.sp&&p.tw==null&&tier(p)===mf.t.toLowerCase())))
  .map(p=>({p,price:offerPrice(p,d)})).sort((a,b)=>mf.s==='price'?a.price-b.price:b.p.ovr-a.p.ovr||a.price-b.price).slice(0,40)}
 const segS=()=>`<div class="seg"><button class="${stab==='packs'?'on':''}" data-a="stab" data-v="packs">Packs</button><button class="${stab==='buy'?'on':''}" data-a="stab" data-v="buy">Buy</button><button class="${stab==='sell'?'on':''}" data-a="stab" data-v="sell">Sell${(ONLINE()?(MK.mine?MK.mine.open.length:0):S.mkt.list.length)?' ('+(ONLINE()?MK.mine.open.length:S.mkt.list.length)+')':''}</button></div>`;
-ACT.stab=v=>{stab=v;if(ONLINE()&&v!=='packs'){MK.busy=0;mkLoad()}go('store')};ACT.mktGo=()=>{stab='buy';go('store')};
+ACT.stab=v=>{stab=v;if(ONLINE()&&v!=='packs'){mkLoad()}go('store')};ACT.mktGo=()=>{stab='buy';go('store')};
 ACT.mf=v=>{const[k,x]=v.split(':');mf[k]=x;go('store')};
 function mktBuyHTML(){const o=mktOffers(),ch=(k,list)=>`<div class="chips">${list.map(x=>`<button class="chip${mf[k]===x[0]?' on':''}" data-a="mf" data-v="${k}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
  return`<p class="sub" style="margin-top:14px">New players are listed every day and prices move daily. Buy low, sell high.</p>${ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])}${ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])}${ch('s',[['price','Cheapest'],['ovr','Best rated']])}
@@ -2270,7 +2284,7 @@ function newMS(a,b,live){const M={sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Arra
 function recalc(M){const ai=M.sq.map(t=>t.me||t.draft||t.lg?0:1),b=[0,1].map(s=>team(M.sq[s].xi,M.sq[s].f,ai[s],M.tc[s],M.mods[s].map((m,i)=>m*staF(M.sta[s][i])),M.sq[s].foc));
  if(M.wx==='rain')b.forEach(t=>{t.mid*=t.tac&&t.tac.s==='poss'?.96:.98});if(M.wx==='snow')b.forEach(t=>{t.pac-=3;t.dpac-=3});
  M.T=[0,1].map(s=>{const t=vsTac(Object.assign({},b[s]),b[1-s],M.sq[s].f,M.sq[1-s].f),red=M.mods[s].filter(x=>x===0).length;if(red){const k=Math.pow(.93,red);t.att*=k;t.mid*=k;t.def*=k}return t});
- if(M.live&&S.mod&&S.mod.god){const T=M.T[0];['att','mid','def','gk','fin'].forEach(k=>T[k]*=1.35)}}
+ if(localDev&&M.live&&S.mod&&S.mod.god){const T=M.T[0];['att','mid','def','gk','fin'].forEach(k=>T[k]*=1.35)}}
 const staF=v=>v>=60?1:1-(60-v)*.007;
 function tire(M){for(const s of[0,1]){const q=M.sq[s],t=M.tc[s],k=(t.m==='att'?1.15:t.m==='def'?.9:1)*(t.s==='counter'||t.s==='wing'?1.08:t.s==='poss'?.94:1);
  q.xi.forEach((id,i)=>{if(!M.mods[s][i])return;M.sta[s][i]=Math.max(0,M.sta[s][i]-(i===0?.12:.62*(1.3-P[id].st[5]/200)*k))})}if(M.min%5===0)recalc(M)}
@@ -2378,9 +2392,10 @@ const LG_HOURS=[17,18,19,20,21],LG_BUD=[50000,100000,250000],LG_MAX=[4,6,8,10];
 /* rewards grow with the number of managers; the server uses the same table */
 function lgReward(rank,n){n=Math.max(2,Math.min(10,n|0));if(rank===0)return{c:800*n,p:n<=3?['silver']:n<=6?['gold']:['gold','silver']};if(rank===1&&n>=3)return{c:450*n,p:n>=6?['silver']:[]};if(rank===2&&n>=5)return{c:300*n,p:[]};return{c:150*n,p:[]}}
 const lgN=l=>(l.order||Object.keys(l.members||{})).length;
-const lgNow=()=>Date.now()+(S.lgOff||0);
+const localDev=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const lgNow=()=>Date.now()+(localDev?S.lgOff||0:0);
 const myUid=()=>{if(typeof AC!=='undefined'&&AC&&AC.user&&AC.token)return AC.user.id;if(!S.uid){S.uid='u'+Math.random().toString(36).slice(2,10);save()}return S.uid};
-const NET_LOCAL={key:'primexi-net',
+const NET_LOCAL={key:'primexi-net:'+KEY,
  _l(){try{return JSON.parse(localStorage.getItem(this.key))||{lg:{}}}catch(e){return{lg:{}}}},_s(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}},
  async mine(u){return Object.values(this._l().lg).filter(l=>l.members[u])},
  async get(id){return this._l().lg[id]||null},
@@ -2419,11 +2434,11 @@ function lgPlayRound(l,r){if(l.res[r])return;const seed=lgSeed(l,r);
   if(A.short>=11||B.short>=11)return{h,a,g:[B.short>=11&&A.short<11?3:0,A.short>=11&&B.short<11?3:0],ff:1};
   const q=withSeed(seed+k*104729,()=>withBase(()=>quick(A,B)));return{h,a,g:q.g.slice(),sc:q.scor}})}
 function lgSeed(l,r){return hsh(l.id.split('').reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)+r*7919)}
-ACT.lgWatch=v=>{const[r,k]=v.split(':').map(Number),l=lgCur();if(!l||!l.res[r]||!l.res[r][k])return;const x=l.res[r][k],[h,a]=l.fx[r][k];
- if(x.ff)return toast('No match to watch: it was a forfeit');
- const A=lgSide(l,h,r),B=lgSide(l,a,r),rec=withSeed(lgSeed(l,r)+k*104729,()=>withBase(()=>quickRec(lgSide(l,h,r),lgSide(l,a,r))));
- if(rec.g[0]!==x.g[0]||rec.g[1]!==x.g[1])return toast('This match was played on an older version of the game and can\'t be replayed');
- closeAll();startMatch(A,B,{title:`${esc(l.name)} · Round ${r+1}`,back:'league',script:rec.evs,watch:1},res=>({c:0,mode:'none',n:`Replay of round ${r+1}. The result already counts in the table.`}));setTimeout(()=>{if(M&&M.opt&&M.opt.watch)ACT.pmGo()},60)};
+ACT.lgWatch=v=>{
+ const[r,k]=v.split(':').map(Number),l=lgCur(),x=l?.res?.[r]?.[k];if(!x)return;
+ const side=(id,i)=>'<h4>'+esc(l.members[id]?.club?.name||'Club')+'</h4><p>'+esc(x.sc?.[i]?.join(', ')||'—')+'</p>';
+ sheet('<h3>Round '+(r+1)+' · '+esc(x.g.join(' – '))+'</h3>'+side(x.h,0)+side(x.a,1)+'<p class="note">Official result. Video replay unavailable.</p>')
+};
 function lgSync(l){if(l.status!=='active')return false;let ch=false;for(let r=0;r<l.fx.length;r++){if(lgKick(l,r)>lgNow())break;if(!l.res[r]){lgBotsTurn(l,r);lgPlayRound(l,r);ch=true}}
  if(Object.keys(l.res).length>=l.fx.length&&l.status!=='done'){l.status='done';ch=true}return ch}
 function lgTable(l){const t={};for(const u of l.order)t[u]={u,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
@@ -2526,7 +2541,7 @@ VIEWS.league=()=>{const l=LGV.id&&LGC[LGV.id];if(!l)return lgHubHTML();if(!l._sy
  if(LGV.tab==='table')body+=`<div class="lgt"><div class="lgtr hd"><span>#</span><span>Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>${T.map((x,i)=>{const m=l.members[x.u];return`<div class="lgtr${x.u===myUid()?' me':''}"><span>${i+1}</span><span class="lgtc"><i>${lgCrest(m)}</i><em>${esc(m.club.name)}<small>${esc(m.name)}</small></em></span><span>${x.p}</span><span>${x.w}</span><span>${x.d}</span><span>${x.l}</span><span>${x.gf-x.ga>0?'+':''}${x.gf-x.ga}</span><b>${x.pts}</b></div>`}).join('')}</div>
   <div class="lgrw"><b>Season rewards</b>${(()=>{const n=lgN(l),k=n>=5?3:n>=3?2:1;return [...Array(k)].map((_,i)=>`<div><span>${i+1}${['st','nd','rd'][i]}</span><div class="sbr">${rwText(lgReward(i,n))}</div></div>`).join('')+(n>k?`<div><span>${k===1?'2nd':'Rest'}</span><div class="sbr">${rwText(lgReward(k,n))}</div></div>`:'')})()}<p class="note" style="margin:6px 0 0">Bigger league, bigger prizes.</p></div>`;
  if(LGV.tab==='matches')body+=l.fx.map((fx,r)=>`<div class="lgrd${r===nr?' nx':''}"><div class="lgrh"><b>Round ${r+1}</b><span>${l.res[r]?'Played':lgWhen(lgKick(l,r))}</span></div>${fx.map(([h,a],k)=>{const x=l.res[r]&&l.res[r][k],H=l.members[h],A=l.members[a],mine=h===myUid()||a===myUid();
-  return`<div class="lgfx${mine?' me':''}"><span>${esc(H.club.name)}</span><b>${x?x.g[0]+' – '+x.g[1]:'vs'}</b><span>${esc(A.club.name)}</span>${x&&x.sc&&(x.sc[0].length||x.sc[1].length)?`<small>${esc(x.sc[0].join(', '))}</small><small>${esc(x.sc[1].join(', '))}</small>`:x&&x.ff?'<small class="ff">Forfeit: no players</small>':''}${x&&!x.ff?`<button class="lgw" data-a="lgWatch" data-v="${r}:${k}">▶ Watch</button>`:''}</div>`}).join('')}</div>`).join('');
+  return`<div class="lgfx${mine?' me':''}"><span>${esc(H.club.name)}</span><b>${x?x.g[0]+' – '+x.g[1]:'vs'}</b><span>${esc(A.club.name)}</span>${x&&x.sc&&(x.sc[0].length||x.sc[1].length)?`<small>${esc(x.sc[0].join(', '))}</small><small>${esc(x.sc[1].join(', '))}</small>`:x&&x.ff?'<small class="ff">Forfeit: no players</small>':''}${x&&!x.ff?`<button class="lgw" data-a="lgWatch" data-v="${r}:${k}">Match report</button>`:''}</div>`}).join('')}</div>`).join('');
  if(LGV.tab==='team'){const t=me.team,Tm=withBase(()=>team(t.xi,t.f,0,t.tac)),n=t.xi.filter(x=>x!=null).length;
   body+=`<div class="lgbud"><div><small>League coins</small><b><i class="cn"></i>${fmt(t.coins)}</b></div><div><small>Squad</small><b>${t.own.length}/23</b></div><div><small>Rating</small><b>${n?Tm.rating:'–'}</b></div></div>
   ${n<11?`<div class="lgbox warn"><p>${11-n} empty spot${11-n>1?'s':''} in your XI. If you leave them empty, the game fills them at kick-off: first with players you've signed but not picked, then with weak youth players. Sign players in the Market and tap a spot to pick them.</p></div>`:''}
@@ -2550,9 +2565,9 @@ ACT.lgGo=id=>lgOpen(id);
 
 /* ---------- mod menu (tap the coin balance 5 times) ---------- */
 let ctaps=[];
-ACT.coinTap=()=>{const n=performance.now();ctaps=ctaps.filter(t=>n-t<1500);ctaps.push(n);if(ctaps.length>=5&&/[?&]dev\b/.test(location.search)){ctaps=[];ACT.mod()}};
+ACT.coinTap=()=>{if(!localDev)return;const n=performance.now();ctaps=ctaps.filter(t=>n-t<1500);ctaps.push(n);if(ctaps.length>=5&&/[?&]dev\b/.test(location.search)){ctaps=[];ACT.mod()}};
 const mb=([v,l])=>`<button class="btn2 sm" data-a="m" data-v="${v}">${l}</button>`;
-ACT.mod=()=>{const d=S.draft,g=S.mod&&S.mod.god;sheet(`<h3>Mod menu</h3><p class="sub">Testing tools. Every change is saved straight away.</p>
+ACT.mod=()=>{if(!localDev)return;const d=S.draft,g=S.mod&&S.mod.god;sheet(`<h3>Mod menu</h3><p class="sub">Testing tools. Every change is saved straight away.</p>
  <h4 class="rd">Coins</h4><div class="mgrid">${[['c10k','+10,000'],['c100k','+100,000'],['c1m','+1,000,000'],['c0','Set to 0']].map(mb).join('')}</div>
  <h4 class="rd">Prime Draft</h4><p class="sub">${d?`Running · step: ${d.step} · ${d.wins} win${d.wins===1?'':'s'}`:'No draft running'}</p><div class="mgrid">${[['dfree','Start free draft'],['dauto','Auto-draft best XI'],['dwin','Win next match'],['dlose','Lose next match'],['dend','End draft now'],['dreset','Delete draft']].map(mb).join('')}</div>
  <h4 class="rd">Season and evolutions</h4><div class="mgrid">${[['swin','Season: win next match'],['sfull','Season: finish with 21 pts'],['sbad','Season: finish with 6 pts'],['evfin','Complete active evolutions']].map(mb).join('')}</div>
@@ -2567,7 +2582,7 @@ function autoDraft(d){
  if(d.step==='pick'){FORM[d.f].forEach((s,i)=>{if(d.xi[i]!=null)return;const used=new Set(d.xi.filter(x=>x!=null));let best=null,bv=-1;
    for(const id of draftOpts(d,i)){if(used.has(id))continue;const t=d.xi.slice();t[i]=id;const v=P[id].ovr+team(t,d.f).chem*.8;if(v>bv){bv=v;best=id}}d.xi[i]=best});
   d.step='play';const cl=CLUBS.slice().sort(()=>R()-.5);d.opps=DRAFT.tg.map((t,r)=>aiTeam(cl[r],t+Math.round(R()*2-1)))}}
-ACT.m=(v,btn)=>{const d=S.draft;
+ACT.m=(v,btn)=>{if(!localDev)return;const d=S.draft;
  switch(v){
  case'lgday':S.lgOff=(S.lgOff||0)+864e5;break;case'lgweek':S.lgOff=(S.lgOff||0)+7*864e5;break;case'lgreset':S.lgOff=0;break;
  case'c10k':S.coins+=1e4;break;case'c100k':S.coins+=1e5;break;case'c1m':S.coins+=1e6;break;case'c0':S.coins=0;break;
@@ -2700,8 +2715,30 @@ ACT.dlyOpen=()=>{const i=S.packs.lastIndexOf(S._dk);ACT.close();if(i>=0)ACT.open
 ACT.buy=v=>{const[k,ok]=String(v).split(':'),d=PACKS[k];if(!unl(k))return toast(`${d.n}s unlock in Division ${PUNL[k]}`);if(S.coins<d.price)return toast('Not enough coins yet');
  if(!ok)return sheet(`<div class="bask"><div class="bask-k">${packArt(k)}</div><div><small>Confirm purchase</small><h3>Buy a ${esc(d.n)}?</h3><p class="bask-p"><i class="cn"></i>${fmt(d.price)} coins</p><p class="note">${d.c} players. You will have ${fmt(S.coins-d.price)} coins left.</p></div></div>
  <div class="two"><button class="btn2" data-a="close">Cancel</button><button class="btn" data-a="buy" data-v="${k}:ok">Buy</button></div>`);
- closeAll();if(ONLINE()){if(busy)return;econ('buy',{k}).then(x=>{if(!x.ok)return toast(eMsg(x));openPack(k,x.r.cards)});return}S.coins-=d.price;save();setCoins();openPack(k)};
-ACT.openOwn=async i=>{if(ONLINE()){const k=S.packs[+i];if(!k||busy)return;const x=await econ('open',{k});if(!x.ok)return toast(eMsg(x));return openPack(k,x.r.cards)}const k=S.packs.splice(+i,1)[0];if(!k)return;save();openPack(k)};
+ if(busy||packPending)return;closeAll();if(ONLINE())return requestPack('buy',k);
+ S.coins-=d.price;save();setCoins();openPack(k)};
+let packPending=false;
+ACT.openOwn=async i=>{
+ if(busy||packPending)return;
+ if(ONLINE()){if(S._pack)return resumePack();const k=S.packs[+i];if(k)return requestPack('open',k);return}
+ const k=S.packs.splice(+i,1)[0];if(!k)return;save();openPack(k)
+};
+function resumePack(){if(S._pack&&!M&&!busy&&!packPending)return requestPack(S._pack.op,S._pack.k)}
+async function requestPack(op,k){
+ if(packPending||busy)return;
+ packPending=true;
+ const job=S._pack||{op,k,tx:crypto.randomUUID()};
+ S._pack=job;
+ try{
+   try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toastStorage();return}
+   const x=await econ(job.op,{k:job.k,tx:job.tx});
+   if(!x.ok){
+     if(x.st===400||x.st===409){delete S._pack;save()}
+     return toast(eMsg(x))
+   }
+   return openPack(job.k,x.r.cards)
+ }finally{packPending=false}
+}
 ACT.enter=async i=>{i=+i;const u=CUPS[i],rt=myT().rating;if(rt<u.min||rt>u.max)return toast(rt<u.min?`Your squad needs rating ${u.min}+`:`Squad too strong · max rating ${u.max}`);if(S.coins<u.fee)return toast('Not enough coins for the entry fee');if(ONLINE()){const x=await econ('cupEnter',{i});if(!x.ok&&x.err!=='in_cup')return toast(eMsg(x))}else{S.coins-=u.fee;setCoins()}const cl=CLUBS.slice().sort(()=>R()-.5).slice(0,7);S.cup={tier:i,teams:[{me:1}].concat(cl.map(k=>aiTeam(k,u.t+Math.round(R()*6-3)))),round:0,res:[]};save();go('play')};
 ACT.abandon=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to abandon';return}if(ONLINE())econ('cupQuit');S.cup=null;save();go('play')};
 ACT.endcup=()=>{S.cup=null;save();go('play')};
@@ -2817,7 +2854,7 @@ async function walkout2(o,F,p,col){const k=CLUBS[p.club],c=o.querySelector('.pxc
  requestAnimationFrame(()=>{fxBurst(F,F.w/2,F.h*.42,110,[col,'#fff',col],1.4);fxP(F,{t:'ring',x:F.w/2,y:F.h*.42,r:40,R:F.w,lw:12,life:900,col})});
  setTimeout(()=>SFX.roar(),120);[280,560,900].forEach((t,i)=>setTimeout(()=>fwBurst(F,F.w*(.22+Math.random()*.56),F.h*(.12+Math.random()*.25),i%2?'#fff':col),t));
  setTimeout(()=>o.classList.remove('flash'),900);await sleep(1300);await tap(o);clearInterval(fw);o.classList.remove('wk')}
-ACT.pdone=v=>{const o=$('#ov .px');document.body.classList.remove('pxon');if(o){if(o._F)o._F.on=0;o.remove()}busy=false;go(v)};
+ACT.pdone=v=>{const o=$('#ov .px');document.body.classList.remove('pxon');if(o){if(o._F)o._F.on=0;o.remove()}busy=false;delete S._pack;save();go(v)};
 
 /* ---------- match engine ---------- */
 const SW={ST:6,LW:3.2,RW:3.2,CAM:2.6,LM:1.6,RM:1.6,CM:1.2,CDM:.5,CB:.35,LB:.3,RB:.3,GK:0};
@@ -4424,7 +4461,7 @@ function wxDraw(c,W,H){if(M.wx!=='rain'&&M.wx!=='snow')return;const t=performanc
  if(M.wx==='rain'){c.strokeStyle='rgba(200,215,235,.35)';c.lineWidth=1;c.beginPath();for(let i=0;i<110;i++){const x=(i*137.5+t*.05)%W,y=(i*71.3+t*.9)%H;c.moveTo(x,y);c.lineTo(x-3,y+12)}c.stroke()}
  else{c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<90;i++){const x=(i*97.3+Math.sin(t*.001+i)*14+t*.012)%W,y=(i*53.1+t*.05*(1+i%3*.3))%H;c.beginPath();c.arc(x,y,1+i%3*.6,0,7);c.fill()}}
  c.restore()}
-function loop(now){if(!M||M.dead)return;const dt=Math.min(50,now-(M.last||now));M.last=now;if(!(M.hitT&&now<M.hitT)){if(M.e2&&M.e2.on)e2Tick(dt,now);else tick(dt,now)}if(M.geo){if(M.g3)g3Frame(now);else draw(now)}
+function loop(now){if(!M||M.dead||M.resultsShown)return;const dt=Math.min(50,now-(M.last||now));M.last=now;if(!(M.hitT&&now<M.hitT)){if(M.e2&&M.e2.on)e2Tick(dt,now);else tick(dt,now)}if(M.geo){if(M.g3)g3Frame(now);else draw(now)}
  if(M.geo)camStep(dt);if(!M.rep&&!M.paused&&M.live){(M.rec=M.rec||[]).push({t:now,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 const KY=1,KB=16,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
@@ -4524,15 +4561,23 @@ async function penalties(){const el=M.el.querySelector('.pen');el.innerHTML=`<b>
  const s=[0,0],k=[0,0],dec=()=>{if(k[0]<=5&&k[1]<=5&&(k[0]<5||k[1]<5))return s[0]+5-k[0]<s[1]||s[1]+5-k[1]<s[0];return k[0]===k[1]&&k[0]>=5&&s[0]!==s[1]};
  await sleep(M.speed>=4?150:700);
  for(;;){for(const sd of[0,1]){const ok=R()<clamp(.75+(M.T[sd].att-M.T[1-sd].gk)*.004,.6,.88);k[sd]++;if(ok)s[sd]++;if(!M.skip){SFX.kick(1.4);ok?noise(.9,{vol:.25,fq:900,q:.5,att:.15}):SFX.ooh()}$('#p'+sd).insertAdjacentHTML('beforeend',`<i class="${ok?'y':'n'}"></i>`);$('#ps').textContent=s[0]+' – '+s[1];await sleep(M.speed>=4?140:650);if(dec()){await sleep(M.skip?300:1000);return s}}}}
-async function endMatch(){if(M.over)return;M.over=1;M.act=null;M.q=[];banner('Full time');SFX.whistle(3);ambLevel(.03);
+async function endMatch(){if(M.over||M.opt.watch)return;M.over=1;M.act=null;M.q=[];banner('Full time');SFX.whistle(3);ambLevel(.03);
  let w=M.g[0]>M.g[1]?0:M.g[1]>M.g[0]?1:-1,pen=null;if(w<0&&M.opt.ko){pen=await penalties();w=pen[0]>pen[1]?0:1}
  const all=[];M.sq.forEach((t,s)=>t.xi.forEach((id,i)=>{const r=clamp((M.rat[s+'-'+id]??6.4)+(w===s?.4:w<0?0:-.3)+(R()*.6-.3),4.5,10);all.push({s,id,r})}));
  const mo=all.sort((a,b)=>b.r-a.r)[0];
  if(w===0)S.rec.w++;else if(w===1)S.rec.l++;else S.rec.d++;
- const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me?evoTrack(M,w):[],wd=M.A.me||M.A.draft?wkTrack(M,w):[];if(ONLINE()){const x=await econ('match',{mode:rw.mode||'none',w});if(x.ok)rw.c=x.r.c;else if(x.err==='offline'){(S.pq=S.pq||[]).push({mode:rw.mode||'none',w});rw.c=0;rw.n+=' Your reward is saved and arrives when you are back online.'}else rw.c=0}else S.coins+=rw.c;save();setCoins();
+ const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me?evoTrack(M,w):[],wd=M.A.me||M.A.draft?wkTrack(M,w):[];
+ if(ONLINE()&&rw.mode&&rw.mode!=='none'){
+   const it={mode:rw.mode,w,tx:crypto.randomUUID()};
+   (S.pq=S.pq||[]).push(it);save();
+   await pqFlush();rw.c=it.reward||0;
+   if(it.failed)rw.n='Match could not be registered. Check your club before playing again.';
+   else if(S.pq.includes(it))rw.n+=' Result pending. Retrying when connected.';
+ }else if(!ONLINE())S.coins+=rw.c;
+ save();setCoins();
  await sleep(M.skip?200:1400);if(!M||M.dead)return;
  const pc=Math.round(M.posC[0]/(M.posC[0]+M.posC[1])*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
- M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
+ M.resultsShown=1;M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
  const r=document.createElement('div');r.className='res';
  r.innerHTML=`<span class="rtag ${w===0?'w':w===1?'l':'d'}">${w===0?'Victory':w===1?'Defeat':'Draw'}</span>${pen?`<p style="margin:4px 0;color:#94ad9f">${pen[0]} – ${pen[1]} on penalties</p>`:''}
  <div class="scr"><div>${M.scor[0].map(esc).join('<br>')}</div><div>${M.scor[1].map(esc).join('<br>')}</div></div>
@@ -4597,7 +4642,7 @@ ACT.install=async()=>{if(BIP){const e=BIP;BIP=null;try{e.prompt();await e.userCh
 ACT.instHide=()=>{S.instHide=1;save();go('home')};
 
 /* ---------- push notifications (when the game is closed) ---------- */
-var PUSH={on:false,checked:false};
+var PUSH={pending:false,on:false,checked:false};
 function pushOK(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s+'==='.slice((s.length+3)%4)),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}
 async function pushSub(){try{if(!pushOK())return null;const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
@@ -4608,15 +4653,15 @@ async function pushOn(){
  if(!pushOK()){if(isIOS()&&!isApp())return ACT.install();return toast('This browser cannot show notifications. Open tekkersclub.com in Chrome, Edge, Firefox or Safari')}
  let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
  if(perm!=='granted'){toast(perm==='denied'?'Notifications are blocked for this site. Allow them in your browser or phone settings':'Notifications were not allowed');return false}
- busy(1);let step='start';try{step='sw';const reg=await swReg();if(!reg)throw new Error('The notification service did not start. Reload the page and try again');
+ if(PUSH.pending)return;PUSH.pending=true;let step='start';try{step='sw';const reg=await swReg();if(!reg)throw new Error('The notification service did not start. Reload the page and try again');
   step='key';const k=await api('push/key');if(!k.ok)throw new Error('Server: '+(k.d&&k.d.error||k.status||'no answer'));
   step='sub';let sb=await reg.pushManager.getSubscription();const key=u8(k.d.key);
   if(sb){const ok=sb.options&&sb.options.applicationServerKey&&new Uint8Array(sb.options.applicationServerKey).every((v,i)=>v===key[i]);if(!ok){await sb.unsubscribe();sb=null}}
   if(!sb)sb=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   step='save';const r=await api('push/sub','POST',sb.toJSON());if(!r.ok)throw new Error('Server: '+(r.d&&r.d.error||r.status||'no answer'));
   PUSH.on=true;S.pushAsk=1;save();toast('Notifications are on');return true}
- catch(e){toast(`Could not turn on notifications (${step}): ${String(e&&e.message||e).slice(0,90)}`);return false}finally{busy(0)}}
-ACT.pushTest=async()=>{busy(1);const r=await api('push/test','POST');busy(0);if(!r.ok)return toast(r.d&&r.d.error==='slow_down'?'Too many tests. Wait a while':'Test failed: '+(r.d&&r.d.error||'no answer'));
+ catch(e){toast(`Could not turn on notifications (${step}): ${String(e&&e.message||e).slice(0,90)}`);return false}finally{PUSH.pending=false}}
+ACT.pushTest=async()=>{if(PUSH.pending)return;PUSH.pending=true;let r;try{r=await api('push/test','POST')}finally{PUSH.pending=false}if(!r.ok)return toast(r.d&&r.d.error==='slow_down'?'Too many tests. Wait a while':'Test failed: '+(r.d&&r.d.error||'no answer'));
  const st=(r.d.st||[]);toast(!r.d.n?'No device is signed up for notifications':st.every(x=>x>=200&&x<300)?'Test sent. It should arrive in a few seconds':'Push service answered '+st.join(', '))};
 async function pushOff(){const sb=await pushSub();if(sb){try{await api('push/unsub','POST',{endpoint:sb.endpoint})}catch(e){}try{await sb.unsubscribe()}catch(e){}}PUSH.on=false}
 /* after sign-in: a device that already allowed push is linked to the account that is now signed in */
@@ -4642,7 +4687,7 @@ ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
 ACT.gfxT=()=>{S.gfx=GFX()?'hi':'lo';document.body.classList.toggle('lo',S.gfx==='lo');save();setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
-ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem('primexi-v2');localStorage.removeItem('primexi-net')}catch(e){}location.reload()};
+ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem(KEY);localStorage.removeItem(NET_LOCAL.key)}catch(e){}location.reload()};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
  <p><i>Last updated 17 December 2026</i></p>
  <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. Your data is never sold, and there are no ads or trackers.</p>
@@ -4686,53 +4731,98 @@ if(S.isNew){S.isNew=0;S.tour=0;save()}
    The server (src/worker.js) keeps one save per account with a revision number. Every local save marks
    the club as changed and uploads it a few seconds later with the revision this device last saw.
    If another device saved in between, the server answers "conflict" and the player picks which club to keep. */
-var DEV=(()=>{try{let d=localStorage.getItem('tekkers-dev');if(!d){d='d'+Math.random().toString(36).slice(2,12);localStorage.setItem('tekkers-dev',d)}return d}catch(e){return'd0'}})(),AK='tekkers-acct',AC=(()=>{try{return JSON.parse(localStorage.getItem(AK))||{}}catch(e){return{}}})(),clT=0,clBusy=0,clState='',clConf=0;
-function acSave(){try{localStorage.setItem(AK,JSON.stringify(AC))}catch(e){}}
-async function api(p,m='GET',b,o={}){try{const r=await fetch('/api/'+p,{method:m,headers:Object.assign({'content-type':'application/json'},AC.token?{authorization:'Bearer '+AC.token}:{}),body:b?JSON.stringify(b):undefined,keepalive:!!o.ka});
- let d={};try{d=await r.json()}catch(e){}if(r.status===401&&AC.token&&p!=='login'&&p!=='delete'){clSignedOut()}return{ok:r.ok,st:r.status,d}}catch(e){return{ok:false,st:0,d:{error:'offline'}}}}
-const clData=()=>{const o={};for(const k in S)if(k[0]!=='_')o[k]=S[k];try{o.pr=myT().rating}catch(e){}return o};
-window.CLM=()=>{if(!AC.token)return;if(!AC.dirty){AC.dirty=1;acSave()}clearTimeout(clT);clT=setTimeout(clPush,4000)};
-async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy)return;clBusy=1;clState='saving';clPaint();const ev0=ECV;
- const r=await api('save','PUT',{base:AC.rev||0,data:clData(),force:force===true,dev:DEV},{ka});clBusy=0;
- if(r.ok){AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=0;acSave();clState='ok';if(r.d.w&&ECV===ev0)applyW(r.d.w)}
+var DEV=(()=>{try{let d=localStorage.getItem('tekkers-dev');if(!d){d='d'+Math.random().toString(36).slice(2,12);localStorage.setItem('tekkers-dev',d)}return d}catch(e){return'd0'}})(),clVersion=0,clT=0,clBusy=0,clState='',clConf=0;
+function acSave(){
+ try{
+   localStorage.setItem(AK,JSON.stringify(AC));
+   if(AC.user?.id){
+     const {rev,at,dirty}=AC;
+     localStorage.setItem(clubKey(AC.user.id)+':sync',JSON.stringify({rev,at,dirty}));
+   }
+   return true
+ }catch{toastStorage();return false}
+}
+addEventListener('storage',e=>{if(e.key===AK&&localRead(AK)?.token!==AC.token)location.reload()});
+async function api(p,m='GET',b,o={}){const session=AC;try{const r=await fetch('/api/'+p,{method:m,signal:globalThis.AbortSignal?.timeout?.(20000),headers:Object.assign({'content-type':'application/json'},AC.token?{authorization:'Bearer '+AC.token}:{}),body:b?JSON.stringify(b):undefined,keepalive:!!o.ka});
+ let d={};try{d=await r.json()}catch(e){return{ok:false,st:502,d:{error:"server"}}}if(session!==AC)return{ok:false,st:401,d:{error:"signed_out"}};if(r.status===401&&AC.token&&p!=='login'&&p!=='delete'){clSignedOut()}return{ok:r.ok,st:r.status,d}}catch(e){return{ok:false,st:0,d:{error:'offline'}}}}
+const clData=()=>{const o={};for(const k in S)if(k[0]!=='_'&&!['pq','mod','lgOff'].includes(k))o[k]=S[k];try{o.pr=myT().rating}catch(e){}return o};
+window.CLM=()=>{if(!AC.token)return;clVersion++;if(!AC.dirty){AC.dirty=1;acSave()}clearTimeout(clT);clT=setTimeout(clPush,4000)};
+async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy||clConf)return;clBusy=1;clState='saving';clPaint();const ev0=ECV,version=clVersion,session=AC;
+ const r=await api('save','PUT',{base:AC.rev||0,data:clData(),dev:DEV},{ka});clBusy=0;if(AC!==session)return;
+ if(r.ok){
+   AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=+(version!==clVersion);acSave();clState='ok';
+   if(AC.dirty){clearTimeout(clT);clT=setTimeout(clPush,250)}
+   else if(r.d.w&&ECV===ev0&&!S.pq?.length)applyW(r.d.w);
+ }
  else if(r.st===409)clConflict();
  else if(r.st===0){clState='off';clearTimeout(clT);clT=setTimeout(clPush,30000)}
  else if(r.st!==401){clState='err';clearTimeout(clT);clT=setTimeout(clPush,30000)}
  clPaint()}
 function clPaint(){const e=document.querySelector('.acst');if(e)e.textContent=clStatus()}
-function clStatus(){if(!AC.token)return'';if(clState==='saving')return'Saving…';if(clState==='off')return'Offline. Saves when you are back online';if(clState==='err')return'Could not save. Trying again soon';if(AC.dirty)return'Changes not saved yet';return AC.at?'Saved '+ago(AC.at):'Saved'}
+function clStatus(){if(!AC.token)return'';if(S.pq?.length)return 'Match results pending: '+S.pq.length;if(clState==='saving')return'Saving…';if(clState==='off')return'Offline. Saves when you are back online';if(clState==='err')return'Could not save. Trying again soon';if(AC.dirty)return'Changes not saved yet';return AC.at?'Saved '+ago(AC.at):'Saved'}
 function ago(t){const s=Math.max(0,(Date.now()-t)/1e3);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()}
-function clSignedOut(){const was=AC.user;AC={};acSave();clState='';if(typeof gateShow==='function')gateShow();if(was)setTimeout(()=>toast('You were signed out. Sign in again'),300)}
+function clSignedOut(){clearTimeout(clT);AC={};acSave();location.reload()}
 const sumOf=d=>{const r=d.rec||{w:0,d:0,l:0},s=d.season||{};return{name:d.name||'Your club',div:s.div||10,n:Object.keys(d.owned||{}).length,coins:d.coins||0,games:r.w+r.d+r.l,rec:r}};
-const freshClub=()=>{const r=S.rec;return r.w+r.d+r.l===0&&S.coins===2000&&(S.packs||[]).length>=2};
 function clubBox(d,lab,when){const s=sumOf(d);return`<div class="acbox"><small>${lab}${when?' · '+when:''}</small><b>${esc(s.name)}</b><span>Division ${s.div} · ${s.n} players · ${fmt(s.coins)} coins</span><span>${s.games} matches: ${s.rec.w}W ${s.rec.d}D ${s.rec.l}L</span></div>`}
-function clLoad(data,rev,at){AC.rev=rev;AC.at=at;AC.dirty=0;acSave();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}location.reload()}
-async function clConflict(){if(clConf)return;clConf=1;const r=await api('save');clConf=0;if(!r.ok||!r.d.data){clState='err';clPaint();return}
- if(r.d.dev===DEV||JSON.stringify(r.d.data)===JSON.stringify(clData())){AC.rev=r.d.rev;acSave();if(AC.dirty)clPush(true);return}
+function clLoad(data,rev,at){
+ try{
+   const next={...data,pq:S.pq||[],_pack:S._pack||null,_failedMatches:S._failedMatches||[]};
+   localStorage.setItem(KEY,JSON.stringify(next));
+ }catch{toastStorage();return}
+ clearTimeout(clT);AC.rev=rev;AC.at=at;AC.dirty=0;if(acSave())location.reload()
+}
+async function clConflict(){if(clConf)return;clConf=1;const r=await api('save');clConf=0;if(!r.ok||!r.d.data){clState='err';clPaint();clearTimeout(clT);clT=setTimeout(clPush,30000);return}
+ if(JSON.stringify(r.d.data)===JSON.stringify(clData())){AC.rev=r.d.rev;AC.dirty=0;acSave();clState='ok';clPaint();return}
  clChoose(r.d,'Your club was changed on another device','Pick the club to keep. The other one is replaced.')}
 function clChoose(cl,h,sub){window._clC=cl;const d=sheet(`<h3>${h}</h3><p class="sub">${sub}</p>
  <div class="acpick"><button data-a="clUseCloud">${clubBox(cl.data,'Saved online',cl.updated?ago(cl.updated):'')}<i>Use this club</i></button>
  <button data-a="clUseLocal">${clubBox(S,'On this device','')}<i>Use this club</i></button></div>`);d.classList.add('acs')}
 ACT.clUseCloud=()=>{const c=window._clC;if(c)clLoad(c.data,c.rev,c.updated)};
-ACT.clUseLocal=async()=>{const c=window._clC;ACT.close();AC.rev=c?c.rev:AC.rev;AC.dirty=1;acSave();await clPush(true);toast('This club is now saved to your account')};
-/* after signing in: decide between the club online and the club on this device */
-async function clAfterLogin(d){AC.token=d.token;gateHide();setTimeout(pushRelink,1500);setTimeout(()=>{if(typeof ntLoad==='function')ntLoad()},800);AC.user=d.user;AC.rev=0;AC.dirty=0;acSave();
- if(!d.save){AC.dirty=1;await clPush(true);closeAll();toast('Signed in. Your club is saved to your account');return}
- const r=await api('save');if(!r.ok||!r.d.data){closeAll();toast('Signed in');return}
- AC.rev=r.d.rev;acSave();
- if(freshClub()){clLoad(r.d.data,r.d.rev,r.d.updated);return}
- closeAll();clChoose(r.d,'Welcome back, '+esc(d.user.username),'This device has a different club than your account. Pick the club to keep.')}
+ACT.clUseLocal=async()=>{const c=window._clC;ACT.close();AC.rev=c?c.rev:AC.rev;AC.dirty=1;acSave();await clPush(true);if(!AC.dirty&&AC.token){toast('This club is now saved to your account');await pqFlush();resumePack()}};
+// Start with a clean runtime on every account switch. Never offer another manager's club.
+async function clAfterLogin(d){
+ const key=clubKey(d.user.id),local=localRead(key);
+ const session={token:d.token,user:d.user,rev:0,dirty:1};
+ if(local&&d.save){
+   const meta=localRead(key+':sync');
+   if(meta&&Number.isInteger(meta.rev))Object.assign(session,{rev:meta.rev,at:meta.at,dirty:meta.dirty});
+ }
+ if(d.save&&!local){
+   const r=await fetch('/api/save',{headers:{authorization:'Bearer '+d.token}}).then(x=>x.ok?x.json():null).catch(()=>null);
+   if(!r?.data)return toast('Could not load your club. Sign in again when online.');
+   try{localStorage.setItem(key,JSON.stringify({...r.data,pq:[],_pack:null}))}catch{return toastStorage()}
+   session.rev=r.rev;session.at=r.updated;session.dirty=0;
+ }
+ clearTimeout(clT);AC=session;if(acSave())location.reload()
+}
 function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');setTimeout(()=>l.remove(),320)})}
 async function clBoot(){
- const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
+ const bootVersion=ECV||0;const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
  const wantN=q.get('notes');if(wantN)history.replaceState(null,'','/');
- if(!AC.token)return;const r=await api('me');if(!r.ok)return;AC.user=r.d.user;acSave();pushRelink();if(wantN)setTimeout(()=>ACT.notes(),300);if(r.d.w)applyW(r.d.w);pqFlush();
- const sv=r.d.save;if(sv&&sv.rev>(AC.rev||0)&&sv.dev===DEV){AC.rev=sv.rev;acSave();if(AC.dirty)clPush()}
- else if(sv&&sv.rev>(AC.rev||0)){if(!AC.dirty){const g=await api('save');if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)}else clConflict()}
- else if(AC.dirty)clPush();frLoad().then(()=>{if(cur==='home'&&AC.inc)go('home')})}
+ if(!AC.token)return;const r=await api('me');if(!r.ok){if(r.st!==401){clState='off';setTimeout(()=>{if(AC.token&&!M)clBoot()},30000)}return}
+ AC.user=r.d.user;acSave();pushRelink();if(wantN)setTimeout(()=>ACT.notes(),300);
+ const sv=r.d.save;
+ if(!sv){AC.dirty=1;acSave()}
+ if(sv&&sv.rev>(AC.rev||0)){
+   if(!AC.dirty)return clPull();
+   await clConflict();if(AC.dirty)return;
+ }
+ if(r.d.w&&bootVersion===ECV){applyW(r.d.w);if(!M&&cur==='home'&&!busy)go('home')}
+ await pqFlush();
+ if(S._pack)resumePack();
+ if(AC.dirty)await clPush();
+ frLoad().then(()=>{if(cur==='home'&&AC.inc)go('home')})
+}
+async function clPull(){
+ const g=await api('save');if(!g.ok||!g.d.data)return;
+ if(AC.dirty||M||busy||packPending||S.pq?.length)return clConflict();
+ clLoad(g.d.data,g.d.rev,g.d.updated)
+}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AC.token&&AC.dirty){clearTimeout(clT);clPush(false,JSON.stringify(S).length<60000)}
- else if(document.visibilityState==='visible'&&AC.token&&!clBusy)api('me').then(r=>{const sv=r.ok&&r.d.save;if(sv&&sv.rev>(AC.rev||0)&&sv.dev===DEV){AC.rev=sv.rev;acSave();return}if(sv&&sv.rev>(AC.rev||0))AC.dirty?clConflict():api('save').then(g=>{if(g.ok&&g.d.data)clLoad(g.d.data,g.d.rev,g.d.updated)})})});
-addEventListener('online',()=>{if(AC.dirty)clPush()});
+ else if(document.visibilityState==='visible'&&AC.token&&!clBusy&&!M)api('me').then(r=>{
+   const sv=r.ok&&r.d.save;if(sv&&sv.rev>(AC.rev||0))AC.dirty?clConflict():clPull()
+ })});
+addEventListener('online',()=>{if(AC.dirty)clPush();if(S._pack)resumePack()});
 /* sign-in screens */
 const ERR={bad_username:'Username: 3–16 letters, numbers or _',bad_email:'Enter a valid email address',bad_password:'Password needs at least 8 characters',username_taken:'That username is taken',name_blocked:'That name is not allowed. Pick another one',email_taken:'An account already uses this email. Sign in instead',wrong_login:'Wrong username, email or password',slow_down:'Too many tries. Wait a little and try again',offline:'No connection. Check your internet and try again',mail_off:'Password reset by email is not switched on yet',reset_expired:'This reset link has expired. Ask for a new one',server:'Something went wrong on our side. Try again'};
 const errT=r=>ERR[r.d.error]||'Something went wrong. Try again';
@@ -4761,12 +4851,12 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.acf');if
  busy(0);if(!r.ok){er.textContent=errT(r);return}
  if(m==='forgot'){f.innerHTML=`<p class="sub">If an account uses that email, a link is on its way. Check your inbox and spam folder.</p><button type="button" class="btn w" data-a="acMode" data-v="in">Back to sign in</button>`;return}
  await clAfterLogin(r.d);if(m==='new')toast('Password changed. You are signed in')});
-ACT.signOut=async()=>{if(AC.dirty)await clPush();await pushOff();await api('logout','POST');AC={};NT.items=[];NT.unread=0;ntPaint();acSave();clState='';closeAll();gateShow();toast('Signed out')};
+ACT.signOut=async()=>{if(AC.dirty)await clPush();await pushOff();await api('logout','POST');clSignedOut()};
 ACT.dlData=async()=>{const r=await api('export');if(!r.ok)return toast(errT(r));
  const url=URL.createObjectURL(new Blob([JSON.stringify(r.d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='tekkersclub-data.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Your data was downloaded')};
 ACT.delAcc=()=>{closeAll();setTimeout(()=>{sheet(`<h3>Delete account</h3><p class="sub">This deletes your account and the club saved online. The club on this device stays. Enter your password to confirm.</p><form class="acdel" novalidate><p class="acerr" role="alert"></p><label class="lbl">Password<input name="password" type="password" autocomplete="current-password"></label><button class="btn w dngb" type="submit">Delete my account</button></form>`).classList.add('acs')},330)};
 document.addEventListener('submit',async e=>{const f=e.target.closest('.acdel');if(!f)return;e.preventDefault();const r=await api('delete','POST',{password:new FormData(f).get('password')});
- if(!r.ok){f.querySelector('.acerr').textContent=errT(r);return}AC={};acSave();closeAll();gateShow();toast('Your account was deleted')});
+ if(!r.ok){f.querySelector('.acerr').textContent=errT(r);return}clSignedOut()});
 function acRow(){if(!AC.token)return`<div class="sgrp"><button class="srow2" data-a="account"><span><b>Sign in or create account</b><small>Save your club online and play on any device</small></span><i class="chev"></i></button></div>`;
  return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="dlData"><span><b>Download my data</b><small>Everything stored about your account, as a file</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
 clBoot();
@@ -4838,19 +4928,62 @@ ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');
 
 /* ---------- the server keeps coins, cards and packs; the game shows its copy ---------- */
 const ONLINE=()=>!!(AC&&AC.token);
-const EMSG={no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
+const EMSG={update_required:'Reload the game to update it',claim_first:'Claim your previous draft reward first',no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
 const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
-var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
+var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));ECV++;if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
 function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
  const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setCoins()}
-async function pqFlush(){if(!ONLINE()||!S.pq||!S.pq.length)return;const q=S.pq.slice();S.pq=[];let got=0;for(const it of q){const x=await econ('match',it);if(x.ok)got+=x.r.c;else if(x.err==='offline'){S.pq.push(it)}}save();if(got)toast(`+${fmt(got)} coins from matches played offline`)}
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}setCoins()}
+let queueTask=null,queueTimer=0;
+function pqFlush(){
+ if(queueTask)return queueTask;
+ if(!ONLINE()||!S.pq?.length)return Promise.resolve();
+ clearTimeout(queueTimer);
+ queueTask=drainMatches().finally(()=>{queueTask=null});
+ return queueTask
+}
+async function drainMatches(){
+ const session=AC;
+ while(AC===session&&S.pq.length){
+   const it=S.pq[0];
+   if(it.mode==='none'){S.pq.shift();save();continue}
+   if(!it.tx)it.tx=crypto.randomUUID();
+   try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toastStorage();return}
+   const x=await econ('match',{mode:it.mode,w:it.w,tx:it.tx});
+   if(session!==AC)return;
+   if(!x.ok&&((x.st!==400&&x.st!==409)||x.err==='slow_down')){
+     if(x.st!==401)queueTimer=setTimeout(pqFlush,x.st===429||x.err==='slow_down'?60000:30000);
+     return
+   }
+   S.pq.shift();
+   if(x.ok)it.reward=x.r.c;
+   else{
+     it.failed=x.err;
+     S._failedMatches=[...(S._failedMatches||[]).slice(-19),it];
+     toast('Match rejected: '+eMsg(x))
+   }
+   save()
+ }
+}
 addEventListener('online',()=>pqFlush());
 
 
 /* ---------- real transfer market (online) ---------- */
-var MK={list:null,mine:null,busy:0};
-async function mkLoad(){if(!ONLINE()||MK.busy)return;MK.busy=1;const[a,b]=await Promise.all([api('market'),api('market/mine')]);MK.busy=0;if(a.ok)MK.list=a.d.list;if(b.ok){MK.mine=b.d;if(b.d.w)applyW(b.d.w)}if(cur==='store'&&(stab==='buy'||stab==='sell')&&!document.querySelector('#ov .sh.in'))keepScroll(()=>go('store'))}
+var MK={list:null,mine:null,busy:0,failures:0,retryAt:0};
+const marketError='<p class="note">Could not load the market.</p><button class="btn2" data-a="marketRetry">Retry</button>';
+ACT.marketRetry=()=>mkLoad(true);
+async function mkLoad(manual=false){
+ if(!ONLINE()||MK.busy||(!manual&&Date.now()<MK.retryAt))return;
+ MK.busy=1;const ev=ECV;
+ try{
+   const[a,b]=await Promise.all([api('market'),api('market/mine')]);
+   if(a.ok)MK.list=a.d.list;
+   if(b.ok){MK.mine=b.d;if(b.d.w&&ev===ECV)applyW(b.d.w)}
+   MK.failures=a.ok&&b.ok?0:MK.failures+1;
+   MK.retryAt=MK.failures?Date.now()+Math.min(120000,5000*2**(MK.failures-1)):0;
+   if(cur==='store'&&(stab==='buy'||stab==='sell')&&!document.querySelector('#ov .sh.in'))keepScroll(()=>go('store'))
+ }finally{MK.busy=0}
+}
 const mkFit=p=>(mf.g==='All'||MG[mf.g].includes(p.pos))&&(mf.t==='All'||(mf.t==='Special'?p.sp||p.tw!=null:!p.sp&&p.tw==null&&tier(p)===mf.t.toLowerCase()));
 function mkChips(){const ch=(k,list)=>`<div class="chips">${list.map(x=>`<button class="chip${mf[k]===x[0]?' on':''}" data-a="mf" data-v="${k}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
  return ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])+ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])+ch('s',[['price','Cheapest'],['ovr','Best rated']])}
@@ -4861,7 +4994,7 @@ function mkBuyOnline(){if(!MK.list)mkLoad();const srt=(a,b)=>mf.s==='price'?a.pr
  const have=new Set(real.map(l=>l.pid)),scouts=mktOffers().filter(o=>!have.has(o.p.id)).map(o=>({pid:o.p.id,price:scoutPrice(o.p),scout:1})).sort(srt).slice(0,Math.max(0,40-real.length));
  const row=l=>{const p=P[l.pid];return`<button class="prow mrow" data-a="${l.scout?'mView':'mkView'}" data-v="${l.scout?p.id:l.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${l.scout?'<em class="sct">Scout</em> ':''}${p.pos} · ${l.scout?esc(CLUBS[p.club].n):'listed by '+esc(l.seller)}</small></span>${S.owned[p.id]?'<span class="tag mid">Owned</span>':trTag(p)}<span class="mpr${S.coins<l.price?' no':''}"><i class="cn"></i>${fmt(l.price)}</span></button>`};
  return`<p class="sub" style="margin-top:14px">Buy players listed by other managers. Players marked Scout are sold by the game's scouts, a little above market value.</p>${mkChips()}
- <div class="plist">${MK.list==null?'<p class="note">Loading the market…</p>':real.concat(scouts).map(row).join('')||'<p class="note">Nobody matches these filters right now.</p>'}</div>`}
+ <div class="plist">${MK.list==null?(MK.failures?marketError:'<p class="note">Loading the market…</p>'):real.concat(scouts).map(row).join('')||'<p class="note">Nobody matches these filters right now.</p>'}</div>`}
 ACT.mkView=id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return toast('That listing is gone');const p=P[l.pid];
  sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p><p>Listed by <b>${esc(l.seller)}</b></p></div></div>
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
@@ -4874,13 +5007,13 @@ ACT.mkBuy=async v=>{const[id,ok]=String(v).split(':'),l=(MK.list||[]).find(x=>x.
 function mkSellOnline(){if(!MK.mine)mkLoad();const m=MK.mine||{open:[],sold:[]};
  return`<p class="sub" style="margin-top:14px">List players for other managers to buy. While a player is listed he leaves your club. If no manager buys him within an hour, the game's scouts may buy him when the price is close to his value. Listings end after 3 days, and a 5% fee is taken from every sale.</p>
  <button class="btn w" data-a="mPick">List a player</button>
- <h2 class="h">Listed <small>${m.open.length}/10</small></h2><div class="plist">${MK.mine==null?'<p class="note">Loading…</p>':m.open.map(l=>{const p=P[l.pid];const left=Math.max(0,l.at+3*864e5-Date.now());return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ends in ${left>864e5?Math.ceil(left/864e5)+' days':Math.ceil(left/36e5)+' h'}</small></span><span></span><button class="btn2 sm" data-a="mkCancel" data-v="${l.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
+ <h2 class="h">Listed <small>${m.open.length}/10</small></h2><div class="plist">${MK.mine==null?(MK.failures?marketError:'<p class="note">Loading…</p>'):m.open.map(l=>{const p=P[l.pid];const left=Math.max(0,l.at+3*864e5-Date.now());return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ends in ${left>864e5?Math.ceil(left/864e5)+' days':Math.ceil(left/36e5)+' h'}</small></span><span></span><button class="btn2 sm" data-a="mkCancel" data-v="${l.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
  ${m.sold.length?`<h2 class="h">Recently sold</h2><div class="plist">${m.sold.map(x=>{const p=P[x.pid];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${x.to?'Bought by '+esc(x.to):'Bought by a scout'} · you got ${fmt(x.net)}</small></span><span></span><span class="tag ok">Sold</span></div>`}).join('')}</div>`:''}`}
 ACT.mkCancel=async id=>{const r=await api('market/cancel','POST',{id:+id});if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)toast('That listing has already ended');else toast('Listing cancelled. The player is back in your club');MK.mine=null;MK.list=null;go('store')};
 async function mkListGo(){const p=P[LS.id],price=LS.price;const r=await api('market/list','POST',{pid:p.id,price});if(r.d&&r.d.w)applyW(r.d.w);
  if(!r.ok){if(r.d.error==='bad_price')return toast(`Pick a price between ${fmt(r.d.lo)} and ${fmt(r.d.hi)}`);return toast(r.d.error==='too_many'?'You can list up to 10 players':r.d.error==='min_squad'?'You need at least 11 players':errT(r))}
  LS=null;ACT.close();toast(p.last+' is on the market');stab='sell';MK.mine=null;MK.list=null;go('store')}
-setInterval(()=>{if(ONLINE()&&cur==='store'&&(stab==='buy'||stab==='sell')&&document.visibilityState==='visible'&&!document.querySelector('#ov .sh.in')){MK.busy=0;mkLoad()}},40000);
+setInterval(()=>{if(ONLINE()&&cur==='store'&&(stab==='buy'||stab==='sell')&&document.visibilityState==='visible'&&!document.querySelector('#ov .sh.in')){mkLoad()}},40000);
 
 /* ---------- notifications: friend requests, accepted requests, friendlies against your team, league invites ---------- */
 var NT={items:[],unread:0,t:0,fresh:new Set()};
