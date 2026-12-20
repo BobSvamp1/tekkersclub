@@ -1,0 +1,238 @@
+/* Run with Node 24, no credentials, network or deployment required. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {registerHooks} from 'node:module';
+
+const file = path => readFileSync(new URL('./'+path,import.meta.url),'utf8');
+const script = file('public/index.html').split('<script>')[1].split('</script>')[0];
+function client(storage=new Map(),initial='') {
+  const timers = new Map(), noop=()=>{};
+  const node = new Proxy(function(){},{
+    get(_,k){
+      if(k===Symbol.toPrimitive)return ()=>0;
+      if(k==='querySelectorAll')return ()=>[];
+      if(k==='contains'||k==='matches')return ()=>false;
+      return node;
+    },apply(){return node},construct(){return node}
+  });
+  const doc={documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,
+    querySelectorAll:()=>[],getElementById:()=>null,addEventListener:noop};
+  const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},
+    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    matchMedia:node,requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,
+    URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    setTimeout:(f,ms)=>{let id=Symbol();timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),
+    fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
+  ctx.window=ctx;
+  const evaluate=src=>vm.runInNewContext(src,ctx,{timeout:3000});
+  new vm.Script(script);
+  const end=script.lastIndexOf('ntLoad();');
+  evaluate(script.slice(0,end)+initial+`
+    window.runTest=source=>eval(source);
+  `+script.slice(end));
+  return {run:ctx.runTest,storage,timers};
+}
+const login="AC={token:'mock',user:{id:'u1'},rev:0};";
+test('save acknowledgement cannot clear a later edit',async()=>{
+  const {run}=client();
+  await run(login+`AC.dirty=1;{let finish;api=()=>new Promise(r=>finish=r);
+    const pending=clPush();S.name='Second edit';save();finish({ok:true,d:{rev:1}});
+    window.pending=pending} pending`);
+  assert.equal(run('AC.dirty'),1);
+  assert.equal(run('AC.rev'),1);
+});
+test('failed market render does not re-fetch recursively',async()=>{
+  const {run}=client();
+  await run(login+`window.calls=0;cur='store';stab='buy';
+    api=async()=>{if(++calls>6)return new Promise(()=>{});return {ok:false,st:503,d:{}}};mkLoad()`);
+  assert.equal(run('calls'),2);
+});
+test('pack opens are locked before waiting for a response',()=>{
+  const {run}=client();
+  run(login+`window.calls=0;api=()=>{calls++;return new Promise(()=>{})};ACT.openOwn('0');ACT.openOwn('0')`);
+  assert.equal(run('calls'),1);
+});
+test('push test does not call the boolean pack lock',async()=>{
+  const {run}=client();
+  await run(login+`api=async()=>({ok:true,d:{n:1,st:[201]}});ACT.pushTest()`);
+  assert.equal(run('busy'),false);
+});
+test('temporary errors preserve queue, ordering and stable IDs',async()=>{
+  const {run}=client();
+  await run(login+`S.pq=[{mode:'season',w:0},{mode:'friendly',w:1}];
+    window.sent=[];api=async(p,m,b)=>{sent.push(b);return {ok:false,st:503,d:{error:'server'}}};pqFlush()`);
+  assert.equal(run('S.pq.length'),2);
+  assert.equal(run('sent.length'),1);
+  assert.ok(run('sent[0].tx'));
+  await run('pqFlush()');
+  assert.equal(run('sent[0].tx===sent[1].tx'),true);
+  await run("api=async()=>({ok:true,d:{r:{c:0}}});pqFlush()");
+  assert.equal(run('S.pq.length'),0);
+});
+test('a watched match never increments club statistics or pays out',async()=>{
+  const {run}=client();
+  await run(login+`window.calls=0;api=()=>{calls++};M={opt:{watch:1},g:[2,0],sq:[],q:[],el:document.body};
+    endMatch()`);
+  assert.equal(run('S.rec.w+S.rec.d+S.rec.l+calls'),0);
+});
+
+// Use the actual Worker routes and SQL schema. Replace only the host bindings.
+registerHooks({
+  resolve(id,context,next){
+    if(id==='cloudflare:workers')return {url:'data:text/javascript,export class DurableObject {constructor(ctx){this.ctx=ctx}}',shortCircuit:true};
+    return next(id,context);
+  },
+  load(url,context,next){
+    if(url.endsWith('/src/catalog.json'))return {shortCircuit:true,format:'module',source:'export default '+file('src/catalog.json')};
+    return next(url,context);
+  }
+});
+const {Store}=await import('./src/worker.js');
+function server(t){
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const storage={
+    sql:{exec(q,...args){
+      if(!args.length && q.includes('CREATE TABLE'))return db.exec(q);
+      const rows=db.prepare(q).all(...args);
+      return {toArray:()=>rows};
+    }},
+    transactionSync(fn){
+      db.exec('BEGIN');
+      try{const value=fn();db.exec('COMMIT');return value}
+      catch(e){db.exec('ROLLBACK');throw e}
+    }
+  };
+  const ctx={storage,blockConcurrencyWhile(){}};
+  const store=new Store(ctx,{});
+  const u={id:'u1',created:Date.now(),username:'Test'};
+  store.auth=async()=>({u});
+  async function send(b,path='econ',method='POST'){
+    const res=await store.handle(path,method,'',b,'local','https://test.invalid');
+    return {status:res.status,...await res.json()};
+  }
+  return {db,store,u,send};
+}
+test('a lost response cannot pay twice, even across a new Store instance',async t=>{
+  const {store,send}=server(t);
+  const a={op:'match',mode:'season',w:0,tx:crypto.randomUUID()};
+  const first=await send(a);
+  assert.equal(first.status,200);
+  const next=new Store(store.ctx,{});next.auth=store.auth;
+  const again=await (await next.handle('econ','POST','',a)).json();
+  assert.equal(again.repeated,true);
+  assert.equal(again.w.coins,2060);
+  assert.equal(again.w.season.m,1);
+  assert.equal((await send({...a,w:1})).status,409);
+});
+test('pack retry returns original cards and current balance',async t=>{
+  const {send}=server(t);
+  for(const op of ['open','buy']){
+    const a={op,k:'bronze',tx:crypto.randomUUID()};
+    const first=await send(a);
+    assert.equal(first.status,200);
+    const later=await send({op:'match',mode:'friendly',w:0,tx:crypto.randomUUID()});
+    const again=await send(a);
+    assert.deepEqual(again.r,first.r);
+    assert.deepEqual(again.w,later.w);
+  }
+});
+test('receipt failure rolls back the wallet update',async t=>{
+  const {db,send,u,store}=server(t);
+  const original=store.wallet(u);
+  db.exec("CREATE TRIGGER broken BEFORE INSERT ON receipts BEGIN SELECT RAISE(ABORT,'fail'); END");
+  await assert.rejects(send({op:'open',k:'bronze',tx:crypto.randomUUID()}));
+  assert.deepEqual(store.wallet(u),original);
+});
+test('invalid reward requests and missing transaction IDs are rejected',async t=>{
+  const {send}=server(t);
+  assert.equal((await send({op:'match',mode:'season',w:0})).status,400);
+  assert.equal((await send({op:'match',mode:'season',w:3,tx:crypto.randomUUID()})).error,'bad_match');
+  assert.equal((await send({op:'wkPick',ids:['wins','goals','cs','sp','fin']})).error,'not_ready');
+  assert.equal((await send({op:'sbc',id:'pp',cards:[]})).error,'locked');
+});
+test('saves require the current revision and exclude device queues',async t=>{
+  const {send,store,u}=server(t);
+  const w=store.wallet(u);
+  const data={owned:w.owned,squad:{xi:Object.keys(w.owned).slice(0,11)},pq:[{w:0}]};
+  assert.equal((await send({base:0,data:structuredClone(data)},'save','PUT')).rev,1);
+  assert.equal((await send({force:true,base:0,data},'save','PUT')).status,409);
+  assert.equal((await send({},'save','GET')).data.pq,undefined);
+});
+test('league rewards require seven complete scheduled rounds and cannot be claimed twice',async t=>{
+  const {db,send}=server(t);
+  const doc={id:'lgTest',status:'done',members:{u1:{},u2:{}},order:['u1','u2'],
+    start:Date.now()-7*86400000,fx:Array.from({length:7},()=>[['u1','u2']]),res:{}};
+  const saveDoc=()=>db.prepare("INSERT OR REPLACE INTO leagues VALUES('lgTest','ABCDEF',?,1,0)").run(JSON.stringify(doc));
+  const claim=()=>send({op:'lg',lid:'lgTest'});
+  saveDoc();assert.equal((await claim()).error,'not_done');
+  doc.fx.forEach((_,i)=>doc.res[i]=[{h:'u1',a:'u2',g:[2,1]}]);
+  saveDoc();assert.equal((await claim()).r.rank,0);
+  assert.equal((await claim()).error,'done');
+});
+test('legacy club stays with the original signed-in user',()=>{
+  const storage=new Map();
+  const boot=id=>{storage.set('tekkers-acct',JSON.stringify({token:id,user:{id}}));return client(storage)};
+  const original=client().run('JSON.stringify({...S,name:"Original FC"})');
+  storage.set('primexi-v2',original);
+  assert.equal(boot('u1').run('S.name'),'Original FC');
+  assert.equal(boot('u2').run('S.name'),'Tekkers FC');
+  assert.equal(boot('u1').run('S.name'),'Original FC');
+  assert.equal(storage.get('primexi-v2'),original);
+});
+test('a guest legacy club cannot be attached to a newly registered account',()=>{
+  const storage=new Map([['primexi-v2',client().run('JSON.stringify({...S,name:"Private"})')]]);
+  client(storage);
+  storage.set('tekkers-acct',JSON.stringify({token:'abc',user:{id:'u3'}}));
+  assert.equal(client(storage).run('S.name'),'Tekkers FC');
+  assert.equal(JSON.parse(storage.get('primexi-v2')).name,'Private');
+});
+test('pack retries use a single transaction through network failure and reload',async()=>{
+  const {run,storage}=client();
+  await run(login+`api=async()=>({ok:false,st:0,d:{}});ACT.openOwn('0')`);
+  const first=run('S._pack.tx');
+  const next=client(storage);
+  await next.run(login+`api=async(p,m,b)=>{window.retry=b;return {ok:false,st:503,d:{}}};resumePack()`);
+  assert.equal(next.run('retry.tx'),first);
+  assert.equal(next.run("Object.hasOwn(clData(),'_pack')"),false);
+});
+test('multiple connection events share one draining task',async()=>{
+  const {run}=client();
+  await run(login+`S.pq=[{mode:'cup',w:0}];window.calls=0;
+    api=async()=>{calls++;return {ok:true,d:{r:{c:135}}}};
+    Promise.all([pqFlush(),pqFlush(),pqFlush()])`);
+  assert.equal(run('calls'),1);
+  assert.equal(run('S.pq.length'),0);
+});
+test('rate limiting does not discard an offline result',async()=>{
+  const {run}=client();
+  await run(login+`S.pq=[{mode:'draft',w:1}];api=async()=>({ok:false,st:429,d:{error:'slow_down'}});pqFlush()`);
+  assert.equal(run('S.pq.length'),1);
+});
+test('match report renders stored score without a simulation',()=>{
+  const {run}=client();
+  run(`LGV.id='league';LGC.league={members:{a:{club:{name:'A'}},b:{club:{name:'B'}}},
+    res:{0:[{h:'a',a:'b',g:[3,2],sc:[[],[]]}]}};
+    sheet=html=>{window.report=html};ACT.lgWatch('0:0')`);
+  assert.match(run('report'),/3 – 2/);
+  assert.equal(run('M'),null);
+});
+test('two sessions cannot mix a late save acknowledgement',async()=>{
+  const {run}=client();
+  await run(login+`AC.dirty=1;{let complete;api=()=>new Promise(r=>complete=r);
+    window.p=clPush();AC={token:'new',user:{id:'u2'},rev:6,dirty:1};
+    complete({ok:true,d:{rev:9}})} p`);
+  assert.equal(run('AC.rev'),6);
+  assert.equal(run('AC.dirty'),1);
+});
+test('test worker has separate storage and no production routes',()=>{
+  const cfg=JSON.parse(file('wrangler.test.jsonc'));
+  assert.notEqual(cfg.name,JSON.parse(file('wrangler.jsonc')).name);
+  assert.equal(cfg.workers_dev,false);
+  assert.equal(cfg.routes,undefined);
+  assert.equal(cfg.durable_objects.bindings[0].script_name,undefined);
+});
