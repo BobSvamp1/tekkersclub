@@ -236,3 +236,61 @@ test('test worker has separate storage and no production routes',()=>{
   assert.equal(cfg.routes,undefined);
   assert.equal(cfg.durable_objects.bindings[0].script_name,undefined);
 });
+test('a newly registered club uploads its initial save without requiring a second edit',async()=>{
+  const storage=new Map([['tekkers-acct',JSON.stringify({token:'abc',user:{id:'u3'},dirty:1,rev:0})]]);
+  const {run}=client(storage);
+  await run(`window.writes=[];api=async(p,m,b)=>{
+    if(p==='me')return {ok:true,d:{user:{id:'u3'},save:null}};
+    if(p==='save'&&m==='PUT'){writes.push(b);return {ok:true,d:{rev:1}}}
+    return {ok:false,st:503,d:{}}
+  };clBoot()`);
+  assert.equal(run('writes.length'),1);
+  assert.equal(run('writes[0].base'),0);
+  assert.equal(run('writes[0].data.squad.xi.length'),11);
+});
+test('read-only market refresh cannot update the wallet after a newer action',async()=>{
+  const {run}=client();
+  await run(login+`{let resolve;api=async p=>p==='market'?{ok:true,d:{list:[]}}:new Promise(r=>resolve=r);
+   window.m=mkLoad();ECV++;S.coins=777;
+   resolve({ok:true,d:{w:{coins:111}}})} m`);
+  assert.equal(run('S.coins'),777);
+});
+test('an accepted match can be retried after a client disconnect and restart',async t=>{
+  const {send,store,u}=server(t);
+  const storage=new Map([['tekkers-acct',JSON.stringify({token:'mock',user:u,rev:1})]]);
+  const first=client(storage);
+  first.run('S.pq=[{mode:"season",w:0}]');
+  first.run('window').send=send;
+  await first.run(`api=async(p,m,b)=>{await send(JSON.parse(JSON.stringify(b)));return {ok:false,st:0,d:{}}};pqFlush()`);
+  assert.equal(store.wallet(u).season.m,1);
+  const second=client(storage);
+  second.run('window').send=send;
+  await second.run(`api=async(p,m,b)=>({ok:true,d:await send(JSON.parse(JSON.stringify(b)))});pqFlush()`);
+  assert.equal(second.run('S.pq.length'),0);
+  assert.equal(second.run('S.coins'),2060);
+  assert.equal(store.wallet(u).season.m,1);
+});
+test('a local SQLite backup restores the club, wallet and receipts together',async t=>{
+  const {mkdtempSync,rmSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const dir=mkdtempSync(join(tmpdir(),'tekkers-test-'));
+  const {db,send,store,u}=server(t);
+  const a={op:'match',mode:'season',w:0,tx:crypto.randomUUID()};
+  await send(a);
+  const w=store.wallet(u);
+  const data={name:'Local FC',owned:w.owned,squad:{xi:Object.keys(w.owned).slice(0,11)}};
+  assert.equal((await send({base:0,data},'save','PUT')).rev,1);
+  const snapshot=join(dir,'backup.sqlite');
+  let restored;
+  try{
+    db.prepare('VACUUM INTO ?').run(snapshot);
+    await send({...a,tx:crypto.randomUUID()});
+    restored=new DatabaseSync(snapshot);
+    assert.equal(restored.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+    assert.deepEqual(JSON.parse(restored.prepare('SELECT w FROM wallets').get().w),w);
+    assert.equal(JSON.parse(restored.prepare('SELECT data FROM saves').get().data).name,'Local FC');
+    assert.equal(restored.prepare('SELECT tx FROM receipts').get().tx,a.tx);
+    assert.equal(store.wallet(u).season.m,2);
+  }finally{restored?.close();rmSync(dir,{recursive:true,force:true})}
+});
