@@ -144,7 +144,7 @@ export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.pack
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
 const matchOk = (w, now) => { w.mt = (w.mt || []).filter((t) => now - t < 36e5); if (w.mt.length >= 40) return false; w.mt.push(now); return true; };
-const lockedXI = (w, ids) => false;
+const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 
 /* One economy action. Changes the wallet in place and returns what the game needs to show. */
 export function act(w, op, a, ctx) {
@@ -223,7 +223,7 @@ export function act(w, op, a, ctx) {
     }
     case "cupQuit": { w.cup = null; return {}; }
     case "draftEnter": {
-      if (w.draft && !w.draft.done) return fail("in_draft");
+      if (w.draft) return fail(w.draft.done ? "claim_first" : "in_draft");
       const fee = (w.drafts || 0) > 0 ? DRAFT.fee : 0; // the first draft is free
       if (w.coins < fee) return fail("no_coins");
       w.coins -= fee; w.drafts = (w.drafts || 0) + 1; w.draft = { wins: 0, done: 0 }; return { c: -fee };
@@ -234,19 +234,18 @@ export function act(w, op, a, ctx) {
     }
     case "wk": {
       const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
-      const c = WOBJ[a.id]; if (!c) return fail("bad_obj"); if (w.wk.claimed[a.id]) return fail("done");
+      const c = WOBJ[a.id]; if (!Object.hasOwn(WOBJ,a.id)) return fail("bad_obj"); if (w.wk.claimed[a.id]) return fail("done");
       if (Object.keys(w.wk.claimed).length >= 5) return fail("done");
       w.wk.claimed[a.id] = 1; w.coins += c; return { c };
     }
     case "wkPick": {
       const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
-      // objectives claimed on this device before the server kept the economy count too (their coins were already paid)
-      for (const id of (Array.isArray(a.ids) ? a.ids : []).slice(0, 5)) if (WOBJ[id] && Object.keys(w.wk.claimed).length < 5) w.wk.claimed[id] = 1;
       if (w.wk.pick || Object.keys(w.wk.claimed).length < 5) return fail("not_ready");
       w.wk.pick = 1; const k = w.season.div >= 8 ? "silver" : "gold"; w.packs.push(k); return { p: [k] };
     }
     case "sbc": {
-      const ch = SBCS[a.id], ids = [...new Set((a.cards || []).map(Number))]; if (!ch) return fail("bad_sbc");
+      const ch = SBCS[a.id], ids = [...new Set((a.cards || []).map(Number))]; if (!Object.hasOwn(SBCS,a.id)) return fail("bad_sbc");
+      if (w.season.best > SBC_DIV[a.id]) return fail("locked");
       if (ids.length !== ch.c || ids.some((i) => !w.owned[i] || !card(i))) return fail("bad_cards");
       if (Object.keys(w.owned).length - ids.length < 11) return fail("min_squad");
       const ps = ids.map(card);
@@ -267,6 +266,7 @@ export function act(w, op, a, ctx) {
       const l = ctx.league; if (!l || l.status !== "done" || !l.members[ctx.uid]) return fail("not_done");
       if (w.lgDone[l.id]) return fail("done");
       const rank = lgRank(l, ctx.uid), rw = lgReward(rank, (l.order || Object.keys(l.members)).length);
+      if (rank < 0) return fail("not_member");
       w.lgDone[l.id] = 1; w.coins += rw.c; w.packs.push(...rw.p); return { c: rw.c, p: rw.p, rank };
     }
   }
