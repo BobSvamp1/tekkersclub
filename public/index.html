@@ -207,7 +207,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .ledger strong{font:800 20px/1 var(--hd);text-align:right;color:var(--gold)}
 .ledger .pf{width:34px;flex-shrink:0}
 .plist{display:flex;flex-direction:column;gap:6px}
-.mvb{min-width:0;padding:0 10px!important}.ykm.def .ykh b{color:#ff8a8a}.ykm{position:absolute;left:10px;right:10px;bottom:12px;z-index:60;padding:12px 12px 10px;border-radius:16px;background:#0a1124;border:1px solid #2b3a6a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(24px);opacity:0;transition:transform .22s,opacity .22s}.ykm.on{transform:none;opacity:1}.ykh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.ykh b{display:block;font-family:var(--hd);font-size:20px;font-style:italic;text-transform:uppercase;color:#ffd24a;letter-spacing:.02em}.ykh small{color:#9fb0d8;font-size:12px}.ykt{width:70px;height:5px;border-radius:3px;background:#1d2850;overflow:hidden;flex:none}.ykt i{display:block;height:100%;background:#ffd24a;transform-origin:left;transition:transform .08s linear}.ykb{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ykc{min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid #2f4176;background:linear-gradient(180deg,#1c2a52,#141f40);color:#fff;font:700 14px/1.15 var(--bd,inherit);text-align:left}.ykc small{color:#9fb0d8;font-weight:600;font-size:11px}.ykc:active{background:#ffd24a;color:#1a1200}button.btn2.mvb{width:40px;padding:0!important;font-size:18px}.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.mvb{min-width:0;padding:0 10px!important}.ykm.def .ykh b{color:#ff8a8a}.mctlb.on{background:#7fd3ff;color:#0a1124}.pad{position:absolute;left:0;right:0;bottom:62px;height:170px;z-index:55;pointer-events:none}.pad .joy{position:absolute;left:18px;bottom:6px;width:136px;height:136px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}.pad .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(127,211,255,.55);border:2px solid #7fd3ff;transition:transform .06s}.pad .pbt{position:absolute;right:16px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:auto}.pad .pbt button{width:92px;height:56px;border-radius:28px;border:2px solid rgba(255,255,255,.35);background:rgba(10,17,36,.75);color:#fff;font:800 16px var(--hd,sans-serif);text-transform:uppercase;touch-action:none}.pad .pbt button:active{background:#ffd24a;color:#1a1200}.pad .pbt button[data-c=b]{width:76px;margin-right:52px}.ykm{position:absolute;left:10px;right:10px;bottom:12px;z-index:60;padding:12px 12px 10px;border-radius:16px;background:#0a1124;border:1px solid #2b3a6a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(24px);opacity:0;transition:transform .22s,opacity .22s}.ykm.on{transform:none;opacity:1}.ykh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.ykh b{display:block;font-family:var(--hd);font-size:20px;font-style:italic;text-transform:uppercase;color:#ffd24a;letter-spacing:.02em}.ykh small{color:#9fb0d8;font-size:12px}.ykt{width:70px;height:5px;border-radius:3px;background:#1d2850;overflow:hidden;flex:none}.ykt i{display:block;height:100%;background:#ffd24a;transform-origin:left;transition:transform .08s linear}.ykb{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ykc{min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid #2f4176;background:linear-gradient(180deg,#1c2a52,#141f40);color:#fff;font:700 14px/1.15 var(--bd,inherit);text-align:left}.ykc small{color:#9fb0d8;font-weight:600;font-size:11px}.ykc:active{background:#ffd24a;color:#1a1200}button.btn2.mvb{width:40px;padding:0!important;font-size:18px}.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .prow.cur{background:linear-gradient(160deg,rgba(33,240,179,.25),rgba(12,20,44,.94))}
 .pf{width:40px;height:40px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2c3d6e,#111a33)}
 .pi b{display:block;font:700 17px/1.15 var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3118,7 +3118,7 @@ function startMatch(A,B,opt,cb){
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
  <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${{day:'☀ Day',night:'☾ Night · floodlights',rain:'☂ Rain',snow:'❄ Snow'}[M.wx]}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.round(TA[k]),b=Math.round(TB[k]);return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
- <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button>${opt&&opt.watch?'':'<button class="btn2" data-a="mpause">❚❚ Team</button>'}</div>`;
+ <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button><button class="btn2 mctlb" data-a="mctl">🎮</button>${opt&&opt.watch?'':'<button class="btn2" data-a="mpause">❚❚ Team</button>'}</div>`;
  el.insertAdjacentHTML('beforeend','<div class="pmx"></div>');M.paused=1;
  $('#ov').append(el);pmRender();
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');M.g3=null;try{g3Start(stg)}catch(e){console.warn(e);M.g3=null}M.introE=0;
@@ -4933,9 +4933,9 @@ function e2RefMove(E,dt){const r=M.ref&&M.ref.e;if(!r)return;const b=E.ball;let 
 const e2Locked=p=>p.pose==='slide'||p.pose==='fall'||p.pose==='dive'||p.pose==='kneeslide'||p.pose==='celeb';
 const e2Committed=p=>e2Locked(p)||p.pose==='stagger'||p.pose==='lunge'||p.pose==='header'||p.e.beat>0;
 const e2Press=(o)=>{let d=99;for(const r of M.pl)if(!r.gone&&r.side!==o.side&&r.slot>0)d=Math.min(d,e2h(r.e.x-o.e.x,r.e.y-o.e.y));return e2cl(1-(d-1)/5,0,1)};
-function e2Think(E,dt){if(M.km)return;E.ai=(E.ai||0)-dt;if(E.ai<=0){E.ai=.1;e2Targets(E)}const o=E.own;
+function e2Think(E,dt){if(M.km)return;E.ai=(E.ai||0)-dt;if(E.ai<=0){E.ai=.1;e2Targets(E)}const o=E.own,me=e2Ctl(E);
  if(o&&o.e.skill){e2SkillRes(E,o);if(E.own!==o)return}
- if(o&&o.e.cd<=0&&!E.kick&&!e2Locked(o)&&!o.e.skill){if(o.e.kmRun&&e2KmRun(E,o))return;if(e2KmWant(E,o))e2KmOpen(E,o);else e2Act(E,o,e2Decide(E,o))}
+ if(o&&o!==me&&o.e.cd<=0&&!E.kick&&!e2Locked(o)&&!o.e.skill){if(o.e.kmRun&&e2KmRun(E,o))return;if(e2KmWant(E,o))e2KmOpen(E,o);else e2Act(E,o,e2Decide(E,o))}
  if(o)e2KdSteer(E,o);
  if(o&&o.side===1&&!E.kick&&e2KdWant(E,o)){e2KdOpen(E,o);return}
  if(o)e2Tackles(E,dt)}
@@ -5466,6 +5466,38 @@ function e2KmRun(E,o){const e=o.e,gx=34,gy=e2gy(o.side),dx=gx-e.x,dy=gy-e.y,dg=e
  if(E.t>e.kmRun||E.own!==o||dg<15||(E.t>e.kmRun-2&&e2Press(o)>.85)){e.kmRun=0;return false}
  const ux=dx/dg,uy=dy/dg;e.dd=[ux,uy];e.tx=e.x+ux*7;e.ty=e.y+uy*7;e.run=1;e.jog=0;e.cd=.2;return true}
 ACT.km=v=>e2KmPick(+v);
+/* ---------- experiment: steer your own players. Left thumb moves, right thumb passes and shoots;
+   without the ball you control the defender nearest the ball and can tackle or switch. ---------- */
+ACT.mctl=()=>{if(!M||!M.e2)return;const on=!M.ctl;M.ctl=on?{jx:0,jy:0,me:null,press:null,mode:''}:null;M.noKM=on?1:0;
+ const old=M.el.querySelector('.pad');if(old)old.remove();const b=M.el.querySelector('[data-a=mctl]');if(b)b.classList.toggle('on',on);
+ if(!on)return;e2KmSpd(1);M.kmSp=null;
+ const el=document.createElement('div');el.className='pad';el.innerHTML='<div class="joy"><i></i></div><div class="pbt"><button data-c="b">Shoot</button><button data-c="a">Pass</button></div>';M.el.append(el);
+ const joy=el.querySelector('.joy'),knob=joy.querySelector('i');let pid=null;
+ const mv=ev=>{if(ev.pointerId!==pid||!M||!M.ctl)return;const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.42;let dx=(ev.clientX-cx)/R,dy=(ev.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}M.ctl.jx=dx;M.ctl.jy=dy;knob.style.transform=`translate(${dx*R}px,${dy*R}px)`};
+ joy.addEventListener('pointerdown',ev=>{pid=ev.pointerId;joy.setPointerCapture(pid);mv(ev);ev.preventDefault()});
+ joy.addEventListener('pointermove',mv);
+ const up=ev=>{if(ev.pointerId!==pid)return;pid=null;if(M&&M.ctl){M.ctl.jx=M.ctl.jy=0}knob.style.transform=''};
+ joy.addEventListener('pointerup',up);joy.addEventListener('pointercancel',up);
+ el.querySelectorAll('.pbt button').forEach(bt=>bt.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(M&&M.ctl)M.ctl.press=bt.dataset.c}))};
+function e2Ctl(E){const C=M.ctl;if(!C||E.dead||E.rep)return null;const o=E.own,b=E.ball;let me;
+ if(o&&o.side===0)me=o;
+ else{if(!C.me||C.me.gone||C.me.side!==0||C.me.slot===0||C.sw||e2h(C.me.e.x-b.x,C.me.e.y-b.y)>18){let bd=1e9;for(const p of e2Team(0)){if(p.slot===0||p.gone||e2Locked(p)||p===C.me&&C.sw)continue;const d=e2h(p.e.x-b.x,p.e.y-b.y);if(d<bd){bd=d;me=p}}C.sw=0}else me=C.me}
+ if(!me)return null;C.me=me;const e=me.e,m=Math.hypot(C.jx,C.jy),att=me===o;
+ const mode=att?'att':'def';if(C.mode!==mode){C.mode=mode;const bs=M.el.querySelectorAll('.pad .pbt button');if(bs.length){bs[0].textContent=att?'Shoot':'Switch';bs[1].textContent=att?'Pass':'Tackle'}}
+ if(!e2Locked(me)){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=m>.75?1:0;e.jog=e.run?0:1}
+  else{e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;if(att)e.dd=null}}
+ me.tag={t:'You',c:'#7fd3ff',life:400};
+ if(C.press){const k=C.press;C.press=null;
+  if(att&&!E.kick&&!e2Locked(me)){if(k==='a')e2CtlPass(E,me,C);else e2Act(E,me,{k:'shot',xg:e2Xg(0,e.x,e.y)})}
+  else if(!att){if(k==='a'){e.kmT='lunge';e.kmTo=E.t+.7;e.tk=0;e.beat=0}else C.sw=1}}
+ return me}
+/* pass in the direction you are pushing, to the team-mate who is most likely to get it */
+function e2CtlPass(E,o,C){E.col=[];e2Decide(E,o,'pass');const L=(E.col||[]).filter(c=>c.k==='pass');E.col=null;const e=o.e,m=Math.hypot(C.jx,C.jy);
+ const g=e2dir(0);let dx=m>.2?C.jx/m:e.dd?e.dd[0]:0,dy=m>.2?C.jy/m:e.dd?e.dd[1]:g;
+ let best=null,bs=-9;for(const c of L){const tx=c.tx-e.x,ty=c.ty-e.y,tl=e2h(tx,ty)||1,al=(tx*dx+ty*dy)/tl;if(al<.35)continue;const sc=al*1.4+(c.ps||.5)+(c.mode==='t'?.1:0);if(sc>bs){bs=sc;best=c}}
+ if(!best){const d=16;best={k:'pass',mode:'g',to:null,tx:e2cl(e.x+dx*d,1,67),ty:e2cl(e.y+dy*d,1,104),d}}
+ e2Act(E,o,best)}
+
 /* ---------- defensive moments: a couple of times a match, when they run at your back line, you choose how he defends.
    You only choose; his defending, pace and strength against the attacker decide how it goes. ---------- */
 const KD_MAX=3;
