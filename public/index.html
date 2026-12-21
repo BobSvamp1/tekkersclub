@@ -207,7 +207,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .ledger strong{font:800 20px/1 var(--hd);text-align:right;color:var(--gold)}
 .ledger .pf{width:34px;flex-shrink:0}
 .plist{display:flex;flex-direction:column;gap:6px}
-.mvb{min-width:0;padding:0 10px!important}.ykm{position:absolute;left:10px;right:10px;bottom:12px;z-index:60;padding:12px 12px 10px;border-radius:16px;background:#0a1124;border:1px solid #2b3a6a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(24px);opacity:0;transition:transform .22s,opacity .22s}.ykm.on{transform:none;opacity:1}.ykh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.ykh b{display:block;font-family:var(--hd);font-size:20px;font-style:italic;text-transform:uppercase;color:#ffd24a;letter-spacing:.02em}.ykh small{color:#9fb0d8;font-size:12px}.ykt{width:70px;height:5px;border-radius:3px;background:#1d2850;overflow:hidden;flex:none}.ykt i{display:block;height:100%;background:#ffd24a;transform-origin:left;transition:transform .08s linear}.ykb{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ykc{min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid #2f4176;background:linear-gradient(180deg,#1c2a52,#141f40);color:#fff;font:700 14px/1.15 var(--bd,inherit);text-align:left}.ykc small{color:#9fb0d8;font-weight:600;font-size:11px}.ykc:active{background:#ffd24a;color:#1a1200}button.btn2.mvb{width:40px;padding:0!important;font-size:18px}.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.mvb{min-width:0;padding:0 10px!important}.ykm.def .ykh b{color:#ff8a8a}.ykm{position:absolute;left:10px;right:10px;bottom:12px;z-index:60;padding:12px 12px 10px;border-radius:16px;background:#0a1124;border:1px solid #2b3a6a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(24px);opacity:0;transition:transform .22s,opacity .22s}.ykm.on{transform:none;opacity:1}.ykh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.ykh b{display:block;font-family:var(--hd);font-size:20px;font-style:italic;text-transform:uppercase;color:#ffd24a;letter-spacing:.02em}.ykh small{color:#9fb0d8;font-size:12px}.ykt{width:70px;height:5px;border-radius:3px;background:#1d2850;overflow:hidden;flex:none}.ykt i{display:block;height:100%;background:#ffd24a;transform-origin:left;transition:transform .08s linear}.ykb{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ykc{min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid #2f4176;background:linear-gradient(180deg,#1c2a52,#141f40);color:#fff;font:700 14px/1.15 var(--bd,inherit);text-align:left}.ykc small{color:#9fb0d8;font-weight:600;font-size:11px}.ykc:active{background:#ffd24a;color:#1a1200}button.btn2.mvb{width:40px;padding:0!important;font-size:18px}.prow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px;--ch:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .prow.cur{background:linear-gradient(160deg,rgba(33,240,179,.25),rgba(12,20,44,.94))}
 .pf{width:40px;height:40px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2c3d6e,#111a33)}
 .pi b{display:block;font:700 17px/1.15 var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4936,6 +4936,8 @@ const e2Press=(o)=>{let d=99;for(const r of M.pl)if(!r.gone&&r.side!==o.side&&r.
 function e2Think(E,dt){if(M.km)return;E.ai=(E.ai||0)-dt;if(E.ai<=0){E.ai=.1;e2Targets(E)}const o=E.own;
  if(o&&o.e.skill){e2SkillRes(E,o);if(E.own!==o)return}
  if(o&&o.e.cd<=0&&!E.kick&&!e2Locked(o)&&!o.e.skill){if(o.e.kmRun&&e2KmRun(E,o))return;if(e2KmWant(E,o))e2KmOpen(E,o);else e2Act(E,o,e2Decide(E,o))}
+ if(o)e2KdSteer(E,o);
+ if(o&&o.side===1&&!E.kick&&e2KdWant(E,o)){e2KdOpen(E,o);return}
  if(o)e2Tackles(E,dt)}
 /* Wide attacks: keep two distinct passing lanes, mirrored for either goal. */
 function e2BoxRuns(o){
@@ -5247,14 +5249,14 @@ function e2TackleSide(q,o){
  return cross>0?-1:1;
 }
 function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const oa=e2At(o);
- for(const q of e2Team(1-o.side)){if(q.slot===0||e2Committed(q)||q.e.tk>0)continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>1.55)continue;q.e.tk=.35+Math.random()*.4;if(Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;
-  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,slide=Math.random()<(behind?.45:.2),shield=e2h(o.e.vx,o.e.vy)<2?.08:0,bru=hasPS(P[q.id],'bru');
-  const win=e2cl(.28+(qa.def-oa.dri)/100*1.5+(qa.phy-oa.phy)/100*.25-shield+(bru?.06:0)-(behind?.08:0),.1,.82);const dd=e2TackleSide(q,o);
+ for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:1.55))continue;q.e.tk=.35+Math.random()*.4;if(!kt&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;
+  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,slide=kt?kt==='slide':Math.random()<(behind?.45:.2),shield=e2h(o.e.vx,o.e.vy)<2?.08:0,bru=hasPS(P[q.id],'bru');
+  const win=e2cl(.28+(qa.def-oa.dri)/100*1.5+(qa.phy-oa.phy)/100*.25-shield+(bru?.06:0)-(behind?.08:0)+(kt==='slide'?.1:0),.1,.85);const dd=e2TackleSide(q,o);
   if(Math.random()<win){setPose(q,slide?'slide':bru?'barge':'lunge',slide?920:400,dd);dust(o.x,o.y,slide?7:3);E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];rt(M,q.side,q.slot,.08);rt(M,o.side,o.slot,-.04);
    if(!slide&&Math.random()<.55){E.own=q;e2Gain(E,q,0)}else{const b=E.ball;b.vx=(o.e.vx*.3+(Math.random()-.5)*6);b.vy=(o.e.vy*.3+(Math.random()-.5)*6);b.vz=Math.random()*1.2}
    if(slide&&Math.random()<.35)setPose(o,'fall',900,-dd);else setPose(o,'stagger',420,-dd);bru?psTag(q,'bru'):Math.random()<.5&&psTag(q,'int');if(Math.random()<.18)feed(M,`${nm(M,q.side,q.slot)} ${slide?'slides in and':'steps across and'} wins it.`,'fl');SFX.kick(.4);return}
   q.e.beat=.9+Math.random()*.5;setPose(q,slide?'slide':'lunge',slide?920:420,dd);if(o.side===0&&Math.random()<.3)psTag(o,'tech')||tagP(o,'Skinned him');rt(M,o.side,o.slot,.05);
-  const foul=Math.random()<(.1+(slide?.14:0)+(oa.dri>82?.05:0))*e2cl(1.45-qa.def/100,.5,1.1);
+  const foul=Math.random()<(.1+(slide?.14:0)+(oa.dri>82?.05:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.6:1);if(kt==='slide'&&!foul)q.e.beat+=.6;
   if(foul){setPose(o,'fall',1100,-dd);if(Math.random()<.7)e2Later(E,.55,()=>{if(!e2Locked(q))setPose(q,'appeal',1600)});dust(o.x,o.y,8);SFX.whistle(1);const pen=Math.abs(o.e.y-e2oy(q.side))<16.5&&Math.abs(o.e.x-34)<20.16;M.fo[q.side]++;
    const r=Math.random(),card=r<.025?2:r<(slide?.33:.2)?1:0;if(card)cardEv(M,q.side,q.slot,card===2);
    if(pen){banner('Penalty!');feed(M,`PENALTY! ${nm(M,q.side,q.slot)} brings down ${nm(M,o.side,o.slot)}.`,'fl');e2Restart('pen',o.side,34,e2gy(o.side)-e2dir(o.side)*11)}
@@ -5455,16 +5457,50 @@ function e2KmOpen(E,o){const{best,opts}=e2KmOpts(E,o);if(opts.length<2){e2Act(E,
  M.el.append(el);requestAnimationFrame(()=>el.classList.add('on'));
  const bar=el.querySelector('.ykt i');M.km.iv=setInterval(()=>{if(!M||!M.km){return}const f=(performance.now()-M.km.t0)/1000/KM_T;bar.style.transform=`scaleX(${Math.max(0,1-f)})`;if(f>=1)e2KmPick(-1)},80)}
 function e2KmPick(i){const k=M&&M.km;if(!k)return;clearInterval(k.iv);M.km=null;const el=M.el.querySelector('.ykm');if(el){el.classList.remove('on');setTimeout(()=>el.remove(),200)}
- for(const p of M.pl)if(p.tag&&p.tag.life>1e5)p.tag=null;M.paused=0;const E=M.e2,o=k.o;if(!E||E.own!==o)return;
+ for(const p of M.pl)if(p.tag&&p.tag.life>1e5)p.tag=null;M.paused=0;const E=M.e2,o=k.o;
+ if(k.def){M.kmSlow={t0:performance.now(),side:1};if(!E)return;const x=i<0?k.opts[k.dflt]:k.opts[i];if(x)x.fn(E);return}
+ if(!E||E.own!==o)return;
  M.kmSlow={t0:performance.now()};if(i<0){e2Act(E,o,k.best);return}const x=k.opts[i];if(!x)return;if(x.run){o.e.kmRun=E.t+2.8;e2KmRun(E,o);return}e2Act(E,o,x.c)}
 /* "Run at goal": he keeps driving at goal until a defender closes him down, he reaches shooting range or about three seconds pass */
 function e2KmRun(E,o){const e=o.e,gx=34,gy=e2gy(o.side),dx=gx-e.x,dy=gy-e.y,dg=e2h(dx,dy);
  if(E.t>e.kmRun||E.own!==o||dg<15||(E.t>e.kmRun-2&&e2Press(o)>.85)){e.kmRun=0;return false}
  const ux=dx/dg,uy=dy/dg;e.dd=[ux,uy];e.tx=e.x+ux*7;e.ty=e.y+uy*7;e.run=1;e.jog=0;e.cd=.2;return true}
 ACT.km=v=>e2KmPick(+v);
+/* ---------- defensive moments: a couple of times a match, when they run at your back line, you choose how he defends.
+   You only choose; his defending, pace and strength against the attacker decide how it goes. ---------- */
+const KD_MAX=3;
+function e2KdWant(E,o){const K=E.km||(E.km={n:0,lt:-99});K.dn=K.dn||0;
+ if(!M.sq[0].me||M.noKM||E.dead||E.rep||M.over||M.km||M.el.querySelector('.htp'))return false;
+ if(K.dn>=KD_MAX||M.min<6||M.min-K.lt<8||M.min>=89||M.min<(K.dn+1)*27-12)return false;
+ const dg=e2h(o.e.x-34,o.e.y-e2oy(0));if(dg>40||dg<9)return false;
+ const q=e2KdMan(o);if(!q)return false;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);
+ return d<7&&d>2.2&&Math.random()<.35}
+/* the defender facing the ball: our nearest outfield player who is goal-side or level */
+function e2KdMan(o){const oy=e2oy(0);let best=null,bd=9;for(const q of e2Team(0)){if(q.slot===0||q.gone||e2Locked(q))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d<bd&&Math.abs(q.e.y-oy)<=Math.abs(o.e.y-oy)+1.5){bd=d;best=q}}return best}
+function e2KdOpen(E,o){const q=e2KdMan(o);if(!q)return;const K=E.km;K.dn++;K.lt=M.min;
+ const nm2=p=>`${esc(P[p.id].last)} <small>${slotPos(M.sq[p.side],p.slot)}</small>`;
+ const help=e2Team(0).filter(r=>r!==q&&r.slot>0&&!r.gone&&!e2Locked(r)).map(r=>[r,e2h(r.e.x-o.e.x,r.e.y-o.e.y)]).filter(([r,d])=>d<11).sort((a,b)=>a[1]-b[1])[0];
+ const go=(p,k)=>{p.e.kmT=k;p.e.kmTo=E.t+2.2;p.e.tk=0;p.e.beat=0};
+ const opts=[{l:`Slide tackle`,q:o,fn:E=>{go(q,'slide');feed(M,`${nm(M,0,q.slot)} goes to ground!`,'fl')}},
+  {l:`Stand up and tackle`,q:o,fn:E=>go(q,'lunge')},
+  {l:`Hold him up`,q:o,fn:E=>{q.e.kmHold=E.t+2.4;q.e.kmT=null}}];
+ if(help){const r=help[0];opts.push({l:`Double up with ${nm2(r)}`,q:r,fn:E=>{go(q,'lunge');go(r,'lunge');r.e.kmTo=E.t+2.6}})}
+ M.paused=1;e2KmSpd(1);M.km={o:q,def:1,dflt:2,best:null,opts,t0:performance.now()};
+ o.tag={t:P[o.id].last,c:'#ff8a8a',life:6e5};q.tag={t:'Your call',c:'#7fd3ff',life:6e5};if(help)help[0].tag={t:P[help[0].id].last,c:'#ffd24a',life:6e5};
+ try{SFX.pop()}catch(_){}const el=document.createElement('div');el.className='ykm def';
+ el.innerHTML=`<div class="ykh"><div><b>Your call</b><small>${M.min}' · ${esc(P[o.id].last)} runs at ${esc(P[q.id].last)}</small></div><i class="ykt"><i></i></i></div><div class="ykb">${opts.map((x,i)=>`<button class="ykc" data-a="km" data-v="${i}">${x.l}</button>`).join('')}</div>`;
+ M.el.append(el);requestAnimationFrame(()=>el.classList.add('on'));
+ const bar=el.querySelector('.ykt i');M.km.iv=setInterval(()=>{if(!M||!M.km){return}const f=(performance.now()-M.km.t0)/1000/KM_T;bar.style.transform=`scaleX(${Math.max(0,1-f)})`;if(f>=1)e2KmPick(-1)},80)}
+/* carry out the instruction: close him down to tackle, or stay goal-side and shepherd him */
+function e2KdSteer(E,o){for(const q of e2Team(1-o.side)){const e=q.e;if(!e)continue;
+ if(e.kmT&&E.t<e.kmTo&&E.own===o){e.tx=o.e.x+o.e.vx*.25;e.ty=o.e.y+o.e.vy*.25;e.run=1;e.jog=0;e.dd=null}
+ else if(e.kmT&&(E.t>=e.kmTo||E.own!==o))e.kmT=null;
+ if(e.kmHold>E.t&&E.own===o){const oy=e2oy(q.side),dx=34-o.e.x,dy=oy-o.e.y,dl=e2h(dx,dy)||1;e.tx=o.e.x+dx/dl*2.6;e.ty=o.e.y+dy/dl*2.6;e.run=e2h(e.tx-e.x,e.ty-e.y)>2?1:0;e.jog=1-e.run}
+ else if(e.kmHold&&(e.kmHold<=E.t||E.own!==o))e.kmHold=0}}
+
 /* the moment and the play after it run at normal speed, then the chosen match speed comes back */
 function e2KmSpd(v){if(v===1&&M.speed!==1&&M.kmSp==null)M.kmSp=M.speed;M.speed=v;const b=document.querySelector('[data-a=mspd]');if(b)b.textContent=M.speed+'×'}
-function e2KmSlow(E){const t=performance.now()-M.kmSlow.t0,live=E.kick||(E.shot&&!E.shot.done)||(E.pass&&E.pass.live)||E.own&&E.own.side===0;
+function e2KmSlow(E){const t=performance.now()-M.kmSlow.t0,live=E.kick||(E.shot&&!E.shot.done)||(E.pass&&E.pass.live)||E.own&&E.own.side===(M.kmSlow.side||0);
  if(t>9000||(t>2500&&!live)||(t>2500&&E.dead&&E.dead.k!=='goal')){M.kmSlow=null;if(M.kmSp!=null){const v=M.kmSp;M.kmSp=null;e2KmSpd(v)}}}
 
 function e2Later(E,t,f){(E.later=E.later||[]).push({t,f})}

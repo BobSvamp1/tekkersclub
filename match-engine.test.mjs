@@ -724,6 +724,24 @@ if(!count){
   })()`);
   assert.ok(r.includes('punt')||r.includes('throw'),JSON.stringify(r));
  });
+ test('a defender told to slide in goes to ground, and one told to hold him up stays goal-side',()=>{
+  const r=run(`(()=>{
+   window.setup(91,75,75,1);
+   const E=M.e2,o=pl(1,9),q=pl(0,3);
+   for(const p of M.pl)if(p!==o&&p!==q&&p.e)Object.assign(p.e,{x:p.side?60:8,y:p.side?20:90});
+   Object.assign(o.e,{x:34,y:72,vx:0,vy:4});Object.assign(q.e,{x:34,y:76,vx:0,vy:0});Object.assign(E.ball,{x:34,y:72.4,z:0,vx:0,vy:4,vz:0});E.own=o;E.dead=null;E.shot=null;E.pass=null;
+   q.e.kmT='slide';q.e.kmTo=E.t+2.2;let slid=false;
+   for(let i=0;i<150&&!slid;i++){e2Step(E,1/60);slid=q.pose==='slide'}
+   window.setup(91,75,75,1);
+   const E2=M.e2,o2=pl(1,9),q2=pl(0,3);
+   for(const p of M.pl)if(p!==o2&&p!==q2&&p.e)Object.assign(p.e,{x:p.side?60:8,y:p.side?20:90});
+   Object.assign(o2.e,{x:34,y:72,vx:0,vy:2});Object.assign(q2.e,{x:34,y:78,vx:0,vy:0});Object.assign(E2.ball,{x:34,y:72.4,z:0,vx:0,vy:2,vz:0});E2.own=o2;E2.dead=null;E2.shot=null;E2.pass=null;
+   q2.e.kmHold=E2.t+2.4;let lunged=false,goalSide=true;
+   for(let i=0;i<90;i++){e2Step(E2,1/60);if(['slide','lunge'].includes(q2.pose))lunged=true;if(E2.own===o2&&q2.e.y<o2.e.y-.5)goalSide=false}
+   return {slid,lunged,goalSide}
+  })()`);
+  assert.ok(r.slid,JSON.stringify(r));assert.ok(!r.lunged,JSON.stringify(r));assert.ok(r.goalSide,JSON.stringify(r));
+ });
  test('boots hold their ground during a curving run in both directions',()=>{
   const slides=run(`(()=>{
    window.setup(714,75,75,1);
