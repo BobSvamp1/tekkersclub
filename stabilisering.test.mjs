@@ -294,3 +294,84 @@ test('a local SQLite backup restores the club, wallet and receipts together',asy
     assert.equal(store.wallet(u).season.m,2);
   }finally{restored?.close();rmSync(dir,{recursive:true,force:true})}
 });
+
+test('branch previews use their own Store without live routes or external scripts',()=>{
+  const cfg=JSON.parse(file('wrangler.jsonc'));
+  assert.deepEqual(cfg.previews,{durable_objects:{bindings:[{name:'DB',class_name:'Store'}]}});
+  assert.ok(cfg.migrations.some(m=>m.new_sqlite_classes?.includes('Store')));
+  assert.match(file('src/worker.js'),/export class Store extends DurableObject/);
+});
+
+const economy=await import('./src/econ.js');
+const epoch=Date.UTC(2026,11,21,12);
+function reward(wallet,op,args={},now=epoch){
+  const res=economy.act(wallet,op,args,{now});
+  assert.ok(!res.err,op+' '+res.err);
+  return res;
+}
+test('store prices, pack odds, login and season rewards agree with the client',()=>{
+  const {run}=client();
+  const read=expr=>JSON.parse(run('JSON.stringify('+expr+')'));
+  for(const key of ['bronze','silver','gold','prime']){
+    const {price,c,w,min}=economy.PACKS[key];
+    assert.deepEqual(read('(( {price,c,w,min} )=>({price,c,w,min}))(PACKS.'+key+')'),JSON.parse(JSON.stringify({price,c,w,min})));
+  }
+  assert.deepEqual(read('DLY'),economy.DLY);
+  assert.deepEqual(read('DMS'),economy.DMS);
+  for(let div=1;div<=10;div++)for(const pts of [0,8,9,17,18,30]){
+    const wallet=economy.newWallet(null,epoch);
+    Object.assign(wallet.season,{div,pts,m:10});
+    assert.deepEqual(reward(wallet,'season'),read('seasonReward({div:'+div+',pts:'+pts+'})'));
+  }
+});
+
+// Budget comparison only. No spending, pack sales, objectives or random match results.
+// Run ECON_REPORT=1 node --test stabilisering.test.mjs to print the scenarios.
+test('30-day budgets reconcile the wallet with daily, match and season receipts',()=>{
+  for(const record of ['wwwddlllll','wwwwwddlll','wwwwwwllll']){
+    const wallet=economy.newWallet(null,epoch);
+    const start=wallet.coins;
+    let daily=0,matches=0,seasons=0,goldDay=null;
+    for(let day=1;day<=30;day++){
+      const now=epoch+86400000*(day-1);
+      daily+=reward(wallet,'daily',{},now).c;
+      for(let j=0;j<3;j++){
+        const w={w:0,d:-1,l:1}[record[wallet.season.m]];
+        matches+=reward(wallet,'match',{mode:'season',w},now).c;
+        if(wallet.season.m===10)seasons+=reward(wallet,'season',{},now).c;
+      }
+      if(!goldDay&&wallet.coins>=economy.PACKS.gold.price)goldDay=day;
+      assert.equal(wallet.coins,start+daily+matches+seasons);
+      if(process.env.ECON_REPORT&&[7,14,30].includes(day))
+        console.log(JSON.stringify({record,day,daily,matches,seasons,coins:wallet.coins,div:wallet.season.div,goldDay}));
+    }
+    assert.equal(wallet.season.m,0);
+    assert.ok(wallet.packs.includes('gold'));
+  }
+});
+test('cup and draft results match listed rewards and entry fees',()=>{
+  const {run}=client(),{CUPS,BON,DRAFT}=JSON.parse(run('JSON.stringify({CUPS,BON,DRAFT})'));
+  for(const [i,cup] of CUPS.entries()){
+    const wallet=economy.newWallet(null,epoch);
+    wallet.coins=50000;
+    reward(wallet,'cupEnter',{i});
+    assert.equal(wallet.coins,50000-cup.fee);
+    for(const fraction of BON)assert.equal(reward(wallet,'match',{mode:'cup',w:0}).c,Math.round(cup.prize*fraction));
+    if(cup.pk)assert.equal(wallet.packs.at(-1),cup.pk);
+    if(process.env.ECON_REPORT)console.log(cup.n,wallet.coins-50000,cup.pk||'');
+  }
+  for(const [wins,prize] of DRAFT.rw.entries()){
+    const wallet=economy.newWallet(null,epoch);
+    wallet.coins=50000;
+    reward(wallet,'draftEnter');
+    assert.equal(wallet.coins,50000);
+    reward(wallet,'match',{mode:'draft',w:1});
+    reward(wallet,'draftClaim');
+    const before=wallet.coins;
+    reward(wallet,'draftEnter');
+    assert.equal(wallet.coins,before-DRAFT.fee);
+    for(let i=0;i<wins;i++)reward(wallet,'match',{mode:'draft',w:0});
+    if(wins<4)reward(wallet,'match',{mode:'draft',w:1});
+    assert.deepEqual(reward(wallet,'draftClaim'),prize);
+  }
+});
