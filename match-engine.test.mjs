@@ -225,6 +225,62 @@ if(!count){
   })()`);
   assert.ok(b>a);assert.equal(c,b);assert.equal(d,b);
  });
+ test('boot reaches forward at release with mirrored strikes and a stable pivot',()=>{
+  const results=run(`(()=>{
+   window.setup(144,75,75,1);
+   const p=pl(1,6),E=M.e2;
+   Object.assign(p,{vx:0,vy:0,ph:0,pose:null});
+   const list=[];
+   for(const action of [{k:'pass',d:6},{k:'pass',d:25},{k:'pass',mode:'l'},{k:'pass',cross:1},{k:'shot'},{k:'clear'}]){
+    e2Act(E,p,{...action,tx:p.e.x,ty:p.e.y+8});
+    const style=p.kickTo.style,hit=p.kickTo.hit;
+    for(const side of [1,-1]){
+     Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,x:p.x,y:p.y+.1}});
+     const frames=[0,50,hit,196,300].map(pt=>{
+      p.pt=pt;
+      const J=g3Pose(p,pt,16),O=g3Rig(p,J);
+      const boot=side>0?O.ftR:O.ftL,pivot=side>0?O.ftL:O.ftR;
+      return [boot[14]-p.y*105,boot[13],pivot[12],pivot[13],pivot[14],J.tw,J.plantWeight]
+     });
+     list.push({style,hit,frames})
+    }
+   }
+   return list
+  })()`);
+  assert.deepEqual([...new Set(results.map(r=>r.style))],['short','driven','loft','cross','shot','clear']);
+  for(const {hit,frames} of results){
+   const [start,back,contact,finish,end]=frames;
+   assert.equal(hit,100);
+   assert.ok(back[0]<0 && contact[0]>.16 && contact[1]>.05 && contact[1]<.14);
+   assert.ok(Math.hypot(...contact.slice(2,5).map((v,i)=>v-finish[i+2]))<.002);
+   assert.equal(start[6],0);assert.equal(end[6],0);
+   assert.ok(frames.flat().every(Number.isFinite));
+  }
+  assert.ok(results[8].frames[3][1]>results[0].frames[3][1]+.25);
+ });
+ test('planted boots stay on the ground through the running support phase',()=>{
+  const stats=run(`(()=>{
+   window.setup(145,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   return [3.5,5,8].map(speed=>{
+    const distance=1.05+.36*speed;
+    Object.assign(p,{pose:null,vx:0,vy:speed/105000,x:.5,y:.5,g3:null});
+    let min=10,max=0,start=null,slide=0,steps=0;
+    for(let i=-20;i<=80;i++){
+     p.ph=(.5+i/100)*Math.PI*2;p.y=.5+i*distance/10500;
+     const J=g3Pose(p,1000+i*16,16),O=g3Rig(p,J),b=O.ftL;
+     min=Math.min(min,b[13]);max=Math.max(max,b[13]);
+     if(Math.abs(i/100)<J.stance){
+      steps++;start??=b[14];slide=Math.max(slide,Math.abs(b[14]-start))
+     }
+    }
+    return {min,max,slide,steps}
+   })
+  })()`);
+  for(const v of stats){
+   assert.ok(v.steps>10 && v.min>.055 && v.max>.28 && v.slide<.003,JSON.stringify(v));
+  }
+ });
  test('slow motion interpolates recorded frames without changing physics or bridging pauses',()=>{
   const state=run(`(()=>{
    window.setup(51,75,75,1);
