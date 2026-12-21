@@ -4293,7 +4293,13 @@ function g3Balance(J,p,sp,s,mode){
  J.ab+=.18*brake;
  if(mode)return;
  J.lean=clamp(J.lean+.16*push-.23*brake,-.15,.42);
- J.roll-=.23*cut;
+ // Shift the pelvis into a turn while the outside boot still supports it.
+ const speed=g3Ramp(sp,.6,5),plant=speed*(1-s*s);
+ J.hipRoll=(J.hipRoll||0)-.075*cut*speed;
+ J.hipYaw=(J.hipYaw||0)+.10*cut*speed;
+ J.drop+=.035*plant*load;
+ J.roll-=(.15+.12*speed)*cut;
+ J.hp+=.09*brake;
  J.tw+=.20*cut;
  J.hy=clamp(J.hy+.22*cut,-1.05,1.05);
  // Shielding already extends one arm. Blend by maximum to avoid stacking poses.
@@ -4340,29 +4346,57 @@ function g3Ramp(u,start,end){
  const v=clamp((u-start)/(end-start),0,1);
  return v*v*(3-2*v);
 }
+// Keep the reach through the save window, then fold the lower arm and
+// draw one knee under the body. The simulation still owns the dive timer.
+function g3Dive(J,u,dd,far){
+ const side=dd*(Math.cos(J.yaw)>=0?1:-1);
+ const reach=g3Ramp(u,0,.24),land=g3Ramp(u,.43,.65);
+ const rise=g3Ramp(u,.63,.94),stand=g3Ramp(u,.83,1);
+ const brace=land*(1-rise),kneel=rise-stand,active=1-stand;
+ const flight=clamp((u-.06)/.55,0,1);
+ J.groundAction=true;
+ J.air=(.53+.22*far)*4*flight*(1-flight);
+ J.br=-side*1.48*g3Ramp(u,.025,.41)*(1-rise);
+ J.drop=.15*(1-g3Ramp(u,0,.14))+.13*brace+.32*kneel;
+ J.lift=0;J.roll=0;J.lean=J.lean*stand+.29*kneel;
+ J.tw=J.tw*stand+side*(.29*brace+.14*kneel);
+ J.hp=.14*kneel-.16*brace;
+ J.ab=.13+.34*brace+.16*kneel;
+ const arm=-2.85*reach*(1-land)-.56*brace-.48*kneel;
+ J.al=J.al*stand+arm-.31*side*brace;J.ar=J.ar*stand+arm+.31*side*brace;
+ J.el=J.er=.12+.83*brace+.48*kneel+.23*stand;
+ J.tl=J.tl*stand-.13*active-.53*kneel+.18*side*reach*(1-rise);
+ J.tr=J.tr*stand-.13*active-.53*kneel-.18*side*reach*(1-rise);
+ J.kl=J.kl*stand+.26*active+(.46+.26*side)*brace+.32*kneel;
+ J.kr=J.kr*stand+.26*active+(.46-.26*side)*brace+.32*kneel;
+}
 function g3GroundAction(J,u,side,slide){
  const down=g3Ramp(u,0,slide?.22:.34),up=g3Ramp(u,slide?.48:.51,.86);
  const floor=down*(1-up),recover=g3Ramp(u,.52,.79)*(1-g3Ramp(u,.79,1));
  const brace=Math.sin(Math.PI*clamp(u/(slide?.22:.34),0,1));
  const weight=down*(1-g3Ramp(u,.82,1)),right=side>0;
+ // The trailing leg and supporting arm follow the initial impact.
+ const impact=g3Ramp(u,slide?.16:.26,slide?.29:.39)*(1-g3Ramp(u,.4,.65));
  J.groundAction=true;
  J.drop=.10*brace+.24*recover;
  J.lift=.055*floor;
  J.bp=slide?0:1.42*floor;J.br=(slide?-1.28:.15)*side*floor;
  J.piv=slide?.085:.115;J.lean=J.lean*(1-weight)+.21*brace+.22*recover-(slide?.17:0)*floor;
- J.tw=J.tw*(1-weight)+side*.18*recover;
+ J.tw=J.tw*(1-weight)+side*(.18*recover+.28*impact);
  J.hp=-.28*floor+.16*recover;
  // Trailing knee tucks under the hips before the player stands.
  const lead=(slide?-1.19:-.11)*floor-.36*recover;
  const trail=(slide?-.43:.12)*floor-.72*recover;
  const knee=(slide?.12:.49)*floor+.25*recover;
- const tuck=(slide?1.39:.78)*floor+.85*recover;
+ const tuck=(slide?1.39:.78)*floor+.85*recover+.32*impact;
  J.tl=J.tl*(1-weight)+(right?trail:lead);J.tr=J.tr*(1-weight)+(right?lead:trail);
  J.kl=J.kl*(1-weight)+(right?tuck:knee);J.kr=J.kr*(1-weight)+(right?knee:tuck);
  J.ab+=floor*(slide?.76:.27)+.28*brace;
  J.al=J.al*(1-weight)-(slide?(right?.55:-.28):.25)*floor-.47*recover;
  J.ar=J.ar*(1-weight)-(slide?(right?-.28:.55):.25)*floor-.47*recover;
  J.el=J.er=.25+(slide?.45:1.85)*floor+.53*recover;
+ J.al-=.32*side*impact;J.ar+=.32*side*impact;
+ if(right)J.er-=.23*impact;else J.el-=.23*impact;
 }
 function g3Aerial(J,u,side,pose,aer){
  const nod=pose==='nod',header=pose==='header';
@@ -4482,8 +4516,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   case'slide':case'fall':g3GroundAction(J,u,dd,pose==='slide');break;
   case'barge':{const k=Math.sin(Math.PI*u);J.roll=dd*.32*k;dd>0?J.abR=.6*k:J.abL=.6*k;J.lean+=.12*k;break}
   case'lunge':{const k=Math.sin(Math.PI*u);J.roll=dd*.45*k;crouch(.22*k);if(dd>0){J.tr=-.9*k;J.trr=.5*k;J.kr=.2}else{J.tl=-.9*k;J.tlr=.5*k;J.kl=.2}J.ab=.6*k;break}
-  case'dive':{const k=Math.min(1.42,u*4.2),far=hasPS(P[p.id],'far');J.br=-dd*k*(Math.cos(st.yaw)>=0?1:-1);J.lift=Math.sin(Math.PI*Math.min(1,u*1.6))*(.5+.22*far)+.12*Math.min(1,k);J.al=J.ar=-2.85*Math.min(1,u*5);J.ab=.12;J.el=J.er=.1;J.tl=-.25;J.tr=.1;J.kl=.5;J.kr=.25;J.hp=0;J.lean=0;J.roll=0;
-   if(u<.08)crouch(.18);break}
+  case'dive':g3Dive(J,u,dd,hasPS(P[p.id],'far')?1:0);break;
   case'celeb':{const t=now*.012+p.k;J.lift=Math.abs(Math.sin(t))*.22;J.al=-2.7;J.ar=-2.5;J.ab=.55;J.el=J.er=.2;J.kl=J.kr=.3+.5*Math.abs(Math.cos(t));J.lean=-.1;J.hp=-.35;break}
   case'kneeslide':{J.drop=.47;J.tl=J.tr=-.05;J.kl=J.kr=1.62;J.lean=-.42;J.al=-2.6;J.ar=-2.6;J.ab=.75;J.el=J.er=.15;J.hp=-.5;J.lift=0;J.ful=J.fur=-.9;break}
   case'dejected':case'rue':{const k=E(Math.min(1,u*4));J.al=J.ar=-2.3*k;J.ab=1.05*k;J.el=J.er=2.1*k;J.hp=pose==='rue'?-.45*k:.45*k;J.lean=pose==='rue'?-.08:.12;break}
@@ -4601,7 +4634,7 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
   // Align only the rendered skeleton, never the player or the physics ball.
   const floor=Math.min(O.ftL[13],O.ftR[13],O.shL[13],O.shR[13],
    O.hnL[13],O.hnR[13],O.faL[13],O.faR[13],O.shorts[13]-.10,O.head[13]-.12);
-  const shift=.055-floor;
+  const shift=.055+(J.air||0)-floor;
   for(const key in O)O[key][13]+=shift;
  }
  return O}
@@ -4724,8 +4757,23 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  for(const n of g.nets){g3NetBulge(g,n);dr(n.m,null,{tex:g.tNet,col:nc,a:.75,spec:0,em:.1});dr(n.back,null,{tex:g.tNet,col:nc,a:.75,spec:0,em:.1})}
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  g3Over(now,rigs)}
-function g3NetBulge(g,n){const gl=g.gl,N=M.net,on=N&&((N.s===1)===(n.gz===105));let k=0,mx=34;if(on){k=Math.sin(Math.min(1,N.t/180)*Math.PI/2)*(1-N.t/900);mx=N.x*68}if(!on&&!n.dirty)return;n.dirty=on?1:0;
- const P=n.BG.p,nx=n.nx,ny=n.ny;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=P[(j*(nx+1)+i)*3],y=G3C.GH*.86*(1-j/ny),d=k*1.1*Math.exp(-(((x-mx)/1.7)**2))*Math.exp(-(((y-.9)/1.1)**2));P[(j*(nx+1)+i)*3+2]=n.b+n.s*d}
+function g3NetBulge(g,n){
+ const gl=g.gl,N=M.net,on=N&&((N.s===1)===(n.gz===105));
+ if(!on&&!n.dirty)return;
+ n.dirty=on?1:0;
+ const P=n.BG.p,nx=n.nx,ny=n.ny;
+ const age=on?N.t:0,mx=on?N.x*68:34,my=N?.height??.9;
+ const strength=(N?.power??1)*1.24;
+ // A travelling, damped pulse. Keep all four seams fixed to the frame.
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+  const k=(j*(nx+1)+i)*3;
+  P[k+2]=n.b;
+  if(!on||!i||!j||i===nx||j===ny)continue;
+  const r=Math.hypot(P[k]-mx,(P[k+1]-my)*1.4),t=age-38*r;
+  if(t<=0)continue;
+  const pulse=Math.sin(t*.016)*Math.exp(-t/210)*(1-g3Ramp(age,680,900));
+  P[k+2]+=n.s*strength*pulse*Math.exp(-.45*r*r);
+ }
  gl.bindBuffer(gl.ARRAY_BUFFER,n.back.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(P))}
 function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?{body:'#1d2026',trim:'#e9c443',shorts:'#1d2026',sock:'#1d2026',gk:'#1d2026'}:M.kits[p.side],H=g3Hex,
  C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
@@ -5315,7 +5363,12 @@ function e2ShotEnd(E,res){const sh=E.shot;if(!sh||sh.done)return;sh.done=1;sh.re
  if(res==='save'){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&Math.random()<.5&&!e2Locked(sc))setPose(sc,'rue',1300)}
  if(res==='miss'&&Math.random()<.6){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&!e2Locked(sc))setPose(sc,'rue',1300);const mt=sc&&e2Team(sh.s).filter(p=>p!==sc&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)<25)[0];if(mt&&Math.random()<.5)e2Later(E,.8,()=>{if(!e2Locked(mt))setPose(mt,'clap',1500)})}}
 /* ---------- lines, posts and goals ---------- */
-function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px==null?b.x:E.px;E.py=b.y;E.px=b.x;if(E.dead){if(E.dead.k==='goal'){/* the net stops it */if(b.y<-1.9||b.y>106.9){b.y=b.y<0?-1.9:106.9;b.vx*=.2;b.vy=0;b.vz=Math.min(b.vz,0)}if(Math.abs(b.x-34)>3.5&&(b.y<0||b.y>105)){b.x=34+Math.sign(b.x-34)*3.5;b.vx=0}}return}
+function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px==null?b.x:E.px;E.py=b.y;E.px=b.x;if(E.dead){if(E.dead.k==='goal'){/* the net stops it */if(b.y<-1.9||b.y>106.9){const net=E.gnet;
+ if(net&&!net.hit){
+  net.hit=true;net.x=clamp(b.x,30.5,37.5)/68;net.height=clamp(b.z+G3C.BR,.3,1.98);
+  M.net={...net,t:0};
+ }
+ b.y=b.y<0?-1.9:106.9;b.vx*=.2;b.vy=0;b.vz=Math.min(b.vz,0)}if(Math.abs(b.x-34)>3.5&&(b.y<0||b.y>105)){b.x=34+Math.sign(b.x-34)*3.5;b.vx=0}}return}
  for(const gy of[0,105]){if((py-gy)*(b.y-gy)<=0&&py!==b.y){const s=gy===0?0:1;
    /* woodwork */
    const pd=Math.min(Math.abs(Math.abs(b.x-34)-E2C.GW),9),bar=Math.abs(b.z-E2C.GH)<.14&&Math.abs(b.x-34)<E2C.GW;if((pd<.17&&b.z<E2C.GH)||bar){b.vy*=-.55;b.vx+=(Math.random()-.5)*5;b.y=gy===0?.3:104.7;if(bar)b.vz=-Math.abs(b.vz)*.4;SFX.kick(1.3);feed(M,pick(['Off the post!','Rattles the woodwork!','Off the bar!']),'fl');if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');return}
@@ -5323,10 +5376,10 @@ function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px==null?b.x:E.px
    if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');
    const att=s;if(E.lts===att)e2Restart('gk',1-att,b.x<34?28:40,gy===0?5.5:99.5);else{M.co[att]++;feed(M,`Corner to ${esc(M.sq[att].ab)}.`,'fl');e2Restart('corner',att,b.x<34?.6:67.4,gy===0?.6:104.4)}return}}
  if(b.x<-.12||b.x>68.12){if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');const s=1-E.lts;e2Restart('throw',s,b.x<0?.1:67.9,e2cl(b.y,1,104))}}
-function e2Goal(E,s,x){const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,x,t:0};
+function e2Goal(E,s,x){const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,power:clamp(Math.abs(E.ball.vy)/26,.32,1),hit:false};
  if(sh&&!sh.done&&sh.s===s)e2ShotEnd(E,'goal');
  else{/* an own goal or a scramble: credit the last attacker who touched it */const sc=E.lt&&E.lt.side===s?E.lt.slot:(E.chain.length?E.chain[E.chain.length-1].slot:9);applyEv(M,{k:'chance',side:s,sh:sc,as:null,res:'goal',xg:.05})}
- $('#g'+s).textContent=M.g[s];const gb=$('#g'+s);gb.classList.remove('pop');void gb.offsetWidth;gb.classList.add('pop');M.net={s,t:0,x:x/68};M.goalT=performance.now();SFX.roar();ambLevel(.08);
+ $('#g'+s).textContent=M.g[s];const gb=$('#g'+s);gb.classList.remove('pop');void gb.offsetWidth;gb.classList.add('pop');M.net=null;M.goalT=performance.now();SFX.roar();ambLevel(.08);
  const scP=M.pl.find(p=>p.side===s&&p.slot===(sh&&sh.s===s?sh.sh:-1))||E.lt;celebrate(s,scP?P[scP.id].last:'');
  M.pl.filter(p=>p.side!==s&&p.slot>0&&!p.gone&&Math.random()<.6).forEach(p=>setPose(p,'dejected',1800+Math.random()*900));
  const b=E.ball;b.vx*=.35;b.vy*=.35;b.vz=Math.min(b.vz,.5);E.dead={k:'goal',s:1-s,t:0,free:1,scorer:scP,cx:scP&&scP.e.x<34?3:65,cy:s?101:4};E.own=null;E.pass=null}
@@ -5386,7 +5439,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
 function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3300&&f.t<=g+600);if(fr.length<20)return;E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo,drive:p.drive,cut:p.cut,tap:p.tap,bumpX:p.bumpX,bumpY:p.bumpY}))};M.rep=E.rep;M.conf=[];M.btr=[];
  const gl=M.el.querySelector('.gol');if(gl)gl.className='gol';const r=M.el.querySelector('.rpl');r.classList.add('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz')}
 function e2Replay(E,dt){const R2=E.rep,slow=R2.tt>R2.g-650&&R2.tt<R2.g+250;R2.rate=slow?.28:.6;R2.tt+=dt*R2.rate;
- if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
+ if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;M.net=null;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
  /* Interpolate recorded motion, never blend across a pause, cut or restart. */
  const fr=R2.fr;let i=R2.i||0;
  while(i<fr.length-1&&fr[i+1].t<=R2.tt)i++;
@@ -5406,7 +5459,10 @@ function e2Replay(E,dt){const R2=E.rep,slow=R2.tt>R2.g-650&&R2.tt<R2.g+250;R2.ra
   p.drive=mix(q[10]||0,r[10]||0);p.cut=mix(q[11]||0,r[11]||0);
   p.bumpX=mix(q[13]||0,r[13]||0);p.bumpY=mix(q[14]||0,r[14]||0);
   p.tap=f.c===n.c?mix(q[12]||0,r[12]||0):(q[12]||0);
- });tickFx(dt*.5)}
+ });tickFx(dt*.5);
+ // Replay the recorded impact clock, including slow motion and skipped frames.
+ M.net=f.net!=null&&E.gnet?.hit?{...E.gnet,t:n.net==null?f.net:mix(f.net,n.net)}:null;
+}
 
 /* ---------- key moments: a few times a match the player picks what the man on the ball does.
    The player only chooses; the players' ratings decide whether it comes off, and better players offer more options. ---------- */
@@ -5498,7 +5554,7 @@ function loop(now){if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,no
  M.pauseDraw=M.paused?now:undefined;
  const dt=Math.min(50,real);
  if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.g3)g3Frame(now);else draw(now)}
- if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)){(M.rec=M.rec||[]).push({t:now,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
+ if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 const KY=1,KB=16,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}

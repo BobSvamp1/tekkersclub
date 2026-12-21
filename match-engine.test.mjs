@@ -220,6 +220,54 @@ if(!count){
    return true
   })()`),true);
  });
+ test('keeper dives land and rise continuously in both directions at either end',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const out=[];
+   for(const team of [0,1])for(const dd of [-1,1]){
+    const p=pl(team,0);
+    Object.assign(p,{vx:0,vy:0,walk:0,ph:0,x:.5,y:.5,g3:null});
+    setPose(p,'dive',800,dd);
+    let prev=0,jump=0,low=9,air=0,reach=0;
+    for(let i=0;i<=100;i++){
+     p.pt=8*i;
+     if(i===100)p.pose=null;
+     const O=g3Rig(p,g3Pose(p,1000+8*i,8)),h=O.head[13];
+     if(i)jump=Math.max(jump,Math.abs(h-prev));
+     if(i===45)reach=(O.head[12]-34)*dd;
+     air=Math.max(air,Math.min(O.ftL[13],O.ftR[13]));
+     prev=h;low=Math.min(low,h);
+    }
+    out.push([low,prev,jump,air,reach]);
+   }
+   return out
+  })()`);
+  for(const [low,end,jump,air,reach] of results){
+   assert.ok(low<.9&&end>2&&jump<.19&&air>.4&&reach>1.5,JSON.stringify(results));
+  }
+ });
+ test('the net reacts at impact, scales with shot speed, pins seams and resets',()=>{
+  const results=run(`(()=>{
+   window.setup(715,75,75,1);
+   const E=M.e2,out=[],g={gl:{bindBuffer(){},bufferSubData(){}}};
+   for(const s of [0,1]){
+    const gz=s*105,sign=s?1:-1,b=gz+sign*2.1,P=[];
+    for(const y of [2,1,0])for(const x of [30.34,34,37.66])P.push(x,y,b);
+    const n={gz,s:sign,b,BG:{p:P},nx:2,ny:2,back:{}};
+    E.dead={k:'goal'};E.gnet={s,power:1,hit:false};M.net=null;
+    Object.assign(E.ball,{x:34,y:gz+sign,z:.83});
+    e2Lines(E);if(M.net)throw Error('early');
+    E.ball.y=gz+sign*2;e2Lines(E);
+    M.net.t=90;g3NetBulge(g,n);const hard=sign*(P[14]-b);
+    M.net.power=.5;g3NetBulge(g,n);const soft=sign*(P[14]-b);
+    const pinned=P.every((v,i)=>i%3!==2||i===14||v===b);
+    M.net=null;g3NetBulge(g,n);
+    out.push([hard,soft,pinned,P[14]===b]);
+   }
+   return out
+  })()`);
+  for(const [hard,soft,pinned,reset] of results)assert.ok(hard>.6&&Math.abs(hard-2*soft)<1e-6&&pinned&&reset);
+ });
  test('slides and falls keep a support point and rise smoothly on both sides',()=>{
   const results=run(`(()=>{
    window.setup(714,75,75,1);
@@ -575,7 +623,10 @@ if(!count){
    const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25,ph*.4,ph*.2,-ph*.1])});
    const before=JSON.stringify(E.ball);
    M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
+   E.gnet={s:1,hit:true,power:.75,height:1,x:.5};
+   E.rep.fr[0].net=20;E.rep.fr[1].net=50;
    e2Replay(E,25);
+   if(M.net?.t!==35||M.net.power!==.75)throw Error('net clock');
    const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut,M.pl[0].tap,M.pl[0].bumpX,M.pl[0].bumpY];
    e2Replay(E,100);
    return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
