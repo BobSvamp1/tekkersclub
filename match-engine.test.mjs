@@ -697,6 +697,33 @@ if(!count){
   assert.equal(r.far,'power');assert.equal(r.head,'shot');assert.equal(r.close,'shot');
   assert.ok(r.near===(r.sho>=80?'placed':'shot'),JSON.stringify(r));
  });
+ test('keeper catches, tips, punts and set position render with finite joints',()=>{
+  const r=run(`(()=>{
+   window.setup(55,75,75,1);
+   const g=pl(1,0),out=[];
+   for(const k of ['catchHigh','scoop','tip','punt','ready'])for(const dd of [1,-1])for(const u of [0,.2,.45,.7,.95]){
+    Object.assign(g,{pose:k,pd:700,pt:700*u,dd,g3:null});const J=g3Pose(g,700*u,16),O=g3Rig(g,J);
+    out.push([k,Object.values(J).filter(v=>typeof v==='number').every(Number.isFinite)&&[O.ftL,O.ftR].every(m=>m.every(Number.isFinite))])
+   }
+   return out
+  })()`);
+  for(const [k,ok] of r)assert.ok(ok,k);
+ });
+ test('a keeper with the ball in his hands throws it short and punts it long',()=>{
+  const r=run(`(()=>{
+   const seen=new Set();
+   for(let seed=1;seed<40&&seen.size<2;seed++){
+    window.setup(seed,75,75,1);
+    const E=M.e2,g=e2GK(0);
+    Object.assign(E.ball,{x:g.e.x,y:g.e.y,z:0,vx:0,vy:0,vz:0});
+    e2Restart('gkh',0,g.e.x,g.e.y,g);
+    for(let i=0;i<400&&E.dead;i++)e2Step(E,1/60);
+    if(g.pose==='throw'||g.pose==='punt')seen.add(g.pose);
+   }
+   return [...seen]
+  })()`);
+  assert.ok(r.includes('punt')||r.includes('throw'),JSON.stringify(r));
+ });
  test('boots hold their ground during a curving run in both directions',()=>{
   const slides=run(`(()=>{
    window.setup(714,75,75,1);

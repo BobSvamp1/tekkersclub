@@ -4453,6 +4453,13 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   case'hold':g3KeeperGrip(J,p,u,false);break
   case'throw':g3KeeperGrip(J,p,u,true);break
   case'throwin':{const w=u<.54?u/.54:1,f=u<.54?0:Math.min(1,(u-.54)/.25);J.al=J.ar=-2.95+.8*f;J.el=J.er=1.7*w*(1-f)+.15;J.ab=.18;J.lean=-.22*w*(1-f)+.28*f;J.tl=-.35*f;J.kl=.4*f;J.hp=-.25*(1-f);break}
+  /* keeper: a high catch with a knee up, a low scoop, a fingertip save over the bar and a kick from the hands */
+  case'catchHigh':{const k=Math.sin(Math.PI*Math.min(1,u*1.25)),w=g3Ramp(u,.5,.85);J.lift=.34*k;J.al=J.ar=-2.85*Math.min(1,u*4)*(1-w)-.95*w;J.el=J.er=.35*(1-w)+1.3*w;J.ab=.22;J.lean=-.12*k+.1*w;J.tl=-.55*k;J.kl=1.1*k;J.tr=.05;J.kr=.25*k;J.hp=-.45*(1-w)+.1*w;break}
+  case'scoop':{const k=g3Ramp(u,0,.25)*(1-g3Ramp(u,.7,1));crouch(.3*k);J.drop=.3*k;J.lean=.48*k;J.al=J.ar=-.7*k-.25;J.el=J.er=.35+.9*g3Ramp(u,.45,.75);J.ab=.12;J.tl=-.15*k;J.kl=1.45*k;J.tr=.25*k;J.kr=.7*k;J.hp=.45*k;break}
+  case'tip':{const t=clamp(u/.8,0,1),f=4*t*(1-t),s1=dd>=0;J.lift=.48*f;J.lean=-.38*f;J.roll=-dd*.22*f;J.hp=-.5*f;
+   if(s1){J.ar=-3.05*Math.min(1,u*5);J.er=.08;J.al=-1.25*f;J.el=.6}else{J.al=-3.05*Math.min(1,u*5);J.el=.08;J.ar=-1.25*f;J.er=.6}J.abL=J.abR=.25;J.tl=-.35*f;J.kl=.75*f;J.tr=.1;J.kr=.35*f;break}
+  case'punt':{const r=g3Ramp(u,.22,.42),sw=g3Ramp(u,.3,.55),fo=g3Ramp(u,.55,.85);J.al=J.ar=-1.05*(1-r)-.55*r;J.el=J.er=.65*(1-r)+.2*r;J.abL=J.abR=.15+.55*r;
+   J.tr=.45*g3Ramp(u,0,.3)*(1-sw)-1.75*sw+.6*fo;J.kr=1.25*g3Ramp(u,0,.3)*(1-sw)+.1;J.lean=.12*(1-sw)-.2*sw*(1-fo);J.hp=.25;J.tl=-.05;J.kl=.2;J.lift=.06*sw*(1-fo);break}
   case'ready':{crouch(.2);J.ab=.55;J.al=J.ar=-.5;J.el=J.er=.55;J.lean=.22;J.lift=Math.abs(Math.sin(now*.012))*.03;J.hp=.05;J.tl=J.tr=-.05;J.tlr=J.trr=.12;break}
   /* first touches off the thigh, a volley swung through side-on, an overhead kick and a keeper spreading himself */
   case'thigh':{const k=Math.sin(Math.PI*u);if(dd>=0){J.tr=-1.15*k;J.kr=1.3*k}else{J.tl=-1.15*k;J.kl=1.3*k}J.ab=.35;J.al=J.ar=-.35*k;J.hp=.55*k;crouch(.04);break}
@@ -4475,10 +4482,10 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
    else{J.trr+=.28*step;J.tr-=.34*step;J.kr+=.24*step}
    break}
  }
- const hb=gk&&M.carrier===p&&!M.gkb&&(pose==='hold'||pose==='throw'||
+ const hb=gk&&M.carrier===p&&!M.gkb&&(pose==='hold'||pose==='throw'||pose==='catchHigh'||pose==='scoop'||pose==='punt'&&u<.4||
   (!live&&!pose&&(p.side?p.y:1-p.y)<.165&&p.x>.2&&p.x<.8));
  p._hb=hb||M.held===p;
- if(p._hb&&pose!=='hold'&&pose!=='throw'&&pose!=='throwin'&&pose!=='dive'){J.al=J.ar=-.95;J.el=J.er=1.35;J.ab=.22}
+ if(p._hb&&pose!=='hold'&&pose!=='throw'&&pose!=='throwin'&&pose!=='dive'&&pose!=='catchHigh'&&pose!=='scoop'&&pose!=='punt'){J.al=J.ar=-.95;J.el=J.er=1.35;J.ab=.22}
  if(touch)J.ikw*=1-J.plantWeight;
  if(!st.mode&&!p.walk&&!p._ikOff&&sp>1.9&&(!pose||J.plant)){
   // Blend out as the support leg takes the weight of a shot or first touch.
@@ -4985,6 +4992,8 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
  if(p.slot===0){const dg=e2h(b.x-34,b.y-oy),o=E.own;
   if(o&&o.side!==s&&dg<22&&dg>3&&!E.dead){const cov=e2Team(s).some(q=>q.slot>0&&!q.gone&&Math.abs(q.e.y-oy)<Math.abs(o.e.y-oy)-1&&Math.abs(q.e.x-o.e.x)<5);
    if(!cov){const rd=Math.min(dg-2.2,dg*.55+1.5),ux=(o.e.x-34)/dg,uy=(o.e.y-oy)/dg;e.tx=34+ux*rd;e.ty=oy+uy*rd;e.run=1;e.jog=0;p.e.rush=E.t;return}}
+  /* set position: when they are attacking his goal he sits on his heels, weight forward, hands ready */
+  if(o&&o.side!==s&&dg<28&&!E.dead&&(!p.pose||p.pose==='ready'))setPose(p,'ready',260);
   const dep=e2cl(dg*.09,1,att?10:5),k=dep/Math.max(dg,1);e.tx=34+(b.x-34)*Math.min(.5,k*1.2);e.ty=oy+dir*dep;e.jog=1;e.run=0;return}
  const bo=Math.abs(b.y-oy),L=e2cl(bo*(att?.55:.48)+(att?9:-6)+mb,11,att?52:38),depth=e2cl((75-sl.y)/58,0,1.05)*(att?36:30),fromOwn=L+depth;
  let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=att?34+(xs/100*68-34)*1.14+(b.x-34)*.12:34+(xs/100*68-34)*.78+(b.x-34)*.34;
@@ -5068,13 +5077,13 @@ function e2Act(E,o,c){const e=o.e;e.cd=.2+Math.random()*.13;
   e.skill={k,t:E.t,D:c.D,ok,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?550:480,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
  if(c.k==='drib'){e.dd=[c.ux,c.uy];e.tx=e.x+c.ux*7;e.ty=e.y+c.uy*7;e.run=e2Press(o)<.4&&c.u>.05?1:0;e.jog=0;return}
  if(c.k==='hold'){const s=o.side,dir=e2dir(s);let bx=0,by=0;for(const r of e2Team(1-s)){const d=e2h(r.e.x-e.x,r.e.y-e.y);if(d<6){bx-=(r.e.x-e.x)/d;by-=(r.e.y-e.y)/d}}const l=e2h(bx,by);e.dd=l?[bx/l,by/l]:[0,dir];e.tx=e.x+e.dd[0]*3;e.ty=e.y+e.dd[1]*3;e.run=0;e.jog=1;e.cd=.22;return}
- const k={by:o,t:.11,...c};if(c.cross)k.cross=1;if(c.k==='shot'){const gk=e2GK(1-o.side),side=gk&&gk.e.x>34?-1:1,sd=Math.random()<.78?side:-side;k.tx=34+sd*(E2C.GW-.5-Math.random()*1.0);k.tz=.25+Math.random()*Math.random()*1.9;k.ty=e2gy(o.side)}
+ const k={by:o,t:c.punt?.26:.11,...c};if(c.cross)k.cross=1;if(c.k==='shot'){const gk=e2GK(1-o.side),side=gk&&gk.e.x>34?-1:1,sd=Math.random()<.78?side:-side;k.tx=34+sd*(E2C.GW-.5-Math.random()*1.0);k.tz=.25+Math.random()*Math.random()*1.9;k.ty=e2gy(o.side)}
  if(c.k==='clear'){const s=o.side;k.tx=e2cl(e.x+(Math.random()-.5)*30,6,62);k.ty=e2cl(e.y+e2dir(s)*(35+Math.random()*15),5,100);k.mode='l'}
  E.kick=k;e.dd=null;e.tx=e.x;e.ty=e.y;
  // This step already counts toward the wind-up, before the pose clock advances.
  const style=k.k==='shot'?e2ShotStyle(o,k):k.k==='clear'?'clear':k.cross?'cross':k.mode==='l'?'loft':k.d>15?'driven':'short';
  o.kickTo={x:(k.tx??e.x)/68,y:(k.ty??e.y)/105,style,hit:(Math.ceil(k.t*60)-1)*1000/60};
- setPose(o,o.slot===0&&c.throw?'throw':'kick',o.slot===0?420:300,(k.tx||e.x)>e.x?1:-1)}
+ setPose(o,o.slot===0&&c.throw?'throw':o.slot===0&&c.punt?'punt':'kick',o.slot===0?(c.punt?620:420):300,(k.tx||e.x)>e.x?1:-1)}
 const e2GK=s=>M.pl.find(p=>p.side===s&&p.slot===0&&!p.gone);
 function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(E.t-k.t<.42)return;e.skill=null;
  // The challenge may already have been settled during the feint.
@@ -5253,7 +5262,7 @@ function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const 
   return}}
 /* ---------- striking the ball ---------- */
 function e2Launch(E,k){const c0=k.k;const o=k.by,b=E.ball,a=e2At(o),press=e2Press(o),s=o.side;E.own=null;E.kickT=E.t;E.lt=o;E.lts=s;E.tid++;E.chain=E.chain||[];
- const z0=k.throw?2:b.z;b.z=z0;
+ const z0=k.throw?2:k.punt?.7:b.z;b.z=z0;
  if(k.k==='shot')return e2ShotStart(E,k,a,press);
  const d0=e2h(k.tx-b.x,k.ty-b.y)||1,err=.01+Math.pow((100-a.pas)/100,1.3)*.17+press*(.015+.13*(1-a.pas/100))+(k.mode==='l'?.02:0),an=e2rn()*err,c=Math.cos(an),sn=Math.sin(an),ux0=(k.tx-b.x)/d0,uy0=(k.ty-b.y)/d0,ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c,vk=1+e2rn()*(.03+Math.pow((100-a.pas)/100,1.3)*.16);
  if(k.mode==='l'||k.throw||k.cross){const vh=(k.throw?e2cl(6+d0*.4,7,14):e2cl(8+d0*.33,11,25))*vk,T=d0/vh*(1+.0035*d0);b.vx=ux*vh;b.vy=uy*vh;b.vz=(E2C.G*T/2)*(k.cross?.82:1)-(z0-0)/T*.5}
@@ -5299,7 +5308,9 @@ function e2Keeper(E,dt){const sh=E.shot;if(!sh||sh.done||!sh.plan||!sh.plan.on)r
  if(pl.go&&gk.pose==='dive'){const left=Math.max(.12,sh.t+pl.t-E.t-.05),tx=pl.wrong?gk.e.x+pl.wrong*2:pl.save?kx:kx-Math.sign(kx-gk.e.x||1)*pl.mo,need=tx-gk.e.x;gk.e.vx=e2cl(need/left,pl.save?-14:-9,pl.save?14:9);gk.e.vy=0}
  const atK=Math.abs(b.y-gk.e.y)<.9&&Math.abs(b.x-gk.e.x)<1.7&&(gk.e.y-gy)*(b.y-gy)>=0;
  if(pl.save&&(atK||Math.abs(b.y-gy)<1.4&&Math.abs(b.x-pl.x)<1.5)){/* the save: the ball comes off the keeper where he is */
-  if(pl.catch){E.ball.vx=E.ball.vy=E.ball.vz=0;e2ShotEnd(E,'save');E.own=gk;E.lt=gk;E.lts=gk.side;e2Restart('gkh',gk.side,gk.e.x,gk.e.y,gk);return}
+  if(pl.catch){if(gk.pose!=='dive')setPose(gk,b.z>1.55?'catchHigh':b.z<.45?'scoop':'hold',b.z>1.55?750:b.z<.45?650:700);E.ball.vx=E.ball.vy=E.ball.vz=0;e2ShotEnd(E,'save');E.own=gk;E.lt=gk;E.lts=gk.side;e2Restart('gkh',gk.side,gk.e.x,gk.e.y,gk);return}
+  if(b.z>1.95&&Math.abs(b.x-34)<E2C.GW-.2){/* tipped over the bar: out for a corner */setPose(gk,'tip',700,b.x>gk.e.x?1:-1);
+   b.vx*=.3;b.vy=Math.sign(gy-gk.e.y||1)*(2.5+Math.random());b.vz=4.2+Math.random()*1.5;b.z=Math.max(b.z,2.1);E.kickT=E.t;E.lt=gk;E.lts=gk.side;E.tid++;e2ShotEnd(E,'save');rt(M,gk.side,0,.12);return}
   if(b.z>1.75&&gk.pose!=='dive')setPose(gk,'punch',650,0);
   for(const p of e2Team(gk.side))if(p!==gk&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-gk.e.x,p.e.y-gk.e.y)<22&&Math.random()<.45)e2Later(E,.6+Math.random()*.6,()=>{if(!e2Locked(p))setPose(p,'clap',1600)});
   const dir=-e2dir(1-sh.s);b.vy=Math.abs(b.vy)*(.18+Math.random()*.22)*-Math.sign(b.vy);b.vx=(Math.random()-.5)*10+(b.x>34?3:-3);b.vz=1.5+Math.random()*3.5;b.y=atK?gk.e.y+(gy===0?.5:-.5):gy===0?.6:104.4;b.x=atK?gk.e.x+(b.x-gk.e.x)*.6:b.x;
@@ -5384,7 +5395,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  if(D.k==='throw'){setPose(tk,'throwin',900);E.dead.thr=E.dead.thr||E.t;if(E.t-E.dead.thr<.48){D.go=0;return}E.dead=null;E.own=tk;const c=e2SetPass(E,tk);const t=c?c:{to:null,tx:e2cl(tk.e.x+(tk.e.x<34?8:-8),3,65),ty:e2cl(tk.e.y+e2dir(D.s)*10,3,102)};E.kick={by:tk,t:0,k:'pass',mode:'l',throw:1,to:t.to,tx:t.tx,ty:t.ty};return}
  if(D.direct){E.dead=null;E.own=tk;const xg=e2Xg(D.s,D.x,D.y)*.55;e2Act(E,tk,{k:'shot',xg});if(D.wall)D.wall.forEach(p=>setPose(p,'jump',520));return}
  /* goal kicks, keeper in hand, other free kicks: pick the best ball */
- E.dead=null;E.own=tk;const c=e2SetPass(E,tk);if(c){if(D.gkh&&c.d<32){e2Act(E,tk,{...c,throw:1,mode:'l'})}else e2Act(E,tk,c)}else{const k={k:'pass',mode:'l',to:null,tx:e2cl(34+(Math.random()-.5)*40,6,62),ty:e2cl(52.5+e2dir(D.s)*10,10,95),d:45};e2Act(E,tk,k)}}
+ E.dead=null;E.own=tk;const c=e2SetPass(E,tk);if(c){if(D.gkh&&c.d<32){e2Act(E,tk,{...c,throw:1,mode:'l'})}else if(D.gkh){e2Act(E,tk,{...c,punt:1,mode:'l'})}else e2Act(E,tk,c)}else{const k={k:'pass',mode:'l',to:null,tx:e2cl(34+(Math.random()-.5)*40,6,62),ty:e2cl(52.5+e2dir(D.s)*10,10,95),d:45};e2Act(E,tk,k)}}
 /* ---------- replay of the goal ---------- */
 function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3300&&f.t<=g+600);if(fr.length<20)return;E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo,drive:p.drive,cut:p.cut,tap:p.tap,bumpX:p.bumpX,bumpY:p.bumpY}))};M.rep=E.rep;M.conf=[];M.btr=[];
  const gl=M.el.querySelector('.gol');if(gl)gl.className='gol';const r=M.el.querySelector('.rpl');r.classList.add('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz')}
