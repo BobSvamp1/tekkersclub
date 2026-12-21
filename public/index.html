@@ -207,6 +207,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .formline small{color:var(--mute);display:block;font-size:12px;line-height:1.4}
 .formfive{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0}
 .formfive b{padding:6px 0;text-align:center;background:#060e27a8;border-bottom:2px solid currentColor;font:800 16px/1 var(--hd)}
+.card.homegrown,.mini.homegrown{--m1:#ffe18a;--m2:#2adac6;--m3:#073349;--pbg:radial-gradient(ellipse at 70% 8%,#28c4bf,#105674 40%,#071933 76%);--t:#fff;--np:linear-gradient(105deg,#0d535f,#071733);--nt:#ffe69a}
+.card.homegrown .evb{background:#ffdf82;color:#102144;letter-spacing:.07em}
+.homegrown .r b{color:#ffdf82}
+.yac .promote{width:100%;margin-top:5px;font-size:16px}
 .yac{background:linear-gradient(115deg,#113e4b,#101e40 75%);border:1px solid #326777;border-left:3px solid #46f3c7;padding:13px;margin:10px 0;clip-path:var(--ch);color:#fff;text-align:left;width:100%}
 .yac strong,.yac em{font:800 21px/1.1 var(--hd);text-transform:uppercase;display:block}
 .yac em{color:#ffda74;font-size:16px}
@@ -1471,6 +1475,7 @@ function comp(p,k){const s=p.st;if(p.pos==='GK')return k==='gk'?.3*s[0]+.3*s[3]+
  return k==='cre'?.3*s[0]+.35*s[3]+.2*s[2]+.15*s[5]:k==='fin'?.75*s[1]+.25*s[3]:k==='mid'?.45*s[2]+.3*s[3]+.15*s[5]+.1*s[4]:k==='def'?.55*s[4]+.25*s[5]+.2*s[0]:s[0]}
 // Derived cards are only used by this club. Keep the catalog, Evolutions and sale values intact.
 function potential(p){
+ if(p.graduate)return p.graduate.ceiling-p.b0;
  const levels=p.sp||p.tw!=null?1:p.b0>=85?2:p.b0>=75?3:p.b0>=65?5:7;
  return Math.min(99-p.b0,levels)
 }
@@ -1540,9 +1545,41 @@ function fresh(){const used=new Set(),lo=P.filter(p=>p.ovr<=61&&!p.sp&&p.tw==nul
  while(used.size<18)used.add(pick(lo).id);
  const owned={};used.forEach(i=>owned[i]=1);
  return{coins:2000,owned,squad:(()=>{const xi=fitXI('433',[...used]);return{f:'433',xi,bench:[...used].filter(i=>!xi.includes(i)).slice(0,7)}})(),tac:{m:'bal',s:'bal'},name:'Tekkers FC',rec:{w:0,d:0,l:0},cup:null,draft:null,season:{div:10,m:0,pts:0,res:[],opp:null,best:10},evo:{active:{},done:{}},boost:{},club:{sh:'shield',pat:'plain',sym:'none',c1:'#0c9b5f',c2:'#f5c542',ab:''},mkt:{list:[],sold:[]},trophies:0,packs:['bronze','bronze'],daily:'',sbc:{},isNew:1}}
+const hsh=n=>{n=Math.imul(n+1,2654435761)>>>0;n^=n>>>15;return Math.imul(n,2246822519)>>>0};
+const HSTY=['crop','sidepart','quiff','slick','buzz','fade','curltop','afro','hightop','twists','cornrows','bun','long','bald','hawk'];
+const HCAT=[0,0,0,0,1,1,0,3,3,3,1,2,2,4,5];
+// Resolve unique cards by ID without changing catalog iteration for packs, draft or AI.
+const youthNation={SE:0,ES:6,AR:8,NG:17,BR:NATIONS.push({n:'Brazil',f:'br',r:'latin'})-1};
+const academyLeague=LEAGUES.push('Youth Academy')-1;
+function playerClub(p){return p.graduate?{...p.graduate.origin,lg:academyLeague}:CLUBS[p.club]}
+function graduateCard(g){
+ const [first,last]=g.name.split(' '),seed=g.seed;
+ const p={id:g.id,first,last,pos:g.pos,nat:youthNation[g.country],club:'academy:'+g.origin.n,lg:academyLeague,
+  graduate:g,ovr:g.ovr,b0:g.ovr,s0:g.stats.slice(),st:g.stats.slice(),sp:0,
+  look:{s:seed%6,h:Math.floor(seed/6)%5,b:0}};
+ p.look.hs=HCAT[hairOf({id:seed,look:p.look})];
+ return p
+}
+function registerGraduates(entries){
+ for(const [id,t] of Object.entries(entries||{})){
+  const g=t?.graduate;
+  if(g&&Number.isSafeInteger(g.id)&&g.id>=5000000000&&String(g.id)===id)
+   Object.defineProperty(P,id,{value:graduateCard(g),configurable:true,writable:true})
+ }
+}
+function restoreGraduates(w){registerGraduates(w.career);registerGraduates(w.training)}
+function graduateInfo(p){
+ const g=p.graduate;if(!g)return '';
+ const c=g.career;
+ return `<section class="yac"><em>Academy graduate · Homegrown</em><strong>${esc(g.origin.n)}</strong>
+ <small>Promoted at ${g.age} · ${g.ovr} OVR · Potential ${g.ceiling}</small>
+ <small>All clubs · ${c.apps} games · ${c.g} goals · ${c.a} assists${p.pos==='GK'?' · '+c.cs+' clean sheets':''}</small>
+ <small>★ ${c.stars} star performances (9.0+, 45 min) · ${c.hatTricks} hat-tricks</small></section>`
+}
 let S;
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.owned&&v.squad)S=Object.assign(fresh(),v,{isNew:0})}catch(e){}
 if(!S){S=fresh();if(AC.token){AC.rev=0;AC.dirty=0}}
+restoreGraduates(S);
 if(S.name==='Prime XI FC')S.name='Tekkers FC';
 if(!S.squad.xi||S.squad.xi.length!==11||S.squad.xi.some(i=>!S.owned[i]))S.squad.xi=fitXI(S.squad.f,Object.keys(S.owned).map(Number));
 applyBoosts();
@@ -1553,7 +1590,7 @@ const myClub=()=>Object.assign({},S.club,{ab:S.club.ab||abbr(S.name)});
 const me=()=>Object.assign(myClub(),{me:1,name:S.name,f:S.squad.f,xi:S.squad.xi.slice(),rating:myT().rating,tac:{...S.tac},bench:(benchClean(),S.squad.bench.slice())});
 
 /* ---------- art ---------- */
-function flagBg({f,c}){const L='linear-gradient(';switch(f){
+function flagBg({f,c}){if(f==='br')return 'radial-gradient(circle,#173889 21%,#ffda27 22% 39%,#009b3a 40%)';const L='linear-gradient(';switch(f){
  case'v':return`${L}90deg,${c[0]} 33.4%,${c[1]} 33.4% 66.6%,${c[2]} 66.6%)`;
  case'h':return`${L}180deg,${c[0]} 33.4%,${c[1]} 33.4% 66.6%,${c[2]} 66.6%)`;
  case'h3':return`${L}180deg,${c[0]} 25%,${c[1]} 25% 75%,${c[2]} 75%)`;
@@ -1615,21 +1652,20 @@ function badName(raw) {
 
 const cleanName = (s, fallback) => (badName(s) ? fallback : s);
 
-const hsh=n=>{n=Math.imul(n+1,2654435761)>>>0;n^=n>>>15;return Math.imul(n,2246822519)>>>0};
 const shade=(hx,t)=>{const n=parseInt(hx.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(t>0?v+(255-v)*t:v*(1+t)).toString(16).padStart(2,'0')).join('')};
 const SPON=['VOLTRA','NORVIA','AERIX','SOLMAR','KESTREL','ORBIQ','HALDEN','MIRAVO','LUMEN','TORVA'];
 const EYES=['#3a2414','#4a2e18','#5c3b20','#2f4f73','#4d6a3a','#6b7f8f'];
 /* ink outline around card portraits; colour follows the card tier */
 const FOL={bronze:'#2e1405',silver:'#141c27',gold:'#2f1d00',prime:'#24040f',mythic:'#170630',totw:'#050505'};
-function face(p,ol){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>>4)%3:(h>>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
+function face(p,ol){const L=p.look,k=playerClub(p),h=hsh((p.graduate?.seed??p.id)+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>>4)%3:(h>>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
  let o=`<svg viewBox="0 0 100 100" class="face">${ol?`<g filter="url(#fo-${tier(p)})">`:''}`;o+=hairBack(hairOf(p),xl,xr,hg,hc);
- o+=`<path d="M1 100C2 85 13 77 29 74L41 69H59L71 74C87 77 98 85 99 100Z" fill="url(#kt${k.id})"/>`;
+ o+=`<path d="M1 100C2 85 13 77 29 74L41 69H59L71 74C87 77 98 85 99 100Z" fill="${p.graduate?k.c1:`url(#kt${k.id})`}"/>`;
  o+=`<path d="M10 82C19 77 28 75 37 72M90 82C81 77 72 75 63 72" stroke="${k.c2}" stroke-width="1.8" fill="none" opacity=".85"/>`;
  o+=`<path d="M28 86C32 92 31 97 29 100M72 86C68 92 69 97 71 100M50 86V100" stroke="#000" stroke-opacity=".16" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
  o+=h%2?`<path d="M40.6 50H59.4V70L50 83L40.6 70Z" fill="${sk}"/>`:`<path d="M40.6 50H59.4V74C56 77.5 44 77.5 40.6 74Z" fill="${sk}"/>`;
  o+=`<path d="M40.6 50H59.4V60C55 64 45 64 40.6 60Z" fill="#000" opacity=".2"/><path d="M40.6 50V74M59.4 50V74" stroke="#000" stroke-opacity=".12" stroke-width="1.6"/><path d="M45 66Q50 69 55 66" stroke="#000" stroke-opacity=".1" stroke-width="1" fill="none"/>`;
  o+=h%2?`<path d="M38 70 50 83 62 70" fill="none" stroke="${k.c2}" stroke-width="3.4" stroke-linejoin="round"/>`:`<path d="M37.5 70.5Q50 79 62.5 70.5" fill="none" stroke="${k.c2}" stroke-width="3.4"/>`;
- o+=`<path d="M63 82.5h6v3.6c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4Z" fill="${k.c2}"/><text x="50" y="95.5" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-style="italic" font-size="6.4" fill="${k.c2}" opacity=".9">${SPON[k.id%SPON.length]}</text>`;
+ o+=`<path d="M63 82.5h6v3.6c0 2-1.4 3.3-3 4-1.6-.7-3-2-3-4Z" fill="${k.c2}"/><text x="50" y="95.5" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-style="italic" font-size="6.4" fill="${k.c2}" opacity=".9">${p.graduate?esc(k.ab):SPON[k.id%SPON.length]}</text>`;
  o+=`<path d="M${xl-.6} 36c-4-1.2-5.6 1.6-5 5.8.6 4.2 2.8 6.8 5.4 6.6Z" fill="url(#sk${s})"/><path d="M${xr+.6} 36c4-1.2 5.6 1.6 5 5.8-.6 4.2-2.8 6.8-5.4 6.6Z" fill="url(#sk${s})"/>`;
  o+=`<path d="M50 14.5C${xr+2.5} 14.5 ${xr} 27 ${xr} 37.5C${xr} 46.5 ${xr-2} 52.5 ${50+fw*.55} 57.5C56 ${J+1} 53.2 ${J+2.6} 50 ${J+2.6}S44 ${J+1} ${50-fw*.55} 57.5C${xl+2} 52.5 ${xl} 46.5 ${xl} 37.5C${xl} 27 ${xl-2.5} 14.5 50 14.5Z" fill="url(#sk${s})"/>`;
  o+=`<path d="M${xr} 33c.5 12-3 21-9.5 26 4.5-7 6-15 5.5-25Z" fill="#000" opacity=".13"/><path d="M${xl+3} 46c3 5 7 7 10 8M${xr-3} 46c-3 5-7 7-10 8" stroke="#000" stroke-opacity=".08" stroke-width="2" fill="none"/>`;
@@ -1644,8 +1680,6 @@ function face(p,ol){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L
  o+=`<ellipse cx="46" cy="${HSTY[hairOf(p)]==='bald'?20:26}" rx="7" ry="4" fill="#fff" opacity=".13"/><path d="M${xl} 30C${xl-.4} 40 ${xl+1} 50 ${50-fw*.6} 57" stroke="#fff" stroke-opacity=".22" stroke-width="1" fill="none"/>`;
  return o+(ol?'</g>':'')+'</svg>'}
 /* hairstyles: 15 cuts, picked per player so neighbours rarely match */
-const HSTY=['crop','sidepart','quiff','slick','buzz','fade','curltop','afro','hightop','twists','cornrows','bun','long','bald','hawk'];
-const HCAT=[0,0,0,0,1,1,0,3,3,3,1,2,2,4,5];
 function hairOf(p){const L=p.look;if(L.st!=null)return L.st;const r=hsh(p.id*31+5),s=L.s;
  const W=s>=4?[0,0,0,0,16,16,10,14,7,11,9,3,0,10,4]:s>=2?[12,8,10,8,9,13,9,3,1,2,2,6,6,5,6]:[16,13,12,10,9,12,5,0,0,0,0,6,8,5,4];
  let t=r%W.reduce((a,b)=>a+b,0),i=0;while(t>=W[i]){t-=W[i];i++}return L.st=i}
@@ -1685,8 +1719,8 @@ function hairSVG(t,xl,xr,g,c,h){const st=`stroke="${shade(c,-.45)}" stroke-opaci
  default:return`<path d="M${xl} 34C${xl-1.5} 17 44 7 57 8.5C65 9.5 ${xr+1.5} 17 ${xr} 33C${xr-2} 25.5 60 21.5 53.5 21.5C46.5 21.5 41.5 25.5 ${xl+1.5} 33Z" fill="${g}"/><path d="M45 10Q52 12 57 18M50 8.5Q58 10 61 16M42 13Q47 15 50 20" ${st}/>`}}
 const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.st[3]-48)/10)+(h%2),1,5),wf:clamp(2+(h>>3)%3+(p.ovr>=86?1:0),1,5)}};
 function card(p,cls='',shift=p.formShift){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}">${formMark(shift)}<i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
-const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}">${formMark(p.formShift)}<i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+ return`<div class="card t-${tier(p)}${p.graduate?' homegrown':''}${p.evo?' evo':''} ${cls}" data-pid="${p.id}">${formMark(shift)}<i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.graduate?'<i class="evb">ACADEMY</i>':p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(playerClub(p))}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
+const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.graduate?' homegrown':''}${p.evo?' evo':''}">${formMark(p.formShift)}<i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* ---------- packs v2 ---------- */
 const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
 document.documentElement.style.setProperty('--crimp',PK_CRIMP);
@@ -2157,8 +2191,8 @@ function evoList(){const act=Object.values(S.evo.active);
  h+=`<h2 class="h">Evolutions</h2><div class="sbcs">${EVOS.map(e=>{const a=S.evo.active[e.id];return`<div class="sbc${a?' done':''}" style="--c:var(--acc)"><div class="sbt"><b>${e.n}</b><span class="tag ok">+${e.up.o} OVR</span></div><small>${e.d}</small><small class="rqs">${Object.entries(e.obj).map(([k,n])=>OBJ[k].replace('{n}',n)).join(' · ')}</small><small>${e.el}</small><div class="sbr"><span class="rwc evx">${upText(e)}</span></div>${a?`<small>Running with ${esc(P[a.pid].last)}</small>`:`<button class="btn sm${S.coins>=e.cost?'':' dis'}" data-a="evStart" data-v="${e.id}"><i class="cn"></i>${fmt(e.cost)}</button>`}</div>`}).join('')}</div>`;
  return h}
 ACT.evStart=eid=>{const e=EVOS.find(x=>x.id===eid);if(S.evo.active[eid])return;if(S.coins<e.cost)return toast('Not enough coins');const done=S.evo.done[eid]||[];
- const l=Object.keys(S.owned).map(Number).map(i=>P[i]).filter(p=>e.ok(p)&&!evoOf(p.id)&&!done.includes(p.id)&&!listed(p.id)).sort((a,b)=>S.squad.xi.includes(b.id)-S.squad.xi.includes(a.id)||b.ovr-a.ovr);
- sheet(`<h3>${e.n}</h3><p class="sub">${e.el}. Costs ${fmt(e.cost)} coins. Players in your starting XI are listed first.</p><div class="plist">${l.map(p=>`<button class="prow" data-a="evPick" data-v="${eid}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${S.squad.xi.includes(p.id)?'ok':'mid'}">${S.squad.xi.includes(p.id)?'In XI':'Bench'}</span></button>`).join('')||'<p class="note">No eligible players in your club right now.</p>'}</div>`)};
+ const l=Object.keys(S.owned).map(Number).map(i=>P[i]).filter(p=>!p.graduate&&e.ok(p)&&!evoOf(p.id)&&!done.includes(p.id)&&!listed(p.id)).sort((a,b)=>S.squad.xi.includes(b.id)-S.squad.xi.includes(a.id)||b.ovr-a.ovr);
+ sheet(`<h3>${e.n}</h3><p class="sub">${e.el}. Costs ${fmt(e.cost)} coins. Players in your starting XI are listed first.</p><div class="plist">${l.map(p=>`<button class="prow" data-a="evPick" data-v="${eid}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${S.squad.xi.includes(p.id)?'ok':'mid'}">${S.squad.xi.includes(p.id)?'In XI':'Bench'}</span></button>`).join('')||'<p class="note">No eligible players in your club right now.</p>'}</div>`)};
 ACT.evPick=async v=>{const[eid,pid]=v.split(':'),e=EVOS.find(x=>x.id===eid);if(S.coins<e.cost)return toast('Not enough coins');if(ONLINE()){const x=await econ('evo',{e:eid,id:+pid});if(!x.ok)return toast(eMsg(x))}else S.coins-=e.cost;S.evo.active[eid]={e:eid,pid:+pid,prog:{}};save();setCoins();ACT.close();go('club');toast(P[+pid].last+' started '+e.n)};
 ACT.evXI=pid=>{pid=+pid;const p=P[pid],sl=FORM[S.squad.f],xi=S.squad.xi;let i=sl.findIndex((s,j)=>s.p===p.pos&&fit(P[xi[j]],s.p)<1);if(i<0){let lo=1e9;sl.forEach((s,j)=>{if(s.p===p.pos&&P[xi[j]].ovr<lo){lo=P[xi[j]].ovr;i=j}})}
  if(i<0)return toast(`No ${p.pos} spot in your ${FN[S.squad.f]}. Change formation in Squad.`);xi[i]=pid;save();go('club');toast(p.last+' is in the starting XI')};
@@ -2186,7 +2220,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 function peekOpen(s){if(!LP||LP.s!==s)return;const slot=s.classList.contains('slot');let p,sl=null,ft=1,ch=0,dr=0,mq=null;
  if(slot){const i=+s.dataset.v;dr=s.dataset.a==='dSlot';mq=M&&(s.dataset.a==='oppSlot'||s.dataset.a==='pmMe')?M.sq[s.dataset.a==='oppSlot'?1:0]:null;const d=S.draft,f=mq?mq.f:dr?d.f:S.squad.f,xi=mq?mq.xi:dr?d.xi:S.squad.xi,id=xi[i];if(id==null){LP=null;return}p=P[id];const T=team(xi,f);sl=FORM[f][i];ft=fit(p,sl.p);ch=T.ch[i]}
  else{p=P[+s.dataset.pid];if(!p){LP=null;return}}
- const lb=p.pos==='GK'?GKK:SK,x=xtra(p),k=CLUBS[p.club],r=s.getBoundingClientRect();
+ const lb=p.pos==='GK'?GKK:SK,x=xtra(p),k=playerClub(p),r=s.getBoundingClientRect();
  LP.open=1;vib(15);tone(880,.08,{type:'triangle',vol:.05});
  const el=document.createElement('div');el.className='peek';el.style.setProperty('--ox',(r.left+r.width/2-innerWidth/2).toFixed(0)+'px');el.style.setProperty('--oy',(r.top+r.height/2-innerHeight/2).toFixed(0)+'px');
  el.innerHTML=`<div class="pkc"><div class="pcard" style="filter:drop-shadow(0 0 26px ${GLOW[tier(p)]}aa)">${card(p,'shine')}</div><div class="pinf"><b>${esc(p.first)} ${esc(p.last)}</b><span>${flag(p.nat,'fl2')} ${esc(k.n)} · ${LEAGUES[k.lg]}</span>
@@ -2208,12 +2242,13 @@ const mv=(p,d=dayNo())=>{
 };
 // Build a transferable view from the catalog. Club Evolutions never enter scout prices or listings.
 function marketCard(id,t){
- const p=P[id],base={...p,ovr:p.b0,st:p.s0,evo:0};
+ const p=t?.graduate?graduateCard(t.graduate):P[id],base={...p,ovr:p.b0,st:p.s0,evo:0};
  return {...trained(base,{[id]:t}),marketBase:base,marketTraining:t}
 }
 const saleCard=id=>ONLINE()?marketCard(id,S.training?.[id]):P[id];
 const offerCard=l=>marketCard(l.pid,l.training);
 function transferInfo(p){
+ if(p.graduate)return graduateInfo(p)+`<p class="sub">Managers only · Level ${p.marketTraining.picks.length} · ${p.marketTraining.xp} XP included</p>`;
  const t=p.marketTraining;
  if(!t||(!t.picks.length&&!t.xp))return '';
  const gain=mv(p)-mv(p.marketBase);
@@ -2237,8 +2272,8 @@ ACT.stab=v=>{stab=v;if(ONLINE()&&v!=='packs'){mkLoad()}go('store')};ACT.mktGo=()
 ACT.mf=v=>{const[k,x]=v.split(':');mf[k]=x;go('store')};
 function mktBuyHTML(){const o=mktOffers(),ch=(k,list)=>`<div class="chips">${list.map(x=>`<button class="chip${mf[k]===x[0]?' on':''}" data-a="mf" data-v="${k}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
  return`<p class="sub" style="margin-top:14px">New players are listed every day and prices move daily. Buy low, sell high.</p>${ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])}${ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])}${ch('s',[['price','Cheapest'],['ovr','Best rated']])}
- <div class="plist">${o.map(({p,price})=>`<button class="prow mrow" data-a="mView" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${trTag(p)}<span class="mpr${S.coins<price?' no':''}"><i class="cn"></i>${fmt(price)}</span></button>`).join('')||'<p class="note">Nothing today. Check back tomorrow.</p>'}</div>`}
-ACT.mView=id=>{const p=ONLINE()?marketCard(+id):P[+id],price=ONLINE()?scoutPrice(p):offerPrice(p);sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>${LEAGUES[CLUBS[p.club].lg]}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p>${ONLINE()?'<p>Sold by the <em class="sct">Scout</em></p>':''}</div></div>
+ <div class="plist">${o.map(({p,price})=>`<button class="prow mrow" data-a="mView" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span>${trTag(p)}<span class="mpr${S.coins<price?' no':''}"><i class="cn"></i>${fmt(price)}</span></button>`).join('')||'<p class="note">Nothing today. Check back tomorrow.</p>'}</div>`}
+ACT.mView=id=>{const p=ONLINE()?marketCard(+id):P[+id],price=ONLINE()?scoutPrice(p):offerPrice(p);sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(playerClub(p).n)}</p><p>${LEAGUES[playerClub(p).lg]}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p>${ONLINE()?'<p>Sold by the <em class="sct">Scout</em></p>':''}</div></div>
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  <button class="btn w${S.coins<price?' dis':''}" data-a="mBuy" data-v="${p.id}">Buy now · <i class="cn"></i>${fmt(price)}</button>`)};
 /* every player purchase asks first: it is easy to tap a row by mistake */
@@ -2251,16 +2286,16 @@ function mktSellHTML(){return`<p class="sub" style="margin-top:14px">List player
  ${S.mkt.sold.length?`<h2 class="h">Recently sold</h2><div class="plist">${S.mkt.sold.map(x=>{const p=P[x.id];return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>Sold for ${fmt(x.price)} · you got ${fmt(x.net)}</small></span><span></span><span class="tag ok">Sold</span></div>`}).join('')}</div>`:''}`}
 ACT.mPick=()=>{const l=Object.keys(S.owned).map(Number).map(saleCard).filter(p=>!S.squad.xi.includes(p.id)&&!listed(p.id)&&!evoOf(p.id)).sort((a,b)=>b.ovr-a.ovr);
  sheet(`<h3>List a player</h3><p class="sub">Starting XI players and players in an Evolution can't be listed.${ONLINE()?' Other managers and the scouts can buy the players you list.':''}</p><div class="plist">${l.map(p=>`<button class="prow" data-a="mList" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · value ${fmt(mv(p))}</small></span><span></span><span class="tag mid">List</span></button>`).join('')||'<p class="note">No players free to list.</p>'}</div>`)};
-ACT.mList=id=>{const p=saleCard(+id);if(S.squad.xi.includes(p.id))return toast('Take him out of your starting XI first');if(!ONLINE()&&S.mkt.list.length>=10)return toast('You can list up to 10 players');document.querySelectorAll('#ov .sh').forEach(x=>x.remove());LS={id:p.id,price:mv(p),preview:JSON.stringify(p.marketTraining||null)};sheet('<div id="lsx"></div>');lsRender()};
+ACT.mList=id=>{const p=saleCard(+id);if(S.squad.xi.includes(p.id))return toast('Take him out of your starting XI first');if(!ONLINE()&&S.mkt.list.length>=10)return toast('You can list up to 10 players');document.querySelectorAll('#ov .sh').forEach(x=>x.remove());LS={id:p.id,price:Math.max(50,mv(p)),preview:JSON.stringify(p.marketTraining||null)};sheet('<div id="lsx"></div>');lsRender()};
 function lsRender(){const b=$('#lsx');if(!b||!LS)return;const p=saleCard(LS.id),m=mv(p),r=LS.price/m,e=expT(LS.price,p);
- b.innerHTML=`<h3>List ${esc(p.last)}</h3>${transferInfo(p)}${P[p.id].evo?'<p class="sub">Evolution boosts stay with your club.</p>':''}<div class="lsr"><div class="lsc">${card(p)}</div><div><small>Market value ${trTag(p)}</small><b><i class="cn"></i>${fmt(m)}</b><small>Your price</small><b class="lsp ${r>1.15?'hi':r<.95?'lo':''}"><i class="cn"></i>${fmt(LS.price)}</b><small>You get ${fmt(Math.round(LS.price*.95))} after the fee</small><small class="${e===Infinity?'bad':''}">Expected to sell: ${fmtT(e)}</small></div></div>
+ b.innerHTML=`<h3>List ${esc(p.last)}</h3>${transferInfo(p)}${P[p.id].evo?'<p class="sub">Evolution boosts stay with your club.</p>':''}<div class="lsr"><div class="lsc">${card(p)}</div><div><small>Market value ${trTag(p)}</small><b><i class="cn"></i>${fmt(m)}</b><small>Your price</small><b class="lsp ${r>1.15?'hi':r<.95?'lo':''}"><i class="cn"></i>${fmt(LS.price)}</b><small>You get ${fmt(Math.round(LS.price*.95))} after the fee</small><small class="${e===Infinity?'bad':''}">${p.graduate?'Managers only · 3 days':'Expected to sell: '+fmtT(e)}</small></div></div>
  <div class="pstep">${[-10,-2,2,10].map(x=>`<button class="btn2 sm" data-a="lsAdj" data-v="${x}">${x>0?'+':''}${x}%</button>`).join('')}</div>
  <div class="pstep three">${[['.9','Quick sale'],['1','Fair price'],['1.15','Greedy']].map(([f,l])=>`<button class="chip" data-a="lsSet" data-v="${f}">${l}</button>`).join('')}</div>
  <button class="btn w" data-a="lsGo" style="margin-top:14px">List for ${fmt(LS.price)}</button>`}
 /* rounding to price steps can swallow a small change (2% of 1,100 rounds back to 1,100), so always move at least one step */
 const pStep=v=>v<1000?10:v<10000?50:v<100000?250:1000;
 ACT.lsAdj=v=>{v=+v;const o=LS.price;let n=rnd(o*(1+v/100));if(n===o)n=v>0?o+pStep(o):o-pStep(o-1);LS.price=Math.max(50,rnd(n));lsRender()};
-ACT.lsSet=v=>{LS.price=rnd(mv(saleCard(LS.id))*+v);lsRender()};
+ACT.lsSet=v=>{LS.price=Math.max(50,rnd(mv(saleCard(LS.id))*+v));lsRender()};
 ACT.lsGo=()=>{if(!LS)return;if(ONLINE())return mkListGo();const p=P[LS.id];S.mkt.list.push({id:LS.id,price:LS.price,t:Date.now()});LS=null;save();ACT.close();toast(p.last+' is on the market');stab='sell';go('store')};
 ACT.mCancel=id=>{S.mkt.list=S.mkt.list.filter(l=>l.id!==+id);save();document.querySelectorAll('#ov .sh').forEach(x=>x.remove());toast('Listing cancelled');go(cur)};
 function mktTick(){if(ONLINE()||!S.mkt||!S.mkt.list.length)return;const now=Date.now(),sold=[];
@@ -2273,6 +2308,7 @@ function detailActs(p){p=saleCard(p.id);const inxi=S.squad.xi.includes(p.id),l=S
  if(l)return h+`<p class="sub" style="text-align:center">Listed for ${fmt(l.price)} · ${fmtT(expT(l.price,p))}</p><button class="btn2 w" data-a="mCancel" data-v="${p.id}">Cancel listing</button>`;
  if(inxi)return h+`<button class="btn2 w" disabled>In your starting XI</button>`;
  if(evoOf(p.id))return h+`<button class="btn2 w" disabled>Busy with an Evolution</button>`;
+ if(p.graduate)return h+`<button class="btn w" data-a="mList" data-v="${p.id}">List for managers</button>`;
  return h+`<div class="two"><button class="btn" data-a="mList" data-v="${p.id}">List on market</button><button class="btn2" data-a="qs" data-v="${p.id}">Quick sell ${fmt(val(p))}</button></div>`}
 
 /* ---------- swipe a bottom sheet down to close it ---------- */
@@ -2365,7 +2401,7 @@ function tacHTML(){const t=S.tac;
 function benchHTML(){benchClean();const b=S.squad.bench,n=b.filter(x=>x!=null).length;
  return`<h2 class="h">Bench <small>${n}/7</small></h2><div class="bench">${b.map((id,i)=>`<button class="bslot" data-a="bslot" data-v="${i}">${id==null?'<div class="mini empty"><b>+</b><span>SUB</span></div>':mini(matchReady(P[id]),0)}</button>`).join('')}</div>`}
 ACT.bslot=i=>{i=+i;const b=S.squad.bench,cur=b[i],l=Object.keys(S.owned).map(Number).filter(id=>!S.squad.xi.includes(id)&&!listed(id)).map(id=>matchReady(P[id])).sort((a,c)=>c.ovr-a.ovr);
- sheet(`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="bset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${l.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="bset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${formMark(p.formShift)} ${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at===i?'mid':at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Try the market.</p>'}</div>`)};
+ sheet(`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="bset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${l.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="bset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${formMark(p.formShift)} ${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at===i?'mid':at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Try the market.</p>'}</div>`)};
 ACT.bset=v=>{const[i,id]=v.split(':').map(Number),b=S.squad.bench;if(id<0)b[i]=null;else{const j=b.indexOf(id);if(j>=0)[b[i],b[j]]=[b[j],b[i]];else b[i]=id}save();ACT.close();keepScroll(()=>go('squad'))};
 /* half time */
 /* match state: tactics vs tactics, cards, knocks, AI decisions */
@@ -2583,7 +2619,7 @@ const lgMgr=()=>({name:(AC&&AC.user&&AC.user.username)||S.name,club:Object.assig
 function lgBenchHTML(t){const b=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7).map(id=>id!=null&&t.own.includes(id)&&!t.xi.includes(id)?id:null),n=b.filter(x=>x!=null).length;
  return withBase(()=>`<h2 class="h">Bench <small>${n}/7</small></h2><div class="bench">${b.map((id,i)=>`<button class="bslot" data-a="lgBslot" data-v="${i}">${id==null?'<div class="mini empty"><b>+</b><span>SUB</span></div>':mini(P[id],0)}</button>`).join('')}</div><p class="note" style="margin-top:6px">Injuries? Your best-fit sub comes on.</p>`)}
 ACT.lgBslot=i=>{i=+i;const l=lgCur();if(!l)return;const t=lgMe(l).team,b=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7),cur=b[i],ls=t.own.filter(id=>!t.xi.includes(id)).map(id=>P[id]).sort((a,c)=>c.b0-a.b0);
- sheet(withBase(()=>`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="lgBset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${ls.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="lgBset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Try the market.</p>'}</div>`))};
+ sheet(withBase(()=>`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="lgBset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${ls.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="lgBset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Try the market.</p>'}</div>`))};
 ACT.lgBset=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team;t.bench=(t.bench||[]).concat(Array(7).fill(null)).slice(0,7);if(id<0)t.bench[i]=null;else{const j=t.bench.indexOf(id);if(j>=0)[t.bench[i],t.bench[j]]=[t.bench[j],t.bench[i]];else t.bench[i]=id}lgSnap(l)});lgRe()};
 function lgSnap(l){const me=lgMe(l),r=lgNextRound(l);if(r<0)return;me.team.lu[r]={xi:me.team.xi.slice(),bench:(me.team.bench||[]).slice(),f:me.team.f,tac:{...me.team.tac},foc:{...me.team.foc}}}
 const lgRe=()=>keepScroll(()=>go('league'));
@@ -2618,7 +2654,7 @@ ACT.lgF=async f=>{await lgMut(l=>{lgMe(l).team.f=f;lgSnap(l)});lgRe()};
 ACT.lgTm=async v=>{await lgMut(l=>{lgMe(l).team.tac.m=v;lgSnap(l)});lgRe()};
 ACT.lgTs=async v=>{await lgMut(l=>{lgMe(l).team.tac.s=v;lgSnap(l)});lgRe()};
 ACT.lgSlot=i=>{i=+i;const l=lgCur(),t=lgMe(l).team,pos=FORM[t.f][i].p,ls=t.own.map(id=>P[id]).sort((a,b)=>fit(b,pos)-fit(a,pos)||b.b0-a.b0);
- sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
+ sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
 ACT.lgAssign=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team,j=t.xi.indexOf(id);if(j>=0)[t.xi[i],t.xi[j]]=[t.xi[j],t.xi[i]];else t.xi[i]=id;lgSnap(l)});lgRe()};
 ACT.lgMg=v=>{LGV.mk.g=v;lgRe()};ACT.lgMs=v=>{LGV.mk.sort=v;lgRe()};
 /* what it would cost, at the cheapest, to get to eleven players after signing someone */
@@ -2669,7 +2705,7 @@ VIEWS.league=()=>{const l=LGV.id&&LGC[LGV.id];if(!l)return lgHubHTML();if(!l._sy
   ${t.own.length<11?`<p class="note" style="margin:0 0 10px">You need ${11-t.own.length} more player${11-t.own.length>1?'s':''} for a full eleven. The cheapest ones cost about <b>${fmt(lgFill(l,11-t.own.length,null))}</b> together, so keep that much.</p>`:''}
   <div class="chips">${Object.keys(MGp).map(k=>`<button class="chip${g===k?' on':''}" data-a="lgMg" data-v="${k}">${k}</button>`).join('')}</div>
   <div class="chips">${[['rating','Best rated'],['afford','I can afford'],['price','Cheapest']].map(([k,n])=>`<button class="chip${LGV.mk.sort===k?' on':''}" data-a="lgMs" data-v="${k}">${n}</button>`).join('')}</div>
-  <div class="plist">${ls.slice(0,60).map(p=>{const o=l.claims[p.id],mine=o===myUid(),pr=lgPrice(p),tp=tier(Object.assign({},p,{ovr:p.b0}));return`<button class="prow${o!=null&&!mine?' off':''}" data-a="lgBuy" data-v="${p.id}"><span class="rb t-${tp}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${mine?'ok':o!=null?'bad':pr<=t.coins-rsv?'mid':'bad'}">${mine?'Yours':o!=null?esc(l.members[o]?l.members[o].name:'Taken'):fmt(pr)}</span></button>`}).join('')}</div>`}
+  <div class="plist">${ls.slice(0,60).map(p=>{const o=l.claims[p.id],mine=o===myUid(),pr=lgPrice(p),tp=tier(Object.assign({},p,{ovr:p.b0}));return`<button class="prow${o!=null&&!mine?' off':''}" data-a="lgBuy" data-v="${p.id}"><span class="rb t-${tp}">${p.b0}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}</small></span><span></span><span class="tag ${mine?'ok':o!=null?'bad':pr<=t.coins-rsv?'mid':'bad'}">${mine?'Yours':o!=null?esc(l.members[o]?l.members[o].name:'Taken'):fmt(pr)}</span></button>`}).join('')}</div>`}
  return head+tabs+body};
 function lgHubHTML(){const ls=(S.lgIds||[]).map(id=>LGC[id]).filter(Boolean);
  return`<div class="lghero"><b>Friends League</b><p>Create a league, share the code and build a squad from the same budget as your friends. One round every day at kick-off. The final table pays out packs and coins to your real club.</p><div class="lgact"><button class="btn" data-a="lgNew">Create league</button><button class="btn2" data-a="lgJoin">Join with code</button></div></div>
@@ -2797,7 +2833,7 @@ ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,
  const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
  const html=`${trainingLink(P[xi[i]])}${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
  <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
- <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${formMark(p.formShift)} ${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
+ <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${formMark(p.formShift)} ${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
  if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
  sheet(html)};
 /* FIFA-style comparison: the player in the spot against the one you're thinking of bringing in */
@@ -2833,7 +2869,7 @@ function recordLink(){
 function careerPanel(p){
  const c=S.career?.[p.id],stats=[['Games',c?.apps||0],['Minutes',fmt(c?.min||0)],['Avg rating',c?.apps?(c.ratings/10/c.apps).toFixed(1):'—'],['Goals',c?.g||0],['Assists',c?.a||0],p.pos==='GK'?['Clean sheets',c?.cs||0]:['Goals + assists',(c?.g||0)+(c?.a||0)]];
  const owned=S.owned[p.id],paid=S.costs?.[p.id];
- return `${owned?formPanel(p.id):''}<h2 class="h">Club career <small>Seasons & Cups</small></h2>
+ return `${graduateInfo(p)}${owned?formPanel(p.id):''}<h2 class="h">Club career <small>Seasons & Cups</small></h2>
  <div class="clubnums">${stats.map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
  ${owned?`<p class="sub">Bought for ${paid==null?'—':fmt(paid)} · Market value ${fmt(mv(saleCard(p.id)))} coins</p>`:''}`
 }
@@ -2870,7 +2906,7 @@ function youthCard(y,trial,full){
  ${trial||max?'':`<small>Focus · ${keys[y.focus]} · ${y.xp}/100 XP</small><progress max="100" value="${y.xp}"></progress>`}
  <div class="yaskills">${skills}</div>
  ${trial?`<button class="btn" data-a="yaSign" data-v="${id}" ${full?'disabled':''}>${full?'Academy full':'Sign for free'}</button>`:
- `<div class="yarow"><small>${max?'Potential reached':y.games+' games trained'}</small><button class="yalink" data-a="yaRelease" data-v="${id}">Release</button></div>`}</article>`
+ `<div class="yarow"><small>${max?'Potential reached':y.games+' games trained'}</small><button class="yalink" data-a="yaRelease" data-v="${id}">Release</button></div><button class="btn promote" data-a="yaPromote" data-v="${id}">Promote to first team</button>`}</article>`
 }
 function academyHTML(){
  const {scout,report,squad}=S.academy||{report:[],squad:[]};
@@ -2882,7 +2918,7 @@ function academyHTML(){
  else top=`<h2 class="h">Send a scout <small>Free</small></h2><p class="yahelp">Choose a country for a better chance of the listed skill. Play five Seasons matches to discover three prospects.</p>
  <div class="yacountries">${Object.entries(youthCountries).map(([k,[name,skill]])=>`<button class="yac" data-a="yaScout" data-v="${k}"><strong>${name}</strong><small>${skill}</small></button>`).join('')}</div>`;
  return `<h2 class="h">Youth Academy <small>${squad.length}/5 signed</small></h2>
- <p class="yahelp">Test version · Prospects train here only. First-team promotion and transfers are unavailable.</p>${top}
+ <p class="yahelp">Promote a signed prospect to reveal his potential. He keeps his skills and XP, then earns XP by playing in Seasons.</p>${top}
  <h2 class="h">Your prospects <small>${squad.length}/5</small></h2>
  <p class="yahelp">${squad.length?'Tap a skill to focus training. Each Seasons match earns XP. At 100 XP, gain 1 OVR and +1 per skill, plus an extra point in your focus (max 99). Potential becomes clearer every four games.':'Sign players from a scout report to start training.'}</p>
  ${squad.map(y=>youthCard(y,false)).join('')}`
@@ -2893,15 +2929,23 @@ async function youthRequest(action,args,message){
  academyBusy=true;
  try{
   const x=await econ('academy',{action,...args});
-  if(!x.ok)toast(x.err==='academy_full'?'All five places are taken':x.err==='offline'?'Check your connection':'Academy changed. Please check again.');
+  if(!x.ok)toast(x.err==='save_club'?'Sync your club before promoting':x.err==='academy_full'?'All five places are taken':x.err==='offline'?'Check your connection':'Academy changed. Please check again.');
   else{save();toast(message)}
   if(cur==='club'&&ctab==='academy'){
    const el=$('#view'),offset=el.scrollTop;
    el.innerHTML=VIEWS.club();
    if(action==='focus')el.scrollTop=offset;else el.scrollTop=0;
+   if(x.ok&&action==='promote')ACT.detail(x.r.pid);
   }
  }finally{academyBusy=false}
 }
+ACT.yaPromote=id=>{
+ const y=S.academy.squad.find(y=>y.id===id);if(!y)return;
+ sheet(`<h3>Promote ${esc(y.name)}?</h3><p class="sub">${y.pos} · ${y.ovr} OVR · ${y.xp} XP</p>
+ <p class="sub">He leaves the academy permanently and joins Club → Players. Training will require playing time in Seasons. You can list him for other managers.</p>
+ <button class="btn w" data-a="yaCommit" data-v="${esc(id)}">Promote to first team</button><button class="btn2 w" data-a="close">Cancel</button>`)
+};
+ACT.yaCommit=id=>{ACT.close();return youthRequest('promote',{id},'First team signing!')};
 ACT.yaScout=country=>youthRequest('scout',{country},'Scout sent');
 ACT.yaSign=id=>youthRequest('sign',{id},'Prospect signed');
 ACT.yaFocus=v=>{const [id,i]=v.split(':');return youthRequest('focus',{id,stat:+i},'Training focus updated')};
@@ -2939,12 +2983,12 @@ function sbcCheck(ch,sel){const ps=sel.map(i=>P[i]),out=[{t:`Exactly ${ch.c} pla
   if(k==='same'){const m={};ps.forEach(p=>m[p[a]]=(m[p[a]]||0)+1);const mx=Math.max(0,...Object.values(m));out.push({t:`At least ${b} from the same ${FLD[a]} (now ${mx})`,ok:mx>=b})}
   if(k==='min'){const n=ps.filter(p=>p.ovr>=a).length;out.push({t:`At least ${b} player${b>1?'s':''} rated ${a}+ (now ${n})`,ok:n>=b})}}
  return out}
-const sbcAvail=ch=>Object.keys(S.owned).map(Number).filter(i=>!S.squad.xi.includes(i)&&!listed(i)&&(!ch.tier||tier(P[i])===ch.tier)).map(i=>P[i]).sort((a,b)=>a.ovr-b.ovr);
+const sbcAvail=ch=>Object.keys(S.owned).map(Number).filter(i=>!P[i].graduate&&!S.squad.xi.includes(i)&&!listed(i)&&(!ch.tier||tier(P[i])===ch.tier)).map(i=>P[i]).sort((a,b)=>a.ovr-b.ovr);
 function sbcRender(){const box=$('#sbx');if(!box||!SB)return;const{ch,sel}=SB,chk=sbcCheck(ch,sel),ok=chk.every(c=>c.ok),av=sbcAvail(ch),sp=box.closest('.shp'),st=sp.scrollTop;
  box.innerHTML=`<h3>${ch.n}</h3><div class="sbr">${rwText(ch.rw)}</div><ul class="rq">${chk.map(c=>`<li class="${c.ok?'y':''}">${c.t}</li>`).join('')}</ul>
  <div class="selr">${sel.length?sel.map(i=>{const p=P[i];return`<button class="selc" data-a="sbcT" data-v="${i}"><span class="rb t-${tier(p)}">${p.ovr}</span><small>${esc(p.last)}</small></button>`}).join(''):'<span class="emp">Tap players below, or use Auto-fill</span>'}</div>
  <div class="two"><button class="btn2" data-a="sbcAuto">Auto-fill</button><button class="btn${ok?'':' dis'}" data-a="sbcGo">Submit</button></div>
- <h4 class="rd">Available players (${av.length})</h4><div class="plist">${av.map(p=>{const on=sel.includes(p.id);return`<button class="prow${on?' cur':''}" data-a="sbcT" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)} · ${LEAGUES[p.lg]}</small></span>${flag(p.nat,'fl2')}<span class="tag ${on?'ok':'mid'}">${on?'Added':'Add'}</span></button>`}).join('')||'<p class="note">No eligible players yet. Open some packs.</p>'}</div>`;
+ <h4 class="rd">Available players (${av.length})</h4><div class="plist">${av.map(p=>{const on=sel.includes(p.id);return`<button class="prow${on?' cur':''}" data-a="sbcT" data-v="${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(playerClub(p).n)} · ${LEAGUES[p.lg]}</small></span>${flag(p.nat,'fl2')}<span class="tag ${on?'ok':'mid'}">${on?'Added':'Add'}</span></button>`}).join('')||'<p class="note">No eligible players yet. Open some packs.</p>'}</div>`;
  sp.scrollTop=st}
 ACT.sbcOpen=id=>{const ch=SBCS.find(c=>c.id===id);if(!sbcOpenOk(ch))return toast(`${ch.n} unlocks in Division ${ch.div}`);if(ch.rep&&sbcLeft(ch)<=0)return toast('Daily limit reached. Come back tomorrow');if(!ch.rep&&S.sbc[id])return toast('Already completed');SB={ch,sel:[]};sheet('<div id="sbx"></div>');sbcRender()};
 ACT.sbcT=id=>{id=+id;const s=SB.sel,j=s.indexOf(id);if(j>=0)s.splice(j,1);else{if(s.length>=SB.ch.c)return toast(`This challenge takes ${SB.ch.c} players`);s.push(id)}sbcRender()};
@@ -2959,7 +3003,7 @@ ACT.sbcAuto=()=>{const ch=SB.ch,av=sbcAvail(ch),n=ch.c,same=ch.req.find(r=>r[0]=
 ACT.sbcGo=async()=>{const{ch,sel}=SB;if(!sbcCheck(ch,sel).every(c=>c.ok))return toast('Requirements not met yet');
  if(ch.rep&&sbcLeft(ch)<=0)return toast('Daily limit reached');if(ONLINE()){const x=await econ('sbc',{id:ch.id,cards:sel});if(!x.ok)return toast(eMsg(x));S.sbc[ch.id]=(S.sbc[ch.id]||0)+1;if(ch.lim){sbcLeft(ch);S.sbcDay.n[ch.id]=(S.sbcDay.n[ch.id]||0)+1}save();ACT.close();SB=null;toast(ch.n+' completed!');const f=(x.r.p||[])[0];if(f){const i=S.packs.lastIndexOf(f);setTimeout(()=>ACT.openOwn(i),380)}else go('club');return}sel.forEach(i=>delete S.owned[i]);S.sbc[ch.id]=(S.sbc[ch.id]||0)+1;if(ch.lim){sbcLeft(ch);S.sbcDay.n[ch.id]=(S.sbcDay.n[ch.id]||0)+1}if(ch.rw.c)S.coins+=ch.rw.c;const ps=(ch.rw.p||[]).slice(),first=ps.shift();S.packs.push(...ps);save();setCoins();ACT.close();SB=null;
  toast(ch.n+' completed!');if(first)setTimeout(()=>openPack(first),380);else go('club')};
-ACT.detail=id=>{const p=S.owned[id]?trained(P[+id]):P[+id],k=CLUBS[p.club],lb=p.pos==='GK'?GKK:SK,inxi=S.squad.xi.includes(p.id);
+ACT.detail=id=>{const p=S.owned[id]?trained(P[+id]):P[+id],k=playerClub(p),lb=p.pos==='GK'?GKK:SK,inxi=S.squad.xi.includes(p.id);
  sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p><span style="width:18px;height:21px;display:inline-block">${crest(k)}</span> ${esc(k.n)}</p><p>${LEAGUES[k.lg]}</p><p>${p.pos} · ${p.tw!=null?'Team of the Week '+(p.tw+1):tier(p)[0].toUpperCase()+tier(p).slice(1)}</p><p>${p.pos==='GK'?'':xtra(p).sm+'★ skills · '}${xtra(p).wf}★ weak foot</p></div></div>${psChips(p)}
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${lb[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  ${S.owned[p.id]&&ONLINE()?careerPanel(p):''}${S.owned[p.id]?trainingLink(p):''}${detailActs(p)}`)};
@@ -3100,7 +3144,7 @@ async function openPack(k,cards){if(busy)return;busy=true;
  o._F=F;setTimeout(()=>{F.idle=1;F.ps.forEach(p=>{p.life=Math.min(p.life,500);p.boom=0})},ord.length*160+900);setCoins();busy=false}
 async function featReveal(o,F,p,col){const c=o.querySelector('.pxc');
  c.innerHTML=`<div class="pxfeat"><div class="pxspin">${card(p,'shine')}</div><b class="pxnm">${esc(p.last)}</b></div>`;SFX.whoosh();setTimeout(()=>{SFX.hit();SFX.shimmer();fxBurst(F,F.w/2,F.h*.42,90,[col,'#fff'],.8)},700);await sleep(1300);await tap(o,2600)}
-async function walkout2(o,F,p,col){const k=CLUBS[p.club],c=o.querySelector('.pxc');o.classList.add('wk');
+async function walkout2(o,F,p,col){const k=playerClub(p),c=o.querySelector('.pxc');o.classList.add('wk');
  let fw=setInterval(()=>{if(Math.random()<(F.q<1?.3:.6))fwLaunch(F,Math.random()<.5?col:'#fff')},520);
  const stage=async(h,ms=1700)=>{SFX.whoosh();c.innerHTML=`<div class="pxclue">${h}</div>`;await sleep(260);SFX.hit();vib(35);fxP(F,{t:'ring',x:F.w/2,y:F.h*.42,r:30,R:F.w*.7,lw:5,life:600,col});await tap(o,ms)};
  await sleep(300);
@@ -5324,9 +5368,9 @@ ACT.frAcc=frAct('friends/accept',u=>`You and ${u} are now friends`);
 ACT.frDel=frAct('friends/remove');
 ACT.frRm=(u,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}frAct('friends/remove',u=>`${u} removed`)(u)};
 /* a friend's team, with their upgraded players applied while it is on screen or on the pitch */
-function frSet(t){frUnset();frBoost=[];const ids=[...t.xi,...(t.bench||[])].filter(x=>x!=null&&P[x]);
- for(const id of ids){const p=P[id],b=t.boost&&t.boost[id];frBoost.push([p,p.ovr,p.st.slice(),p.evo]);if(b){p.ovr=Math.min(99,p.b0+b.o);p.st=p.s0.map((v,i)=>Math.min(99,v+(b.st[i]||0)));p.evo=b.k}else{p.ovr=p.b0;p.st=p.s0.slice();p.evo=0}}}
-function frUnset(){if(!frBoost)return;frBoost=null;applyBoosts()}
+function frSet(t){frUnset();registerGraduates(t.graduates);frBoost=[];const ids=[...t.xi,...(t.bench||[])].filter(x=>x!=null&&P[x]);
+ for(const id of ids){const p=P[id],b=t.boost&&t.boost[id];frBoost.push([p,p.ovr,p.st.slice(),p.evo]);if(p.graduate){const q=trained(p,t.graduates||{});p.st=q.st;p.ovr=q.ovr;continue}if(b){p.ovr=Math.min(99,p.b0+b.o);p.st=p.s0.map((v,i)=>Math.min(99,v+(b.st[i]||0)));p.evo=b.k}else{p.ovr=p.b0;p.st=p.s0.slice();p.evo=0}}}
+function frUnset(){if(!frBoost)return;frBoost=null;restoreGraduates(S);applyBoosts()}
 function frTeam(t){const f=FORM[t.f]?t.f:'433',xi=t.xi.map(id=>id!=null&&P[id]?id:null);
  FORM[f].forEach((sl,i)=>{if(xi[i]!=null)return;const y=P.find(p=>p.tw==null&&!p.sp&&p.b0<=55&&p.pos===sl.p&&!xi.includes(p.id));xi[i]=y?y.id:null});
  const bench=(t.bench||[]).filter(id=>id!=null&&P[id]&&!xi.includes(id));
@@ -5364,7 +5408,7 @@ const ONLINE=()=>!!(AC&&AC.token);
 const EMSG={update_required:'Reload the game to update it',claim_first:'Claim your previous draft reward first',no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
 const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
 var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));ECV++;if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
-function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.academy=w.academy||null;S.matchForm=w.matchForm||{};S.career=w.career||{};S.costs=w.costs||{};S.transfers=w.transfers||null;S.onMarket=w.onMarket||{};S.training=w.training||{};S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
+function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;restoreGraduates(w);S.academy=w.academy||null;S.matchForm=w.matchForm||{};S.career=w.career||{};S.costs=w.costs||{};S.transfers=w.transfers||null;S.onMarket=w.onMarket||{};S.training=w.training||{};S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
  const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}setCoins()}
 let queueTask=null,queueTimer=0;
@@ -5422,14 +5466,14 @@ function mkChips(){const ch=(k,list)=>`<div class="chips">${list.map(x=>`<button
  return ch('g',[['All','All'],['GK','GK'],['DEF','DEF'],['MID','MID'],['ATT','ATT']])+ch('t',[['All','All'],['Bronze','Bronze'],['Silver','Silver'],['Gold','Gold'],['Special','Special']])+ch('s',[['price','Cheapest'],['ovr','Best rated']])}
 const scoutPrice=p=>rnd(mv(p)*1.1);
 /* managers' listings first; the scouts fill the list up to 40 players, so it is never empty and shrinks away as more people sell */
-function mkBuyOnline(){if(!MK.list)mkLoad();const srt=(a,b)=>mf.s==='price'?a.price-b.price:(P[b.pid].b0+(b.training?.picks.length||0))-(P[a.pid].b0+(a.training?.picks.length||0))||a.price-b.price;
- const real=(MK.list||[]).filter(l=>!l.mine&&!S.onMarket?.[l.pid]&&P[l.pid]&&mkFit(offerCard(l))).sort(srt).slice(0,40);
+function mkBuyOnline(){if(!MK.list)mkLoad();const srt=(a,b)=>mf.s==='price'?a.price-b.price:offerCard(b).ovr-offerCard(a).ovr||a.price-b.price;
+ const real=(MK.list||[]).filter(l=>!l.mine&&!S.onMarket?.[l.pid]&&(P[l.pid]||l.training?.graduate)&&mkFit(offerCard(l))).sort(srt).slice(0,40);
  const have=new Set(real.map(l=>l.pid)),scouts=mktOffers().filter(o=>!have.has(o.p.id)).map(o=>({pid:o.p.id,price:scoutPrice(marketCard(o.p.id)),scout:1})).sort(srt).slice(0,Math.max(0,40-real.length));
- const row=l=>{const p=offerCard(l);return`<button class="prow mrow" data-a="${l.scout?'mView':'mkView'}" data-v="${l.scout?p.id:l.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${l.scout?'<em class="sct">Scout</em> ':''}${p.pos}${l.training?.picks.length?' · +'+l.training.picks.length+' OVR':''} · ${l.scout?esc(CLUBS[p.club].n):'listed by '+esc(l.seller)}</small></span>${S.owned[p.id]?'<span class="tag mid">Owned</span>':trTag(p)}<span class="mpr${S.coins<l.price?' no':''}"><i class="cn"></i>${fmt(l.price)}</span></button>`};
+ const row=l=>{const p=offerCard(l);return`<button class="prow mrow" data-a="${l.scout?'mView':'mkView'}" data-v="${l.scout?p.id:l.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.graduate?'<em class="sct">Academy</em> ':l.scout?'<em class="sct">Scout</em> ':''}${p.pos}${l.training?.picks.length?' · +'+l.training.picks.length+' OVR':''} · ${l.scout?esc(playerClub(p).n):'listed by '+esc(l.seller)}</small></span>${S.owned[p.id]?'<span class="tag mid">Owned</span>':trTag(p)}<span class="mpr${S.coins<l.price?' no':''}"><i class="cn"></i>${fmt(l.price)}</span></button>`};
  return`<p class="sub" style="margin-top:14px">Buy players listed by other managers. Players marked Scout are sold by the game's scouts, a little above market value.</p>${mkChips()}
  <div class="plist">${MK.list==null?(MK.failures?marketError:'<p class="note">Loading the market…</p>'):real.concat(scouts).map(row).join('')||'<p class="note">Nobody matches these filters right now.</p>'}</div>`}
 ACT.mkView=id=>{const l=(MK.list||[]).find(x=>x.id===+id);if(!l)return toast('That listing is gone');const p=offerCard(l);
- sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(CLUBS[p.club].n)}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p><p>Listed by <b>${esc(l.seller)}</b></p></div></div>${transferInfo(p)}
+ sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p>${esc(playerClub(p).n)}</p><p>Value ${fmt(mv(p))} ${trTag(p)}</p><p>Listed by <b>${esc(l.seller)}</b></p></div></div>${transferInfo(p)}
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${(p.pos==='GK'?GKK:SK)[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
  ${S.owned[p.id]?'<p class="note">You already have him in your club.</p>':`<button class="btn w${S.coins<l.price?' dis':''}" data-a="mkBuy" data-v="${l.id}">Buy now · <i class="cn"></i>${fmt(l.price)}</button>`}`)};
 ACT.mkBuy=async v=>{const[id,ok]=String(v).split(':'),l=(MK.list||[]).find(x=>x.id===+id);if(!l)return;const p=offerCard(l);if(S.coins<l.price)return toast('Not enough coins');
@@ -5438,7 +5482,7 @@ ACT.mkBuy=async v=>{const[id,ok]=String(v).split(':'),l=(MK.list||[]).find(x=>x.
  if(!r.ok){toast(r.d.error==='gone'?'Too late, someone else bought him':r.d.error==='owned'?'Already in your club':errT(r));MK.list=null;return go('store')}
  MK.list=MK.list.filter(x=>x.id!==l.id);SFX.card(4);toast(`${p.last} joined your club`);go('store')};
 function mkSellOnline(){if(!MK.mine)mkLoad();const m=MK.mine||{open:[],sold:[]};
- return`<p class="sub" style="margin-top:14px">List players for other managers to buy. Training and XP go to the buyer. Evolutions stay with you. Listed players count as duplicates in packs. If no manager buys him within an hour, the game's scouts may buy him when the price is close to his value. Listings end after 3 days, and a 5% fee is taken from every sale.</p>
+ return`<p class="sub" style="margin-top:14px">List players for other managers to buy. Training and XP go to the buyer. Evolutions stay with you. Listed players count as duplicates in packs. Academy graduates can only be sold to managers. For other cards, after one hour the game's scouts may buy a player when the price is close to his value. Listings end after 3 days, and a 5% fee is taken from every sale.</p>
  <button class="btn w" data-a="mPick">List a player</button>
  <h2 class="h">Listed <small>${m.open.length}/10</small></h2><div class="plist">${MK.mine==null?(MK.failures?marketError:'<p class="note">Loading…</p>'):m.open.map(l=>{const p=offerCard(l);const left=Math.max(0,l.at+3*864e5-Date.now());return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${fmt(l.price)} · ends in ${left>864e5?Math.ceil(left/864e5)+' days':Math.ceil(left/36e5)+' h'}</small></span><span></span><button class="btn2 sm" data-a="mkCancel" data-v="${l.id}">Cancel</button></div>`}).join('')||'<p class="note">Nothing listed right now.</p>'}</div>
  ${m.sold.length?`<h2 class="h">Recently sold</h2><div class="plist">${m.sold.map(x=>{const p=offerCard(x);return`<div class="prow"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${x.to?'Bought by '+esc(x.to):'Bought by a scout'} · you got ${fmt(x.net)}</small></span><span></span><span class="tag ok">Sold</span></div>`}).join('')}</div>`:''}`}

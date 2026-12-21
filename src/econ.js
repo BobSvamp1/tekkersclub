@@ -9,6 +9,12 @@ export const CAT = RAW.map(([id, o, sp, tw, pos, club, nat, lg]) => ({ id, o, sp
 const BY = new Map(CAT.map((p) => [p.id, p]));
 export const card = (id) => BY.get(Number(id));
 
+// Only a server-issued, transferable training snapshot can identify a graduate.
+export function clubCard(w, id) {
+  const g = w.training?.[id]?.graduate;
+  return g && g.id === id ? {id, pos:g.pos, o:g.ovr, cap:g.ceiling} : card(id);
+}
+
 /* ---------- values ---------- */
 const DEM = { ST: 1.25, LW: 1.2, RW: 1.2, CAM: 1.15, CM: 1.05, CDM: 1, LM: 1, RM: 1, CB: 1, LB: 0.9, RB: 0.9, GK: 0.8 };
 const rnd = (v) => (v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 50) * 50 : v < 100000 ? Math.round(v / 250) * 250 : Math.round(v / 1000) * 1000);
@@ -188,6 +194,7 @@ const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 // Only one copy per catalog ID can be owned or listed at once.
 // Match participation is client-reported like the result. Bound both minutes and XP here.
 export function potential(p) {
+  if (p.cap != null) return p.cap - p.o;
   const levels = p.sp || p.tw != null ? 1 : p.o >= 85 ? 2 : p.o >= 75 ? 3 : p.o >= 65 ? 5 : 7;
   return Math.min(99 - p.o, levels);
 }
@@ -228,7 +235,7 @@ function recordMatch(w, rows, season) {
     const [id, min, rating, g = 0, a = 0, keeper = 0] = row;
     if (g < 0 || a < 0 || keeper < 0 || keeper > min) return;
     goals += g; assists += a; shutout += keeper;
-    if (!card(id) || seen.has(id) || min < (size === 6 ? 0 : 1) || min > 90 || rating < 0 || rating > 100) return;
+    if (!clubCard(w,id) || seen.has(id) || min < (size === 6 ? 0 : 1) || min > 90 || rating < 0 || rating > 100) return;
     seen.add(id);
     total += min;
   }
@@ -240,11 +247,19 @@ function recordMatch(w, rows, season) {
     if (size === 6) {
       const c = (w.career ??= {})[id] ??= { apps: 0, min: 0, g: 0, a: 0, ratings: 0, cs: 0 };
       c.apps++; c.min += min; c.g += g; c.a += a; c.ratings += rating;
-      if (keeper >= 60 && card(id).pos === "GK") c.cs++;
+      const clean = keeper >= 60 && clubCard(w,id).pos === "GK";
+      if (clean) c.cs++;
+      const life = w.training?.[id]?.graduate?.career;
+      if (life) {
+        life.apps++; life.min += min; life.g += g; life.a += a;
+        if (clean) life.cs++;
+        if (g >= 3) life.hatTricks++;
+        if (rating >= 90 && min >= 45) life.stars++;
+      }
     }
     if (!season || !min) continue;
     const t = (w.training ??= {})[id] ??= { xp: 0, picks: [] };
-    const room = 100 * (potential(card(id)) - t.picks.length) - t.xp;
+    const room = 100 * (potential(clubCard(w,id)) - t.picks.length) - t.xp;
     if (room <= 0) continue;
     const gain = Math.min(room, Math.round(min * (15 + (rating >= 80 ? 5 : rating >= 70 ? 3 : 0)) / 90));
     if (t.xp < 100 && t.xp + gain >= 100) ready++;
@@ -272,7 +287,7 @@ function scoutReport(country, squad) {
   return Array.from({length:3}, () => {
     const index = rollYouth(positions.length), pos = positions[index];
     const focus = pos !== "GK" && rand() < .55 ? specialty : strengths[index];
-    const ovr = 48 + rollYouth(14), ceiling = 68 + rollYouth(16) + rollYouth(12);
+    const ovr = 48 + rollYouth(14), ceiling = rand() < .005 ? 90 + rollYouth(5) : 68 + rollYouth(12) + rollYouth(11);
     const stats = Array.from({length:6}, (_, i) =>
       ovr - 7 + rollYouth(11) + (i === strengths[index] ? 6 : 0) + (i === focus ? 5 : 0));
     return { id: crypto.randomUUID(), name: names.splice(rollYouth(names.length),1)[0],
@@ -290,7 +305,7 @@ function academyView({squad=[], report=[], scout=null} = {}) {
   }
   return {squad:squad.map(visible), report:report.map(visible), scout};
 }
-function academyAction(w, {action,country,id,stat}) {
+function academyAction(w, {action,country,id,stat}, ctx) {
   const a = w.academy ??= {squad:[], report:[], scout:null};
   if (action === "scout") {
     if (typeof country !== "string" || !Object.hasOwn(scouts,country)) return fail("bad_country");
@@ -307,6 +322,16 @@ function academyAction(w, {action,country,id,stat}) {
   } else {
     const i = a.squad.findIndex(y => y.id === id);
     if (i < 0) return fail("missing_youth");
+    if (action === "promote") {
+      const issued = ctx.issueGraduate?.();
+      if (!issued) return fail("save_club");
+      const {name,seed,age,country,pos,ovr,stats,ceiling,xp,games} = a.squad[i];
+      const graduate = {...issued, name,seed,age,country,pos,ovr,stats,ceiling,games,
+        career:{apps:0,min:0,g:0,a:0,cs:0,hatTricks:0,stars:0}};
+      receiveCard(w, issued.id, {xp,picks:[],graduate});
+      a.squad.splice(i,1);
+      return {pid:issued.id};
+    }
     if (action === "release") a.squad.splice(i,1);
     else if (action === "focus") {
       if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
@@ -341,7 +366,7 @@ function academyMatch(a) {
 export function act(w, op, a, ctx) {
   const now = ctx.now;
   switch (op) {
-    case "academy": return academyAction(w, a);
+    case "academy": return academyAction(w, a, ctx);
     case "buy": {
       const d = PACKS[a.k]; if (!d || !d.price) return fail("bad_pack");
       if ((w.season.best || 10) > d.unl) return fail("locked");
@@ -379,10 +404,10 @@ export function act(w, op, a, ctx) {
     }
     case "train": {
       const { id, stat, level } = a;
-      if (!Number.isInteger(id) || !card(id) || !w.owned[id]) return fail("not_owned");
+      if (!Number.isInteger(id) || !clubCard(w,id) || !w.owned[id]) return fail("not_owned");
       if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
       const t = w.training?.[id];
-      if (!t || level !== t.picks.length || level >= potential(card(id)) || t.xp < 100)
+      if (!t || level !== t.picks.length || level >= potential(clubCard(w,id)) || t.xp < 100)
         return fail("not_ready");
       t.xp -= 100;
       t.picks.push(stat);
