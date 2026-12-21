@@ -99,3 +99,47 @@ if(!count){
   assert.deepEqual(run('M.rec.map(f=>f.t)'),[140]);
  });
 }
+if(!count){
+ test('wide attacks have separate near-post and pull-back runs on either flank',()=>{
+  for(const side of [0,1])for(const wing of [-1,1]){
+   const lanes=run(`(()=>{
+    window.setup(24,75,75,1);
+    const s=${side},w=${wing},gy=e2gy(s),dir=e2dir(s),E=M.e2;
+    E.dead=null;
+    const o=E.own=pl(s,10);
+    o.e.x=34+w*24;o.e.y=gy-dir*6;
+    for(const p of e2Team(s))if(p!==o)p.e.y=gy-dir*50;
+    for(const slot of [7,8,9]){
+     const p=pl(s,slot);
+     Object.assign(p.e,{role:'ATT',x:34,y:gy-dir*(slot===9?10:17)});
+    }
+    pl(s,7).pose='fall';pl(s,8).gone=1;
+    e2BoxRuns(o);
+    if(pl(s,7).e.role2||pl(s,8).e.role2)return [];
+    pl(s,8).gone=0;
+    e2Targets(E);
+    return ['near','cutback'].map(role=>{
+     const p=e2Team(s).find(p=>p.e.role2===role);
+     return [(p.e.tx-34)*w,(gy-p.e.ty)*dir,p.e.run]
+    })
+   })()`);
+   assert.deepEqual(lanes,[[4,7,1],[-3,13,1]]);
+  }
+ });
+ test('a parry must actually cross the line outside the post for a corner',()=>{
+  for(const gy of [0,105])for(const wing of [-1,1]){
+   const result=run(`(()=>{
+    window.setup(18,75,75,1);
+    const E=M.e2,b=E.ball;
+    E.dead=null;E.lts=${gy===0?1:0};
+    Object.assign(b,{x:34,y:${gy===0?1:104},z:1,vz:0});
+    e2Parry(b,${gy},${wing});
+    e2Lines(E);
+    if(E.dead||M.co.some(Boolean))return [];
+    for(let i=0;i<60&&!E.dead;i++){e2Ball(E,1/60);e2Lines(E)}
+    return [E.dead?.k,...M.co,...M.g]
+   })()`);
+   assert.deepEqual(result,['corner',+(gy===0),+(gy===105),0,0]);
+  }
+ });
+}
