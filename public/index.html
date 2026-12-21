@@ -422,6 +422,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 @keyframes grow{from{transform:scaleX(0)}}
 .pbar2 i{position:absolute;top:-3px;bottom:-3px;width:3px}.pbar2 .rl{background:var(--red)}.pbar2 .pr{background:var(--gold);box-shadow:0 0 8px var(--gold)}
 .plg{display:flex;justify-content:space-between;font:700 11px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.season-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0 0}
+.season-steps span{background:#ffffff09;border:1px solid #ffffff15;border-radius:7px;padding:6px 2px;text-align:center;color:var(--mute);font:600 12px var(--bd)}
+.season-steps b{display:block;color:var(--gold);font:700 14px var(--hd)}
+.season-steps .reached{color:var(--acc);border-color:#21f0b345;background:#21f0b30c}
+.season-steps .reached b{color:inherit}
 .sdots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
 .sdots i{display:grid;place-items:center;height:26px;font:800 12px var(--hd);font-style:normal;color:var(--mute);background:rgba(255,255,255,.07);clip-path:var(--sk);animation:up .4s both}
 .sdots .w{background:var(--acc);color:#03261c}.sdots .d{background:#5a6a94;color:#fff}.sdots .l{background:var(--red);color:#fff}.sdots .nx{background:color-mix(in srgb,var(--c) 45%,transparent);color:#fff;animation:tw 1s ease-in-out infinite alternate}
@@ -2020,9 +2025,29 @@ const divBadge=d=>{const[m1,m2,m3,p1]=DMET(d),n=d<=3?3:d<=6?2:1,S1='M50 3 92 18v
  <text x="50" y="74" text-anchor="middle" font-family="Kanit,Arial,sans-serif" font-weight="800" font-size="${d>9?36:42}" fill="#fff" style="paint-order:stroke" stroke="${p1}" stroke-width="2">${d}</text>
  <g fill="${m1}">${Array.from({length:n},(_,k)=>{const y=82+k*5.5;return`<path d="M41 ${y}l9 4.2 9-4.2v2.6l-9 4.2-9-4.2Z"/>`}).join('')}</g></svg>`};
 function seasonOpp(){const s=S.season;if(!s.opp){const n=S.rec.w+S.rec.d+S.rec.l,ez=s.div===10&&n<2?(n?52:49):0;s.opp=aiTeam(pick(CLUBS),ez||DIVS[s.div][0]+Math.round(R()*4-2));save()}return s.opp}
+const SEASON_STEPS = [[5, 100], [10, 150], [15, 250]];
+function seasonPay(div, before, result) {
+  const level = 10 - div;
+  const base = result === 0 ? 150 + 20 * level : result < 0 ? 75 + 5 * level : 25;
+  const after = before + (result === 0 ? 3 : result < 0 ? 1 : 0);
+  const step = SEASON_STEPS.find(([pts]) => before < pts && pts <= after);
+  return step ? { c: base + step[1], bonus: step[1], milestone: step[0] } : { c: base };
+}
+function seasonCoins(s, outcome) {
+  const percent = outcome === 'down' ? 30 + 2 * s.pts
+    : outcome === 'stay' ? 60 + 4 * Math.max(0, s.pts - RELEG) : 100;
+  return Math.round(DIVS[s.div][1] * percent / 100);
+}
 const seasonOutcome=s=>s.div===1&&s.pts>=PROMO?'champ':s.pts>=PROMO&&s.div>1?'up':s.pts<RELEG&&s.div<10?'down':'stay';
-function seasonReward(s){const o=seasonOutcome(s),c=Math.round(DIVS[s.div][1]*(o==='champ'||o==='up'?1:o==='stay'?.6:.3)),p=o==='champ'?['prime']:o==='up'?[s.div>=9?'bronze':s.div>=7?'silver':'gold']:o==='stay'&&s.div<=3?['gold']:[];return{c,p,o}}
+function seasonReward(s){const o=seasonOutcome(s),c=seasonCoins(s,o),p=o==='champ'?['prime']:o==='up'?[s.div>=9?'bronze':s.div>=7?'silver':'gold']:o==='stay'&&s.div<=3?['gold']:[];return{c,p,o}}
 const sdots=s=>`<div class="sdots">${Array.from({length:10},(_,i)=>`<i class="${s.res[i]||(i===s.m?'nx':'')}">${s.res[i]?s.res[i].toUpperCase():i+1}</i>`).join('')}</div>`;
+function seasonSteps(s){
+ const pending=S.pq?.some(it=>it.mode==='season');
+ return `<div class="season-steps">${SEASON_STEPS.map(([pts,coins])=>{
+  const hit=s.pts>=pts;
+  return `<span class="${hit?'reached':''}">${hit?'✓ ':''}${pts} pts<b>+${coins} coins</b></span>`
+ }).join('')}</div><p class="sub" style="margin:5px 0 0">${pending?'Syncing results…':'Bonuses included in match earnings when you reach each target.'}</p>`
+}
 function seasonHTML(){const s=S.season;
  if(s.m>=10){const rw=seasonReward(s),T={champ:'Division champions!',up:`Promoted to Division ${s.div-1}!`,down:`Relegated to Division ${s.div+1}`,stay:`You stay in Division ${s.div}`}[rw.o];
   return`<h2 class="h">Season</h2><div class="seas" style="--c:${divCol(s.div)}"><div class="sh1">${divBadge(s.div)}<div><small>Season complete · ${s.pts} pts</small><b>${T}</b></div></div>${sdots(s)}<div class="sbr" style="margin:12px 0 0">${rwText(rw)}</div><button class="cta" data-a="sClaim"><span><small>Claim rewards</small><b>Start next season</b></span>${arrow}</button></div>`}
@@ -2030,11 +2055,11 @@ function seasonHTML(){const s=S.season;
  return`<h2 class="h">Season</h2><div class="seas" style="--c:${divCol(s.div)}"><div class="sh1">${divBadge(s.div)}<div><small>Matchday ${s.m+1}/10</small><b>Division ${s.div}</b></div><div class="pts"><b>${s.pts}</b><span>pts</span></div></div>
  <div class="pbar2"><s style="width:${Math.min(100,s.pts/30*100).toFixed(1)}%"></s>${s.div<10?`<i class="rl" style="left:${RELEG/30*100}%"></i>`:''}<i class="pr" style="left:${PROMO/30*100}%"></i></div>
  <div class="plg"><span>${s.div<10?'Relegation below '+RELEG:'No relegation'}</span><span>${s.div>1?'Promotion '+PROMO:'Title '+PROMO}</span></div>
- ${sdots(s)}<p class="sub" style="margin:10px 0 0">${need===0?(s.div>1?'Promoted! Keep winning for coins.':'Champions!'):need>left*3?'Promotion is out of reach. Stay up.':`${need} pts to ${s.div>1?'promotion':'the title'}, ${left} to play.`}</p>
+ ${sdots(s)}${seasonSteps(s)}<p class="sub" style="margin:10px 0 0">${need===0?(s.div>1?'Promoted! Keep winning for coins.':'Champions!'):need>left*3?'Keep playing for match and season rewards.':`${need} pts to ${s.div>1?'promotion':'the title'}, ${left} to play.`}</p>
  <button class="cta" data-a="sPlay"><span><small>Matchday ${s.m+1} · rated ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button></div>`}
 ACT.sPlay=()=>{const s=S.season;if(s.m>=10)return;const o=seasonOpp();
- startMatch(me(),o,{title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
-  const c=r.w===0?60+(10-s.div)*30:r.w<0?25+(10-s.div)*10:10;return{c,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
+ startMatch(me(),o,{title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
+  return{...pay,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
 ACT.sClaim=async()=>{const s=S.season;if(s.m<10)return;let rw;if(ONLINE()){const x=await econ('season');if(!x.ok)return toast(eMsg(x));rw=x.r;if(rw.o==='champ')S.trophies++}else{rw=seasonReward(s);S.coins+=rw.c;S.packs.push(...rw.p);
  if(rw.o==='champ'){S.trophies++;s.titles=(s.titles||0)+1}if(rw.o==='up')s.div--;if(rw.o==='down')s.div++;s.best=Math.min(s.best||10,s.div)}
  s.m=0;s.pts=0;s.res=[];s.opp=null;save();setCoins();go('play');const sub=`+${fmt(rw.c)} coins${rw.p.length?' and a '+PACKS[rw.p[0]].n:''}`;
@@ -4717,10 +4742,11 @@ async function endMatch(){if(M.over||M.opt.watch)return;M.over=1;M.act=null;M.q=
  if(ONLINE()&&rw.mode&&rw.mode!=='none'){
    const it={mode:rw.mode,w,tx:crypto.randomUUID()};
    (S.pq=S.pq||[]).push(it);save();
-   await pqFlush();rw.c=it.reward||0;
+   await pqFlush();rw.c=it.reward||0;rw.bonus=it.bonus;rw.milestone=it.milestone;
    if(it.failed)rw.n='Match could not be registered. Check your club before playing again.';
    else if(S.pq.includes(it))rw.n+=' Result pending. Retrying when connected.';
  }else if(!ONLINE())S.coins+=rw.c;
+ if(rw.bonus)rw.n+=` Includes +${rw.bonus} coins for reaching ${rw.milestone} season points.`;
  save();setCoins();
  await sleep(M.skip?200:1400);if(!M||M.dead)return;
  const pc=Math.round(possession(M)*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
@@ -5101,7 +5127,7 @@ async function drainMatches(){
      return
    }
    S.pq.shift();
-   if(x.ok)it.reward=x.r.c;
+   if(x.ok){it.reward=x.r.c;it.bonus=x.r.bonus;it.milestone=x.r.milestone}
    else{
      it.failed=x.err;
      S._failedMatches=[...(S._failedMatches||[]).slice(-19),it];
