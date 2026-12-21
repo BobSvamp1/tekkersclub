@@ -207,6 +207,71 @@ if(!count){
   })()`);
   assert.ok(a[0]===-b[0] && a[1]===-b[1] && a[2]===-b[2] && a[3]===b[3] && a[3]>0);
  });
+ test('a resolved challenge cannot be replaced by a delayed feint or a second ball win',()=>{
+  assert.equal(run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),D=pl(0,7),E=M.e2;E.dead=null;E.own=p;E.t=4;
+   for(const pose of ['slide','fall','lunge','stagger',null])for(const ok of [true,false]){
+    Object.assign(D,{pose,pt:330,pd:920,dd:1});D.e.beat=pose?0:.3;
+    p.e.skill={D,t:3.55,ok,side:1};
+    e2SkillRes(E,p);
+    if(E.own!==p||p.e.skill||D.pose!==pose||D.pt!==330||D.pd!==920)return false;
+   }
+   return true
+  })()`),true);
+ });
+ test('slides and falls keep a support point and rise smoothly on both sides',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),out=[];M.carrier=null;
+   Object.assign(p,{vx:0,vy:0,walk:0,ph:0,x:.5,y:.5});
+   for(const pose of ['slide','fall'])for(const side of [-1,1]){
+    setPose(p,pose,1000,side);
+    let low=9,error=0,prev=0,jump=0;
+    for(let i=0;i<=100;i++){
+     p.pt=10*i;
+     const O=g3Rig(p,g3Pose(p,1000+10*i,10)),h=O.head[13];
+     const floor=Math.min(...['ftL','ftR','hnL','hnR','shL','shR','faL','faR'].map(k=>O[k][13]));
+     error=Math.max(error,Math.abs(floor-.055));
+     if(i)jump=Math.max(jump,Math.abs(h-prev));
+     prev=h;low=Math.min(low,h);
+    }
+    out.push([low,prev,error,jump]);
+   }
+   return out
+  })()`);
+  for(const [low,end,error,jump] of results){
+   assert.ok(low<.9&&end>2&&error<.001&&jump<.16,JSON.stringify(results));
+  }
+ });
+ test('a high pass triggers anticipation, a single header and bent knees on landing',()=>{
+  const values=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),E=M.e2,b=E.ball;E.own=null;E.dead=null;E.lt=null;E.shot=null;E.t=2;
+   Object.assign(p.e,{x:34,y:50,vx:0,vy:0});p.pose=null;
+   Object.assign(b,{x:34,y:46.25,z:2.55,vx:0,vy:10,vz:1});
+   e2PrepareHeader(E,p);const pose=p.pose;
+   p.pt=290;const up=g3Pose(p,1000,16).lift;
+   b.y=49.3;e2Loose(E,1/60);
+   const pt=p.pt,id=E.tid,contact=p.e.hd===id;
+   e2Loose(E,1/60);
+   p.pt=570;const land=g3Pose(p,1280,16);
+   return [pose,up,pt,contact,id===E.tid,land.drop,land.lift]
+  })()`);
+  const [pose,up,pt,contact,once,drop,lift]=values;
+  assert.ok(pose==='header'&&up>.35&&pt>=300&&contact&&once&&drop>.15&&lift===0,JSON.stringify(values));
+ });
+ test('broadcast look-ahead eases through possession changes and resets for replay',()=>{
+  const [before,after,later,replay]=run(`(()=>{
+   window.setup(71,75,75,1);M.preIntro=0;M.e2.dead=null;
+   M.geo={W:390,H:580};M.cam={x:34,y:52.5,k:14};M.ball={x:.5,y:.5,z:0};
+   M.carrier=pl(1,7);for(let i=0;i<60;i++)camStep(16);
+   const before=M.cam.leadY;M.carrier=pl(0,7);camStep(16);const after=M.cam.leadY;
+   for(let i=0;i<60;i++)camStep(16);const later=M.cam.leadY;
+   M.rep={};camStep(16);return [before,after,later,M.cam.leadY]
+  })()`);
+  assert.ok(before>2.9&&after>2&&after<before&&later< -2.9&&replay===0);
+ });
  test('no clock debt during team panel, half time or replay',()=>{
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
   assert.equal(run('M.e2.t'),0);
