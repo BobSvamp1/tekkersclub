@@ -5162,7 +5162,8 @@ function e2Dribble(E,dt){
  if(E.kick&&E.kick.by===o){b.x+=(x-b.x)*Math.min(1,dt*12);b.y+=(y-b.y)*Math.min(1,dt*12);b.vx=e.vx;b.vy=e.vy;return}
  if(e.skill){e2SkillBall(E,o,dt);return}
  const control=e2Control(o,e2At(o).dri,sp,fx,fy);
- if(sp<1.4){
+ const mine=M.ctl&&M.ctl.me===o;if(mine){const ld=.42+.2*e2cl((sp-3)/4,0,1),tx=e.x+fx*ld,ty=e.y+fy*ld,w=1-Math.exp(-dt*(7+4*control.tech));b.x+=(tx-b.x)*w;b.y+=(ty-b.y)*w;b.vx=e.vx;b.vy=e.vy;b.vz=0;b.z=0;if(sp>1.4&&Math.sin(o.ph)*Math.sin(o.ph-.2)<0)o.tap=Math.sin(o.ph)>0?1:-1}
+ else if(sp<1.4){
   const w=1-Math.exp(-dt*(8+5*control.tech));
   b.x+=(x+fy*control.away-b.x)*w;b.y+=(y-fx*control.away-b.y)*w;
   b.vx=e.vx;b.vy=e.vy;b.vz=0;b.z=0;
@@ -5195,7 +5196,7 @@ function e2Loose(E,dt){const b=E.ball,bs=e2h(b.vx,b.vy);E.tid=E.tid||1;
  }
  let cand=null,cd=9;for(const p of M.pl){if(p.gone||p===shp||p.pose==='header'&&p.pt<505||e2Locked(p)&&p.pose!=='dive')continue;const gk=p.slot===0,inBox=gk&&Math.abs(b.y-e2oy(p.side))<16.5&&Math.abs(b.x-34)<20.2,hz=inBox?2.6:p.pose==='jump'?2.9:bs<17?1.5:1.05;if(b.z>hz)continue;
   if(p===E.lt&&E.t-(E.kickT||0)<.45)continue;
-  const d=e2h(b.x-p.e.x,b.y-p.e.y),reach=inBox?1.1:.68;if(d<reach&&d<cd&&p.e.tried!==E.tid+'_'+Math.floor(E.t*4)){cd=d;cand=p}}
+  const d=e2h(b.x-p.e.x,b.y-p.e.y),reach=inBox?1.1:M.ctl&&M.ctl.me===p?.95:.68;if(d<reach&&d<cd&&p.e.tried!==E.tid+'_'+Math.floor(E.t*4)){cd=d;cand=p}}
  /* volleys and overhead kicks: an attacker in or near the box can hit a dropping ball first time */
  if(b.z>.35&&b.z<2.1&&bs>5){for(const p of M.pl){if(p.gone||p.slot===0||p.pose==='header'||e2Locked(p)||(p===E.lt&&E.t-(E.kickT||0)<.45)||p.e.vo===E.tid)continue;const s=p.side,gy=e2gy(s),dg=e2h(p.e.x-34,p.e.y-gy),d=e2h(b.x-p.e.x,b.y-p.e.y);
   if(d>.95||dg>22||(p.e.y-gy)*e2dir(s)>0)continue;p.e.vo=E.tid;const a=e2At(p),ok=E.pass&&E.pass.live&&E.pass.s===s;if(Math.random()>(ok?.4:.12)+a.sho/400)continue;
@@ -5209,6 +5210,7 @@ function e2Loose(E,dt){const b=E.ball,bs=e2h(b.vx,b.vy);E.tid=E.tid||1;
  if(!cand)return;const p=cand,a=e2At(p),rel=e2h(b.vx-p.e.vx,b.vy-p.e.vy),gk=p.slot===0&&Math.abs(b.y-e2oy(p.side))<16.5&&Math.abs(b.x-34)<20.2,mine=E.pass&&E.pass.live&&E.pass.s===p.side,opp=E.lt&&E.lt.side!==p.side;
  p.e.tried=E.tid+'_'+Math.floor(E.t*4);
  let pc=gk?e2cl(1.15-rel/(22+a.gk/5),.25,.99):mine?e2cl(1.2-rel/(10+a.dri/10),.35,.99):e2cl(.82-rel/(9+a.def/12)+(opp?a.def/230:.2),.08,.97);
+ if(M.ctl&&M.ctl.me===p&&!gk)pc=Math.max(pc,e2cl(1.1-rel/(16+a.dri/7),.5,.99));
  if(E.shot&&!E.shot.done&&!gk){if(Math.random()<.6)return;pc*=.35}
  if(Math.random()<pc){e2Gain(E,p,gk)}
  else{/* a touch that doesn't stick: the ball deflects off him */const an=e2rn()*.7,c=Math.cos(an),s=Math.sin(an),vx=b.vx*.55,vy=b.vy*.55;b.vx=vx*c-vy*s+p.e.vx*.3;b.vy=vx*s+vy*c+p.e.vy*.3;b.vz=Math.max(b.vz,Math.random()*1.5);E.lt=p;E.lts=p.side;E.tid++;
@@ -5221,6 +5223,7 @@ function e2Gain(E,p,gk){p.e.tapAt=null;p.e.skill=null;p.tap=0;const b=E.ball,a=e
  const z0=b.z;if(z0>1.05)setPose(p,'chest',420);else if(z0>.45)setPose(p,'thigh',340,Math.random()<.5?1:-1);
  /* first touch: good players kill it, poor ones let it run */
  const heavy=Math.random()<e2cl((80-a.dri)/70,0,.42),sp=e2h(p.e.vx,p.e.vy),tech=e2cl((a.dri-45)/50,0,1);
+ if(M.ctl&&M.ctl.me===p&&!gk){p.e.cd=.15;const C=M.ctl,m=Math.hypot(C.jx,C.jy);if(m>.2){b.vx=C.jx/m*(sp*.9+.6);b.vy=C.jy/m*(sp*.9+.6)}else{b.vx=p.e.vx*.5;b.vy=p.e.vy*.5}b.vz=0;b.z=Math.min(b.z,.3);if(z0<.45)setPose(p,'trap',240,1);return}
  /* a directional first touch: into the run and towards goal, and away from the nearest opponent when he is close */
  const g=Math.atan2(34-p.e.x,e2gy(p.side)-p.e.y);let dx=Math.sin(g),dy=Math.cos(g);if(sp>1){dx=dx*.6+p.e.vx/sp;dy=dy*.6+p.e.vy/sp}
  let nq=null,nd=4.5;for(const q of e2Team(1-p.side)){if(q.gone)continue;const d=e2h(q.e.x-p.e.x,q.e.y-p.e.y);if(d<nd){nd=d;nq=q}}
