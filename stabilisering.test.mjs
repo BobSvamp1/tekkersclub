@@ -499,3 +499,66 @@ test('training stacks with Evolutions only on the club side, including at kickof
   assert.match(run('trainingPanel(P[S.squad.xi[0]])'),/DIV/);
   assert.match(run('VIEWS.squad()'),/Player development/);
 });
+
+function marketFixture(t){
+  const {db,store,u,send}=server(t),buyer={...u,id:'u2',username:'Buyer'};
+  for(const a of [u,buyer])db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?,?,?)').run(a.id,a.username,a.username.toLowerCase(),a.id+'@test.invalid','','',a.created,a.created);
+  const w=store.wallet(u),b=store.wallet(buyer);
+  const pid=Number(Object.keys(w.owned).find(k=>!b.owned[k])??Object.keys(w.owned)[0]);
+  delete b.owned[pid];
+  const training={xp:35,picks:[1,2]};
+  w.training={[pid]:training};
+  store.putWallet(u.id,w);store.putWallet(buyer.id,b);
+  const as=a=>{store.auth=async()=>({u:a})};
+  return {db,store,u,buyer,send,as,pid,training};
+}
+test('an actual manager transfer moves the server snapshot once and pays the seller net of fees',async t=>{
+  const {store,u,buyer,send,as,pid,training}=marketFixture(t);
+  assert.equal((await send({pid,price:200},'market/list')).error,'refresh_training');
+  const listed=await send({pid,price:200,preview:JSON.stringify(training),training:{xp:999}},'market/list');
+  assert.equal(listed.status,200);
+  assert.equal(listed.w.training[pid],undefined);
+  assert.equal(listed.w.owned[pid],undefined);
+  assert.equal((await send({op:'aiBuy',id:pid,d:Math.floor(Date.now()/864e5)})).error,'owned');
+  as(buyer);
+  const [l]=(await send({},'market','GET')).list;
+  assert.deepEqual(l.training,training);
+  const bought=await send({id:l.id},'market/buy');
+  assert.equal(bought.w.coins,1800);
+  assert.deepEqual(bought.w.training[pid],training);
+  assert.equal((await send({id:l.id},'market/buy')).error,'gone');
+  assert.equal(store.wallet(u).coins,2190);
+  as(u);
+  assert.deepEqual((await send({},'market/mine','GET')).sold[0].training,training);
+  const fresh=await send({op:'aiBuy',id:pid,d:Math.floor(Date.now()/864e5)});
+  assert.equal(fresh.w.owned[pid],1);
+  assert.equal(fresh.w.training[pid],undefined);
+  assert.deepEqual(store.wallet(buyer).training[pid],training);
+});
+test('withdrawal and automatic expiry restore XP and picks without paying coins',async t=>{
+  const {store,u,send,pid,training,db}=marketFixture(t);
+  for(const cancel of [true,false]){
+    await send({pid,price:200,preview:JSON.stringify(training)},'market/list');
+    const [l]=(await send({},'market/mine','GET')).open;
+    assert.deepEqual(l.training,training);
+    if(cancel)await send({id:l.id},'market/cancel');
+    else{db.exec("UPDATE market SET at=0 WHERE st='open'");store.mkSweep(true)}
+    const w=store.wallet(u);
+    assert.deepEqual(w.training[pid],training);
+    assert.equal(w.owned[pid],1);
+    assert.equal(w.onMarket[pid],undefined);
+    assert.equal(w.coins,2000);
+  }
+});
+test('market prices agree across all tiers and do not include local Evolutions',()=>{
+  const {run}=client();
+  const prices=run(`JSON.stringify(P.map(p=>mv(marketCard(p.id,{picks:[2],xp:50}),20999)))`);
+  assert.deepEqual(JSON.parse(prices),economy.CAT.map(p=>economy.transferValue(p,20999,{picks:[2]})));
+  run(login+`S=fresh();window.pid=S.squad.xi[1];S.boost={[pid]:{o:3,st:[5,0,0,0,0,0],k:1}};applyBoosts();
+    S.training={[pid]:{xp:35,picks:[0,2]}}`);
+  assert.equal(run('saleCard(pid).ovr-P[pid].b0'),2);
+  assert.equal(run('saleCard(pid).st[0]-P[pid].s0[0]'),2);
+  assert.equal(run('marketCard(pid).ovr'),run('P[pid].b0'));
+  assert.match(run('transferInfo(saleCard(pid))'),/Level 2 · 35 XP/);
+  assert.ok(run('mv(saleCard(pid))>mv(marketCard(pid))'));
+});
