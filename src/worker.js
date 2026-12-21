@@ -3,7 +3,7 @@
 // All data lives in one SQLite-backed Durable Object ("Store"), which keeps writes consistent.
 
 import { DurableObject } from "cloudflare:workers";
-import { act, newWallet, pubWallet, card, mv, val, tierOf } from "./econ.js";
+import { act, newWallet, pubWallet, card, transferValue, receiveCard, recordSale, val, tierOf } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
 import { badName, cleanName } from "./names.js";
 /* club shown to other managers: offensive names and abbreviations are replaced */
@@ -26,7 +26,7 @@ export default {
     try {
       return await stub.handle(url.pathname.slice(5), req.method, req.headers.get("authorization") || "", await body(req), ip, url.origin);
     } catch (e) {
-      return json({ error: "server", msg: String(e && e.message || e) }, 500);
+      return json({ error: "server" }, 500);
     }
   },
 };
@@ -61,7 +61,32 @@ const DAY = 864e5, SESSION_DAYS = 180;
    Everyone: their own manager entry, their own player claims, the bots, and results of rounds that have kicked off.
    The owner also: settings, starting the season and the schedule while the league is in the lobby. */
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Official rounds must cover the scheduled pairs once, in fixture order.
+function validRounds(d, now) {
+  if (!d.res || typeof d.res !== "object" || Array.isArray(d.res)) return false;
+  const rounds = Object.keys(d.res);
+  if (d.status === "lobby") return !rounds.length;
+  const ids = d.order;
+  if (!["active","done"].includes(d.status) || !Array.isArray(ids) ||
+      ids.length < 2 || ids.length > 10 || ids.length % 2 || new Set(ids).size !== ids.length ||
+      ids.length !== Object.keys(d.members).length || !ids.every(id => Object.hasOwn(d.members,id)) ||
+      !Number.isSafeInteger(d.start) || !Array.isArray(d.fx) || d.fx.length !== 7 ||
+      (d.status === "done" && rounds.length !== d.fx.length)) return false;
+  const score = v => Number.isInteger(v) && v >= 0 && v <= 99;
+  return d.fx.every((fixtures,i) => {
+    if (!Array.isArray(fixtures) || fixtures.length * 2 !== ids.length ||
+        !fixtures.every(pair => Array.isArray(pair) && pair.length === 2) ||
+        !ids.every(id => fixtures.flat().includes(id))) return false;
+    const results = d.res[i];
+    if (i >= rounds.length) return results === undefined;
+    return d.start + i * DAY <= now + 600000 && Array.isArray(results) &&
+      results.length === fixtures.length && results.every((x,j) =>
+        x && x.h === fixtures[j][0] && x.a === fixtures[j][1] &&
+        Array.isArray(x.g) && x.g.length === 2 && x.g.every(score));
+  }) && rounds.length <= d.fx.length;
+}
 function lgCheck(o, n, uid, now) {
+  if (!validRounds(n,now) || (o.status === "lobby" && n.status === "active" && n.start < now - 600000)) return "schedule";
   for (const k of ["id", "code", "owner", "created"]) if (!eq(o[k], n[k])) return k;
   if (!o.members[uid] && !(o.status === "lobby" && n.members[uid])) return "not_member";
   const own = uid === o.owner, lobby = o.status === "lobby";
@@ -147,11 +172,15 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS push(endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS push_u ON push(uid);
       CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS receipts(uid TEXT NOT NULL, tx TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(uid,tx));
       CREATE TABLE IF NOT EXISTS wallets(uid TEXT PRIMARY KEY, w TEXT NOT NULL, updated INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, pid INTEGER NOT NULL, price INTEGER NOT NULL, at INTEGER NOT NULL, chk INTEGER NOT NULL, st TEXT NOT NULL, buyer TEXT, done INTEGER);
       CREATE INDEX IF NOT EXISTS market_open ON market(st, pid);
       CREATE INDEX IF NOT EXISTS market_seller ON market(seller, st);
     `);
+    // NULL denotes a legacy listing made before training was transferable.
+    if (!this.sql.exec("PRAGMA table_info(market)").toArray().some(c => c.name === "training"))
+      this.sql.exec("ALTER TABLE market ADD COLUMN training TEXT");
     // public team summary, filled from each cloud save
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
     try { this.sql.exec("ALTER TABLE users ADD COLUMN seen INTEGER"); } catch {}
@@ -274,13 +303,40 @@ export class Store extends DurableObject {
     if (route === "GET me") return json({ user: pub(u), save: this.saveMeta(u.id), w: pubWallet(this.wallet(u)) });
 
     if (route === "POST econ") {
-      if (this.limited(u.id, "econ", 300, 36e5)) return json({ error: "slow_down" }, 429);
-      const w = this.wallet(u), op = String(b.op || ""), ctx = { now: Date.now(), uid: u.id };
-      if (op === "lg") { const r = this.one("SELECT doc FROM leagues WHERE id=?", String(b.lid || "")); ctx.league = r ? JSON.parse(r.doc) : null; }
-      const res = act(w, op, b, ctx);
-      if (res.err) return json({ error: res.err, w: pubWallet(w) }, 400);
-      this.putWallet(u.id, w);
-      return json({ r: res, w: pubWallet(w) });
+      // A receipt and its wallet change commit together, including after a lost response.
+      const op = String(b.op || ""), tx = b.tx;
+      const tracked = ["match","open","buy"].includes(op);
+      if (tracked && (typeof tx !== "string" || !/^[a-f0-9-]{32,40}$/i.test(tx)))
+        return json({ error: "update_required" }, 400);
+      if (op === "match" && (![-1,0,1].includes(b.w) || !["season","friendly","cup","draft"].includes(b.mode)))
+        return json({ error: "bad_match" }, 400);
+      const fields = [op,b.mode,b.w,b.k];
+      if (op === "match" && b.minutes !== undefined) {
+        if (JSON.stringify(b.minutes).length > 512) return json({error:"bad_match"},400);
+        fields.push(b.minutes);
+      }
+      const action = JSON.stringify(fields);
+      return this.ctx.storage.transactionSync(() => {
+        if (tracked) {
+          const prior = this.one("SELECT action,result FROM receipts WHERE uid=? AND tx=?",u.id,tx);
+          if (prior) {
+            if (prior.action !== action) return json({ error: "transaction_conflict" },409);
+            return json({ r: JSON.parse(prior.result), w: pubWallet(this.wallet(u)), repeated: true });
+          }
+        }
+        if (this.limited(u.id, "econ", 300, 36e5)) return json({ error: "slow_down" }, 429);
+        const w = this.wallet(u), ctx = { now: Date.now(), uid: u.id };
+        if (op === "lg") {
+          const row = this.one("SELECT doc FROM leagues WHERE id=?", String(b.lid || ""));
+          ctx.league = row ? JSON.parse(row.doc) : null;
+          if (!ctx.league || !validRounds(ctx.league,ctx.now)) return json({error:"not_done"},400);
+        }
+        const res = act(w, op, b, ctx);
+        if (res.err) return json({ error: res.err, w: pubWallet(w) }, res.err === "slow_down" ? 429 : 400);
+        this.putWallet(u.id, w);
+        if (tracked) this.sql.exec("INSERT INTO receipts(uid,tx,action,result) VALUES(?,?,?,?)",u.id,tx,action,JSON.stringify(res));
+        return json({ r: res, w: pubWallet(w) });
+      });
     }
 
     if (route === "GET push/key") return json({ key: (await this.vapid()).pub });
@@ -338,14 +394,16 @@ export class Store extends DurableObject {
       if (!b.data || typeof b.data !== "object" || !b.data.owned || !b.data.squad) return json({ error: "bad_save" }, 400);
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
-      d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
+      delete d.pq; delete d.mod; delete d.lgOff;
+      d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
+      d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
       d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
       if (d.squad) { const own = (x) => (x != null && w.owned[x] ? x : null); d.squad.xi = (d.squad.xi || []).map(own); d.squad.bench = (d.squad.bench || []).filter((x) => w.owned[x]); }
       const data = JSON.stringify(d);
       if (data.length > 1_400_000) return json({ error: "too_large" }, 413);
       const cur = this.one("SELECT rev FROM saves WHERE uid=?", u.id), rev = cur ? cur.rev : 0;
       // the client sends the revision it last saw; a mismatch means another device saved in between
-      if (!b.force && Number(b.base || 0) !== rev) return json({ error: "conflict", rev }, 409);
+      if (Number(b.base || 0) !== rev) return json({ error: "conflict", rev }, 409);
       const now = Date.now(), nrev = rev + 1;
       this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub,dev) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub,dev=excluded.dev", u.id, data, nrev, now, JSON.stringify(pubTeam(b.data)), String(b.dev || "").slice(0, 40));
       return json({ rev: nrev, updated: now, w: pubWallet(w) });
@@ -354,7 +412,7 @@ export class Store extends DurableObject {
     if (route === "POST delete") {
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
+      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
@@ -446,7 +504,7 @@ export class Store extends DurableObject {
       if (txt.length > 600_000) return json({ error: "too_large" }, 413);
       const cur = this.one("SELECT doc,ver FROM leagues WHERE id=?", d.id);
       if (!cur) {
-        if (ver !== 0 || d.owner !== u.id || !d.members[u.id] || Object.keys(d.members).length !== 1 || d.status !== "lobby") return json({ error: "bad_league" }, 400);
+        if (!validRounds(d, Date.now()) || ver !== 0 || d.owner !== u.id || !d.members[u.id] || Object.keys(d.members).length !== 1 || d.status !== "lobby") return json({ error: "bad_league" }, 400);
         if (!/^[A-Z2-9]{6}$/.test(d.code || "") || this.one("SELECT 1 AS x FROM leagues WHERE code=?", d.code)) return json({ error: "code_taken" }, 409);
         if (this.one("SELECT COUNT(*) AS n FROM league_members WHERE uid=?", u.id).n >= 20) return json({ error: "too_many" }, 400);
         this.sql.exec("INSERT INTO leagues(id,code,doc,ver,updated) VALUES(?,?,?,1,?)", d.id, d.code, txt, Date.now());
@@ -464,14 +522,14 @@ export class Store extends DurableObject {
     /* ---------- transfer market: real listings between managers, with the game's scouts as buyers of last resort ---------- */
     if (route === "GET market" || route.startsWith("GET market?")) {
       this.mkSweep();
-      const rows = this.sql.exec("SELECT m.id,m.pid,m.price,m.at,m.seller,u.username FROM market m JOIN users u ON u.id=m.seller WHERE m.st='open' ORDER BY m.price LIMIT 600").toArray();
-      return json({ list: rows.map((r) => ({ id: r.id, pid: r.pid, price: r.price, at: r.at, seller: r.username, mine: r.seller === u.id })) });
+      const rows = this.sql.exec("SELECT m.id,m.pid,m.training,m.price,m.at,m.seller,u.username FROM market m JOIN users u ON u.id=m.seller WHERE m.st='open' ORDER BY m.price LIMIT 600").toArray();
+      return json({ list: rows.map((r) => ({ id: r.id, pid: r.pid, training: JSON.parse(r.training || "null"), price: r.price, at: r.at, seller: r.username, mine: r.seller === u.id })) });
     }
     if (route === "GET market/mine") {
       this.mkSweep();
-      const open = this.sql.exec("SELECT id,pid,price,at FROM market WHERE seller=? AND st='open' ORDER BY at DESC", u.id).toArray();
-      const sold = this.sql.exec("SELECT m.id,m.pid,m.price,m.done,m.buyer,u.username FROM market m LEFT JOIN users u ON u.id=m.buyer WHERE m.seller=? AND m.st='sold' ORDER BY m.done DESC LIMIT 15", u.id).toArray();
-      return json({ open, sold: sold.map((r) => ({ id: r.id, pid: r.pid, price: r.price, at: r.done, net: Math.round(r.price * 0.95), to: r.buyer === "ai" ? null : r.username })), w: pubWallet(this.wallet(u)) });
+      const open = this.sql.exec("SELECT id,pid,training,price,at FROM market WHERE seller=? AND st='open' ORDER BY at DESC", u.id).toArray();
+      const sold = this.sql.exec("SELECT m.id,m.pid,m.training,m.price,m.done,m.buyer,u.username FROM market m LEFT JOIN users u ON u.id=m.buyer WHERE m.seller=? AND m.st='sold' ORDER BY m.done DESC LIMIT 15", u.id).toArray();
+      return json({ open: open.map(r => ({ ...r, training: JSON.parse(r.training || "null") })), sold: sold.map((r) => ({ id: r.id, pid: r.pid, training: JSON.parse(r.training || "null"), price: r.price, at: r.done, net: Math.round(r.price * 0.95), to: r.buyer === "ai" ? null : r.username })), w: pubWallet(this.wallet(u)) });
     }
     if (route === "POST market/list") {
       if (this.limited(u.id, "mkl", 60, 36e5)) return json({ error: "slow_down" }, 429);
@@ -479,10 +537,20 @@ export class Store extends DurableObject {
       if (!p || !w.owned[p.id]) return json({ error: "not_owned", w: pubWallet(w) }, 400);
       if (Object.keys(w.owned).length <= 11) return json({ error: "min_squad" }, 400);
       if (this.one("SELECT COUNT(*) AS n FROM market WHERE seller=? AND st='open'", u.id).n >= 10) return json({ error: "too_many" }, 400);
-      const m = mv(p, Math.floor(Date.now() / DAY)), lo = Math.max(50, val(p)), hi = Math.max(lo, m * 3);
+      const training = w.training?.[p.id] || null;
+      // A stale client must never list upgrades the seller did not see.
+      if ((training || b.preview) && b.preview !== JSON.stringify(training))
+        return json({ error: "refresh_training", w: pubWallet(w) }, 409);
+      const m = transferValue(p, Math.floor(Date.now() / DAY), training), lo = Math.max(50, val(p)), hi = Math.max(lo, m * 3);
       if (!(price >= lo && price <= hi)) return json({ error: "bad_price", lo, hi }, 400);
-      delete w.owned[p.id]; this.putWallet(u.id, w);
-      this.sql.exec("INSERT INTO market(seller,pid,price,at,chk,st) VALUES(?,?,?,?,?,'open')", u.id, p.id, price, Date.now(), Date.now());
+      this.ctx.storage.transactionSync(() => {
+        delete w.owned[p.id];
+        if (w.training) delete w.training[p.id];
+        (w.onMarket ??= {})[p.id] = 1;
+        this.putWallet(u.id, w);
+        this.sql.exec("INSERT INTO market(seller,pid,price,at,chk,st,training) VALUES(?,?,?,?,?,'open',?)",
+          u.id, p.id, price, Date.now(), Date.now(), JSON.stringify(training));
+      });
       return json({ ok: 1, w: pubWallet(w) });
     }
     if (route === "POST market/cancel") {
@@ -498,10 +566,14 @@ export class Store extends DurableObject {
       if (!l) return json({ error: "gone" }, 400);
       if (l.seller === u.id) return json({ error: "own_listing" }, 400);
       const w = this.wallet(u);
-      if (w.owned[l.pid]) return json({ error: "owned" }, 400);
+      if (w.owned[l.pid] || w.onMarket?.[l.pid]) return json({ error: "owned" }, 400);
       if (w.coins < l.price) return json({ error: "no_coins" }, 400);
-      w.coins -= l.price; w.owned[l.pid] = 1; this.putWallet(u.id, w);
-      this.mkSold(l, u.id, u.username);
+      this.ctx.storage.transactionSync(() => {
+        w.coins -= l.price;
+        receiveCard(w, l.pid, JSON.parse(l.training || "null"), l.price);
+        this.putWallet(u.id, w);
+        this.mkSold(l, u.id, u.username);
+      });
       return json({ ok: 1, w: pubWallet(w) });
     }
 
@@ -547,7 +619,7 @@ export class Store extends DurableObject {
     const now = Date.now(), cut = now - 730 * DAY;
     const old = this.sql.exec("SELECT id FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
     for (const { id } of old) {
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
       this.sql.exec("DELETE FROM market WHERE seller=?", id);
@@ -585,7 +657,7 @@ export class Store extends DurableObject {
       if (now - l.at > 3 * DAY) { this.mkReturn(l, "expired"); continue; }
       const p = card(l.pid); if (!p) continue;
       if (now - l.at < 60 * 60000) continue; // other managers get the first hour
-      const r = l.price / mv(p, day), e = r > 1.15 ? Infinity : 120000 * Math.pow(r / 0.8, 14) * (p.sp ? 2.5 : 1), dt = now - l.chk;
+      const r = l.price / transferValue(p, day, JSON.parse(l.training || "null")), e = r > 1.15 ? Infinity : 120000 * Math.pow(r / 0.8, 14) * (p.sp ? 2.5 : 1), dt = now - l.chk;
       this.sql.exec("UPDATE market SET chk=? WHERE id=?", now, l.id);
       if (e !== Infinity && Math.random() < 1 - Math.exp(-dt / e)) this.mkSold(l, "ai", null);
     }
@@ -593,13 +665,19 @@ export class Store extends DurableObject {
   mkSold(l, buyer, buyerName) {
     this.sql.exec("UPDATE market SET st='sold',buyer=?,done=? WHERE id=?", buyer, Date.now(), l.id);
     const sw = this.wallet({ id: l.seller, created: 0 }), net = Math.round(l.price * 0.95);
+    if (l.training != null && sw.onMarket) delete sw.onMarket[l.pid];
+    recordSale(sw, l.pid, l.price, net, Date.now(), buyer === "ai" ? "scout" : "manager");
     sw.coins += net; this.putWallet(l.seller, sw);
     this.note(l.seller, "mk", { from: buyerName || "", pid: l.pid, price: l.price, net });
   }
   mkReturn(l, why) {
     this.sql.exec("UPDATE market SET st=?,done=? WHERE id=?", why, Date.now(), l.id);
     const sw = this.wallet({ id: l.seller, created: 0 }), p = card(l.pid);
-    if (sw.owned[l.pid]) sw.coins += val(p); else sw.owned[l.pid] = 1; // he already has the player again: pay out the quick-sell value instead
+    if (l.training != null) {
+      if (sw.onMarket) delete sw.onMarket[l.pid];
+      receiveCard(sw, l.pid, JSON.parse(l.training));
+    } else if (sw.owned[l.pid] || sw.onMarket?.[l.pid]) sw.coins += val(p);
+    else sw.owned[l.pid] = 1;
     this.putWallet(l.seller, sw);
     if (why === "expired") this.note(l.seller, "mkx", { from: "", pid: l.pid });
   }

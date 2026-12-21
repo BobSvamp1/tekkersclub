@@ -1,0 +1,293 @@
+// Node 24. MATCHES=200 node match-engine.test.mjs for seeded offline trials.
+// Trial fields: seed, target ratings, goals, shots, fouls, corners, xG, passes (attempted, completed per side), frames.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from "node:crypto";
+const file = path => readFileSync(new URL("./"+path,import.meta.url),"utf8");
+const script = file('public/index.html').split('<script>')[1].split('</script>')[0];
+function client(storage=new Map()) {
+  const timers = new Map(), noop=()=>{};
+  const node = new Proxy(function(){},{
+    get(_,k){
+      if(k===Symbol.toPrimitive)return ()=>0;
+      if(k==='getContext')return type=>type==='webgl2'?null:node;
+      if(k==='querySelectorAll')return ()=>[];
+      if(k==='contains'||k==='matches')return ()=>false;
+      return node;
+    },apply(){return node},construct(){return node}
+  });
+  const doc={documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,
+    querySelectorAll:()=>[],getElementById:()=>null,addEventListener:noop};
+  const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},
+    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    matchMedia:node,requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,
+    URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    setTimeout:(f,ms)=>{let id=Symbol();timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),
+    fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
+  ctx.window=ctx;
+  ctx.Math=Object.create(Math);
+  const end=script.lastIndexOf('ntLoad();');
+  new Function(...Object.keys(ctx),script.slice(0,end)+`
+    window.runTest=source=>eval(source);
+  `+script.slice(end))(...Object.values(ctx));
+  return ctx.runTest;
+}
+const run=client();
+run(`
+ S.snd=0;endMatch=()=>{M.over=1};
+ window.setup=(seed,l,r,speed)=>{
+  Math.random=_rng=mulberry(seed);
+  const a=aiTeam(CLUBS[0],l),b=aiTeam(CLUBS[1],r);
+  startMatch(a,b,{title:'test'},()=>({mode:'none',c:0,n:''}));
+  M.paused=0;M.noKM=1;M.speed=speed;M.q.at(-1).fn()
+ };
+ window.play=(seed,l,r)=>{
+  window.setup(seed,l,r,8);
+  let i=0;
+  for(;i<11000&&!M.over;i++){
+   if(M.e2.dead?.k==='ht')e2Resume();
+   e2Tick(1000/60,i*1000/60)
+  }
+  if(!M.over)throw Error('Timeout '+seed+' '+M.min+' '+M.e2.dead?.k);
+  return [seed,l,r,...M.g,...M.sh,...M.fo,...M.co,...M.xg,...M.e2.ps.flat(),i]
+ };
+`);
+const count=Number(process.env.MATCHES||0);
+for(let i=Number(process.env.OFFSET||0);i<count+Number(process.env.OFFSET||0);i++){
+ const d=[0,0,10,-10][i%4];
+ console.log(JSON.stringify(run('window.play('+(i+100)+','+(75+d)+','+(75-d)+')')));
+}
+if(!count){
+ test('1x through 8x advance identical physics at 30, 60 and 120 fps',()=>{
+  let first;
+  for(const fps of [30,60,120])for(const speed of [1,2,4,8]){
+   const state=run(`(()=>{
+    window.setup(714,75,75,${speed});
+    for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
+    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y])]
+   })()`);
+   assert.ok(Math.abs(state[0]-11.2)<1e-8);
+   assert.ok(Math.abs(state[1]-2.4)<1e-8);
+   first??=state;
+   assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
+  }
+ });
+ test('no clock debt during team panel, half time or replay',()=>{
+  run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
+  assert.equal(run('M.e2.t'),0);
+  run('e2Resume();M.e2.rep={};const oldReplay=e2Replay;e2Replay=()=>{};e2Tick(2000);e2Replay=oldReplay;M.e2.rep=null;e2Tick(1000/60)');
+  assert.equal(run('Math.round(M.e2.t*60)'),11);
+  run('e2Tick(10000)');
+  assert.ok(run('M.e2.t<1.31'));
+ });
+ test('live statistics start neutral, include partial minutes and exclude dead time',()=>{
+  run('window.setup(11,75,75,1);e2Tick(50)');
+  assert.deepEqual(run('mStats(M)[0].slice(1,3)'),[50,50]);
+  assert.deepEqual(run('mStats(M)[4].slice(1,3)'),[0,0]);
+  assert.deepEqual(run('M.posC'),[0,0]);
+  run('M.posC=[3,1];M.e2.poss=[3,1];e2Minute(M.e2);M.posC[1]++');
+  assert.deepEqual(run('mStats(M)[0].slice(1,3)'),[60,40]);
+ });
+ test('a card and follow-up attempts do not count a restart twice',()=>{
+  run(`window.setup(17,75,75,1);
+   M.fo[1]++;cardEv(M,1,7,false);M.co[0]++;
+   for(const sp of ['fk','pen','corner'])applyEv(M,{k:'chance',side:0,sh:9,as:null,res:'miss',sp,xg:.1})`);
+  assert.deepEqual(run('[M.fo[1],M.co[0],M.cards[1],M.sh[0]]'),[1,1,1,3]);
+ });
+ test('fast mode avoids recording unusable replay frames and resumes at 2x',()=>{
+  run('window.setup(10,75,75,8);M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
+  assert.deepEqual(run('M.rec.map(f=>f.t)'),[140]);
+ });
+}
+if(!count){
+ test('wide attacks have separate near-post and pull-back runs on either flank',()=>{
+  for(const side of [0,1])for(const wing of [-1,1]){
+   const lanes=run(`(()=>{
+    window.setup(24,75,75,1);
+    const s=${side},w=${wing},gy=e2gy(s),dir=e2dir(s),E=M.e2;
+    E.dead=null;
+    const o=E.own=pl(s,10);
+    o.e.x=34+w*24;o.e.y=gy-dir*6;
+    for(const p of e2Team(s))if(p!==o)p.e.y=gy-dir*50;
+    for(const slot of [7,8,9]){
+     const p=pl(s,slot);
+     Object.assign(p.e,{role:'ATT',x:34,y:gy-dir*(slot===9?10:17)});
+    }
+    pl(s,7).pose='fall';pl(s,8).gone=1;
+    e2BoxRuns(o);
+    if(pl(s,7).e.role2||pl(s,8).e.role2)return [];
+    pl(s,8).gone=0;
+    e2Targets(E);
+    return ['near','cutback'].map(role=>{
+     const p=e2Team(s).find(p=>p.e.role2===role);
+     return [(p.e.tx-34)*w,(gy-p.e.ty)*dir,p.e.run]
+    })
+   })()`);
+   assert.deepEqual(lanes,[[4,7,1],[-3,13,1]]);
+  }
+ });
+ test('a parry must actually cross the line outside the post for a corner',()=>{
+  for(const gy of [0,105])for(const wing of [-1,1]){
+   const result=run(`(()=>{
+    window.setup(18,75,75,1);
+    const E=M.e2,b=E.ball;
+    E.dead=null;E.lts=${gy===0?1:0};
+    Object.assign(b,{x:34,y:${gy===0?1:104},z:1,vz:0});
+    e2Parry(b,${gy},${wing});
+    e2Lines(E);
+    if(E.dead||M.co.some(Boolean))return [];
+    for(let i=0;i<60&&!E.dead;i++){e2Ball(E,1/60);e2Lines(E)}
+    return [E.dead?.k,...M.co,...M.g]
+   })()`);
+   assert.deepEqual(result,['corner',+(gy===0),+(gy===105),0,0]);
+  }
+ });
+}
+if(!count){
+ test('style changes immediately reweight safe outlets for both teams',()=>{
+  for(const s of [0,1]){
+   const scores=run(`(()=>{
+    window.setup(23,75,75,1);
+    const s=${s},E=M.e2,o=pl(s,6),q=pl(s,9);
+    q.f='433';o.e.x=34;o.e.y=52;
+    const pass=(style,x,d)=>{
+     M.tc[s].s=style;
+     return e2PassBias(E,o,q,'g',x,52+d*e2dir(s),d,.85)
+    };
+    return [pass('bal',34,10),pass('poss',34,10),pass('poss',34,32),
+     pass('wing',59,8),pass('wing',34,8),pass('long',34,32),pass('long',34,9)]
+   })()`);
+   assert.equal(scores[0],0);
+   assert.ok(scores[1]>0&&scores[2]<0&&scores[3]>scores[4]&&scores[5]>scores[6]);
+  }
+ });
+ test('counter window starts on control even if a tackle already changed last touch',()=>{
+  run(`window.setup(26,75,75,1);
+   M.e2.dead=null;M.e2.t=10;M.e2.lts=1;e2Gain(M.e2,pl(1,6),0)`);
+  assert.ok(run('e2Break(M.e2,1)&&!e2Break(M.e2,0)'));
+  run('M.e2.t=14;e2Gain(M.e2,pl(1,7),0);M.e2.t=16');
+  assert.equal(run('e2Break(M.e2,1)'),false);
+  run("e2Gain(M.e2,pl(0,7),0);e2Restart('throw',0,1,55)");
+  assert.equal(run('e2Break(M.e2,0)'),false);
+ });
+ test('wide slots use both flanks in every formation and defensive lines narrow',()=>{
+  for(const f of ['433','442','4231','352']){
+   const targets=run(`(()=>{
+    window.setup(33,75,75,1);
+    const E=M.e2,t=M.tc[0],f='${f}';
+    E.own=null;E.ball.x=34;
+    const target=(slot,att)=>{
+     const p=pl(0,slot);p.f=f;e2Shape(E,p,att);return p.e.tx
+    };
+    t.s='wing';t.m='bal';
+    const wings=FORM[f].flatMap((sl,i)=>/^[LR][WM]$/.test(sl.p)?[target(i,true)]:[]);
+    const normal=target(1,false);t.m='def';
+    return [...wings,normal,target(1,false)]
+   })()`);
+   assert.deepEqual(targets.slice(0,2),[5,63]);
+   assert.ok(targets[3]>targets[2]);
+  }
+ });
+ test('swapping positions updates roles and clears the old run',()=>{
+  run("window.setup(28,75,75,1);pl(0,1).e.mv={k:'behind'};swapSlots(M,0,1,10)");
+  assert.deepEqual(run('[pl(0,1).e.role,pl(0,10).e.role,pl(0,10).e.mv]'),['DEF','ATT',null]);
+ });
+}
+if(!count){
+ test('camera keeps ground and lofted passes in frame in both renderers',()=>{
+  const misses=run(`(()=>{
+   window.setup(24,75,75,1);M.preIntro=0;M.e2.dead=null;
+   const bad=[];
+   for(const [W,H] of [[320,460],[390,580],[800,380],[1024,768]])
+   for(const webgl of [false,true])for(const speed of [1,2,4,8]){
+    M.geo={W,H};M.cam={x:34,y:52.5,k:Math.min(W/27.5,H/36.5)};
+    M.g3=webgl?{}:null;M.speed=speed;
+    for(const dir of [-1,1])for(let i=0;i<=60;i++){
+     const u=dir===1?i/60:1-i/60;
+     M.ball={x:.01+.98*u,y:.99-.98*u,z:Math.sin(u*Math.PI)*2.5};
+     Object.assign(M.e2.ball,{vx:dir*16,vy:-dir*25});
+     camStep(16);if(webgl)g3Cam(M.g3,i*16);
+     const pt=P2(M.ball.x,M.ball.y,M.ball.z*3.2);
+     if(!(pt.X>4&&pt.X<W-4&&pt.Y>4&&pt.Y<H-4))bad.push([W,H,webgl,speed,i,pt]);
+    }
+   }
+   return bad.slice(0,2)
+  })()`);
+  assert.deepEqual(misses,[]);
+ });
+ test('recorded strides follow motion and 3D rendering does not advance them',()=>{
+  const [a,b,c,d]=run(`(()=>{
+   window.setup(45,75,75,1);const p=pl(0,6);
+   Object.assign(p.e,{vx:5,vy:0,tx:60,ty:50});p.pose=null;
+   const a=p.ph;e2Move(M.e2,1/60);e2Sync(M.e2);const b=p.ph;
+   g3Pose(p,100,16);g3Pose(p,116,16);return [a,b,p.ph,p.g3.ph]
+  })()`);
+  assert.ok(b>a);assert.equal(c,b);assert.equal(d,b);
+ });
+ test('slow motion interpolates recorded frames without changing physics or bridging pauses',()=>{
+  const state=run(`(()=>{
+   window.setup(51,75,75,1);
+   const E=M.e2;
+   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null])});
+   const before=JSON.stringify(E.ball);
+   M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
+   e2Replay(E,25);
+   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt];
+   e2Replay(E,100);
+   return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
+  })()`);
+  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.42,.42,true]);
+ });
+ test('flight cue is limited to loose, elevated balls',()=>{
+  assert.equal(run(`(()=>{
+   window.setup(52,75,75,1);
+   let count=0;const c={save(){},restore(){},beginPath(){},ellipse(){count++},stroke(){}};
+   const q={X:20,Y:20,s:10};M.carrier=null;flightMark(c,q,0);flightMark(c,q,3);
+   M.carrier=M.pl[1];flightMark(c,q,3);return count
+  })()`),1);
+ });
+}
+if(!count){
+ test('legacy graphics preference cannot bypass WebGL or restore the switch',()=>{
+  const result=run(`(()=>{
+   window.setup(85,75,75,8);
+   const create=document.createElement,attempts=[];
+   let removed=false;
+   try{
+    S.gfx='lo';
+    document.createElement=()=>({getContext:type=>{attempts.push(type);return null},remove:()=>{removed=true}});
+    g3Start(M.el);
+   }finally{document.createElement=create;delete S.gfx}
+   return [attempts,removed,M.g3,typeof ACT.gfxT,setHTML().includes('High quality graphics')]
+  })()`);
+  assert.deepEqual(result,[['webgl2'],true,null,'undefined',false]);
+ });
+ test('the full stadium fits one shadow map through camera pans and 8x zoom',()=>{
+  // Exercise scene setup and frame submission with a mock GL driver.
+  for(const weather of ['day','night','rain','snow']){
+   const result=run(`(()=>{
+    window.setup(86,75,75,8);M.wx='${weather}';M.preIntro=0;
+    const gl=document.body;
+    const g=g3New({getContext:()=>gl});
+    const fixed=Array.from(g.LVP);
+    let extent=0;
+    for(const x of [-27.1,95.1])for(const y of [0,16.4])for(const z of [-27.1,132.1]){
+     for(let i=0;i<3;i++)extent=Math.max(extent,Math.abs(fixed[i]*x+fixed[i+4]*y+fixed[i+8]*z+fixed[i+12]));
+    }
+    let frames=0;
+    for(const [W,H] of [[390,580],[800,380]]){
+     M.geo={W,H,dpr:1};M.cam={x:34,y:52.5,k:Math.min(W/27.5,H/36.5)};
+     for(const speed of [1,8,4,2]){
+      M.speed=speed;M.ball.x=speed===8?.98:.02;M.ball.y=speed===8?.95:.05;
+      for(let i=0;i<120;i++)camStep(16);
+      g3Frame(1000+frames++*16);
+      if(!fixed.every((v,i)=>v===g.LVP[i]))return false;
+     }
+    }
+    return extent<.995&&extent>0
+   })()`);
+   assert.equal(result,true,weather);
+  }
+ });
+}

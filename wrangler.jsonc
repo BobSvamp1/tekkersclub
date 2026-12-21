@@ -12,6 +12,11 @@
     "bindings": [{ "name": "DB", "class_name": "Store" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "DB", "class_name": "Store" }]
+    }
+  },
   "routes": [
     { "pattern": "tekkersclub.com", "custom_domain": true },
     { "pattern": "www.tekkersclub.com", "custom_domain": true }

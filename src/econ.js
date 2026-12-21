@@ -20,6 +20,30 @@ export const val = (p) => rnd(baseMV(p) * 0.2);
 const hsh = (n) => { n = Math.imul(n + 1, 2654435761) >>> 0; n ^= n >>> 15; return Math.imul(n, 2246822519) >>> 0; };
 const dn = (id, d) => (hsh(id * 31 + d * 7919) % 1000) / 1000;
 export const mv = (p, d) => rnd(baseMV(p) * (0.88 + (0.24 * (dn(p.id, d) + dn(p.id, d - 1) + dn(p.id, d - 2))) / 3));
+// Only spent levels raise the guide price. Keep the original rarity and cap the premium.
+export function transferValue(p, day, training) {
+  const base = mv(p, day);
+  return rnd(base + Math.min(1500, base * 0.12) * (training?.picks.length || 0));
+}
+// These figures belong to the club. Only training travels to a new owner.
+export function recordSale(w, id, price, net, at, source) {
+  const cost = w.costs?.[id] ?? null;
+  const book = w.transfers ??= { sales: [], profit: 0, priced: 0 };
+  if (cost != null) {
+    book.profit += net - cost;
+    book.priced++;
+    delete w.costs[id];
+  }
+  book.sales.unshift({ id, price, net, cost, at, source });
+  book.sales.length = Math.min(50, book.sales.length);
+}
+export function receiveCard(w, id, training, price) {
+  // A returned listing has no new price and keeps its original cost basis.
+  if (price != null) (w.costs ??= {})[id] = price;
+  w.owned[id] = 1;
+  if (training) (w.training ??= {})[id] = training;
+  else if (w.training) delete w.training[id];
+}
 export const offerPrice = (p, d) => rnd(mv(p, d) * (1 + ((hsh(p.id * 13 + d * 31337) % 21) - 5) / 100));
 export const scoutPrice = (p, d) => rnd(mv(p, d) * 1.1); // the scouts sell a little above value, so managers' listings are usually cheaper
 export const tierOf = (p) => (p.tw != null ? "totw" : p.sp ? (p.o >= 92 ? "mythic" : "prime") : p.o >= 75 ? "gold" : p.o >= 65 ? "silver" : "bronze");
@@ -56,9 +80,22 @@ export function roll(k) {
 /* ---------- reward tables ---------- */
 const DIVS = [null, [88, 10000], [85, 7500], [82, 5500], [79, 4500], [76, 3800], [73, 2700], [70, 1900], [66, 1300], [61, 900], [55, 600]];
 const PROMO = 18, RELEG = 9;
+const SEASON_STEPS = [[5, 100], [10, 150], [15, 250]];
+function seasonPay(div, before, result) {
+  const level = 10 - div;
+  const base = result === 0 ? 150 + 20 * level : result < 0 ? 75 + 5 * level : 25;
+  const after = before + (result === 0 ? 3 : result < 0 ? 1 : 0);
+  const step = SEASON_STEPS.find(([pts]) => before < pts && pts <= after);
+  return step ? { c: base + step[1], bonus: step[1], milestone: step[0] } : { c: base };
+}
+function seasonCoins(s, outcome) {
+  const percent = outcome === 'down' ? 30 + 2 * s.pts
+    : outcome === 'stay' ? 60 + 4 * Math.max(0, s.pts - RELEG) : 100;
+  return Math.round(DIVS[s.div][1] * percent / 100);
+}
 function seasonOutcome(s) { return s.pts >= PROMO ? (s.div === 1 ? "champ" : "up") : s.pts < RELEG && s.div < 10 ? "down" : "stay"; }
 function seasonReward(s) {
-  const o = seasonOutcome(s), c = Math.round(DIVS[s.div][1] * (o === "champ" || o === "up" ? 1 : o === "stay" ? 0.6 : 0.3));
+  const o = seasonOutcome(s), c = seasonCoins(s, o);
   const p = o === "champ" ? ["prime"] : o === "up" ? [s.div >= 9 ? "bronze" : s.div >= 7 ? "silver" : "gold"] : o === "stay" && s.div <= 3 ? ["gold"] : [];
   return { c, p, o };
 }
@@ -139,14 +176,59 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
-const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
+const giveCards = (w, ids) => ids.map((id) => { const dup = !!(w.owned[id] || w.onMarket?.[id]); if (dup) w.coins += val(card(id)); else receiveCard(w, id); return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
 const matchOk = (w, now) => { w.mt = (w.mt || []).filter((t) => now - t < 36e5); if (w.mt.length >= 40) return false; w.mt.push(now); return true; };
-const lockedXI = (w, ids) => false;
+const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 
 /* One economy action. Changes the wallet in place and returns what the game needs to show. */
+// Only one copy per catalog ID can be owned or listed at once.
+// Match participation is client-reported like the result. Bound both minutes and XP here.
+export function potential(p) {
+  const levels = p.sp || p.tw != null ? 1 : p.o >= 85 ? 2 : p.o >= 75 ? 3 : p.o >= 65 ? 5 : 7;
+  return Math.min(99 - p.o, levels);
+}
+
+// Keep accepting 3.2/3.3 XP rows in the offline queue. Extended rows also
+// contain goals, assists and minutes in goal during a team shutout.
+function recordMatch(w, rows, season) {
+  if (!Array.isArray(rows) || !rows.length || rows.length > 18) return;
+  const seen = new Set();
+  const size = rows[0]?.length;
+  if (size !== 3 && size !== 6) return;
+  let total = 0, goals = 0, assists = 0, shutout = 0;
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== size || !row.every(Number.isInteger)) return;
+    const [id, min, rating, g = 0, a = 0, keeper = 0] = row;
+    if (g < 0 || a < 0 || keeper < 0 || keeper > min) return;
+    goals += g; assists += a; shutout += keeper;
+    if (!card(id) || seen.has(id) || min < (size === 6 ? 0 : 1) || min > 90 || rating < 0 || rating > 100) return;
+    seen.add(id);
+    total += min;
+  }
+  if (total > 990 || goals > 99 || assists > goals || shutout > 90) return;
+  let xp = 0, ready = 0;
+  for (const [id, min, rating, g, a, keeper] of rows) {
+    if (!w.owned[id]) continue;
+    if (size === 6) {
+      const c = (w.career ??= {})[id] ??= { apps: 0, min: 0, g: 0, a: 0, ratings: 0, cs: 0 };
+      c.apps++; c.min += min; c.g += g; c.a += a; c.ratings += rating;
+      if (keeper >= 60 && card(id).pos === "GK") c.cs++;
+    }
+    if (!season || !min) continue;
+    const t = (w.training ??= {})[id] ??= { xp: 0, picks: [] };
+    const room = 100 * (potential(card(id)) - t.picks.length) - t.xp;
+    if (room <= 0) continue;
+    const gain = Math.min(room, Math.round(min * (15 + (rating >= 80 ? 5 : rating >= 70 ? 3 : 0)) / 90));
+    if (t.xp < 100 && t.xp + gain >= 100) ready++;
+    t.xp += gain;
+    xp += gain;
+  }
+  return { xp, ready };
+}
+
 export function act(w, op, a, ctx) {
   const now = ctx.now;
   switch (op) {
@@ -171,31 +253,44 @@ export function act(w, op, a, ctx) {
     case "qs": {
       const p = card(a.id); if (!p || !w.owned[p.id]) return fail("not_owned");
       if (Object.keys(w.owned).length <= 11) return fail("min_squad");
-      delete w.owned[p.id]; const c = val(p); w.coins += c; return { c };
+      delete w.owned[p.id]; if (w.training) delete w.training[p.id]; const c = val(p); recordSale(w, p.id, c, c, now, "quick"); w.coins += c; return { c };
     }
     case "aiBuy": { // buying a player from the game's own market
       const p = card(a.id), d = Number(a.d); if (!p || p.tw != null) return fail("bad_player");
       if (Math.abs(d - Math.floor(now / DAY)) > 1) return fail("bad_day");
-      if (w.owned[p.id]) return fail("owned");
+      if (w.owned[p.id] || w.onMarket?.[p.id]) return fail("owned");
       const price = scoutPrice(p, d); if (w.coins < price) return fail("no_coins");
-      w.coins -= price; w.owned[p.id] = 1; return { c: -price };
+      w.coins -= price; receiveCard(w, p.id, null, price); return { c: -price };
     }
     case "evo": {
       const cost = EVOS[a.e], p = card(a.id); if (!cost || !p || !w.owned[p.id] || !EVO_OK[a.e](p)) return fail("bad_evo");
       if (w.coins < cost) return fail("no_coins");
       w.coins -= cost; return { c: -cost };
     }
+    case "train": {
+      const { id, stat, level } = a;
+      if (!Number.isInteger(id) || !card(id) || !w.owned[id]) return fail("not_owned");
+      if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
+      const t = w.training?.[id];
+      if (!t || level !== t.picks.length || level >= potential(card(id)) || t.xp < 100)
+        return fail("not_ready");
+      t.xp -= 100;
+      t.picks.push(stat);
+      return { level: level + 1 };
+    }
     case "match": { // the end of a match: the server works out the coins from its own state
       if (!matchOk(w, now)) return fail("slow_down");
       const r = a.w === 0 ? 0 : a.w === 1 ? 1 : -1;
       if (a.mode === "season") {
         const s = w.season; if (s.m >= 10) return fail("season_over");
+        const pay = seasonPay(s.div, s.pts, r);
         const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
-        const c = r === 0 ? 60 + (10 - s.div) * 30 : r < 0 ? 25 + (10 - s.div) * 10 : 10; w.coins += c; return { c };
+        w.coins += pay.c; return Object.assign(pay, recordMatch(w, a.minutes, true));
       }
       if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
       if (a.mode === "cup") {
         const cu = w.cup; if (!cu || cu.done) return fail("no_cup"); const u = CUPS[cu.tier];
+        recordMatch(w, a.minutes, false);
         if (r !== 0) { cu.done = "lost"; w.cup = null; return { c: 0, out: 1 }; }
         const c = Math.round(u.prize * BON[cu.round]); w.coins += c; cu.round++; let pk = null;
         if (cu.round === 3) { w.cup = null; if (u.pk) { w.packs.push(u.pk); pk = u.pk; } }
@@ -223,7 +318,7 @@ export function act(w, op, a, ctx) {
     }
     case "cupQuit": { w.cup = null; return {}; }
     case "draftEnter": {
-      if (w.draft && !w.draft.done) return fail("in_draft");
+      if (w.draft) return fail(w.draft.done ? "claim_first" : "in_draft");
       const fee = (w.drafts || 0) > 0 ? DRAFT.fee : 0; // the first draft is free
       if (w.coins < fee) return fail("no_coins");
       w.coins -= fee; w.drafts = (w.drafts || 0) + 1; w.draft = { wins: 0, done: 0 }; return { c: -fee };
@@ -234,19 +329,18 @@ export function act(w, op, a, ctx) {
     }
     case "wk": {
       const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
-      const c = WOBJ[a.id]; if (!c) return fail("bad_obj"); if (w.wk.claimed[a.id]) return fail("done");
+      const c = WOBJ[a.id]; if (!Object.hasOwn(WOBJ,a.id)) return fail("bad_obj"); if (w.wk.claimed[a.id]) return fail("done");
       if (Object.keys(w.wk.claimed).length >= 5) return fail("done");
       w.wk.claimed[a.id] = 1; w.coins += c; return { c };
     }
     case "wkPick": {
       const wk = weekNo(now); if (!w.wk || w.wk.w !== wk) w.wk = { w: wk, claimed: {}, pick: 0 };
-      // objectives claimed on this device before the server kept the economy count too (their coins were already paid)
-      for (const id of (Array.isArray(a.ids) ? a.ids : []).slice(0, 5)) if (WOBJ[id] && Object.keys(w.wk.claimed).length < 5) w.wk.claimed[id] = 1;
       if (w.wk.pick || Object.keys(w.wk.claimed).length < 5) return fail("not_ready");
       w.wk.pick = 1; const k = w.season.div >= 8 ? "silver" : "gold"; w.packs.push(k); return { p: [k] };
     }
     case "sbc": {
-      const ch = SBCS[a.id], ids = [...new Set((a.cards || []).map(Number))]; if (!ch) return fail("bad_sbc");
+      const ch = SBCS[a.id], ids = [...new Set((a.cards || []).map(Number))]; if (!Object.hasOwn(SBCS,a.id)) return fail("bad_sbc");
+      if (w.season.best > SBC_DIV[a.id]) return fail("locked");
       if (ids.length !== ch.c || ids.some((i) => !w.owned[i] || !card(i))) return fail("bad_cards");
       if (Object.keys(w.owned).length - ids.length < 11) return fail("min_squad");
       const ps = ids.map(card);
@@ -259,7 +353,7 @@ export function act(w, op, a, ctx) {
       const day = Math.floor(now / DAY);
       if (ch.once && w.sbc[a.id]) return fail("done");
       if (ch.lim) { if (!w.sbcDay || w.sbcDay.d !== day) w.sbcDay = { d: day, n: {} }; if ((w.sbcDay.n[a.id] || 0) >= ch.lim) return fail("limit"); w.sbcDay.n[a.id] = (w.sbcDay.n[a.id] || 0) + 1; }
-      for (const i of ids) delete w.owned[i];
+      for (const i of ids) { delete w.owned[i]; if (w.costs) delete w.costs[i]; if (w.training) delete w.training[i]; }
       w.sbc[a.id] = (w.sbc[a.id] || 0) + 1; if (ch.rw.c) w.coins += ch.rw.c; const p = (ch.rw.p || []).slice(); w.packs.push(...p);
       return { c: ch.rw.c || 0, p };
     }
@@ -267,6 +361,7 @@ export function act(w, op, a, ctx) {
       const l = ctx.league; if (!l || l.status !== "done" || !l.members[ctx.uid]) return fail("not_done");
       if (w.lgDone[l.id]) return fail("done");
       const rank = lgRank(l, ctx.uid), rw = lgReward(rank, (l.order || Object.keys(l.members)).length);
+      if (rank < 0) return fail("not_member");
       w.lgDone[l.id] = 1; w.coins += rw.c; w.packs.push(...rw.p); return { c: rw.c, p: rw.p, rank };
     }
   }
