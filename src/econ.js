@@ -56,9 +56,22 @@ export function roll(k) {
 /* ---------- reward tables ---------- */
 const DIVS = [null, [88, 10000], [85, 7500], [82, 5500], [79, 4500], [76, 3800], [73, 2700], [70, 1900], [66, 1300], [61, 900], [55, 600]];
 const PROMO = 18, RELEG = 9;
+const SEASON_STEPS = [[5, 100], [10, 150], [15, 250]];
+function seasonPay(div, before, result) {
+  const level = 10 - div;
+  const base = result === 0 ? 150 + 20 * level : result < 0 ? 75 + 5 * level : 25;
+  const after = before + (result === 0 ? 3 : result < 0 ? 1 : 0);
+  const step = SEASON_STEPS.find(([pts]) => before < pts && pts <= after);
+  return step ? { c: base + step[1], bonus: step[1], milestone: step[0] } : { c: base };
+}
+function seasonCoins(s, outcome) {
+  const percent = outcome === 'down' ? 30 + 2 * s.pts
+    : outcome === 'stay' ? 60 + 4 * Math.max(0, s.pts - RELEG) : 100;
+  return Math.round(DIVS[s.div][1] * percent / 100);
+}
 function seasonOutcome(s) { return s.pts >= PROMO ? (s.div === 1 ? "champ" : "up") : s.pts < RELEG && s.div < 10 ? "down" : "stay"; }
 function seasonReward(s) {
-  const o = seasonOutcome(s), c = Math.round(DIVS[s.div][1] * (o === "champ" || o === "up" ? 1 : o === "stay" ? 0.6 : 0.3));
+  const o = seasonOutcome(s), c = seasonCoins(s, o);
   const p = o === "champ" ? ["prime"] : o === "up" ? [s.div >= 9 ? "bronze" : s.div >= 7 ? "silver" : "gold"] : o === "stay" && s.div <= 3 ? ["gold"] : [];
   return { c, p, o };
 }
@@ -190,8 +203,9 @@ export function act(w, op, a, ctx) {
       const r = a.w === 0 ? 0 : a.w === 1 ? 1 : -1;
       if (a.mode === "season") {
         const s = w.season; if (s.m >= 10) return fail("season_over");
+        const pay = seasonPay(s.div, s.pts, r);
         const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
-        const c = r === 0 ? 60 + (10 - s.div) * 30 : r < 0 ? 25 + (10 - s.div) * 10 : 10; w.coins += c; return { c };
+        w.coins += pay.c; return pay;
       }
       if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
       if (a.mode === "cup") {
