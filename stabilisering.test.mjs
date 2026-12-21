@@ -125,7 +125,7 @@ test('a lost response cannot pay twice, even across a new Store instance',async 
   const next=new Store(store.ctx,{});next.auth=store.auth;
   const again=await (await next.handle('econ','POST','',a)).json();
   assert.equal(again.repeated,true);
-  assert.equal(again.w.coins,2060);
+  assert.equal(again.w.coins,2150);
   assert.equal(again.w.season.m,1);
   assert.equal((await send({...a,w:1})).status,409);
 });
@@ -267,7 +267,7 @@ test('an accepted match can be retried after a client disconnect and restart',as
   second.run('window').send=send;
   await second.run(`api=async(p,m,b)=>({ok:true,d:await send(JSON.parse(JSON.stringify(b)))});pqFlush()`);
   assert.equal(second.run('S.pq.length'),0);
-  assert.equal(second.run('S.coins'),2060);
+  assert.equal(second.run('S.coins'),2150);
   assert.equal(store.wallet(u).season.m,1);
 });
 test('a local SQLite backup restores the club, wallet and receipts together',async t=>{
@@ -374,4 +374,59 @@ test('cup and draft results match listed rewards and entry fees',()=>{
     if(wins<4)reward(wallet,'match',{mode:'draft',w:1});
     assert.deepEqual(reward(wallet,'draftClaim'),prize);
   }
+});
+
+test('season pay agrees across all divisions, results and point thresholds',()=>{
+  const {run}=client();
+  const wallet=economy.newWallet(null,epoch);
+  for(let div=1;div<=10;div++)for(let pts=0;pts<=27;pts++)for(const w of [0,-1,1]){
+    wallet.mt=[];
+    Object.assign(wallet.season,{div,pts,m:9,res:[]});
+    const before=wallet.coins;
+    const pay=reward(wallet,'match',{mode:'season',w});
+    assert.deepEqual(pay,JSON.parse(run('JSON.stringify(seasonPay('+div+','+pts+','+w+'))')));
+    assert.equal(wallet.coins-before,pay.c);
+    const step=[[5,100],[10,150],[15,250]].find(([n])=>pts<n&&wallet.season.pts>=n);
+    assert.equal(pay.bonus,step?.[1]);
+    assert.equal(pay.milestone,step?.[0]);
+  }
+});
+test('one season pays each milestone once and receipts survive the season reset',async t=>{
+  const {send}=server(t);
+  const win=()=>({op:'match',mode:'season',w:0,tx:crypto.randomUUID()});
+  const payments=[];
+  for(let i=0;i<10;i++){
+    const a=win(),first=await send(a),retry=await send(a);
+    assert.equal(first.status,200);
+    assert.equal(retry.repeated,true);
+    assert.deepEqual(retry.r,first.r);
+    assert.equal(retry.w.coins,first.w.coins);
+    payments.push({a,...first.r});
+  }
+  assert.deepEqual(payments.filter(x=>x.bonus).map(x=>x.bonus),[100,150,250]);
+  const claim=await send({op:'season'});
+  assert.equal(claim.w.coins,2000+1500+500+600);
+  assert.equal(claim.w.season.pts,0);
+  const old=await send(payments[1].a);
+  assert.equal(old.w.season.m,0);
+  assert.equal(old.w.coins,claim.w.coins);
+  assert.equal((await send(win())).r.c,170);
+  assert.equal((await send(win())).r.c,270);
+});
+test('season finish rewards increase towards promotion without changing the pack threshold',()=>{
+  const wallet=economy.newWallet(null,epoch);
+  const finish=(pts)=>{
+    Object.assign(wallet.season,{div:10,m:10,pts});
+    return reward(wallet,'season');
+  };
+  assert.deepEqual(finish(9),{c:360,p:[],o:'stay'});
+  assert.deepEqual(finish(17),{c:552,p:[],o:'stay'});
+  assert.deepEqual(finish(18),{c:600,p:['bronze'],o:'up'});
+});
+test('season UI shows all targets and only marks reached targets',()=>{
+  const {run}=client();
+  const html=run('seasonSteps({pts:9})');
+  assert.equal((html.match(/class="reached"/g)||[]).length,1);
+  for(const n of [100,150,250])assert.ok(html.includes('+'+n+' coins'));
+  assert.match(run('S.pq=[{mode:"season"}];seasonSteps({pts:12})'),/Syncing/);
 });
