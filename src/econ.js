@@ -152,7 +152,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!w.owned[id]; if (dup) w.coins += val(card(id)); else w.owned[id] = 1; return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -160,6 +160,39 @@ const matchOk = (w, now) => { w.mt = (w.mt || []).filter((t) => now - t < 36e5);
 const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 
 /* One economy action. Changes the wallet in place and returns what the game needs to show. */
+// Training belongs to the club, keyed by catalog ID. Reacquiring a card restores its progress.
+// Match participation is client-reported like the result. Bound both minutes and XP here.
+export function potential(p) {
+  const levels = p.sp || p.tw != null ? 1 : p.o >= 85 ? 2 : p.o >= 75 ? 3 : p.o >= 65 ? 5 : 7;
+  return Math.min(99 - p.o, levels);
+}
+
+function earnXP(w, rows) {
+  if (!Array.isArray(rows) || !rows.length || rows.length > 18) return;
+  const seen = new Set();
+  let total = 0;
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 3 || !row.every(Number.isInteger)) return;
+    const [id, min, rating] = row;
+    if (!card(id) || seen.has(id) || min < 1 || min > 90 || rating < 0 || rating > 100) return;
+    seen.add(id);
+    total += min;
+  }
+  if (total > 990) return;
+  let xp = 0, ready = 0;
+  for (const [id, min, rating] of rows) {
+    if (!w.owned[id]) continue;
+    const t = (w.training ??= {})[id] ??= { xp: 0, picks: [] };
+    const room = 100 * (potential(card(id)) - t.picks.length) - t.xp;
+    if (room <= 0) continue;
+    const gain = Math.min(room, Math.round(min * (15 + (rating >= 80 ? 5 : rating >= 70 ? 3 : 0)) / 90));
+    if (t.xp < 100 && t.xp + gain >= 100) ready++;
+    t.xp += gain;
+    xp += gain;
+  }
+  return { xp, ready };
+}
+
 export function act(w, op, a, ctx) {
   const now = ctx.now;
   switch (op) {
@@ -198,6 +231,17 @@ export function act(w, op, a, ctx) {
       if (w.coins < cost) return fail("no_coins");
       w.coins -= cost; return { c: -cost };
     }
+    case "train": {
+      const { id, stat, level } = a;
+      if (!Number.isInteger(id) || !card(id) || !w.owned[id]) return fail("not_owned");
+      if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
+      const t = w.training?.[id];
+      if (!t || level !== t.picks.length || level >= potential(card(id)) || t.xp < 100)
+        return fail("not_ready");
+      t.xp -= 100;
+      t.picks.push(stat);
+      return { level: level + 1 };
+    }
     case "match": { // the end of a match: the server works out the coins from its own state
       if (!matchOk(w, now)) return fail("slow_down");
       const r = a.w === 0 ? 0 : a.w === 1 ? 1 : -1;
@@ -205,7 +249,7 @@ export function act(w, op, a, ctx) {
         const s = w.season; if (s.m >= 10) return fail("season_over");
         const pay = seasonPay(s.div, s.pts, r);
         const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
-        w.coins += pay.c; return pay;
+        w.coins += pay.c; return Object.assign(pay, earnXP(w, a.minutes));
       }
       if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
       if (a.mode === "cup") {

@@ -307,7 +307,12 @@ export class Store extends DurableObject {
         return json({ error: "update_required" }, 400);
       if (op === "match" && (![-1,0,1].includes(b.w) || !["season","friendly","cup","draft"].includes(b.mode)))
         return json({ error: "bad_match" }, 400);
-      const action = JSON.stringify([op,b.mode,b.w,b.k]);
+      const fields = [op,b.mode,b.w,b.k];
+      if (op === "match" && b.minutes !== undefined) {
+        if (JSON.stringify(b.minutes).length > 512) return json({error:"bad_match"},400);
+        fields.push(b.minutes);
+      }
+      const action = JSON.stringify(fields);
       return this.ctx.storage.transactionSync(() => {
         if (tracked) {
           const prior = this.one("SELECT action,result FROM receipts WHERE uid=? AND tx=?",u.id,tx);
@@ -387,7 +392,7 @@ export class Store extends DurableObject {
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
       delete d.pq; delete d.mod; delete d.lgOff;
-      d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
+      d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
       d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
       if (d.squad) { const own = (x) => (x != null && w.owned[x] ? x : null); d.squad.xi = (d.squad.xi || []).map(own); d.squad.bench = (d.squad.bench || []).filter((x) => w.owned[x]); }
       const data = JSON.stringify(d);
