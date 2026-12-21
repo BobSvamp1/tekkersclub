@@ -3,7 +3,7 @@
 // All data lives in one SQLite-backed Durable Object ("Store"), which keeps writes consistent.
 
 import { DurableObject } from "cloudflare:workers";
-import { act, newWallet, pubWallet, card, clubCard, transferValue, receiveCard, recordSale, val, tierOf } from "./econ.js";
+import { act, newWallet, pubWallet, card, transferValue, receiveCard, recordSale, val, tierOf } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
 import { badName, cleanName } from "./names.js";
 /* club shown to other managers: offensive names and abbreviations are replaced */
@@ -120,29 +120,16 @@ function lgCheck(o, n, uid, now) {
   return null;
 }
 // the part of a save that friends may see: club, line-up, tactics and the upgrades of those players
-function graduateOrigin(d) {
-  const c = cleanClub(d.club);
-  const color = (v, fallback) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
-  const token = v => typeof v === "string" && /^[a-z]{1,16}$/.test(v) && !Object.hasOwn(Object.prototype,v) ? v : "";
-  const n = cleanName(String(d.name || "Club").slice(0,24), "Club");
-  return {n,ab:String(c.ab || n.slice(0,3)).slice(0,4),sh:token(c.sh),pat:token(c.pat),sym:token(c.sym),
-    c1:color(c.c1,"#164f65"),c2:color(c.c2,"#f5c542")};
-}
 function pubTeam(d) {
   const sq = d.squad || {}, ids = [...(sq.xi || []), ...(sq.bench || [])].filter((x) => x != null), boost = {}, foc = {};
   for (const id of ids) {
     if (d.boost && d.boost[id]) boost[id] = d.boost[id];
     if (d.focus && d.focus[id]) foc[id] = d.focus[id];
   }
-  const graduates = {};
-  for (const id of ids) {
-    const t = d.training?.[id];
-    if (t?.graduate) graduates[id] = t;
-  }
   const r = d.rec || {};
   return {
     name: cleanName(String(d.name || "Club").slice(0, 40), "Club"), club: cleanClub(d.club), f: sq.f || "433", xi: (sq.xi || []).slice(0, 11), bench: (sq.bench || []).slice(0, 12),
-    graduates, tac: d.tac || { m: "bal", s: "bal" }, foc, boost, div: (d.season || {}).div || 10, rec: { w: r.w | 0, d: r.d | 0, l: r.l | 0 }, rating: Number(d.pr) || null,
+    tac: d.tac || { m: "bal", s: "bal" }, foc, boost, div: (d.season || {}).div || 10, rec: { w: r.w | 0, d: r.d | 0, l: r.l | 0 }, rating: Number(d.pr) || null,
   };
 }
 const pub = (u) => ({ id: u.id, username: u.username, email: u.email });
@@ -187,7 +174,6 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS receipts(uid TEXT NOT NULL, tx TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(uid,tx));
       CREATE TABLE IF NOT EXISTS wallets(uid TEXT PRIMARY KEY, w TEXT NOT NULL, updated INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS academy_sequence(k INTEGER PRIMARY KEY, n INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller TEXT NOT NULL, pid INTEGER NOT NULL, price INTEGER NOT NULL, at INTEGER NOT NULL, chk INTEGER NOT NULL, st TEXT NOT NULL, buyer TEXT, done INTEGER);
       CREATE INDEX IF NOT EXISTS market_open ON market(st, pid);
       CREATE INDEX IF NOT EXISTS market_seller ON market(seller, st);
@@ -326,7 +312,7 @@ export class Store extends DurableObject {
         return json({ error: "bad_match" }, 400);
       const fields = [op,b.mode,b.w,b.k];
       if (op === "match" && b.minutes !== undefined) {
-        if (JSON.stringify(b.minutes).length > 768) return json({error:"bad_match"},400);
+        if (JSON.stringify(b.minutes).length > 512) return json({error:"bad_match"},400);
         fields.push(b.minutes);
       }
       const action = JSON.stringify(fields);
@@ -345,15 +331,6 @@ export class Store extends DurableObject {
           ctx.league = row ? JSON.parse(row.doc) : null;
           if (!ctx.league || !validRounds(ctx.league,ctx.now)) return json({error:"not_done"},400);
         }
-        // Allocate once in the same transaction as removing the youth. IDs above
-        // the array-index range keep graduates out of the shared pack catalog.
-        if (op === "academy" && b.action === "promote") ctx.issueGraduate = () => {
-          const saved = this.one("SELECT data FROM saves WHERE uid=?",u.id);
-          if (!saved) return null;
-          const origin = graduateOrigin(JSON.parse(saved.data));
-          const seq = this.one("INSERT INTO academy_sequence VALUES(1,1) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n");
-          return {id:5000000000 + seq.n, origin};
-        };
         const res = act(w, op, b, ctx);
         if (res.err) return json({ error: res.err, w: pubWallet(w) }, res.err === "slow_down" ? 429 : 400);
         this.putWallet(u.id, w);
@@ -418,8 +395,6 @@ export class Store extends DurableObject {
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
       delete d.pq; delete d.mod; delete d.lgOff;
-      d.academy = pubWallet(w).academy;
-      d.matchForm = w.matchForm || {};
       d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
       d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
       d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
@@ -558,7 +533,7 @@ export class Store extends DurableObject {
     }
     if (route === "POST market/list") {
       if (this.limited(u.id, "mkl", 60, 36e5)) return json({ error: "slow_down" }, 429);
-      const w = this.wallet(u), p = clubCard(w,b.pid), price = Math.round(Number(b.price));
+      const w = this.wallet(u), p = card(b.pid), price = Math.round(Number(b.price));
       if (!p || !w.owned[p.id]) return json({ error: "not_owned", w: pubWallet(w) }, 400);
       if (Object.keys(w.owned).length <= 11) return json({ error: "min_squad" }, 400);
       if (this.one("SELECT COUNT(*) AS n FROM market WHERE seller=? AND st='open'", u.id).n >= 10) return json({ error: "too_many" }, 400);
@@ -569,11 +544,6 @@ export class Store extends DurableObject {
       const m = transferValue(p, Math.floor(Date.now() / DAY), training), lo = Math.max(50, val(p)), hi = Math.max(lo, m * 3);
       if (!(price >= lo && price <= hi)) return json({ error: "bad_price", lo, hi }, 400);
       this.ctx.storage.transactionSync(() => {
-        // Keep the club record readable after the transferable snapshot leaves.
-        if (training?.graduate) {
-          const entry = (w.career ??= {})[p.id] ??= {apps:0,min:0,g:0,a:0,ratings:0,cs:0};
-          entry.graduate = training.graduate;
-        }
         delete w.owned[p.id];
         if (w.training) delete w.training[p.id];
         (w.onMarket ??= {})[p.id] = 1;
@@ -685,7 +655,7 @@ export class Store extends DurableObject {
     const day = Math.floor(now / DAY);
     for (const l of this.sql.exec("SELECT * FROM market WHERE st='open'").toArray()) {
       if (now - l.at > 3 * DAY) { this.mkReturn(l, "expired"); continue; }
-      const p = card(l.pid); if (!p) continue; // Graduates are manager-only and still expire above.
+      const p = card(l.pid); if (!p) continue;
       if (now - l.at < 60 * 60000) continue; // other managers get the first hour
       const r = l.price / transferValue(p, day, JSON.parse(l.training || "null")), e = r > 1.15 ? Infinity : 120000 * Math.pow(r / 0.8, 14) * (p.sp ? 2.5 : 1), dt = now - l.chk;
       this.sql.exec("UPDATE market SET chk=? WHERE id=?", now, l.id);

@@ -9,12 +9,6 @@ export const CAT = RAW.map(([id, o, sp, tw, pos, club, nat, lg]) => ({ id, o, sp
 const BY = new Map(CAT.map((p) => [p.id, p]));
 export const card = (id) => BY.get(Number(id));
 
-// Only a server-issued, transferable training snapshot can identify a graduate.
-export function clubCard(w, id) {
-  const g = w.training?.[id]?.graduate;
-  return g && g.id === id ? {id, pos:g.pos, o:g.ovr, cap:g.ceiling} : card(id);
-}
-
 /* ---------- values ---------- */
 const DEM = { ST: 1.25, LW: 1.2, RW: 1.2, CAM: 1.15, CM: 1.05, CDM: 1, LM: 1, RM: 1, CB: 1, LB: 0.9, RB: 0.9, GK: 0.8 };
 const rnd = (v) => (v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 50) * 50 : v < 100000 ? Math.round(v / 250) * 250 : Math.round(v / 1000) * 1000);
@@ -33,7 +27,6 @@ export function transferValue(p, day, training) {
 }
 // These figures belong to the club. Only training travels to a new owner.
 export function recordSale(w, id, price, net, at, source) {
-  if (w.matchForm) delete w.matchForm[id];
   const cost = w.costs?.[id] ?? null;
   const book = w.transfers ??= { sales: [], profit: 0, priced: 0 };
   if (cost != null) {
@@ -183,7 +176,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ academy: academyView(w.academy), matchForm: w.matchForm || {}, career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!(w.owned[id] || w.onMarket?.[id]); if (dup) w.coins += val(card(id)); else receiveCard(w, id); return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -194,32 +187,8 @@ const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 // Only one copy per catalog ID can be owned or listed at once.
 // Match participation is client-reported like the result. Bound both minutes and XP here.
 export function potential(p) {
-  if (p.cap != null) return p.cap - p.o;
   const levels = p.sp || p.tw != null ? 1 : p.o >= 85 ? 2 : p.o >= 75 ? 3 : p.o >= 65 ? 5 : 7;
   return Math.min(99 - p.o, levels);
-}
-
-// Ratings are tenths. Keep actual ratings for the profile, and separate
-// contributions so a rest can ease pressure without rewriting past results.
-function updateForm(w, rows, seen) {
-  const forms = w.matchForm ??= {};
-  for (const [id, f] of Object.entries(forms)) {
-    if (!w.owned[id] || seen.has(+id)) continue;
-    f.impact = f.impact.map(x => Math.sign(x) * Math.max(0, Math.abs(x) - 3));
-    f.delta = formDelta(f.impact);
-  }
-  for (const [id, min, rating] of rows) {
-    if (!w.owned[id]) continue;
-    const f = forms[id] ??= { recent: [], impact: [] };
-    const effect = Math.max(-12, Math.min(12, rating - 65));
-    f.recent = [...f.recent, rating].slice(-5);
-    f.impact = [...f.impact, Math.round(effect * Math.min(min, 60) / 60)].slice(-5);
-    f.delta = formDelta(f.impact);
-  }
-}
-function formDelta(impact) {
-  const score = impact.reduce((sum, x) => sum + x, 0);
-  return score >= 32 ? 3 : score >= 14 ? 1 : score <= -32 ? -2 : score <= -14 ? -1 : 0;
 }
 
 // Keep accepting 3.2/3.3 XP rows in the offline queue. Extended rows also
@@ -235,31 +204,22 @@ function recordMatch(w, rows, season) {
     const [id, min, rating, g = 0, a = 0, keeper = 0] = row;
     if (g < 0 || a < 0 || keeper < 0 || keeper > min) return;
     goals += g; assists += a; shutout += keeper;
-    if (!clubCard(w,id) || seen.has(id) || min < (size === 6 ? 0 : 1) || min > 90 || rating < 0 || rating > 100) return;
+    if (!card(id) || seen.has(id) || min < (size === 6 ? 0 : 1) || min > 90 || rating < 0 || rating > 100) return;
     seen.add(id);
     total += min;
   }
   if (total > 990 || goals > 99 || assists > goals || shutout > 90) return;
-  if (size === 6 && total > 0) updateForm(w, rows, seen);
   let xp = 0, ready = 0;
   for (const [id, min, rating, g, a, keeper] of rows) {
     if (!w.owned[id]) continue;
     if (size === 6) {
       const c = (w.career ??= {})[id] ??= { apps: 0, min: 0, g: 0, a: 0, ratings: 0, cs: 0 };
       c.apps++; c.min += min; c.g += g; c.a += a; c.ratings += rating;
-      const clean = keeper >= 60 && clubCard(w,id).pos === "GK";
-      if (clean) c.cs++;
-      const life = w.training?.[id]?.graduate?.career;
-      if (life) {
-        life.apps++; life.min += min; life.g += g; life.a += a;
-        if (clean) life.cs++;
-        if (g >= 3) life.hatTricks++;
-        if (rating >= 90 && min >= 45) life.stars++;
-      }
+      if (keeper >= 60 && card(id).pos === "GK") c.cs++;
     }
     if (!season || !min) continue;
     const t = (w.training ??= {})[id] ??= { xp: 0, picks: [] };
-    const room = 100 * (potential(clubCard(w,id)) - t.picks.length) - t.xp;
+    const room = 100 * (potential(card(id)) - t.picks.length) - t.xp;
     if (room <= 0) continue;
     const gain = Math.min(room, Math.round(min * (15 + (rating >= 80 ? 5 : rating >= 70 ? 3 : 0)) / 90));
     if (t.xp < 100 && t.xp + gain >= 100) ready++;
@@ -269,104 +229,9 @@ function recordMatch(w, rows, season) {
   return { xp, ready };
 }
 
-// Youths belong to one wallet. They never share IDs with tradeable cards.
-const scouts = {
-  BR: ["Caio João Bruno Gabriel Rafael Paulo Lucas Pedro Davi André", "Rocha Ramos Alves Moura Lima Santos Ribeiro Dias Carvalho Luz", 3],
-  SE: ["Elias Noah Adam Isak Hugo Ludvig Leo Nils Emil Erik", "Lindström Berglund Nyström Ek Holm Sjöberg Lundin Andersson Lind Berg", 4],
-  AR: ["Mateo Thiago Juan Enzo Nicolás Tomás Santiago Facundo Julián Lautaro", "Vega Acosta Núñez Luna Cruz Ríos Silva Romero Pérez Ortiz", 1],
-  NG: ["Emeka Tobi Chidi Samuel Isaac Musa Kelechi David Victor Femi", "Obi Bala Okoro Eze Musa Yusuf Adeyemi Sani Ibrahim Okafor", 0],
-  ES: ["Pablo Álvaro Carlos Diego Martín Daniel Hugo Iker José Sergio", "López García Martín Torres Molina Ruiz Navarro Pérez Díaz Cano", 2]
-};
-const rollYouth = n => Math.floor(rand() * n);
-function scoutReport(country, squad) {
-  const [first, last, specialty] = scouts[country];
-  const used = new Set(squad.map(y => y.name));
-  const names = first.split(" ").flatMap(f => last.split(" ").map(l => f+" "+l)).filter(n => !used.has(n));
-  const positions = ["GK","CB","LB","RB","CM","CDM","CAM","LW","RW","ST"];
-  const strengths = [3,4,4,4,2,5,3,0,0,1];
-  return Array.from({length:3}, () => {
-    const index = rollYouth(positions.length), pos = positions[index];
-    const focus = pos !== "GK" && rand() < .55 ? specialty : strengths[index];
-    const ovr = 48 + rollYouth(14), ceiling = rand() < .005 ? 90 + rollYouth(5) : 68 + rollYouth(12) + rollYouth(11);
-    const stats = Array.from({length:6}, (_, i) =>
-      ovr - 7 + rollYouth(11) + (i === strengths[index] ? 6 : 0) + (i === focus ? 5 : 0));
-    return { id: crypto.randomUUID(), name: names.splice(rollYouth(names.length),1)[0],
-      country, seed: rollYouth(10000000), age: 15 + rollYouth(3), pos, stats, focus, ovr,
-      ceiling, lower: 5 + rollYouth(9), upper: 5 + rollYouth(9),
-      late: rand() < .5, games: 0, xp: 0 };
-  });
-}
-function academyView({squad=[], report=[], scout=null} = {}) {
-  function visible({id,name,country,seed,age,pos,stats,focus,ovr,games,xp,ceiling,lower,upper}) {
-    const remaining = ovr === ceiling ? 0 : Math.max(0, 5 - Math.floor(games / 4));
-    return {id,name,country,seed,age,pos,stats,focus,ovr,games,xp,
-      low: Math.max(ovr, ceiling - Math.ceil(lower * remaining / 5)),
-      high: Math.min(99, ceiling + Math.ceil(upper * remaining / 5))};
-  }
-  return {squad:squad.map(visible), report:report.map(visible), scout};
-}
-function academyAction(w, {action,country,id,stat}, ctx) {
-  const a = w.academy ??= {squad:[], report:[], scout:null};
-  if (action === "scout") {
-    if (typeof country !== "string" || !Object.hasOwn(scouts,country)) return fail("bad_country");
-    if (a.scout || a.report.length) return fail("scout_busy");
-    a.scout = {country, games:0};
-  } else if (action === "sign") {
-    const i = a.report.findIndex(y => y.id === id);
-    if (i < 0) return fail("missing_youth");
-    if (a.squad.length >= 5) return fail("academy_full");
-    a.squad.push(...a.report.splice(i,1));
-  } else if (action === "dismiss") {
-    if (!a.report.length || id !== a.report.map(y=>y.id).join(",")) return fail("report_changed");
-    a.report = [];
-  } else {
-    const i = a.squad.findIndex(y => y.id === id);
-    if (i < 0) return fail("missing_youth");
-    if (action === "promote") {
-      const issued = ctx.issueGraduate?.();
-      if (!issued) return fail("save_club");
-      const {name,seed,age,country,pos,ovr,stats,ceiling,xp,games} = a.squad[i];
-      const graduate = {...issued, name,seed,age,country,pos,ovr,stats,ceiling,games,
-        career:{apps:0,min:0,g:0,a:0,cs:0,hatTricks:0,stars:0}};
-      receiveCard(w, issued.id, {xp,picks:[],graduate});
-      a.squad.splice(i,1);
-      return {pid:issued.id};
-    }
-    if (action === "release") a.squad.splice(i,1);
-    else if (action === "focus") {
-      if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
-      a.squad[i].focus = stat;
-    } else return fail("bad_action");
-  }
-  return {ok:true};
-}
-function academyMatch(a) {
-  const notes = [];
-  if (a.scout && ++a.scout.games >= 5) {
-    a.report = scoutReport(a.scout.country, a.squad);
-    a.scout = null;
-    notes.push("Scout report ready in Club → Youth Academy.");
-  }
-  let improved = 0;
-  for (const y of a.squad) {
-    if (y.ovr >= y.ceiling) continue;
-    y.games++;
-    y.xp += (y.games > 10) === y.late ? 50 : 35;
-    if (y.xp < 100) continue;
-    y.xp -= 100;
-    y.ovr++;
-    if (y.ovr === y.ceiling) y.xp = 0;
-    y.stats = y.stats.map((v,i) => Math.min(99, v + (i === y.focus ? 2 : 1)));
-    improved++;
-  }
-  if (improved) notes.push("Academy: "+improved+" improved (+1 OVR).");
-  return notes.join(" ");
-}
-
 export function act(w, op, a, ctx) {
   const now = ctx.now;
   switch (op) {
-    case "academy": return academyAction(w, a, ctx);
     case "buy": {
       const d = PACKS[a.k]; if (!d || !d.price) return fail("bad_pack");
       if ((w.season.best || 10) > d.unl) return fail("locked");
@@ -404,10 +269,10 @@ export function act(w, op, a, ctx) {
     }
     case "train": {
       const { id, stat, level } = a;
-      if (!Number.isInteger(id) || !clubCard(w,id) || !w.owned[id]) return fail("not_owned");
+      if (!Number.isInteger(id) || !card(id) || !w.owned[id]) return fail("not_owned");
       if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
       const t = w.training?.[id];
-      if (!t || level !== t.picks.length || level >= potential(clubCard(w,id)) || t.xp < 100)
+      if (!t || level !== t.picks.length || level >= potential(card(id)) || t.xp < 100)
         return fail("not_ready");
       t.xp -= 100;
       t.picks.push(stat);
@@ -420,7 +285,6 @@ export function act(w, op, a, ctx) {
         const s = w.season; if (s.m >= 10) return fail("season_over");
         const pay = seasonPay(s.div, s.pts, r);
         const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
-        if (w.academy) pay.academyNote = academyMatch(w.academy);
         w.coins += pay.c; return Object.assign(pay, recordMatch(w, a.minutes, true));
       }
       if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
@@ -489,7 +353,7 @@ export function act(w, op, a, ctx) {
       const day = Math.floor(now / DAY);
       if (ch.once && w.sbc[a.id]) return fail("done");
       if (ch.lim) { if (!w.sbcDay || w.sbcDay.d !== day) w.sbcDay = { d: day, n: {} }; if ((w.sbcDay.n[a.id] || 0) >= ch.lim) return fail("limit"); w.sbcDay.n[a.id] = (w.sbcDay.n[a.id] || 0) + 1; }
-      for (const i of ids) { delete w.owned[i]; if (w.matchForm) delete w.matchForm[i]; if (w.costs) delete w.costs[i]; if (w.training) delete w.training[i]; }
+      for (const i of ids) { delete w.owned[i]; if (w.costs) delete w.costs[i]; if (w.training) delete w.training[i]; }
       w.sbc[a.id] = (w.sbc[a.id] || 0) + 1; if (ch.rw.c) w.coins += ch.rw.c; const p = (ch.rw.p || []).slice(); w.packs.push(...p);
       return { c: ch.rw.c || 0, p };
     }
