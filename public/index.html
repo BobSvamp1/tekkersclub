@@ -4063,17 +4063,107 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
 const G3K={a:.085};
 /* knee bend through the swing: zero when the foot leaves and when it lands (thigh fully forward), peak early in the swing */
 const G3sw=ph=>{let q=((ph+Math.PI/2)/Math.PI)%2;if(q<0)q+=2;return q<=1?Math.sin(Math.PI*Math.pow(q,.72))**1.15:.12*Math.sin(Math.PI*(q-1))};const G3B={hip:.93,th:.45,sh:.44,sp:.08,tor:.5,shX:.2,shY:.43,ua:.29,fa:.26};
+// The same card always gets the same silhouette. Never consume match RNG.
+function g3Build(p){
+ const id=p.ref?-1:p.id;
+ if(p.build?.id===id)return p.build;
+ const card=P[id],seed=hsh(card?.graduate?.seed??id);
+ const [width,height,limb]=p.ref?[1,1,1]:[
+  [.91,1.035,.91],[1.02,.93,1.06],[1,1,1],[1.105,1.02,1.12],[.965,1.095,.99]
+ ][seed%5];
+ return p.build={id,width,height,limb,face:.95+(seed>>>8)%11*.01,
+  boot:(seed>>>13)%8,style:p.ref?0:hairOf({id,look:{...p.lk}})};
+}
+// Assemble static details once. Colour multipliers work with every skin tone.
+function g3FaceMesh(){
+ const G=g3Lathe([[.13,0,0],[.12,.052,.059],[.087,.093,.1],[.041,.103,.112],
+ [0,.101,.109],[-.04,.094,.1],[-.079,.077,.085],[-.106,.054,.06],[-.119,0,0]],14);
+ for(let i=0;i<G.p.length;i+=3)G.p[i+2]+=Math.max(0,-G.p[i+1])*.34;
+ g3Norm(G);
+ const piece=(shape,x,y,z,shade,tilt=0)=>{
+  const m=g3M();g3T(m,x,y,z);g3RY(m,tilt);g3Add(G,shape,m,[shade,shade,shade]);
+ };
+ for(const side of [-1,1]){
+  piece(g3Sph(.021,6,0,Math.PI,1.55,.74),side*.099,-.016,-.002,.96);
+  piece(g3Box(.034,.009,.009),side*.041,.016,.101,.32,side*.4);
+  piece(g3Box(.019,.011,.009),side*.041,-.002,.099,.21,side*.4);
+ }
+ piece(g3Sph(.015,6,0,Math.PI,1.73,1.25),0,-.025,.108,.97);
+ piece(g3Box(.046,.008,.008),0,-.065,.11,.56);
+ return G
+}
+function g3HairMesh(style){
+ const textured=['curltop','twists','afro','cornrows'].includes(style);
+ const h={crop:.012,sidepart:.019,quiff:.029,slick:.018,buzz:.002,fade:.011,curltop:.029,
+  afro:.049,hightop:.043,twists:.033,cornrows:.011,bun:.014,long:.018,hawk:.003}[style];
+ const seg=textured?24:14;
+ const G=g3Lathe(Array.from({length:8},(_,j)=>[7-j,j?1:0,j?1:0]),seg);
+ for(let i=0;i<G.p.length/3;i++){
+  const t=(i%(seg+1))*2*Math.PI/seg,u=Math.floor(i/(seg+1))/7;
+  const front=Math.sin(t),side=Math.cos(t);
+  const a=u*(1.72-.56*front+(style==='long'?.39:0)*Math.max(0,-front));
+  const sweep=style==='sidepart'?side*.016:style==='quiff'?front*.018:0;
+  const wave=textured?Math.sin(t*10+(style==='cornrows'?0:4*u)):.25*Math.sin(t*4);
+  const ridge=style==='hightop'?Math.min(1,1.48*Math.sin(a)):Math.sin(a);
+  const r=ridge*(1.05+h*3.5+(style==='afro'?.24:0)+(textured?.068:.024)*wave);
+  G.p[3*i]=.111*side*r+(style==='sidepart'?.009*(1-u):0);
+  G.p[3*i+1]=.149*Math.cos(a)+h*(1-u*u)+.011*wave*u+sweep*u;
+  G.p[3*i+2]=.128*front*r-.002-(style==='slick'?.012*(1-u):0);
+  if(style==='quiff')G.p[3*i+1]+=.04*Math.max(0,front)*Math.sin(Math.PI*u);
+  if(style==='twists')G.p[3*i+1]-=.031*u*u*(1+wave);
+  if(style==='fade'||style==='buzz')G.p[3*i+1]+=(style==='fade'?.038:.017)*u*u;
+  if(style==='crop')G.p[3*i+1]-=.019*u*u*Math.max(0,front);
+  if(style==='afro')G.p[3*i+1]-=.024*u*u;
+  if(style==='curltop')G.p[3*i+1]+=.022*Math.abs(side)*u;
+  const shade=.81+(textured?.21:.07)*wave+.18*(1-u);
+  G.c.fill(shade,3*i,3*i+3);
+ }
+ g3Norm(G);
+ const extra=(shape,y,z)=>{const m=g3M();g3T(m,0,y,z);g3Add(G,shape,m)};
+ if(style==='bun')extra(g3Sph(.065,10),.095,-.105);
+ if(style==='hawk')extra(g3Lathe([[.195,0,0],[.17,.022,.073],[.11,.029,.112],[.03,.024,.115]],10),0,-.012);
+ if(style==='long')extra(g3Sph(.115,10,0,Math.PI,1.34,.68),-.046,-.081);
+ return G
+}
+function g3BootMesh(){
+ const G=g3Lathe([[.064,0,0],[.055,.042,.059],[.02,.05,.096],[.002,.053,.13],
+ [-.027,.055,.139],[-.036,.054,.138],[-.039,.054,.138],[-.053,.052,.134],[-.054,0,0]],12);
+ for(let i=0;i<G.p.length/3;i++){
+  const j=Math.floor(i/13),z=G.p[i*3+2];
+  G.p[i*3+2]+=[0,0,.028,.052,.055,.055,.055,.055,.055][j];
+  G.p[i*3]*=1+.8*z;
+  if(j>=6)G.c.fill(.33,3*i,3*i+3);
+ }
+ g3Norm(G);
+ for(let j=0;j<3;j++){
+  const m=g3M();g3T(m,0,.043-.006*j,.057+.016*j);g3RX(m,.36);
+  g3Add(G,g3Box(.06,.008,.009),m,[.38,.38,.38]);
+ }
+ return G
+}
+// Give sleeve hems, shorts and sock cuffs a darker woven edge without
+// a second material or draw call. UV thresholds follow the garment seam.
+function g3KitLimb(gl,profile,seam,split,edge=seam-1){
+ const G=g3Lathe(profile,10,j=>j<seam?split-.015:split+.015);
+ const ring=11*3;
+ G.c.fill(.69,edge*ring,(edge+1)*ring);
+ return g3Mesh(gl,G)
+}
 function g3Parts(g){const gl=g.gl,L=(r0,r1,l,s,sx)=>g3Mesh(gl,g3Limb(r0,r1,l,s||10,sx));
  g.P={
-  torso:g3Mesh(gl,g3Lathe([[.58,0,0],[.57,.05,.05],[.545,.1,.075],[.5,.175,.115],[.44,.212,.13],[.36,.208,.128],[.24,.178,.118],[.1,.158,.112],[-.02,.162,.112],[-.05,.15,.1]],22,(j,v)=>j<3?0:(j-2)/7)),
+  torso:g3Mesh(gl,g3Lathe([[.58,0,0],[.57,.05,.05],[.545,.1,.075],[.5,.183,.115],[.44,.214,.13],[.36,.208,.128],[.24,.178,.118],[.1,.158,.112],[-.02,.162,.112],[-.05,.15,.1]],22,(j,v)=>j<3?0:(j-2)/7)),
   shorts:g3Mesh(gl,g3Lathe([[.1,0,0],[.1,.15,.1],[.06,.168,.112],[-.04,.18,.12],[-.14,.17,.12],[-.16,.12,.1],[-.165,0,0]],18)),
-  neck:L(.055,.052,.09,8),head:g3Mesh(gl,g3Sph(.108,16,0,Math.PI,1.13,1.08)),
-  nose:g3Mesh(gl,g3Box(.03,.045,.04)),ear:g3Mesh(gl,g3Sph(.026,6,0,Math.PI,1,.6)),
-  ua:L(.058,.046,G3B.ua,9),fa:L(.045,.034,G3B.fa,9),hand:g3Mesh(gl,g3Sph(.042,8,0,Math.PI,1.1,.75)),glove:g3Mesh(gl,g3Sph(.058,8,0,Math.PI,1.15,.8)),
-  th:L(.096,.064,G3B.th,10,1.06),sh:g3Mesh(gl,g3Lathe([[.03,.035,.035],[0,.058,.058],[-.08,.066,.068],[-.18,.058,.06],[-.32,.042,.044],[-.42,.036,.038],[-.46,.025,.025],[-.47,0,0]],10)),
-  boot:(()=>{const G=g3Lathe([[.045,0,0],[.04,.035,.07],[.01,.045,.12],[-.03,.047,.125],[-.045,.04,.11],[-.05,0,0]],10);for(let k=0;k<G.p.length;k+=3){G.p[k+2]+=.045}return g3Mesh(gl,G)})(),
-  hair:[g3Sph(.113,16,0,Math.PI*.52,1.13,1.1),g3Sph(.119,16,0,Math.PI*.56,1.16,1.12),g3Sph(.124,16,0,Math.PI*.62,1.12,1.14),g3Sph(.152,16,0,Math.PI*.64,1.0,1.0),g3Sph(.112,16,0,Math.PI*.5,1.13,1.1),g3Sph(.12,16,0,Math.PI*.7,1.12,1.14)].map(G=>g3Mesh(gl,G)),
-  mohawk:g3Mesh(gl,g3Box(.045,.06,.22)),bun:g3Mesh(gl,g3Sph(.05,8)),beard:g3Mesh(gl,g3Sph(.1,12,0,Math.PI,.62,.72)),
+  neck:L(.056,.067,.145,8),shadowHead:g3Mesh(gl,g3Sph(.117,10,0,Math.PI,1.15,1.07)),head:g3Mesh(gl,g3FaceMesh()),
+  ua:g3KitLimb(gl,[[.068,0,0],[.045,.056,.059],[.01,.073,.076],[-.088,.068,.07],
+   [-.149,.066,.069],[-.155,.054,.055],[-.195,.052,.054],[-.27,.043,.046],[-.295,.043,.043],[-.332,0,0]],5,.56),
+  fa:L(.044,.032,G3B.fa,9),hand:g3Mesh(gl,g3Sph(.045,8,0,Math.PI,1.32,.78)),glove:g3Mesh(gl,g3Sph(.061,8,0,Math.PI,1.19,.84)),
+  th:g3KitLimb(gl,[[.04,0,0],[.01,.097,.106],[-.12,.101,.112],[-.185,.1,.11],[-.19,.085,.092],
+   [-.26,.084,.093],[-.37,.069,.076],[-.44,.061,.067],[-.47,.051,.056],[-.49,0,0]],4,.48),
+  sh:g3KitLimb(gl,[[.03,.035,.035],[0,.057,.058],[-.062,.062,.065],[-.07,.068,.07],[-.14,.067,.071],
+   [-.2,.06,.065],[-.33,.041,.046],[-.42,.037,.04],[-.46,.025,.025],[-.47,0,0]],3,.20,3),
+  boot:g3Mesh(gl,g3BootMesh()),
+  hair:HSTY.map(style=>style==='bald'?null:g3Mesh(gl,g3HairMesh(style))),
+  beard:g3Mesh(gl,g3Lathe([[.01,.094,.079],[-.025,.091,.092],[-.071,.068,.079],[-.086,.041,.053],[-.09,0,0]],12)),
   card:g3Mesh(gl,g3Box(.012,.13,.09)),
   ring:null};
  /* shirt prints: kit pattern, collar, number on the back, crest on the chest */
@@ -4084,12 +4174,24 @@ function g3Shirt(g,p){const key=p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''
  if(!gk&&!p.ref&&kit.pat&&kit.pat!=='plain'){for(const ox of[0,128]){x.save();x.beginPath();x.rect(ox,0,128,128);kitPat(x,kit,ox-2,12,132,0,0,118);x.restore()}}
  /* side seams and a subtle fabric fold shading */
  const sg=x.createLinearGradient(0,0,256,0);[[0,.12],[.12,0],[.38,0],[.5,.12],[.62,0],[.88,0],[1,.12]].forEach(([o,a])=>sg.addColorStop(o,`rgba(0,0,0,${a})`));x.fillStyle=sg;x.fillRect(0,0,256,128);
- x.fillStyle=kit.co==='none'?body:trim;x.fillRect(0,0,256,12);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,12,256,2);
+ // Shoulder piping and side panels follow the existing kit colours.
+ x.fillStyle=trim;
+ for(const ox of [0,128]){
+  x.save();x.globalAlpha=.78;
+  for(const dx of [6,118])x.fillRect(ox+dx,17,4,103);
+  x.restore();
+  x.fillRect(ox+14,11,30,4);x.fillRect(ox+84,11,30,4);
+ }
+ x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,118,256,4);
+ x.fillStyle=kit.co==='none'?body:trim;x.fillRect(0,0,256,7);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,12,256,2);
  if(kit.co==='v'||kit.co==='vneck'){x.fillStyle=trim;x.beginPath();x.moveTo(176,0);x.lineTo(192,26);x.lineTo(208,0);x.fill()}
  const num=p.ref?'':String(p.slot===0?1:[0,2,5,4,3,6,8,10,7,11,9][p.slot]||p.slot+1);
  if(num){x.font='900 62px Barlow Condensed,Arial Narrow,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=6;x.strokeStyle=lum(body)>.6?'rgba(0,0,0,.35)':'rgba(0,0,0,.45)';x.strokeText(num,64,66);x.fillStyle=gk?'#111':kit.num||(lum(body)>.62?'#111':'#fff');x.fillText(num,64,66)}
  /* crest on the left chest, sponsor bar across the front */
- x.fillStyle=trim;x.beginPath();x.arc(214,40,9,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.fillRect(162,58,60,9);
+ x.fillStyle=trim;x.beginPath();x.moveTo(205,29);x.lineTo(223,29);x.lineTo(222,41);x.lineTo(214,48);x.lineTo(206,41);x.fill();
+ x.fillStyle=body;x.fillRect(212,32,4,10);
+ x.fillStyle=trim;x.fillRect(165,33,12,4);
+ x.fillStyle='rgba(255,255,255,.3)';x.fillRect(164,61,56,6);
  const t=g3Tex(g.gl,c);g.shirt.set(key,t);return t}
 /* joint angles for one player this frame */
 const matchMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -4283,6 +4385,24 @@ function g3Aerial(J,u,side,pose,aer){
  J.ab+=.46*flight+.32*land+.15*hit;
  J.el+=.39*flight;J.er+=.39*flight;
 }
+// Blend the upper body back into locomotion without delaying ball contact
+// or moving a planted boot. Discard history across cuts and replay boundaries.
+const G3UPPER=['lean','tw','roll','al','ar','el','er','ab','abL','abR','hp','hy'];
+function g3Recover(st,J,p,elapsed,now,replay){
+ const last=st.lastPose;
+ const cut=!last||st.replay!==replay||now-st.drawTime>180||now<st.drawTime||
+  Math.abs(p.x-st.drawX)>.06||Math.abs(p.y-st.drawY)>.04;
+ if(cut||p.pose)st.blendFrom=null;
+ else if(st.action||st.gait!==st.mode){st.blendFrom=last;st.blendTime=0}
+ if(st.blendFrom){
+  st.blendTime+=elapsed;
+  const w=g3Ramp(st.blendTime,0,135);
+  if(w>=1)st.blendFrom=null;
+  else for(const key of G3UPPER)J[key]=st.blendFrom[key]*(1-w)+J[key]*w;
+ }
+ st.lastPose=J;st.action=p.pose;st.gait=st.mode;st.replay=replay;
+ st.drawTime=now;st.drawX=p.x;st.drawY=p.y;
+}
 function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,pose=p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000,sp=Math.hypot(mx,mz),run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=Math.hypot((b.x-p.x)*68,(b.y-p.y)*105);
  /* heading */
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
@@ -4406,7 +4526,9 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   J.lift+=((.032+.035*r)*s*s-J.lift)*w;
   // Shoulders counter the pelvis. Drive the elbows back during sprinting.
   const pump=w*(.12+.19*r);
-  J.al+=pump*s*(1-J.abL);J.ar-=pump*s*(1-J.abR);J.tw-=.08*s*w;
+  J.al+=pump*s*(1-J.abL);J.ar-=pump*s*(1-J.abR);J.tw+=(.15*s-J.tw)*w;
+  // Pelvis leads the stride, shoulders counter-rotate. Fade out near a planted kick.
+  J.hipYaw=-.105*s*w;J.hipRoll=.035*c*w;
   J.roll+=.04*c*w;J.el+=.13*c*w;J.er-=.13*c*w;
  }
  if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);
@@ -4419,6 +4541,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   }
   st.supportPose=pose;st.supportTime=p.pt;st.supportSide=J.plant;
  }else st.supportPose=null;
+ if(live&&!p.walk)g3Recover(st,J,p,elapsed,now,!!M.rep);
  return J}
 function g3Feet(p,st,J,dt,sp,mx,mz){const PS=G3C.PS,yaw=st.yaw,cx=p.x*68,cz=p.y*105,lx=Math.cos(yaw),lz=-Math.sin(yaw),T=clamp(.42-.035*sp,.16,.42),ds=Math.min(.05,dt/1000),hw=.1*PS,
   /* f: share of a stride spent ahead of the hip; .5 = walking (one foot always down), lower = running (a flight phase between steps) */
@@ -4439,10 +4562,11 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
  if(J.bp||J.br){g3T(R,0,J.piv,0);g3RX(R,J.bp);g3RZ(R,J.br);g3T(R,0,-J.piv,0)}g3S(R,PS);
  /* crouch: drop the hips and fold the legs so the feet stay under the body */
  const d=clamp(J.drop,0,.55),a=Math.acos(clamp(1-d/(B.th+B.sh),-1,1)),pel=g3Cp(R);g3T(pel,0,B.hip-d+J.lift,0);g3RX(pel,J.lean*.35);
- const O={};O.shorts=pel;
- const leg=(sx,t,k,ab,fu)=>{const th=g3Cp(pel);g3RX(th,-J.lean*.35);g3T(th,sx*.095,-.02,0);g3RZ(th,sx*(ab+.03));g3RX(th,t-a);const sh=g3Cp(th);g3T(sh,0,-B.th,0);g3RX(sh,k+2*a);const ft=g3Cp(sh);g3T(ft,0,-B.sh,0);g3RX(ft,-(t-a)-(k+2*a)*.85+fu);return[th,sh,ft]};
+ const build=g3Build(p),O={},hips=g3Cp(pel);
+ g3RY(hips,J.hipYaw||0);g3RZ(hips,J.hipRoll||0);
+ O.shorts=g3S(hips,1+(build.width-1)*.52,1,build.limb);
  {const w=J.ikw>0&&p.g3&&p.g3.fp?J.ikw:0,A=G3C.PS*.055,f=w?p.g3.fp:null;
-  const mk=(sx,t,k,ab,fu,i)=>{const H=g3Cp(pel);g3RX(H,-J.lean*.35);g3T(H,sx*.095,-.02,0);let an=[ab+.03,t-a,k+2*a,-(t-a)-(k+2*a)*.85+fu];
+  const mk=(sx,t,k,ab,fu,i)=>{const H=g3Cp(pel);g3RX(H,-J.lean*.35);g3T(H,sx*.095,-.02+sx*.095*(J.hipRoll||0),-sx*.095*(J.hipYaw||0));let an=[ab+.03,t-a,k+2*a,-(t-a)-(k+2*a)*.85+fu];
    if(w){const ia=g3LegA(H,sx,[f[i][0],f[i][1]+A,f[i][2]],f[i][3]);an=an.map((v,j)=>v+(ia[j]-v)*w)}
    if(J.runWeight)g3RunLeg(an,J,i,d,H,p.g3);
    else if(p.g3)p.g3[i?'stanceR':'stanceL']=null;
@@ -4461,9 +4585,17 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
   [O.thL,O.shL,O.ftL]=mk(1,J.tl,J.kl,J.tlr,J.ful,0);[O.thR,O.shR,O.ftR]=mk(-1,J.tr,J.kr,J.trr,J.fur,1)}
  if(p.g3){const a=O.ftL,b=O.ftR;p.g3.fw=[[a[12],0,a[14]],[b[12],0,b[14]]]}
  const sp=g3Cp(pel);g3T(sp,0,B.sp,0);g3RX(sp,J.lean*.65+a*.5);g3RY(sp,J.tw);g3RZ(sp,J.roll);O.torso=sp;
- const nk=g3Cp(sp);g3T(nk,0,B.tor,0);O.neck=nk;const hd=g3Cp(nk);g3T(hd,0,.07,0);g3RY(hd,J.hy-J.tw);g3RX(hd,J.hp-J.lean*.4);g3T(hd,0,.1,0);O.head=hd;
- const arm=(sx,al,el,ab)=>{const ua=g3Cp(sp);g3T(ua,sx*B.shX,B.shY,0);g3RZ(ua,sx*(J.ab+ab));g3RX(ua,al);const fa=g3Cp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);const hn=g3Cp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
+ const nk=g3Cp(sp);g3T(nk,0,B.tor*build.height+.12,0);O.neck=nk;const hd=g3Cp(nk);g3T(hd,0,.008,0);g3RY(hd,J.hy-J.tw);g3RX(hd,J.hp-J.lean*.4);g3T(hd,0,.1,0);O.head=hd;
+ const arm=(sx,al,el,ab)=>{const ua=g3Cp(sp);g3T(ua,sx*B.shX*build.width,B.shY*build.height,0);g3RZ(ua,sx*(J.ab+ab+.035));g3RX(ua,al);const fa=g3Cp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);const hn=g3Cp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
  [O.uaL,O.faL,O.hnL]=arm(1,J.al,J.el,J.abL);[O.uaR,O.faR,O.hnR]=arm(-1,J.ar,J.er,J.abR);
+ // Scale meshes only after solving joints. Preserve ankle targets and ball reach.
+ g3S(sp,build.width,build.height,build.limb);
+ g3S(hd,build.face,1,build.face);
+ const width=build.limb;
+ g3S(O.uaL,width,1,width);g3S(O.uaR,width,1,width);
+ g3S(O.faL,width,1,width);g3S(O.faR,width,1,width);
+ g3S(O.thL,width,1,width);g3S(O.thR,width,1,width);
+ g3S(O.shL,width,1,width);g3S(O.shR,width,1,width);
  if(J.groundAction){
   // Transfer support from boot to hand or knee and back as the rig rolls.
   // Align only the rendered skeleton, never the player or the physics ball.
@@ -4560,7 +4692,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  const pr=g.pr,s=pr.s;gl.bindFramebuffer(gl.FRAMEBUFFER,g.shFb);gl.viewport(0,0,g.shSz,g.shSz);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);
  gl.useProgram(s.p);gl.uniformMatrix4fv(s.U.uVP,false,g.LVP);gl.uniformMatrix4fv(s.U.uLVP,false,g.LVP);const I=g3M(),sd=(m,mt)=>{gl.uniformMatrix4fv(s.U.uM,false,mt||I);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
  sd(g.mR);sd(g.mS);sd(g.mP);sd(g.mBd);
- for(const r of rigs){const O=r.O,P=g.P;sd(P.torso,O.torso);sd(P.shorts,O.shorts);sd(P.head,O.head);for(const k of['L','R']){sd(P.th,O['th'+k]);sd(P.sh,O['sh'+k]);sd(P.ua,O['ua'+k]);sd(P.fa,O['fa'+k]);sd(P.boot,O['ft'+k])}}
+ for(const r of rigs){const O=r.O,P=g.P;sd(P.torso,O.torso);sd(P.shorts,O.shorts);sd(P.shadowHead,O.head);for(const k of['L','R']){sd(P.th,O['th'+k]);sd(P.sh,O['sh'+k]);sd(P.ua,O['ua'+k]);sd(P.fa,O['fa'+k]);sd(P.boot,O['ft'+k])}}
  if(showBall)sd(g.mBall,bm);gl.disable(gl.POLYGON_OFFSET_FILL);
  /* ---- main pass ---- */
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,g.cv.width,g.cv.height);gl.clearColor(W.clr[0],W.clr[1],W.clr[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
@@ -4596,13 +4728,14 @@ function g3NetBulge(g,n){const gl=g.gl,N=M.net,on=N&&((N.s===1)===(n.gz===105));
  const P=n.BG.p,nx=n.nx,ny=n.ny;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=P[(j*(nx+1)+i)*3],y=G3C.GH*.86*(1-j/ny),d=k*1.1*Math.exp(-(((x-mx)/1.7)**2))*Math.exp(-(((y-.9)/1.1)**2));P[(j*(nx+1)+i)*3+2]=n.b+n.s*d}
  gl.bindBuffer(gl.ARRAY_BUFFER,n.back.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(P))}
 function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?{body:'#1d2026',trim:'#e9c443',shorts:'#1d2026',sock:'#1d2026',gk:'#1d2026'}:M.kits[p.side],H=g3Hex,
- C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[Math.floor((p.k||0)*7)%8])});
+ C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
  const sk={col:C.sk,spec:.18,gloss:18,rim:.1},cl={spec:.12,gloss:14,rim:.12};
  dr(P.torso,O.torso,{...cl,tex:g3Shirt(g,p)});dr(P.shorts,O.shorts,{...cl,col:C.sh});dr(P.neck,O.neck,sk);dr(P.head,O.head,sk);
- {const m=g3Cp(O.head);g3T(m,0,-.01,.112);g3RX(m,-.2);dr(P.nose,m,sk);for(const sx of[1,-1]){const e=g3Cp(O.head);g3T(e,sx*.11,0,-.005);g3RY(e,sx*Math.PI/2);dr(P.ear,e,sk)}}
- {const hs=L.hs|0,m=g3Cp(O.head);g3T(m,0,.012,-.012);g3RX(m,-.3);const hc={col:C.hc,spec:.3,gloss:30,rim:.12};if(!(p.ref&&0))dr(P.hair[hs],m,hc);if(hs===4){const k=g3Cp(O.head);g3T(k,0,.12,-.01);dr(P.mohawk,k,hc)}if(hs===5){const k=g3Cp(O.head);g3T(k,0,.05,-.125);dr(P.bun,k,hc)}if(L.b){dr(P.beard,O.head,{...hc,col:C.hc.map(v=>v*.9)})}}
- for(const k of['L','R']){dr(P.th,O['th'+k],{...cl,col:C.sk,col2:C.sh,split:.34});dr(P.sh,O['sh'+k],{...cl,col:C.so,col2:C.sk,split:.13});dr(P.boot,O['ft'+k],{col:C.bt,spec:.6,gloss:50});
-  dr(P.ua,O['ua'+k],{...cl,col:gk?C.sl:C.sk,col2:C.sl,split:gk?2:.6});dr(P.fa,O['fa'+k],{...cl,col:gk?C.sl:C.sk,col2:gk?C.sl:C.sk,split:-1});dr(gk?P.glove:P.hand,O['hn'+k],gk?{col:C.gl,spec:.2}:sk)}
+ const hair=P.hair[g3Build(p).style];
+ if(hair)dr(hair,O.head,{col:C.hc,spec:.055,gloss:12,rim:.09});
+ if(L.b&&!p.ref){const beard=g3Cp(O.head);g3T(beard,0,-.059,.027);dr(P.beard,beard,{col:C.hc,spec:.05})}
+ for(const k of['L','R']){dr(P.th,O['th'+k],{...cl,col:C.sk,col2:C.sh,split:.48});dr(P.sh,O['sh'+k],{...cl,col:C.so,col2:C.sk,split:.20});dr(P.boot,O['ft'+k],{col:C.bt,spec:.24,gloss:32});
+  dr(P.ua,O['ua'+k],{...cl,col:gk?C.sl:C.sk,col2:C.sl,split:gk?2:.56});dr(P.fa,O['fa'+k],{...cl,col:gk?C.sl:C.sk,col2:gk?C.sl:C.sk,split:-1});dr(gk?P.glove:P.hand,O['hn'+k],gk?{col:C.gl,spec:.2}:sk)}
  if(p.pose==='card'){const m=g3Cp(O.hnR);g3T(m,0,-.06,.02);dr(P.card,m,{col:[1,.84,.1],em:.3})}}
 /* the 2D layer on top: player tag, dust, rings, flashes, weather and confetti */
 /* A compact ground marker for lofted balls, in pitch perspective. */

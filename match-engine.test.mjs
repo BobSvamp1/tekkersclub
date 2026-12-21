@@ -272,6 +272,62 @@ if(!count){
   })()`);
   assert.ok(before>2.9&&after>2&&after<before&&later< -2.9&&replay===0);
  });
+ test('card identities keep their build and haircut across teams, slots and substitutions',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),q=pl(0,4),types=new Set();
+   q.id=p.id;q.lk=p.lk;
+   const look=JSON.stringify(p.lk),a=g3Build(p),b=g3Build(q);
+   const same=JSON.stringify(a)===JSON.stringify(b)&&a===g3Build(p);
+   const unchanged=look===JSON.stringify(p.lk);
+   const style=hairOf({id:p.id,look:{...p.lk}})===a.style;
+   for(let id=0;id<100;id++){
+    q.id=id;q.lk=P[id].look;const shape=g3Build(q);
+    if(shape.id!==id)return [];
+    types.add(shape.width);
+   }
+   return [same,unchanged,style,types.size]
+  })()`);
+  assert.deepEqual(results,[true,true,true,5]);
+ });
+ test('all 15 portrait cuts render with complete meshes and a bounded draw count',()=>{
+  const count=run(`(()=>{
+   window.setup(716,75,75,1);
+   const p=pl(1,7),g={gl:document.body};g3Parts(g);
+   const valid=G=>G.p.length===G.n.length&&G.c.length===G.p.length&&G.u.length*3===G.p.length*2&&
+    G.p.every(Number.isFinite)&&G.n.every(Number.isFinite)&&G.i.every(i=>i>=0&&i*3<G.p.length);
+   if(!valid(g3FaceMesh())||!valid(g3BootMesh()))return -1;
+   let max=0;
+   for(let st=0;st<HSTY.length;st++){
+    if(HSTY[st]!=='bald'&&!valid(g3HairMesh(HSTY[st])))return -2;
+    p.lk={...p.lk,st,b:1};p.build=null;
+    const J=g3Pose(p,500,16),O=g3Rig(p,J);
+    let draws=0;
+    g3DrawPl(g,{p,O,J},(mesh,m)=>{if(!mesh||!m.every(Number.isFinite))throw Error('invalid rig');draws++});
+    if(draws!==(HSTY[st]==='bald'?17:18))return -3;
+    max=Math.max(max,draws);
+   }
+   return max
+  })()`);
+  assert.equal(count,18);
+ });
+ test('hips oppose the shoulders and recovery blending never leaks across replay cuts',()=>{
+  const [hip,tw,first,finished,replayed]=run(`(()=>{
+   window.setup(715,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   Object.assign(p,{pose:null,walk:0,vx:0,vy:6/105000,ph:Math.PI/2,drive:0,cut:0});
+   for(const q of M.pl)if(q.side!==p.side)q.x=2;
+   const J=g3Pose(p,500,16);
+   const pose=v=>Object.fromEntries(G3UPPER.map(k=>[k,v])),st={};
+   p.pose='slide';g3Recover(st,pose(0),p,16,500,false);
+   p.pose=null;let a=pose(1);g3Recover(st,a,p,16,516,false);
+   let b=pose(1);g3Recover(st,b,p,130,646,false);
+   p.pose='fall';g3Recover(st,pose(0),p,16,662,false);
+   p.pose=null;let c=pose(1);g3Recover(st,c,p,16,678,true);
+   return [J.hipYaw,J.tw,a.lean,b.lean,c.lean]
+  })()`);
+  assert.ok(hip*tw<0&&first>0&&first<.1&&finished===1&&replayed===1);
+ });
  test('no clock debt during team panel, half time or replay',()=>{
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
   assert.equal(run('M.e2.t'),0);
