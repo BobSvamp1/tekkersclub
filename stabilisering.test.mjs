@@ -430,3 +430,72 @@ test('season UI shows all targets and only marks reached targets',()=>{
   for(const n of [100,150,250])assert.ok(html.includes('+'+n+' coins'));
   assert.match(run('S.pq=[{mode:"season"}];seasonSteps({pts:12})'),/Syncing/);
 });
+
+test('season XP and coins share one receipt, and an upgrade cannot spend twice',async t=>{
+  const {store,u,send}=server(t);
+  const [id,sub]=Object.keys(store.wallet(u).owned).map(Number);
+  const match=()=>({op:'match',mode:'season',w:0,tx:crypto.randomUUID(),minutes:[[id,90,80],[sub,30,70]]});
+  const m=match(),first=await send(m);
+  assert.equal(first.r.xp,26);
+  assert.equal((await send(m)).w.training[id].xp,20);
+  assert.equal((await send({...m,minutes:[[id,90,70]]})).status,409);
+  for(let i=0;i<8;i++)await send(match());
+  const last=await send(match());
+  assert.equal(last.w.training[sub].xp,60);
+  const train={op:'train',id,stat:2,level:0};
+  assert.equal((await send({...train,stat:-1})).error,'bad_stat');
+  const applied=await send(train);
+  assert.deepEqual(applied.w.training[id],{xp:100,picks:[2]});
+  assert.equal((await send(train)).error,'not_ready');
+  assert.deepEqual(store.wallet(u).training[id],applied.w.training[id]);
+  assert.equal(applied.w.coins,last.w.coins);
+});
+
+test('legacy matches, friendlies, invalid minutes and unowned cards cannot award XP',()=>{
+  const w=economy.newWallet(null,epoch);
+  const ids=Object.keys(w.owned).map(Number),id=ids[0],other=economy.CAT.find(p=>!w.owned[p.id]).id;
+  for(const minutes of [undefined,[[id,91,70]],[[id,60,101]],[[id,45,75],[id,40,75]],[[other,90,99]],ids.slice(0,12).map(k=>[k,90,70])])
+    reward(w,'match',{mode:'season',w:0,minutes});
+  reward(w,'match',{mode:'friendly',w:0,minutes:[[id,90,90]]});
+  assert.deepEqual(economy.pubWallet(w).training,{});
+  assert.equal(w.season.m,6);
+});
+
+test('catalog potential matches the UI and rare cards stop at one upgrade',()=>{
+  const {run}=client();
+  assert.deepEqual(JSON.parse(run('JSON.stringify(P.map(potential))')),economy.CAT.map(economy.potential));
+  const w=economy.newWallet(null,epoch),id=economy.CAT.find(p=>p.sp).id;
+  w.owned[id]=1;
+  for(let n=0;n<6;n++)reward(w,'match',{mode:'season',w:0,minutes:[[id,90,83]]});
+  assert.equal(w.training[id].xp,100);
+  reward(w,'train',{id,stat:1,level:0});
+  assert.equal(reward(w,'match',{mode:'season',w:0,minutes:[[id,90,90]]}).xp,0);
+  assert.equal(economy.act(w,'train',{id,stat:1,level:1},{now:epoch}).err,'not_ready');
+});
+
+test('minutes follow substitutes and red cards, excluding injury time and opponents',()=>{
+  const {run}=client();
+  const result=run(`(()=>{
+    const m={opt:{clubTraining:1},rat:{'0-1':7},pl:[{side:0,id:1},{side:1,id:2},{side:0,id:3}]};
+    for(let i=1;i<=47;i++){m.min=i;countMinutes(m,1)}
+    m.pl[0].id=4;
+    for(let i=46;i<=93;i++){m.min=i;if(i===61)m.pl[2].gone=1;countMinutes(m,2)}
+    return JSON.stringify(matchMinutes(m,[{s:0,id:4,r:8.1}]))
+  })()`);
+  assert.deepEqual(JSON.parse(result),[[1,45,70],[3,60,64],[4,45,81]]);
+});
+
+test('training stacks with Evolutions only on the club side, including at kickoff',()=>{
+  const {run}=client();
+  run(login+`S=fresh();window.pid=S.squad.xi[1];S.boost={[pid]:{o:2,st:[1,0,0,0,0,0],k:1}};applyBoosts();
+    S.training={[pid]:{xp:110,picks:[0]}};window.side={me:1,...S.squad,tac:S.tac};
+    M=newMS(side,side,1,{clubTraining:1})`);
+  assert.equal(run('e2At({side:0,id:pid,slot:1}).pac-P[pid].s0[0]'),3);
+  assert.equal(run('e2At({side:1,id:pid,slot:1}).pac-P[pid].s0[0]'),1);
+  assert.equal(run('myT().ps[1].ovr-P[pid].b0'),3);
+  assert.equal(run('newMS(side,side,1,{}).T[0].ps[1]===P[pid]'),true);
+  assert.match(run('trainingList()'),/1 ready/);
+  assert.match(run('trainingPanel(P[pid])'),/110 XP/);
+  assert.match(run('trainingPanel(P[S.squad.xi[0]])'),/DIV/);
+  assert.match(run('VIEWS.squad()'),/Player development/);
+});
