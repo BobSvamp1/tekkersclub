@@ -372,7 +372,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .clk{display:inline-block;font:800 13px/1 var(--hd);background:var(--acc);color:#03261c;padding:3px 8px;margin-top:3px;min-width:40px;text-align:center;clip-path:var(--sk)}
 .pbar{display:flex;height:3px;margin:6px 14px 0;overflow:hidden;background:var(--kb)}
 .pbar s{display:block;background:var(--ka);transition:width .6s}
-.stage{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}.stage canvas.g3c{z-index:-1}.stage.g3v.night::after{background:radial-gradient(110% 80% at 50% 45%,transparent 40%,rgba(2,4,14,.62) 100%)}.stage.g3v::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(2,6,18,.42) 100%)}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}.stage.g3v canvas:first-child{z-index:1}.stage canvas.g3c{z-index:0;pointer-events:none}.stage.g3v.night::after{background:radial-gradient(110% 80% at 50% 45%,transparent 40%,rgba(2,4,14,.62) 100%)}.stage.g3v::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(2,6,18,.42) 100%)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage.shk{animation:sshk .5s}
 @keyframes sshk{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
@@ -3275,7 +3275,7 @@ function startMatch(A,B,opt,cb){
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');M.g3=null;try{g3Start(stg)}catch(e){console.warn(e);M.g3=null}M.introE=0;
  /* 3D walk-out: two files come out of the tunnel, last in the line-up first, at a walking pace */
  if(M.g3){M.introE=6000;M.pl.forEach(p=>{p.x=(-8.4-(10-p.slot)*1.25)/68;p.y=.5+(p.side?.0115:-.0115);p.force=[p.x,p.y]});M.ref.x=-7/68;M.ref.force=[M.ref.x,.5]}
- M.ro=new ResizeObserver(()=>{const W=stg.clientWidth,H=stg.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;M.geo={W,H,dpr,w:W,h:H,ox:0,oy:0};if(M.g3)g3Size(W,H);if(!M.cam)M.cam={x:30,y:56,k:Math.min(W/88,H/118)};if(!M.bg)drawStatic()});M.ro.observe(stg);
+ M.ro=new ResizeObserver(()=>{const W=stg.clientWidth,H=stg.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;if(!M.g3)sizeMatchCanvas(cv,W,H,dpr);M.geo={W,H,dpr,w:W,h:H,ox:0,oy:0};if(!M.cam)M.cam={x:30,y:56,k:Math.min(W/88,H/118)};if(!M.bg)drawStatic()});M.ro.observe(stg);
  ambStart();M.q.push({k:'wait',d:1800,hl:1},{k:'call',fn:()=>{el.querySelector('.vs').classList.add('off');feed(M,`The teams walk out at ${esc(A.name)}'s ground.`,'fl')}},{k:'intro',d:7600+(M.introE||0),hl:1},{k:'call',fn:()=>{e2Start(0)}});
  requestAnimationFrame(loop)}
 function home(p,t){const sl=FORM[p.f][p.slot];let x=sl.x/100,y=.5+sl.y/100*.46;if(p.side){x=1-x;y=1-y}
@@ -3934,7 +3934,11 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  base=pow(base,vec3(2.2));vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float spec=uSpec,gl=uGloss;
 #ifdef GROUND
  vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23.);
- float grass=step(.5,base.g/(base.r+base.b+.05));
+ // Fade detail smaller than a pixel as the camera pulls back.
+ float footprint=max(length(dFdx(wp)),length(dFdy(wp)));
+ n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
+ n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
+ float grass=smoothstep(.47,.58,base.g/(base.r+base.b+.05));
  {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.78,1.08,.42)*1.05;base=mix(base,mix(gc,base*vec3(.9,.95,.6),.3),grass);}
  /* blades: two scales of a tiled blade texture, so it never repeats visibly */
  vec3 d1=texture(uDet,wp*.34).rgb/uDetM,d2=texture(uDet,mat2(.8,-.6,.6,.8)*wp*.085+.37).rgb/uDetM;vec3 det=mix(vec3(1),d1*.55+d2*.45,1.25);
@@ -3948,7 +3952,9 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
   if(grass<.5&&base.r>.5)base=mix(base,vec3(.12,.32,.85),uSnow);}
  spec+=uWet*.45*grass;gl=mix(gl,60.,uWet*grass);base*=1.-uWet*.22*grass;
  float ao=1.;for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;ao*=1.-q.w*exp(-dot(d,d)/(q.z*q.z));}
- float ring=uRing.w*smoothstep(.12,.03,abs(length(wp-uRing.xy)-uRing.z));
+ float edge=abs(length(wp-uRing.xy)-uRing.z);
+ float aa=max(.045,.5*footprint);
+ float ring=uRing.w*(1.-smoothstep(.075-aa,.075+aa,edge));
 #endif
  float nd=max(dot(N,uSun),0.),sh=shad();vec3 V=normalize(uEye-vW),H=normalize(uSun+V);
  float sp=pow(max(dot(N,H),0.),gl)*spec*(gl+8.)/30.;
@@ -4123,7 +4129,7 @@ function g3Touch(J,p,u,trap){
 }
 // A stride is recorded in distance units by e2Move. During stance, cancel the
 // hip's forward travel. During recovery the heel rises before the knee drives.
-function g3RunLeg(an,J,i,d){
+function g3RunLeg(an,J,i,d,H,st){
  const t=J.cycle+i*.5,phase=t-Math.floor(t+.5),end=J.stance;
  const span=1-2*end,u=phase>=end?(phase-end)/span:(phase+1-end)/span;
  let z=-phase*J.step,height=0,pitch=0;
@@ -4140,6 +4146,25 @@ function g3RunLeg(an,J,i,d){
  an[1]+=(thigh-an[1])*J.runWeight;
  an[2]+=(knee-an[2])*J.runWeight;
  an[3]+=(pitch-thigh-knee-an[3])*J.runWeight;
+ if(!st)return;
+ // Keep the planted ankle at the same pitch coordinate through a turn.
+ // Release smoothly on toe-off, cuts beyond reach and replay discontinuities.
+ const key=i?'stanceR':'stanceL',cycle=Math.floor(t+.5),sx=i?-1:1;
+ if(Math.abs(phase)<=end){
+  if(st[key]?.cycle!==cycle||phase<st[key].phase||Math.hypot(st[key].x-H[12],st[key].z-H[14])>.65){
+   st[key]={cycle,x:H[12]+H[8]*z,z:H[14]+H[10]*z};
+  }
+  st[key].phase=phase;
+ }
+ const foot=st[key];
+ if(!foot||foot.cycle!==cycle||phase< -end||phase>=end+.09){st[key]=null;return}
+ const reach=Math.hypot(foot.x-H[12],foot.z-H[14]);
+ const release=clamp((phase-end)/.09,0,1);
+ const weight=J.runWeight*(1-release*release*(3-2*release))*clamp((.55-reach)/.18,0,1);
+ if(weight>0){
+  const planted=g3LegA(H,sx,[foot.x,G3C.PS*.055,foot.z],-1);
+  for(let j=0;j<4;j++)an[j]+=(planted[j]-an[j])*weight;
+ }
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
@@ -4263,7 +4288,10 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  const crouch=d=>{J.drop=Math.max(J.drop,d)};
  if(!pose&&!p.ref){if(r<.35&&bd<16&&!gk)crouch(.06*(1-r/.35));const ca=M.carrier;
   if(ca&&ca.side!==p.side&&!gk&&bd<7&&r<.7){crouch(.11);J.ab=.6;J.al=-.12;J.ar=-.12;J.el=J.er=.45;J.lean+=.05}
-  if(ca===p&&!gk){let o=null,od=2.6;for(const q of M.pl){if(q.side===p.side||q.gone)continue;const d2=Math.hypot((q.x-p.x)*68,(q.y-p.y)*105);if(d2<od){od=d2;o=q}}if(o){const lx=(o.x-p.x)*68*Math.cos(st.yaw)-(o.y-p.y)*105*Math.sin(st.yaw);if(lx>0){J.abL=.9;J.al=-.35;J.el=.3}else{J.abR=.9;J.ar=-.35;J.er=.3}crouch(.05)}}
+  if(ca===p&&!gk){let o=null,od=2.6;for(const q of M.pl){if(q.side===p.side||q.gone)continue;const d2=Math.hypot((q.x-p.x)*68,(q.y-p.y)*105);if(d2<od){od=d2;o=q}}if(o){const lx=(o.x-p.x)*68*Math.cos(st.yaw)-(o.y-p.y)*105*Math.sin(st.yaw);const near=clamp((2.6-od)/.65,0,1),arm=near*clamp(Math.abs(lx)/Math.min(.4,od*.6+.001),0,1);
+   if(lx>0){J.abL=.9*arm;J.al+=(-.35-J.al)*arm;J.el+=(.3-J.el)*arm}
+   else{J.abR=.9*arm;J.ar+=(-.35-J.ar)*arm;J.er+=(.3-J.er)*arm}
+   crouch(.05*near)}}
   if(p.turnT&&now-p.turnT<260){const k=1-(now-p.turnT)/260;crouch(.12*k);J.lean+=.1*k}
   if(gk&&r<.3&&bd<30)crouch(.1)}
  const E=v=>v*v*(3-2*v),bump=(a,b)=>u<a||u>b?0:Math.sin(Math.PI*(u-a)/(b-a));
@@ -4327,6 +4355,9 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   J.stance=Math.min(.21,.245/J.step);
   J.drop+=(Math.max(J.drop,.075+.015*r)-J.drop)*w;
   J.lift+=((.032+.035*r)*s*s-J.lift)*w;
+  // Shoulders counter the pelvis. Drive the elbows back during sprinting.
+  const pump=w*(.12+.19*r);
+  J.al+=pump*s*(1-J.abL);J.ar-=pump*s*(1-J.abR);J.tw-=.08*s*w;
   J.roll+=.04*c*w;J.el+=.13*c*w;J.er-=.13*c*w;
  }
  if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);
@@ -4364,7 +4395,8 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
  {const w=J.ikw>0&&p.g3&&p.g3.fp?J.ikw:0,A=G3C.PS*.055,f=w?p.g3.fp:null;
   const mk=(sx,t,k,ab,fu,i)=>{const H=g3Cp(pel);g3RX(H,-J.lean*.35);g3T(H,sx*.095,-.02,0);let an=[ab+.03,t-a,k+2*a,-(t-a)-(k+2*a)*.85+fu];
    if(w){const ia=g3LegA(H,sx,[f[i][0],f[i][1]+A,f[i][2]],f[i][3]);an=an.map((v,j)=>v+(ia[j]-v)*w)}
-   if(J.runWeight)g3RunLeg(an,J,i,d);
+   if(J.runWeight)g3RunLeg(an,J,i,d,H,p.g3);
+   else if(p.g3)p.g3[i?'stanceR':'stanceL']=null;
    if(J.carry?.foot===sx){
     const c=J.carry,ia=g3LegA(H,sx,[c.x,c.y,c.z],-1);
     for(let j=0;j<4;j++)an[j]+=(ia[j]-an[j])*c.weight;
@@ -4388,7 +4420,10 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
 /* ---------- set-up, camera and one frame ---------- */
 function g3Start(stg){const cv=document.createElement('canvas');cv.className='g3c';stg.insertBefore(cv,stg.querySelector('canvas').nextSibling);
  let g;try{g=g3New(cv)}catch(e){console.warn('3D off',e);g=null}if(!g){cv.remove();M.g3=null;M.bg=null;return null}stg.classList.add('g3v');if(M.wx==='night')stg.classList.add('night');return g}
-function g3New(cv){const gl=cv.getContext('webgl2',{antialias:true,alpha:false,depth:true,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
+function g3New(cv){
+ // Mobile compositors may present the HUD between pitch frames. Keep the
+ // previous colour buffer available until the next complete draw.
+ const gl=cv.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
  const g={gl,cv,t0:performance.now(),frame:0};gl.vertexAttrib3f(4,1,1,1);
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST']),s:g3Prog(gl,[],G3SFS)};
  /* shadow map with hardware comparison */
@@ -4419,17 +4454,31 @@ function g3ArenaLight(sun){
  return g3Mul(g3Ortho(-x,x,-y,y,distance-z,distance+z),view)
 }
 function g3Free(){const g=M&&M.g3;if(!g)return;try{const e=g.gl.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(e){}g.cv.remove();M.g3=null}
-function g3Size(W,H){const g=M.g3;if(!g)return;const d=Math.min(devicePixelRatio||1,g.cap||2);g.cv.width=Math.round(W*d);g.cv.height=Math.round(H*d);g.dpr=d}
+// A canvas dimension assignment clears its buffer even if the value is
+// unchanged. Resize both layers immediately before drawing, never after paint.
+function sizeMatchCanvas(cv,W,H,dpr){
+ const w=Math.round(W*dpr),h=Math.round(H*dpr);
+ if(cv.width!==w)cv.width=w;
+ if(cv.height!==h)cv.height=h;
+}
+function g3Size(W,H){
+ const g=M.g3,d=Math.min(devicePixelRatio||1,g.cap||2);
+ sizeMatchCanvas(g.cv,W,H,d);
+ sizeMatchCanvas(M.ctx.canvas,W,H,M.geo.dpr);
+ g.dpr=d;
+}
 /* the broadcast camera: same framing as the 2D camera (C.x, C.y, C.k), seen from above the near stand */
 function g3Cam(g,now){const G=M.geo,C=M.cam,W=G.W,H=G.H,asp=W/H,fy=G3C.FOV*Math.PI/180,hx=Math.atan(Math.tan(fy/2)*asp),wm=W/C.k*(M.intro||M.preIntro?1:G3C.Z),dist=wm/2/Math.tan(hx),e=G3C.E*Math.PI/180;
- let tx=C.x,tz=C.y,ty=0;if(!matchMotion.matches&&M.shkT&&now<M.shkT){const a=(M.shkT-now)/320*M.shkA*.012;tx+=(Math.random()-.5)*a;ty+=(Math.random()-.5)*a;tz+=(Math.random()-.5)*a}
+ let tx=C.x,tz=C.y,ty=0;if(!matchMotion.matches&&M.shkT&&now<M.shkT){const u=clamp(1-(M.shkT-now)/320,0,1),a=(1-u)**2*M.shkA*.005;
+  tx+=Math.sin(u*11)*a;ty+=Math.sin(u*16)*a;tz+=Math.sin(u*8)*a}
  const eye=[tx,ty+dist*Math.sin(e),tz+dist*Math.cos(e)];g.eye=eye;g.V=g3Look(eye,[tx,ty,tz],[0,1,0]);g.Pm=g3Persp(fy,asp,Math.max(2,dist*.35),dist*3.2+200);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;g.dist=dist}
 function g3P(x,y,z){const g=M.g3,G=M.geo,m=g.VP,X=x*68,Y=z||0,Z=y*105,cx=m[0]*X+m[4]*Y+m[8]*Z+m[12],cy=m[1]*X+m[5]*Y+m[9]*Z+m[13],w=m[3]*X+m[7]*Y+m[11]*Z+m[15],iw=1/Math.max(.01,w);
  return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w))}}
 const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15],iw=1/Math.max(.01,w);return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w)),w}};
 function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
- if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%90===0&&g.frame>120&&g.ft>21&&(g.cap||2)>1.05){g.cap=Math.max(1,Math.min(g.dpr||2,2)*.8);g3Size(G.W,G.H)}}
+ if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%90===0&&g.frame>120&&g.ft>21&&(g.cap||2)>1.05){g.cap=Math.max(1,Math.min(g.dpr||2,2)*.8)}}
+ g3Size(G.W,G.H);
  if(g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
  /* who is on screen */

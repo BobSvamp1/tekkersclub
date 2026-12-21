@@ -392,6 +392,38 @@ if(!count){
   }
   assert.ok(results[8].frames[3][1]>results[0].frames[3][1]+.25);
  });
+ test('boots hold their ground during a curving run in both directions',()=>{
+  const slides=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   return [-1,1].map(side=>{
+    Object.assign(p,{pose:null,walk:0,g3:null,x:.5,y:.5,cut:.6*side,drive:0});
+    const step=strideLength(5,0,p.cut);
+    let anchor,slide=0;
+    for(let i=-12;i<=12;i++){
+     const yaw=side*.018*i,x=Math.sin(yaw),z=Math.cos(yaw);
+     p.x+=x*step/6800;p.y+=z*step/10500;
+     p.vx=x*5/68000;p.vy=z*5/105000;p.ph=(.5+i/100)*Math.PI*2;
+     const J=g3Pose(p,500+i*5,5),b=g3Rig(p,J).ftL;
+     if(Math.abs(i/100)>J.stance)continue;
+     anchor??=[b[12],b[14]];
+     slide=Math.max(slide,Math.hypot(b[12]-anchor[0],b[14]-anchor[1]));
+    }
+    return slide
+   })
+  })()`);
+  for(const slide of slides)assert.ok(slide<.004,JSON.stringify(slides));
+ });
+ test('unchanged canvas dimensions never clear a rendered frame',()=>{
+  const writes=run(`(()=>{
+   const calls=[],cv=new Proxy({width:780,height:1160},{set(o,k,v){calls.push([k,v]);o[k]=v;return true}});
+   sizeMatchCanvas(cv,390,580,2);
+   sizeMatchCanvas(cv,390,590,2);
+   sizeMatchCanvas(cv,390,590,2);
+   return calls
+  })()`);
+  assert.deepEqual(writes,[['height',1180]]);
+ });
  test('planted boots stay on the ground through the running support phase',()=>{
   const stats=run(`(()=>{
    window.setup(145,75,75,1);
@@ -459,7 +491,9 @@ if(!count){
    const result=run(`(()=>{
     window.setup(86,75,75,8);M.wx='${weather}';M.preIntro=0;
     const gl=document.body;
-    const g=g3New({getContext:()=>gl});
+    let options;
+    const g=g3New({getContext:(kind,opts)=>{options=opts;return gl}});
+    if(!options.preserveDrawingBuffer)return false;
     const fixed=Array.from(g.LVP);
     let extent=0;
     for(const x of [-27.1,95.1])for(const y of [0,16.4])for(const z of [-27.1,132.1]){
