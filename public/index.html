@@ -207,6 +207,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .formline small{color:var(--mute);display:block;font-size:12px;line-height:1.4}
 .formfive{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0}
 .formfive b{padding:6px 0;text-align:center;background:#060e27a8;border-bottom:2px solid currentColor;font:800 16px/1 var(--hd)}
+.yac{background:linear-gradient(115deg,#113e4b,#101e40 75%);border:1px solid #326777;border-left:3px solid #46f3c7;padding:13px;margin:10px 0;clip-path:var(--ch);color:#fff;text-align:left;width:100%}
+.yac strong,.yac em{font:800 21px/1.1 var(--hd);text-transform:uppercase;display:block}
+.yac em{color:#ffda74;font-size:16px}
+.yac small,.yahelp{display:block;color:#cad9eb;font-size:14px;line-height:1.4;margin-top:4px}
+.yarow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.yarow>span{min-width:0;overflow-wrap:anywhere;flex:1}
+.yarow .face{width:64px;height:64px;flex:none;background:#0b152d66;border-radius:50%}
+.yaskills,.yacountries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+.yacountries{grid-template-columns:repeat(2,minmax(0,1fr))}
+.yacountries .yac{margin:0}
+.yaskills>*{padding:10px 1px;text-align:center;background:#0b1936;font:700 17px var(--hd);color:#cbd9fa}
+.yaskills button{min-height:44px}
+.yaskills [aria-pressed=true]{color:#052336;background:#56edc5}
+.yac progress{width:100%;height:9px;accent-color:#46f3c7}
+.yac .yalink{color:#ffc7c7;padding:10px 0;font-size:14px}
 .clubnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
 .clubnums>div{background:rgba(95,134,222,.13);padding:10px 3px;text-align:center;clip-path:var(--ch)}
 .clubnums b,.ledger b{display:block;font:800 21px/1.1 var(--hd);font-variant-numeric:tabular-nums}
@@ -1606,7 +1621,7 @@ const SPON=['VOLTRA','NORVIA','AERIX','SOLMAR','KESTREL','ORBIQ','HALDEN','MIRAV
 const EYES=['#3a2414','#4a2e18','#5c3b20','#2f4f73','#4d6a3a','#6b7f8f'];
 /* ink outline around card portraits; colour follows the card tier */
 const FOL={bronze:'#2e1405',silver:'#141c27',gold:'#2f1d00',prime:'#24040f',mythic:'#170630',totw:'#050505'};
-function face(p,ol){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>4)%3:(h>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
+function face(p,ol){const L=p.look,k=CLUBS[p.club],h=hsh(p.id+(L.v||0)*7919),s=L.s,hc=HAIR[L.h],sk=SKIN[s],dk=shade(sk,-.4),fw=15.5+(h%3)*1.1,J=62+(h>>2)%2,ec=EYES[s>=3?(h>>>4)%3:(h>>>4)%6],xl=50-fw,xr=50+fw,hg=`url(#hr${L.h})`,bp=`M${xl+.4} 43C${xl+1} 54 44 ${J+4} 50 ${J+4}S${xr-1} 54 ${xr-.4} 43C${xr-2} 49.5 56.5 51 50 51S${xl+2} 49.5 ${xl+.4} 43Z`;
  let o=`<svg viewBox="0 0 100 100" class="face">${ol?`<g filter="url(#fo-${tier(p)})">`:''}`;o+=hairBack(hairOf(p),xl,xr,hg,hc);
  o+=`<path d="M1 100C2 85 13 77 29 74L41 69H59L71 74C87 77 98 85 99 100Z" fill="url(#kt${k.id})"/>`;
  o+=`<path d="M10 82C19 77 28 75 37 72M90 82C81 77 72 75 63 72" stroke="${k.c2}" stroke-width="1.8" fill="none" opacity=".85"/>`;
@@ -1868,9 +1883,9 @@ VIEWS.squad=()=>{const f=S.squad.f,T=myT();
  `};
 let ctab='players';
 const seg=()=>`<div class="seg"><button class="${ctab==='players'?'on':''}" data-a="ctab" data-v="players">Players</button><button class="${ctab==='sbc'?'on':''}" data-a="ctab" data-v="sbc">Challenges</button><button class="${ctab==='evo'?'on':''}" data-a="ctab" data-v="evo">Evolutions</button></div>`;
-VIEWS.club=()=>{if(ctab==='records')return seg()+clubRecords();if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return seg()+evoList();const ids=Object.keys(S.owned).map(Number),G={GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};
+VIEWS.club=()=>{if(ctab==='academy'&&ONLINE())return seg()+academyHTML();if(ctab==='records')return seg()+clubRecords();if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return seg()+evoList();const ids=Object.keys(S.owned).map(Number),G={GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};
  const l=ids.map(i=>trained(P[i])).filter(p=>cf==='All'||G[cf].includes(p.pos)).sort((a,b)=>b.sp-a.sp||b.ovr-a.ovr);
- return`${seg()}${ONLINE()?recordLink():''}<h2 class="h">My club <small>${ids.length} players</small></h2><div class="chips">${['All','GK','DEF','MID','ATT'].map(k=>`<button class="chip${k===cf?' on':''}" data-a="filt" data-v="${k}">${k}</button>`).join('')}</div>
+ return`${seg()}${ONLINE()?academyLink()+recordLink():''}<h2 class="h">My club <small>${ids.length} players</small></h2><div class="chips">${['All','GK','DEF','MID','ATT'].map(k=>`<button class="chip${k===cf?' on':''}" data-a="filt" data-v="${k}">${k}</button>`).join('')}</div>
  <div class="grid">${l.map(p=>`<button class="cell" data-a="detail" data-v="${p.id}">${card(p,'',S.matchForm?.[p.id]?.delta)}${S.squad.xi.includes(p.id)?'<i class="inxi">XI</i>':''}</button>`).join('')}</div>`};
 VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  return segS()+`${S.packs.length?`<h2 class="h">My packs</h2><div class="pgrid">${S.packs.map((k,i)=>`<div class="ptile">${packArt(k)}<button class="btn" data-a="openOwn" data-v="${i}">Open</button></div>`).join('')}</div>`:''}
@@ -2839,6 +2854,63 @@ function clubRecords(){
 }
 ACT.recordTab=v=>{if(Object.hasOwn(recordTabs,v)){recordTab=v;go('club')}};
 ACT.career=id=>{const p=P[id];sheet(`<h3>${esc(p.first)} ${esc(p.last)}</h3>${careerPanel(p)}<button class="btn2 w" data-a="close">Back to records</button>`)};
+const youthCountries={BR:['🇧🇷 Brazil','Dribbling'],SE:['🇸🇪 Sweden','Defending'],AR:['🇦🇷 Argentina','Shooting'],NG:['🇳🇬 Nigeria','Pace'],ES:['🇪🇸 Spain','Passing']};
+function academyLink(){
+ const a=S.academy,sc=a?.scout;
+ const status=a?.report.length?'Scout report ready':sc?youthCountries[sc.country][0]+' · '+sc.games+'/5 games':'Send a scout for free';
+ return `<button class="yac yarow" data-a="ctab" data-v="academy"><span><em>Club · ${a?.squad.length||0}/5 prospects</em><strong>Youth Academy</strong><small>${status}</small></span>${arrow}</button>`
+}
+function youthCard(y,trial,full){
+ const id=esc(y.id),max=y.ovr===y.high,keys=y.pos==='GK'?GKK:SK;
+ const portrait=face({id:y.seed,club:0,look:{s:y.seed%6,h:Math.floor(y.seed/6)%5,b:0}});
+ const skills=y.stats.map((v,i)=>trial||max?`<span>${keys[i]} ${v}</span>`:
+  `<button data-a="yaFocus" data-v="${id}:${i}" aria-pressed="${i===y.focus}">${keys[i]} ${v}</button>`).join('');
+ return `<article class="yac"><div class="yarow">${portrait}<span><em>${esc(y.pos)} · ${y.ovr} OVR</em><strong>${esc(y.name)}</strong>
+ <small>${youthCountries[y.country][0]} · Age ${y.age}<br>Potential ${y.low===y.high?y.low:y.low+'–'+y.high}</small></span></div>
+ ${trial||max?'':`<small>Focus · ${keys[y.focus]} · ${y.xp}/100 XP</small><progress max="100" value="${y.xp}"></progress>`}
+ <div class="yaskills">${skills}</div>
+ ${trial?`<button class="btn" data-a="yaSign" data-v="${id}" ${full?'disabled':''}>${full?'Academy full':'Sign for free'}</button>`:
+ `<div class="yarow"><small>${max?'Potential reached':y.games+' games trained'}</small><button class="yalink" data-a="yaRelease" data-v="${id}">Release</button></div>`}</article>`
+}
+function academyHTML(){
+ const {scout,report,squad}=S.academy||{report:[],squad:[]};
+ let top;
+ if(report.length)top=`<h2 class="h">Scout report <small>${report.length} available</small></h2>
+ ${report.map(y=>youthCard(y,true,squad.length>=5)).join('')}
+ <button class="chip" data-a="yaDismiss">Dismiss remaining prospects</button>`;
+ else if(scout)top=`<div class="yac"><em>Scouting · ${scout.games}/5</em><strong>${youthCountries[scout.country][0]}</strong><progress max="5" value="${scout.games}"></progress><small>Three prospects after five Seasons matches.</small></div>`;
+ else top=`<h2 class="h">Send a scout <small>Free</small></h2><p class="yahelp">Choose a country for a better chance of the listed skill. Play five Seasons matches to discover three prospects.</p>
+ <div class="yacountries">${Object.entries(youthCountries).map(([k,[name,skill]])=>`<button class="yac" data-a="yaScout" data-v="${k}"><strong>${name}</strong><small>${skill}</small></button>`).join('')}</div>`;
+ return `<h2 class="h">Youth Academy <small>${squad.length}/5 signed</small></h2>
+ <p class="yahelp">Test version · Prospects train here only. First-team promotion and transfers are unavailable.</p>${top}
+ <h2 class="h">Your prospects <small>${squad.length}/5</small></h2>
+ <p class="yahelp">${squad.length?'Tap a skill to focus training. Each Seasons match earns XP. At 100 XP, gain 1 OVR and +1 per skill, plus an extra point in your focus (max 99). Potential becomes clearer every four games.':'Sign players from a scout report to start training.'}</p>
+ ${squad.map(y=>youthCard(y,false)).join('')}`
+}
+let academyBusy=false;
+async function youthRequest(action,args,message){
+ if(academyBusy||!ONLINE())return;
+ academyBusy=true;
+ try{
+  const x=await econ('academy',{action,...args});
+  if(!x.ok)toast(x.err==='academy_full'?'All five places are taken':x.err==='offline'?'Check your connection':'Academy changed. Please check again.');
+  else{save();toast(message)}
+  if(cur==='club'&&ctab==='academy'){
+   const el=$('#view'),offset=el.scrollTop;
+   el.innerHTML=VIEWS.club();
+   if(action==='focus')el.scrollTop=offset;else el.scrollTop=0;
+  }
+ }finally{academyBusy=false}
+}
+ACT.yaScout=country=>youthRequest('scout',{country},'Scout sent');
+ACT.yaSign=id=>youthRequest('sign',{id},'Prospect signed');
+ACT.yaFocus=v=>{const [id,i]=v.split(':');return youthRequest('focus',{id,stat:+i},'Training focus updated')};
+function youthConfirm(action,id,title){
+ sheet(`<h2 class="h">${esc(title)}</h2><p>This is permanent. You cannot undo it.</p><button class="btn" data-a="yaConfirm" data-v="${action}:${esc(id)}">${action==='release'?'Release':'Dismiss'}</button> <button class="chip" data-a="close">Cancel</button>`)
+}
+ACT.yaRelease=id=>youthConfirm('release',id,'Release '+S.academy.squad.find(y=>y.id===id).name+'?');
+ACT.yaDismiss=()=>youthConfirm('dismiss',S.academy.report.map(y=>y.id).join(','),'Dismiss all unsigned prospects?');
+ACT.yaConfirm=v=>{ACT.close();const [action,id]=v.split(':');return youthRequest(action,{id},action==='release'?'Prospect released':'Report dismissed')};
 ACT.ctab=v=>{ctab=v;go('club')};
 ACT.hubSbc=()=>{ctab='sbc';go('club')};
 ACT.hubEvo=()=>{ctab='evo';go('club')};
@@ -4931,6 +5003,7 @@ async function endMatch(){if(M.over||M.opt.watch)return;M.over=1;M.act=null;M.q=
    if(it.mode==='season'||it.mode==='cup')it.minutes=matchReport(M,all);
    (S.pq=S.pq||[]).push(it);save();
    await pqFlush();rw.c=it.reward||0;rw.bonus=it.bonus;rw.milestone=it.milestone;
+   if(it.academyNote)rw.n+=' '+it.academyNote;
    if(it.xp)rw.n+=' +'+it.xp+' squad XP.'+(it.ready?' Training ready for '+it.ready+' in Squad.':'');
    if(it.failed)rw.n='Match could not be registered. Check your club before playing again.';
    else if(S.pq.includes(it))rw.n+=' Result pending. Retrying when connected.';
@@ -5291,7 +5364,7 @@ const ONLINE=()=>!!(AC&&AC.token);
 const EMSG={update_required:'Reload the game to update it',claim_first:'Claim your previous draft reward first',no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
 const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
 var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));ECV++;if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
-function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.matchForm=w.matchForm||{};S.career=w.career||{};S.costs=w.costs||{};S.transfers=w.transfers||null;S.onMarket=w.onMarket||{};S.training=w.training||{};S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
+function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.academy=w.academy||null;S.matchForm=w.matchForm||{};S.career=w.career||{};S.costs=w.costs||{};S.transfers=w.transfers||null;S.onMarket=w.onMarket||{};S.training=w.training||{};S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
  const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}setCoins()}
 let queueTask=null,queueTimer=0;
@@ -5316,7 +5389,7 @@ async function drainMatches(){
      return
    }
    S.pq.shift();
-   if(x.ok){it.xp=x.r.xp;it.ready=x.r.ready;it.reward=x.r.c;it.bonus=x.r.bonus;it.milestone=x.r.milestone}
+   if(x.ok){it.academyNote=x.r.academyNote;it.xp=x.r.xp;it.ready=x.r.ready;it.reward=x.r.c;it.bonus=x.r.bonus;it.milestone=x.r.milestone}
    else{
      it.failed=x.err;
      S._failedMatches=[...(S._failedMatches||[]).slice(-19),it];
