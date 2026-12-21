@@ -708,3 +708,84 @@ test('form affects only club matches, leaves card rarity, training and valuation
   assert.doesNotMatch(run('card(saleCard(pid))'),/formmark/);
   assert.equal(run('matchReady({...P[pid],ovr:98}).ovr'),99);
 });
+
+const youthMatch={op:'match',mode:'season',w:0};
+function youthReport(w,country='SE'){
+  reward(w,'academy',{action:'scout',country});
+  for(let i=0;i<5;i++)reward(w,'match',youthMatch);
+  return economy.pubWallet(w).academy.report;
+}
+test('scouting counts five distinct Seasons receipts and survives stale saves',async t=>{
+  const {send,store,u}=server(t);
+  const old=store.wallet(u);
+  const scout={op:'academy',action:'scout',country:'SE'};
+  assert.equal((await send({...scout,country:'constructor'})).status,400);
+  assert.equal((await send(scout)).status,200);
+  assert.equal((await send(scout)).error,'scout_busy');
+  const match={...youthMatch,tx:crypto.randomUUID()};
+  await send({...match,mode:'friendly',tx:crypto.randomUUID()});
+  await send(match);
+  const retry=await send(match);
+  assert.ok(retry.repeated);
+  assert.equal(retry.w.academy.scout.games,1);
+  for(let i=0;i<3;i++)await send({...match,tx:crypto.randomUUID()});
+  const result=await send({...match,tx:crypto.randomUUID()});
+  assert.match(result.r.academyNote,/Scout report/);
+  const report=result.w.academy.report;
+  assert.equal(report.length,3);
+  assert.equal(new Set(report.map(y=>y.name)).size,3);
+  assert.doesNotMatch(JSON.stringify(result),/ceiling|lower|upper|"late"/);
+  const data={owned:old.owned,squad:{xi:Object.keys(old.owned).slice(0,11)},academy:{report:[]}};
+  assert.equal((await send({base:0,data},'save','PUT')).rev,1);
+  assert.deepEqual((await send({},'save','GET')).data.academy.report,report);
+});
+test('academy enforces five places and guards stale release and report actions',()=>{
+  const w=economy.newWallet(),owned=structuredClone(w.owned);
+  const attempt=(action,id)=>economy.act(w,'academy',{action,id},{now:epoch});
+  for(const y of youthReport(w,'BR')){
+    assert.ok(attempt('sign',y.id).ok);
+    assert.ok(attempt('sign',y.id).err);
+  }
+  const [a,b,c]=youthReport(w,'NG');
+  assert.ok(attempt('sign',a.id).ok);
+  assert.ok(attempt('sign',b.id).ok);
+  assert.equal(attempt('sign',c.id).err,'academy_full');
+  assert.ok(attempt('dismiss',[a.id,b.id,c.id].join(',')).err);
+  assert.ok(attempt('release',a.id).ok);
+  assert.ok(attempt('release',a.id).err);
+  assert.ok(attempt('dismiss',c.id).ok);
+  assert.deepEqual(w.owned,owned);
+});
+test('focus gives an extra point, estimates narrow and development stops at potential',()=>{
+  const w=economy.newWallet(),[y]=youthReport(w,'AR');
+  reward(w,'academy',{action:'sign',id:y.id});
+  const focus={action:'focus',id:y.id,stat:3};
+  assert.ok(economy.act(w,'academy',{...focus,stat:6},{now:epoch}).err);
+  reward(w,'academy',focus);
+  const ceiling=w.academy.squad[0].ceiling;
+  let previous=y;
+  for(let i=1;i<=150;i++){
+    if(w.season.m===10)reward(w,'season');
+    reward(w,'match',youthMatch,epoch+i*120000);
+    const p=economy.pubWallet(w).academy.squad[0];
+    assert.ok(p.low>=previous.low && p.low<=ceiling && p.high<=previous.high && p.high>=ceiling);
+    if(i===3)assert.deepEqual(p.stats,y.stats.map((v,j)=>v+(j===3?2:1)));
+    if(i>=20)assert.equal(p.low,p.high);
+    assert.ok(p.stats.every(v=>v<=99));
+    previous=p;
+  }
+  assert.equal(previous.ovr,ceiling);
+  assert.equal(previous.xp,0);
+});
+test('academy renders countries, report and individual focus controls',()=>{
+  const {run}=client(),w=economy.newWallet();
+  run(login+"S=fresh();ctab='academy'");
+  assert.equal(run("VIEWS.club().match(/yaScout/g).length"),5);
+  const [y]=youthReport(w,'ES');
+  const render=()=>run("applyW("+JSON.stringify(economy.pubWallet(w))+");VIEWS.club()");
+  assert.match(render(),/Sign for free/);
+  reward(w,'academy',{action:'sign',id:y.id});
+  const view=render();
+  assert.equal(view.match(/yaFocus/g).length,6);
+  assert.deepEqual(view.match(/.{0,30}(?:NaN|undefined).{0,30}/g),null);
+});
