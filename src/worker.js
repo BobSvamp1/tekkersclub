@@ -395,6 +395,7 @@ export class Store extends DurableObject {
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
       delete d.pq; delete d.mod; delete d.lgOff;
+      d.academy = pubWallet(w).academy;
       d.matchForm = w.matchForm || {};
       d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
       d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;

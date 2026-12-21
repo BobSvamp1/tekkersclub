@@ -177,7 +177,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ matchForm: w.matchForm || {}, career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ academy: academyView(w.academy), matchForm: w.matchForm || {}, career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!(w.owned[id] || w.onMarket?.[id]); if (dup) w.coins += val(card(id)); else receiveCard(w, id); return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -254,9 +254,94 @@ function recordMatch(w, rows, season) {
   return { xp, ready };
 }
 
+// Youths belong to one wallet. They never share IDs with tradeable cards.
+const scouts = {
+  BR: ["Caio João Bruno Gabriel Rafael Paulo Lucas Pedro Davi André", "Rocha Ramos Alves Moura Lima Santos Ribeiro Dias Carvalho Luz", 3],
+  SE: ["Elias Noah Adam Isak Hugo Ludvig Leo Nils Emil Erik", "Lindström Berglund Nyström Ek Holm Sjöberg Lundin Andersson Lind Berg", 4],
+  AR: ["Mateo Thiago Juan Enzo Nicolás Tomás Santiago Facundo Julián Lautaro", "Vega Acosta Núñez Luna Cruz Ríos Silva Romero Pérez Ortiz", 1],
+  NG: ["Emeka Tobi Chidi Samuel Isaac Musa Kelechi David Victor Femi", "Obi Bala Okoro Eze Musa Yusuf Adeyemi Sani Ibrahim Okafor", 0],
+  ES: ["Pablo Álvaro Carlos Diego Martín Daniel Hugo Iker José Sergio", "López García Martín Torres Molina Ruiz Navarro Pérez Díaz Cano", 2]
+};
+const rollYouth = n => Math.floor(rand() * n);
+function scoutReport(country, squad) {
+  const [first, last, specialty] = scouts[country];
+  const used = new Set(squad.map(y => y.name));
+  const names = first.split(" ").flatMap(f => last.split(" ").map(l => f+" "+l)).filter(n => !used.has(n));
+  const positions = ["GK","CB","LB","RB","CM","CDM","CAM","LW","RW","ST"];
+  const strengths = [3,4,4,4,2,5,3,0,0,1];
+  return Array.from({length:3}, () => {
+    const index = rollYouth(positions.length), pos = positions[index];
+    const focus = pos !== "GK" && rand() < .55 ? specialty : strengths[index];
+    const ovr = 48 + rollYouth(14), ceiling = 68 + rollYouth(16) + rollYouth(12);
+    const stats = Array.from({length:6}, (_, i) =>
+      ovr - 7 + rollYouth(11) + (i === strengths[index] ? 6 : 0) + (i === focus ? 5 : 0));
+    return { id: crypto.randomUUID(), name: names.splice(rollYouth(names.length),1)[0],
+      country, seed: rollYouth(10000000), age: 15 + rollYouth(3), pos, stats, focus, ovr,
+      ceiling, lower: 5 + rollYouth(9), upper: 5 + rollYouth(9),
+      late: rand() < .5, games: 0, xp: 0 };
+  });
+}
+function academyView({squad=[], report=[], scout=null} = {}) {
+  function visible({id,name,country,seed,age,pos,stats,focus,ovr,games,xp,ceiling,lower,upper}) {
+    const remaining = ovr === ceiling ? 0 : Math.max(0, 5 - Math.floor(games / 4));
+    return {id,name,country,seed,age,pos,stats,focus,ovr,games,xp,
+      low: Math.max(ovr, ceiling - Math.ceil(lower * remaining / 5)),
+      high: Math.min(99, ceiling + Math.ceil(upper * remaining / 5))};
+  }
+  return {squad:squad.map(visible), report:report.map(visible), scout};
+}
+function academyAction(w, {action,country,id,stat}) {
+  const a = w.academy ??= {squad:[], report:[], scout:null};
+  if (action === "scout") {
+    if (typeof country !== "string" || !Object.hasOwn(scouts,country)) return fail("bad_country");
+    if (a.scout || a.report.length) return fail("scout_busy");
+    a.scout = {country, games:0};
+  } else if (action === "sign") {
+    const i = a.report.findIndex(y => y.id === id);
+    if (i < 0) return fail("missing_youth");
+    if (a.squad.length >= 5) return fail("academy_full");
+    a.squad.push(...a.report.splice(i,1));
+  } else if (action === "dismiss") {
+    if (!a.report.length || id !== a.report.map(y=>y.id).join(",")) return fail("report_changed");
+    a.report = [];
+  } else {
+    const i = a.squad.findIndex(y => y.id === id);
+    if (i < 0) return fail("missing_youth");
+    if (action === "release") a.squad.splice(i,1);
+    else if (action === "focus") {
+      if (!Number.isInteger(stat) || stat < 0 || stat > 5) return fail("bad_stat");
+      a.squad[i].focus = stat;
+    } else return fail("bad_action");
+  }
+  return {ok:true};
+}
+function academyMatch(a) {
+  const notes = [];
+  if (a.scout && ++a.scout.games >= 5) {
+    a.report = scoutReport(a.scout.country, a.squad);
+    a.scout = null;
+    notes.push("Scout report ready in Club → Youth Academy.");
+  }
+  let improved = 0;
+  for (const y of a.squad) {
+    if (y.ovr >= y.ceiling) continue;
+    y.games++;
+    y.xp += (y.games > 10) === y.late ? 50 : 35;
+    if (y.xp < 100) continue;
+    y.xp -= 100;
+    y.ovr++;
+    if (y.ovr === y.ceiling) y.xp = 0;
+    y.stats = y.stats.map((v,i) => Math.min(99, v + (i === y.focus ? 2 : 1)));
+    improved++;
+  }
+  if (improved) notes.push("Academy: "+improved+" improved (+1 OVR).");
+  return notes.join(" ");
+}
+
 export function act(w, op, a, ctx) {
   const now = ctx.now;
   switch (op) {
+    case "academy": return academyAction(w, a);
     case "buy": {
       const d = PACKS[a.k]; if (!d || !d.price) return fail("bad_pack");
       if ((w.season.best || 10) > d.unl) return fail("locked");
@@ -310,6 +395,7 @@ export function act(w, op, a, ctx) {
         const s = w.season; if (s.m >= 10) return fail("season_over");
         const pay = seasonPay(s.div, s.pts, r);
         const pts = r === 0 ? 3 : r < 0 ? 1 : 0; s.pts += pts; s.res.push(r === 0 ? "w" : r < 0 ? "d" : "l"); s.m++;
+        if (w.academy) pay.academyNote = academyMatch(w.academy);
         w.coins += pay.c; return Object.assign(pay, recordMatch(w, a.minutes, true));
       }
       if (a.mode === "friendly") { const c = r === 0 ? 80 : r === 1 ? 10 : 30; w.coins += c; return { c }; }
