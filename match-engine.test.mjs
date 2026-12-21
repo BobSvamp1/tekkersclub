@@ -120,6 +120,49 @@ if(!count){
   assert.deepEqual(first,second);
   assert.ok(rest.every(v=>Math.abs(v)<.00001));
  });
+ test('sprinting lengthens touches while pressure and higher DRI shorten them',()=>{
+  const [jog,fast,elite,tight]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);Object.assign(p.e,{x:34,y:50});
+   for(const q of M.pl)if(q.side!==p.side)q.e.x=1;
+   const control=(d,v)=>e2Control(p,d,v,0,1);
+   const open=[control(55,3),control(55,7),control(90,7)];
+   Object.assign(pl(0,7).e,{x:35,y:50});
+   return [...open,control(90,7)]
+  })()`);
+  assert.ok(fast.lead>jog.lead && fast.lead>elite.lead && elite.lead>tight.lead);
+  assert.ok(tight.interval<elite.interval && elite.interval<fast.interval && tight.away<0);
+ });
+ test('a touch has a cooldown and losing possession cancels a sole drag',()=>{
+  const [tap,fade,time,skill,pose]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),E=M.e2;E.own=p;E.t=1;
+   Object.assign(p.e,{x:34,y:50,vx:0,vy:4,dd:[0,1]});
+   Object.assign(E.ball,{x:34,y:50.4,z:0,vz:0,vx:0,vy:4});
+   const touch=()=>e2Carry(E,p,1/60,4,0,1,e2Control(p,85,4,0,1));
+   touch();const first=p.tap;E.t+=.05;E.ball.vy=4;touch();
+   const fade=p.tap;p.e.skill={k:'drag'};p.pose='drag';E.own=pl(0,7);
+   e2Move(E,1/60);
+   return [first,fade,p.e.tapAt,p.e.skill,p.pose]
+  })()`);
+  assert.ok(Math.abs(tap)===1 && fade/tap>0 && fade/tap<1);
+  assert.deepEqual([time,skill,pose],[1,null,null]);
+ });
+ test('the selected boot tracks the ball and releases it outside reach',()=>{
+  const values=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   Object.assign(p,{pose:null,walk:0,vx:0,vy:4/105000,x:.5,y:.5,ph:0,tap:1});
+   return [null,'drag','body','stepover','stepover',null].map((pose,i)=>{
+    Object.assign(p,{pose,pt:i===4?360:120,pd:480,dd:1,g3:null});
+    Object.assign(M.ball,{x:.5,y:.5+(i===5?1.2:.45)/105,z:0});
+    const J=g3Pose(p,500,16),O=g3Rig(p,J);
+    if(![...O.ftR,...O.ftL].every(Number.isFinite))throw Error('invalid foot');
+    return J.carry?.foot||0;
+   })
+  })()`);
+  assert.deepEqual(values,[1,1,1,1,-1,0]);
+ });
  test('no clock debt during team panel, half time or replay',()=>{
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
   assert.equal(run('M.e2.t'),0);
@@ -332,15 +375,15 @@ if(!count){
   const state=run(`(()=>{
    window.setup(51,75,75,1);
    const E=M.e2;
-   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25])});
+   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25,ph*.4])});
    const before=JSON.stringify(E.ball);
    M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
    e2Replay(E,25);
-   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut];
+   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut,M.pl[0].tap];
    e2Replay(E,100);
    return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
   })()`);
-  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.25,-.25,.42,.42,true]);
+  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.25,-.25,.4,.42,.42,true]);
  });
  test('flight cue is limited to loose, elevated balls',()=>{
   assert.equal(run(`(()=>{
