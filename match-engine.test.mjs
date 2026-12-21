@@ -657,7 +657,9 @@ if(!count){
    }
    return list
   })()`);
-  assert.deepEqual([...new Set(results.map(r=>r.style))],['short','driven','loft','cross','shot','clear']);
+  const styles=[...new Set(results.map(r=>r.style))];
+  assert.deepEqual(styles.filter(s=>!['shot','placed','power'].includes(s)),['short','driven','loft','cross','clear']);
+  assert.ok(['shot','placed','power'].includes(results[8].style));
   for(const {hit,frames} of results){
    const [start,back,contact,finish,end]=frames;
    assert.equal(hit,100);
@@ -667,6 +669,33 @@ if(!count){
    assert.ok(frames.flat().every(Number.isFinite));
   }
   assert.ok(results[8].frames[3][1]>results[0].frames[3][1]+.25);
+ });
+ test('first touch steers the ball away from a close opponent',()=>{
+  const r=run(`(()=>{
+   const out=[];
+   for(const side of [1,-1]){
+    window.setup(321,80,80,1);
+    const E=M.e2,p=pl(0,9),q=pl(1,4);
+    Object.assign(p.e,{x:34,y:60,vx:0,vy:-3});Object.assign(q.e,{x:34+side*1.6,y:59.5,vx:0,vy:0});
+    for(const o of e2Team(1))if(o!==q)Object.assign(o.e,{x:5,y:5});
+    Object.assign(E.ball,{x:34,y:60.4,z:0,vx:0,vy:-9,vz:0});E.shot=null;E.pass=null;
+    e2Gain(E,p,false);out.push([E.ball.vx*side,E.ball.vy,p.e.dd[0]*side])
+   }
+   return out
+  })()`);
+  for(const [awayX,vy,dd] of r){assert.ok(awayX<0,JSON.stringify(r));assert.ok(vy<0);assert.ok(dd<0)}
+ });
+ test('strikers pick laces from distance and a side-foot finish when placing it',()=>{
+  const r=run(`(()=>{
+   window.setup(77,85,85,1);
+   const p=pl(0,9),b=M.e2.ball,a=e2At(p);
+   Object.assign(b,{x:34,y:30});const far=e2ShotStyle(p,{tx:34,ty:0});
+   Object.assign(b,{x:34,y:15});const near=e2ShotStyle(p,{tx:34,ty:0});
+   Object.assign(b,{x:34,y:8});const close=e2ShotStyle(p,{tx:34,ty:0}),head=e2ShotStyle(p,{tx:34,ty:0,head:1});
+   return {far,near,close,head,sho:a.sho}
+  })()`);
+  assert.equal(r.far,'power');assert.equal(r.head,'shot');assert.equal(r.close,'shot');
+  assert.ok(r.near===(r.sho>=80?'placed':'shot'),JSON.stringify(r));
  });
  test('boots hold their ground during a curving run in both directions',()=>{
   const slides=run(`(()=>{
