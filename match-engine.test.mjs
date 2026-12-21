@@ -65,7 +65,7 @@ if(!count){
    const state=run(`(()=>{
     window.setup(714,75,75,${speed});
     for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
-    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph])]
+    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
    assert.ok(Math.abs(state[0]-11.2)<1e-8);
    assert.ok(Math.abs(state[1]-2.4)<1e-8);
@@ -111,9 +111,9 @@ if(!count){
   const [first,second,rest]=run(`(()=>{
    window.setup(712,75,75,8);
    const p=pl(1,7);p.drive=-1;p.cut=.8;p.pose=null;
-   const before=[p.drive,p.cut,p.ph];
+   const before=[p.drive,p.cut,p.ph,p.bumpX,p.bumpY];
    for(let i=0;i<8;i++)g3Pose(p,16*i,16);
-   const after=[p.drive,p.cut,p.ph];
+   const after=[p.drive,p.cut,p.ph,p.bumpX,p.bumpY];
    for(let i=0;i<60;i++)e2Balance(p,0,0,0,0,0,1/60,false,1-Math.exp(-.2));
    return [before,after,[p.drive,p.cut]];
   })()`);
@@ -162,6 +162,50 @@ if(!count){
    })
   })()`);
   assert.deepEqual(values,[1,1,1,1,-1,0]);
+ });
+ test('shoulder contact shares closing speed by strength without killing forward momentum',()=>{
+  const [gap,a,b,ay,by,light,heavy,recovery]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),q=pl(0,7),E=M.e2;
+   M.pl=[p,q];E.dead=null;
+   for(const r of M.pl)Object.assign(r.e,{x:30,y:50,vy:5,loadX:0,loadY:0});
+   Object.assign(p.e,{vx:4,resistance:.8});
+   Object.assign(q.e,{vx:-2,resistance:1.2,x:30.6});
+   e2Contacts(E,1/60);
+   const first=[q.e.x-p.e.x,p.e.vx,q.e.vx,p.e.vy,q.e.vy,p.bumpX,q.bumpX];
+   q.e.x+=2;
+   for(let i=0;i<60;i++)e2Contacts(E,1/60);
+   return [...first,p.bumpX]
+  })()`);
+  assert.ok(Math.abs(gap-.72)<1e-8 && Math.abs(a-.4)<1e-8 && Math.abs(a-b)<1e-8);
+  assert.deepEqual([ay,by],[5,5]);
+  assert.ok(-light>heavy && heavy>0 && Math.abs(recovery)<.001);
+ });
+ test('exact overlaps separate, slides can reach closer and separating players keep their speed',()=>{
+  const values=run(`(()=>{
+   window.setup(17,75,75,1);
+   const p=pl(1,7),q=pl(0,7);
+   for(const r of [p,q])Object.assign(r.e,{x:0,y:0,vx:0,vy:0,resistance:1});
+   q.pose='slide';e2Contact(p,q);
+   const slide=q.e.x-p.e.x;
+   q.pose=null;p.e.vx=-3;q.e.vx=2;e2Contact(p,q);
+   return [slide,q.e.x-p.e.x,p.e.vx,q.e.vx]
+  })()`);
+  assert.deepEqual(values,[.46,.72,-3,2]);
+ });
+ test('tackling leg and shoulder reaction mirror when the player turns around',()=>{
+  const [a,b]=run(`(()=>{
+   window.setup(19,75,75,1);
+   const p=pl(1,7),q=pl(0,7);
+   Object.assign(p.e,{x:20,y:30,vx:0});Object.assign(q.e,{x:21,y:30});
+   return [1,-1].map(sign=>{
+    p.e.vy=sign*3;
+    const J={yaw:sign>0?0:Math.PI,roll:0,lean:0,tw:0,drop:0,lift:0,ab:0,abL:0,abR:0,el:0,er:0,hp:0};
+    g3Contact({bumpX:.5},J);
+    return [e2TackleSide(p,q),J.roll,J.abL-J.abR,J.drop];
+   })
+  })()`);
+  assert.ok(a[0]===-b[0] && a[1]===-b[1] && a[2]===-b[2] && a[3]===b[3] && a[3]>0);
  });
  test('no clock debt during team panel, half time or replay',()=>{
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
@@ -375,15 +419,15 @@ if(!count){
   const state=run(`(()=>{
    window.setup(51,75,75,1);
    const E=M.e2;
-   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25,ph*.4])});
+   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25,ph*.4,ph*.2,-ph*.1])});
    const before=JSON.stringify(E.ball);
    M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
    e2Replay(E,25);
-   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut,M.pl[0].tap];
+   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut,M.pl[0].tap,M.pl[0].bumpX,M.pl[0].bumpY];
    e2Replay(E,100);
    return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
   })()`);
-  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.25,-.25,.4,.42,.42,true]);
+  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.25,-.25,.4,.2,-.1,.42,.42,true]);
  });
  test('flight cue is limited to loose, elevated balls',()=>{
   assert.equal(run(`(()=>{
