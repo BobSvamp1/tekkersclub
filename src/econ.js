@@ -27,6 +27,7 @@ export function transferValue(p, day, training) {
 }
 // These figures belong to the club. Only training travels to a new owner.
 export function recordSale(w, id, price, net, at, source) {
+  if (w.matchForm) delete w.matchForm[id];
   const cost = w.costs?.[id] ?? null;
   const book = w.transfers ??= { sales: [], profit: 0, priced: 0 };
   if (cost != null) {
@@ -176,7 +177,7 @@ export function newWallet(save, created) {
   return w;
 }
 
-export const pubWallet = (w) => ({ career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
+export const pubWallet = (w) => ({ matchForm: w.matchForm || {}, career: w.career || {}, costs: w.costs || {}, transfers: w.transfers || null, onMarket: w.onMarket || {}, training: w.training || {}, coins: w.coins, owned: w.owned, packs: w.packs, season: w.season, cup: w.cup ? { tier: w.cup.tier, round: w.cup.round } : null, draft: w.draft ? { wins: w.draft.wins, done: !!w.draft.done } : null, drafts: w.drafts || 0, wk: w.wk, daily: w.daily, ls: w.ls || null, lgDone: w.lgDone, sbc: w.sbc, sbcDay: w.sbcDay });
 
 const giveCards = (w, ids) => ids.map((id) => { const dup = !!(w.owned[id] || w.onMarket?.[id]); if (dup) w.coins += val(card(id)); else receiveCard(w, id); return { id, dup }; });
 const weekNo = (now) => Math.floor((Math.floor(now / DAY) - 20801) / 7);
@@ -189,6 +190,29 @@ const SBC_DIV = {bu:10,su:8,cl:9,np:7,ll:6,rs:5,pp:3};
 export function potential(p) {
   const levels = p.sp || p.tw != null ? 1 : p.o >= 85 ? 2 : p.o >= 75 ? 3 : p.o >= 65 ? 5 : 7;
   return Math.min(99 - p.o, levels);
+}
+
+// Ratings are tenths. Keep actual ratings for the profile, and separate
+// contributions so a rest can ease pressure without rewriting past results.
+function updateForm(w, rows, seen) {
+  const forms = w.matchForm ??= {};
+  for (const [id, f] of Object.entries(forms)) {
+    if (!w.owned[id] || seen.has(+id)) continue;
+    f.impact = f.impact.map(x => Math.sign(x) * Math.max(0, Math.abs(x) - 3));
+    f.delta = formDelta(f.impact);
+  }
+  for (const [id, min, rating] of rows) {
+    if (!w.owned[id]) continue;
+    const f = forms[id] ??= { recent: [], impact: [] };
+    const effect = Math.max(-12, Math.min(12, rating - 65));
+    f.recent = [...f.recent, rating].slice(-5);
+    f.impact = [...f.impact, Math.round(effect * Math.min(min, 60) / 60)].slice(-5);
+    f.delta = formDelta(f.impact);
+  }
+}
+function formDelta(impact) {
+  const score = impact.reduce((sum, x) => sum + x, 0);
+  return score >= 32 ? 3 : score >= 14 ? 1 : score <= -32 ? -2 : score <= -14 ? -1 : 0;
 }
 
 // Keep accepting 3.2/3.3 XP rows in the offline queue. Extended rows also
@@ -209,6 +233,7 @@ function recordMatch(w, rows, season) {
     total += min;
   }
   if (total > 990 || goals > 99 || assists > goals || shutout > 90) return;
+  if (size === 6 && total > 0) updateForm(w, rows, seen);
   let xp = 0, ready = 0;
   for (const [id, min, rating, g, a, keeper] of rows) {
     if (!w.owned[id]) continue;
@@ -353,7 +378,7 @@ export function act(w, op, a, ctx) {
       const day = Math.floor(now / DAY);
       if (ch.once && w.sbc[a.id]) return fail("done");
       if (ch.lim) { if (!w.sbcDay || w.sbcDay.d !== day) w.sbcDay = { d: day, n: {} }; if ((w.sbcDay.n[a.id] || 0) >= ch.lim) return fail("limit"); w.sbcDay.n[a.id] = (w.sbcDay.n[a.id] || 0) + 1; }
-      for (const i of ids) { delete w.owned[i]; if (w.costs) delete w.costs[i]; if (w.training) delete w.training[i]; }
+      for (const i of ids) { delete w.owned[i]; if (w.matchForm) delete w.matchForm[i]; if (w.costs) delete w.costs[i]; if (w.training) delete w.training[i]; }
       w.sbc[a.id] = (w.sbc[a.id] || 0) + 1; if (ch.rw.c) w.coins += ch.rw.c; const p = (ch.rw.p || []).slice(); w.packs.push(...p);
       return { c: ch.rw.c || 0, p };
     }
