@@ -3,7 +3,7 @@
 // All data lives in one SQLite-backed Durable Object ("Store"), which keeps writes consistent.
 
 import { DurableObject } from "cloudflare:workers";
-import { act, newWallet, pubWallet, card, transferValue, receiveCard, val, tierOf } from "./econ.js";
+import { act, newWallet, pubWallet, card, transferValue, receiveCard, recordSale, val, tierOf } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
 import { badName, cleanName } from "./names.js";
 /* club shown to other managers: offensive names and abbreviations are replaced */
@@ -395,6 +395,7 @@ export class Store extends DurableObject {
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
       delete d.pq; delete d.mod; delete d.lgOff;
+      d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
       d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
       d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
       if (d.squad) { const own = (x) => (x != null && w.owned[x] ? x : null); d.squad.xi = (d.squad.xi || []).map(own); d.squad.bench = (d.squad.bench || []).filter((x) => w.owned[x]); }
@@ -569,7 +570,7 @@ export class Store extends DurableObject {
       if (w.coins < l.price) return json({ error: "no_coins" }, 400);
       this.ctx.storage.transactionSync(() => {
         w.coins -= l.price;
-        receiveCard(w, l.pid, JSON.parse(l.training || "null"));
+        receiveCard(w, l.pid, JSON.parse(l.training || "null"), l.price);
         this.putWallet(u.id, w);
         this.mkSold(l, u.id, u.username);
       });
@@ -665,6 +666,7 @@ export class Store extends DurableObject {
     this.sql.exec("UPDATE market SET st='sold',buyer=?,done=? WHERE id=?", buyer, Date.now(), l.id);
     const sw = this.wallet({ id: l.seller, created: 0 }), net = Math.round(l.price * 0.95);
     if (l.training != null && sw.onMarket) delete sw.onMarket[l.pid];
+    recordSale(sw, l.pid, l.price, net, Date.now(), buyer === "ai" ? "scout" : "manager");
     sw.coins += net; this.putWallet(l.seller, sw);
     this.note(l.seller, "mk", { from: buyerName || "", pid: l.pid, price: l.price, net });
   }
