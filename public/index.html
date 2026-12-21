@@ -1427,7 +1427,8 @@ const BON=[.15,.25,1];
 const RN=['Quarter-final','Semi-final','Final'];
 
 /* ---------- helpers: rules ---------- */
-const tier=p=>p.tw!=null?'totw':p.sp?(p.ovr>=92?'mythic':'prime'):p.ovr>=75?'gold':p.ovr>=65?'silver':'bronze';
+const tier=p=>p.clubTier||baseTier(p);
+const baseTier=p=>p.tw!=null?'totw':p.sp?(p.ovr>=92?'mythic':'prime'):p.ovr>=75?'gold':p.ovr>=65?'silver':'bronze';
 const grp=p=>p.tw!=null?'totw':p.sp?'prime':p.ovr>=75?'gold':p.ovr>=65?'silver':'bronze';
 const fit=(p,pos)=>p.pos===pos?1:NEAR[pos].includes(p.pos)?.9:(pos==='GK'||p.pos==='GK')?.35:.7;
 const val=p=>rnd(baseMV(p)*.2);
@@ -1436,7 +1437,19 @@ const FST={'433':{n:'Wing play',a:1.04,m:1,d:.98},'442':{n:'Balanced',a:1.02,m:.
 const WA={ST:1,LW:.9,RW:.9,CAM:.7,LM:.5,RM:.5,CM:.25},WM={CM:1,CDM:.9,CAM:.9,LM:.7,RM:.7,LW:.3,RW:.3,ST:.15,LB:.2,RB:.2},WD={CB:1,LB:.9,RB:.9,CDM:.8,CM:.3,LM:.25,RM:.25};
 function comp(p,k){const s=p.st;if(p.pos==='GK')return k==='gk'?.3*s[0]+.3*s[3]+.25*s[5]+.15*s[1]:p.ovr*.3;if(k==='gk')return p.ovr*.35;
  return k==='cre'?.3*s[0]+.35*s[3]+.2*s[2]+.15*s[5]:k==='fin'?.75*s[1]+.25*s[3]:k==='mid'?.45*s[2]+.3*s[3]+.15*s[5]+.1*s[4]:k==='def'?.55*s[4]+.25*s[5]+.2*s[0]:s[0]}
-function team(xi,f,ai,tac,mods,foc){const sl=FORM[f],ps=xi.map(i=>i==null?null:P[i]),fl=ps.filter(Boolean),cc={},nc={},lc={};
+// Derived cards are only used by this club. Keep the catalog, Evolutions and sale values intact.
+function potential(p){
+ const levels=p.sp||p.tw!=null?1:p.b0>=85?2:p.b0>=75?3:p.b0>=65?5:7;
+ return Math.min(99-p.b0,levels)
+}
+function trained(p,training=S.training){
+ const picks=training?.[p?.id]?.picks;
+ if(!p||!picks?.length)return p;
+ const st=p.st.slice();
+ for(const i of picks)st[i]=Math.min(99,st[i]+2);
+ return {...p,st,ovr:Math.min(99,p.ovr+picks.length),clubTier:tier(p)}
+}
+function team(xi,f,ai,tac,mods,foc,training){const sl=FORM[f],ps=xi.map(i=>i==null?null:training?trained(P[i],training):P[i]),fl=ps.filter(Boolean),cc={},nc={},lc={};
  fl.forEach(p=>{cc[p.club]=(cc[p.club]||0)+1;nc[p.nat]=(nc[p.nat]||0)+1;lc[p.lg]=(lc[p.lg]||0)+1});
  const ch=ps.map((p,i)=>!p?0:ai?2:fit(p,sl[i].p)<1?0:Math.min(3,(cc[p.club]>=7?3:cc[p.club]>=4?2:cc[p.club]>=2?1:0)+(nc[p.nat]>=8?3:nc[p.nat]>=5?2:nc[p.nat]>=2?1:0)+(lc[p.lg]>=8?3:lc[p.lg]>=5?2:lc[p.lg]>=3?1:0)));
  const mul=ps.map((p,i)=>{if(!p)return 0;const ft=fit(p,sl[i].p);return(ft===1?1:ft>=.9?.97:ft>=.7?.9:.4)*(.94+.03*ch[i])*(mods?mods[i]:1)});
@@ -1477,7 +1490,7 @@ if(S.name==='Prime XI FC')S.name='Tekkers FC';
 if(!S.squad.xi||S.squad.xi.length!==11||S.squad.xi.some(i=>!S.owned[i]))S.squad.xi=fitXI(S.squad.f,Object.keys(S.owned).map(Number));
 applyBoosts();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}if(window.CLM)CLM()};
-const myT=()=>team(S.squad.xi,S.squad.f,0,S.tac,null,S.focus);
+const myT=()=>team(S.squad.xi,S.squad.f,0,S.tac,null,S.focus,S.training);
 const abbr=n=>{const w=n.trim().split(/\s+/);return(w.length>1?w.map(x=>x[0]).join(''):n).slice(0,3).toUpperCase()};
 const myClub=()=>Object.assign({},S.club,{ab:S.club.ab||abbr(S.name)});
 const me=()=>Object.assign(myClub(),{me:1,name:S.name,f:S.squad.f,xi:S.squad.xi.slice(),rating:myT().rating,tac:{...S.tac},bench:(benchClean(),S.squad.bench.slice())});
@@ -1806,9 +1819,9 @@ function sqbarHTML(T){const L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.
  <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>`}
 function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,s.y/100),id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
  if(id==null)return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="Draft ${s.p}" style="${st}"><div class="mini empty"><b>+</b><span>${s.p}</span></div></button>`;
- const p=P[id],ok=fit(p,s.p)===1;return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}" style="${st}">${mini(p,T.ch[i])}${ok?'':`<em>${s.p}</em>`}${act==='slot'&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
+ const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1;return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}" style="${st}">${mini(p,T.ch[i])}${ok?'':`<em>${s.p}</em>`}${act==='slot'&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
 VIEWS.squad=()=>{const f=S.squad.f,T=myT();
- return sqbarHTML(T)+`<div class="chips">${Object.keys(FORM).map(k=>`<button class="chip${k===f?' on':''}" data-a="form" data-v="${k}">${FN[k]}</button>`).join('')}</div>`+pitchHTML(f,S.squad.xi,T,'slot')+benchHTML()+tacHTML()+`
+ return sqbarHTML(T)+`<div class="chips">${Object.keys(FORM).map(k=>`<button class="chip${k===f?' on':''}" data-a="form" data-v="${k}">${FN[k]}</button>`).join('')}</div>`+pitchHTML(f,S.squad.xi,T,'slot')+benchHTML()+trainingLink()+tacHTML()+`
  <div class="two"><button class="btn2" data-a="nav" data-v="club">My club</button><button class="btn2" data-a="mktGo">Transfer market</button></div>
  `};
 let ctab='players';
@@ -2058,7 +2071,7 @@ function seasonHTML(){const s=S.season;
  ${sdots(s)}${seasonSteps(s)}<p class="sub" style="margin:10px 0 0">${need===0?(s.div>1?'Promoted! Keep winning for coins.':'Champions!'):need>left*3?'Keep playing for match and season rewards.':`${need} pts to ${s.div>1?'promotion':'the title'}, ${left} to play.`}</p>
  <button class="cta" data-a="sPlay"><span><small>Matchday ${s.m+1} · rated ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button></div>`}
 ACT.sPlay=()=>{const s=S.season;if(s.m>=10)return;const o=seasonOpp();
- startMatch(me(),o,{title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
+ startMatch(me(),o,{clubTraining:1,title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
   return{...pay,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
 ACT.sClaim=async()=>{const s=S.season;if(s.m<10)return;let rw;if(ONLINE()){const x=await econ('season');if(!x.ok)return toast(eMsg(x));rw=x.r;if(rw.o==='champ')S.trophies++}else{rw=seasonReward(s);S.coins+=rw.c;S.packs.push(...rw.p);
  if(rw.o==='champ'){S.trophies++;s.titles=(s.titles||0)+1}if(rw.o==='up')s.div--;if(rw.o==='down')s.div++;s.best=Math.min(s.best||10,s.div)}
@@ -2277,8 +2290,8 @@ function tacHTML(){const t=S.tac;
  return`<h2 class="h">Tactics</h2><div class="tacp"><small>Mentality</small><div class="chips wrap">${Object.entries(MENT).map(([k,v])=>`<button class="chip${t.m===k?' on':''}" data-a="tm" data-v="${k}">${v.n}</button>`).join('')}</div><p class="tdesc">${MENT[t.m].d}</p>
  <small>Style</small><div class="tstyles">${Object.entries(STY).map(([k,v])=>{return`<button class="tsty2${t.s===k?' on':''}" data-a="ts" data-v="${k}"><b>${v.n}</b><span>${{bal:'No set plan',counter:'Pace up front',wing:'Quick wingers',poss:'Passers',long:'Strong strikers'}[k]}</span></button>`}).join('')}</div></div>`}
 function benchHTML(){benchClean();const b=S.squad.bench,n=b.filter(x=>x!=null).length;
- return`<h2 class="h">Bench <small>${n}/7</small></h2><div class="bench">${b.map((id,i)=>`<button class="bslot" data-a="bslot" data-v="${i}">${id==null?'<div class="mini empty"><b>+</b><span>SUB</span></div>':mini(P[id],0)}</button>`).join('')}</div>`}
-ACT.bslot=i=>{i=+i;const b=S.squad.bench,cur=b[i],l=Object.keys(S.owned).map(Number).filter(id=>!S.squad.xi.includes(id)&&!listed(id)).map(id=>P[id]).sort((a,c)=>c.ovr-a.ovr);
+ return`<h2 class="h">Bench <small>${n}/7</small></h2><div class="bench">${b.map((id,i)=>`<button class="bslot" data-a="bslot" data-v="${i}">${id==null?'<div class="mini empty"><b>+</b><span>SUB</span></div>':mini(trained(P[id]),0)}</button>`).join('')}</div>`}
+ACT.bslot=i=>{i=+i;const b=S.squad.bench,cur=b[i],l=Object.keys(S.owned).map(Number).filter(id=>!S.squad.xi.includes(id)&&!listed(id)).map(id=>trained(P[id])).sort((a,c)=>c.ovr-a.ovr);
  sheet(`<h3>Substitute ${i+1}</h3>${cur!=null?`<button class="btn2 w" data-a="bset" data-v="${i}:-1" style="margin-bottom:10px">Clear this spot</button>`:''}<div class="plist">${l.map(p=>{const at=b.indexOf(p.id);return`<button class="prow${at===i?' cur':''}" data-a="bset" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${at===i?'mid':at>=0?'mid':'ok'}">${at===i?'Current':at>=0?'Swap':'Add'}</span></button>`}).join('')||'<p class="note">No spare players. Try the market.</p>'}</div>`)};
 ACT.bset=v=>{const[i,id]=v.split(':').map(Number),b=S.squad.bench;if(id<0)b[i]=null;else{const j=b.indexOf(id);if(j>=0)[b[i],b[j]]=[b[j],b[i]];else b[i]=id}save();ACT.close();keepScroll(()=>go('squad'))};
 /* half time */
@@ -2304,8 +2317,8 @@ function aiTac(sq,opp){const me=team(sq.xi,sq.f,1),op=team(opp.xi,opp.f,opp.me||
 function aiBench(t){if(t.bench&&t.bench.some(x=>x!=null))return t.bench.filter(x=>x!=null);const used=new Set(t.xi),r=t.rating||70;
  return['GK','CB','LB','CM','CAM','RW','ST'].map(pos=>{let b=null,bv=1e9;for(const p of P){if(used.has(p.id)||p.tw!=null)continue;const v=Math.abs(p.ovr-(r-2))+(p.pos===pos?0:NEAR[pos].includes(p.pos)?5:40)+R()*4;if(v<bv){bv=v;b=p}}used.add(b.id);return b.id})}
 function prepSide(t,o){const u=t.me||t.draft||t.lg;return Object.assign({},t,{xi:t.xi.slice(),bench:u?(t.bench||[]).filter(x=>x!=null):aiBench(t),tac:u?{...(t.tac||S.tac)}:aiTac(t,o),foc:t.foc?{...t.foc}:u?{...(S.focus||{})}:aiFocus(t)})}
-function newMS(a,b,live){const M={sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:live?['day','night','rain','snow'][wi([56,28,11,5])]:'day'};recalc(M);return M}
-function recalc(M){const ai=M.sq.map(t=>t.me||t.draft||t.lg?0:1),b=[0,1].map(s=>team(M.sq[s].xi,M.sq[s].f,ai[s],M.tc[s],M.mods[s].map((m,i)=>m*staF(M.sta[s][i])),M.sq[s].foc));
+function newMS(a,b,live,opt){const M={opt,sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:live?['day','night','rain','snow'][wi([56,28,11,5])]:'day'};recalc(M);return M}
+function recalc(M){const ai=M.sq.map(t=>t.me||t.draft||t.lg?0:1),b=[0,1].map(s=>team(M.sq[s].xi,M.sq[s].f,ai[s],M.tc[s],M.mods[s].map((m,i)=>m*staF(M.sta[s][i])),M.sq[s].foc,s===0&&M.opt?.clubTraining&&M.sq[s].me?S.training:null));
  if(M.wx==='rain')b.forEach(t=>{t.mid*=t.tac&&t.tac.s==='poss'?.96:.98});if(M.wx==='snow')b.forEach(t=>{t.pac-=3;t.dpac-=3});
  M.T=[0,1].map(s=>{const t=vsTac(Object.assign({},b[s]),b[1-s],M.sq[s].f,M.sq[1-s].f),red=M.mods[s].filter(x=>x===0).length;if(red){const k=Math.pow(.93,red);t.att*=k;t.mid*=k;t.def*=k}return t});
  if(localDev&&M.live&&S.mod&&S.mod.god){const T=M.T[0];['att','mid','def','gk','fin'].forEach(k=>T[k]*=1.35)}}
@@ -2645,23 +2658,76 @@ ACT.form=ACT.form=f=>{S.squad.xi=fitXI(f,S.squad.xi);S.squad.f=f;save();go('squa
 function chemCalc(xi,f){const sl=FORM[f],ps=xi.map(i=>i==null?null:P[i]),cc={},nc={},lc={};ps.forEach(p=>{if(!p)return;cc[p.club]=(cc[p.club]||0)+1;nc[p.nat]=(nc[p.nat]||0)+1;lc[p.lg]=(lc[p.lg]||0)+1});
  const ch=ps.map((p,i)=>!p||fit(p,sl[i].p)<1?0:Math.min(3,(cc[p.club]>=7?3:cc[p.club]>=4?2:cc[p.club]>=2?1:0)+(nc[p.nat]>=8?3:nc[p.nat]>=5?2:nc[p.nat]>=2?1:0)+(lc[p.lg]>=8?3:lc[p.lg]>=5?2:lc[p.lg]>=3?1:0)));
  return{ch,tot:ch.reduce((a,b)=>a+b,0)}}
-const xiRating=xi=>{const v=xi.filter(x=>x!=null).map(id=>P[id].ovr);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
+const xiRating=xi=>{const v=xi.filter(x=>x!=null).map(id=>trained(P[id]).ovr);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
 let slotSort='fit';
 ACT.slotSort=v=>{slotSort=v;ACT.slot(SLOTI,1)};
 let SLOTI=0;
+function trainingState(p){
+ const {xp,picks}=S.training?.[p.id]||{xp:0,picks:[]},level=picks.length,cap=potential(p);
+ return {xp,level,cap,label:level>=cap?'Fully trained':xp>=100?Math.floor(xp/100)+' ready':xp+' / 100 XP'}
+}
+function trainingLink(p){
+ if(!ONLINE())return '';
+ const n=p?0:Object.keys(S.owned).filter(id=>S.training?.[id]?.xp>=100).length;
+ return `<button class="cta" data-a="training" data-v="${p?.id??'all'}"><span><small>${p?esc(p.last):'Player development'}</small><b>Training · ${p?trainingState(p).label:n?n+' ready':'Squad XP'}</b></span>${arrow}</button>`
+}
+function trainingList(){
+ const players=Object.keys(S.owned).map(id=>P[id]).filter(Boolean);
+ players.sort((a,b)=>trainingState(b).xp-trainingState(a).xp||b.ovr-a.ovr);
+ return `<h3>Training</h3><p class="sub">Earn XP in Seasons. A full match earns 15 XP, plus 3 for a 7.0 rating or 5 for 8.0 and above. Substitutes earn a share for minutes played.</p>
+ <div class="plist">${players.map(p=>{
+  const q=trained(p),t=trainingState(p);
+  return `<button class="prow" data-a="training" data-v="${p.id}"><span class="rb t-${tier(p)}">${q.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${p.pos} · Potential ${Math.min(99,p.ovr+t.cap)}</small></span><b style="color:var(--${t.xp>=100?'acc':'mute'});font-size:12px">${t.label}</b></button>`
+ }).join('')}</div>`
+}
+function trainingPanel(p){
+ const t=trainingState(p),q=trained(p),max=t.level>=t.cap,ready=!max&&t.xp>=100,labels=p.pos==='GK'?GKK:SK;
+ return `<h3>${esc(p.first)} ${esc(p.last)}</h3>
+ <p class="sub">${p.pos} · ${q.ovr} OVR · Potential ${Math.min(99,p.ovr+t.cap)} · Level ${t.level}/${t.cap}</p>
+ <div style="background:var(--bd);border-radius:8px;overflow:hidden;height:7px;margin:12px 0"><div style="background:var(--acc);height:100%;width:${max?100:Math.min(t.xp,100)}%"></div></div>
+ <b style="color:var(--acc)">${t.label}${ready?' · '+t.xp+' XP':''}</b>
+ <p class="sub">${max?'This player has reached his training limit.':(ready?'Choose a stat to spend 100 XP.':'Earn 100 XP in Seasons to train.')+' Each level adds '+(q.ovr<99?'1 OVR and ':'')+'up to 2 points to one stat. Choices are permanent.'}</p>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0">${q.st.map((v,i)=>`<button class="btn2" data-a="train" data-v="${p.id}:${i}:${t.level}" ${ready&&v<99?'':'disabled'}>${labels[i]} ${v}${ready&&v<99?' → '+Math.min(99,v+2):''}</button>`).join('')}</div>
+ <p class="sub">Boosts apply in Seasons and Cups. Training stays with your club if you sell this card.</p>
+ <button class="btn2" data-a="training" data-v="all">All players</button>`
+}
+ACT.training=id=>{
+ if(id!=='all'&&!S.owned[id])return;
+ const html=id==='all'?trainingList():trainingPanel(P[id]);
+ const panel=document.querySelector('#ov .sh.in .shp');
+ if(panel){panel.innerHTML='<i class="grab"></i>'+html;panel.scrollTop=0}
+ else sheet(html)
+};
+let trainingBusy=false;
+ACT.train=async v=>{
+ if(trainingBusy||!ONLINE())return;
+ const [id,stat,level]=v.split(':').map(Number),session=AC;
+ if(!S.owned[id]||trained(P[id]).st[stat]>=99)return;
+ trainingBusy=true;
+ try{
+  const x=await econ('train',{id,stat,level});
+  if(AC!==session)return;
+  if(!x.ok)return toast(x.err==='not_ready'?'Check your latest XP before training.':eMsg(x));
+  save();
+  const open=document.querySelector('#ov .sh.in .shp [data-a="train"]');
+  if(open&&open.dataset.v.split(':')[0]===String(id))ACT.training(String(id));
+  if(cur==='squad')go('squad');
+  toast(P[id].last+' · '+trained(P[id]).ovr+' OVR')
+ }finally{trainingBusy=false}
+};
 ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,base=chemCalc(xi,f),r0=xiRating(xi);
  /* what the eleven would look like with each candidate in this spot (a player already in the eleven swaps places) */
  const tryXI=id=>{const x=xi.slice(),j=x.indexOf(id);if(j>=0)[x[i],x[j]]=[x[j],x[i]];else x[i]=id;return x};
- const l=Object.keys(S.owned).map(Number).filter(id=>!listed(id)).map(id=>{const p=P[id],x=tryXI(id),c=chemCalc(x,f);return{p,ft:fit(p,pos),dc:c.tot-base.tot,my:c.ch[i],dr:xiRating(x)-r0}});
+ const l=Object.keys(S.owned).map(Number).filter(id=>!listed(id)).map(id=>{const p=trained(P[id]),x=tryXI(id),c=chemCalc(x,f);return{p,ft:fit(p,pos),dc:c.tot-base.tot,my:c.ch[i],dr:xiRating(x)-r0}});
  l.sort(slotSort==='chem'?(a,b)=>b.dc-a.dc||b.p.ovr-a.p.ovr:slotSort==='ovr'?(a,b)=>b.p.ovr-a.p.ovr||b.dc-a.dc:(a,b)=>b.ft-a.ft||b.p.ovr-a.p.ovr);
  const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
- const html=`${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
+ const html=`${trainingLink(P[xi[i]])}${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
  <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${face(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
  if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
  sheet(html)};
 /* FIFA-style comparison: the player in the spot against the one you're thinking of bringing in */
-ACT.slotCmp=v=>{const[i,id]=v.split(':').map(Number),f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,a=P[xi[i]],b=P[id];if(!a)return ACT.assign(v);
+ACT.slotCmp=v=>{const[i,id]=v.split(':').map(Number),f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,a=trained(P[xi[i]]),b=trained(P[id]);if(!a)return ACT.assign(v);
  const x2=xi.slice(),j=x2.indexOf(id);if(j>=0)[x2[i],x2[j]]=[x2[j],x2[i]];else x2[i]=id;
  const c1=chemCalc(xi,f),c2=chemCalc(x2,f),r1=xiRating(xi),r2=xiRating(x2),gk=a.pos==='GK',same=(a.pos==='GK')===(b.pos==='GK'),L=gk?GKK:SK;
  const d=(n,o)=>n>o?`<em class="up">+${n-o}</em>`:n<o?`<em class="dn">−${o-n}</em>`:'<em>=</em>',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
@@ -2731,7 +2797,7 @@ ACT.sbcGo=async()=>{const{ch,sel}=SB;if(!sbcCheck(ch,sel).every(c=>c.ok))return 
 ACT.detail=id=>{const p=P[+id],k=CLUBS[p.club],lb=p.pos==='GK'?GKK:SK,inxi=S.squad.xi.includes(p.id);
  sheet(`<div class="det"><div class="dcard tilt">${card(p,'shine')}</div><div class="dinfo"><h3>${esc(p.first)} ${esc(p.last)}</h3><p>${flag(p.nat,'fl2')} ${NATIONS[p.nat].n}</p><p><span style="width:18px;height:21px;display:inline-block">${crest(k)}</span> ${esc(k.n)}</p><p>${LEAGUES[k.lg]}</p><p>${p.pos} · ${p.tw!=null?'Team of the Week '+(p.tw+1):tier(p)[0].toUpperCase()+tier(p).slice(1)}</p><p>${p.pos==='GK'?'':xtra(p).sm+'★ skills · '}${xtra(p).wf}★ weak foot</p></div></div>${psChips(p)}
  <div class="bars">${p.st.map((v,i)=>`<div class="bar"><span>${lb[i]}</span><i><s style="width:${v}%;background:${statCol(v)}"></s></i><b>${v}</b></div>`).join('')}</div>
- ${detailActs(p)}`)};
+ ${S.owned[p.id]?trainingLink(p):''}${detailActs(p)}`)};
 ACT.qs=async(id,b)=>{if(b.disabled)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';b.classList.add('warn');return}
  const p=P[+id];if(Object.keys(S.owned).length<=11)return toast('You need at least 11 players');if(ONLINE()){const x=await econ('qs',{id:p.id});if(!x.ok)return toast(eMsg(x));ACT.close();toast('+'+fmt(x.r.c)+' coins');return go('club')}delete S.owned[p.id];S.coins+=val(p);save();setCoins();ACT.close();toast('+'+fmt(val(p))+' coins');go('club')};
 ACT.daily=async()=>{if(!dlyState().can||busy)return;let r;if(ONLINE()){const x=await econ('daily');if(!x.ok){ACT.close();return toast(x.err==='done'?'Already claimed today':eMsg(x))}r=x.r}
@@ -2772,7 +2838,7 @@ ACT.endcup=()=>{S.cup=null;save();go('play')};
 ACT.friendly=()=>{const k=pick(CLUBS),opp=aiTeam(k,myT().rating+Math.round(R()*8-4));
  startMatch(me(),opp,{title:'Friendly',back:'home'},r=>({c:r.w===0?80:r.w===1?10:30,n:'Friendly reward',mode:'friendly'}))};
 ACT.playcup=()=>{const c=S.cup,al=alive(c,c.round),oi=al[al.indexOf(0)^1],u=CUPS[c.tier];
- startMatch(me(),c.teams[oi],{ko:1,title:u.n+' · '+RN[c.round],back:'play'},r=>{const out=[];
+ startMatch(me(),c.teams[oi],{clubTraining:1,ko:1,title:u.n+' · '+RN[c.round],back:'play'},r=>{const out=[];
   for(let m=0;m<al.length/2;m++){const a=al[2*m],b=al[2*m+1];
    if(a===0||b===0)out.push({ga:r.ga,gb:r.gb,pen:r.pen,w:r.w===0?0:oi});
    else{const q=quick(c.teams[a],c.teams[b]);out.push({ga:q.g[0],gb:q.g[1],pen:q.pen,w:q.w===0?a:b})}}
@@ -2979,7 +3045,7 @@ function kitGet(c,w){const d=kitDef(c||{},w),x=c&&c.kits&&c.kits[w];if(!x||typeo
 const kitM=k=>({body:k.c1,pc:k.c2,pat:k.pat,sl:k.sl,trim:k.tr,shorts:k.sh,sock:k.so,gk:k.gk,co:k.co,num:k.nu});
 const colD=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),(p>>8&255)-(q>>8&255),(p&255)-(q&255))};
 function startMatch(A,B,opt,cb){
- A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
+ A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1,opt),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
  const cd=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),(p>>8&255)-(q>>8&255),(p&255)-(q&255))};let kb=lum(B.c1)>.72?B.c2:B.c1;if(lum(kb)>.72)kb='#1d4ed8';if(cd(kb,A.c1)<120)kb=[B.c2,'#1d4ed8','#dc2626','#f5f5f5'].find(c=>c.length===7&&cd(c,A.c1)>=120&&c!==kb)||'#dc2626';const tb=kb===B.c1?B.c2:'#111';
  /* your home kit; the other side wears home, then away, and only falls back to a plain kit if both clash */
  const ka=kitM(kitGet(A,'h'));let kbk=null;if(B.kits)for(const w of['h','a']){const k=kitGet(B,w);if(colD(k.c1,ka.body)>=110&&colD(k.c1,ka.sl)>=90){kbk=kitM(k);break}}
@@ -4088,7 +4154,11 @@ const E2C={SPD:1.4,LEN:420,GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.6
 const e2gy=s=>s?105:0,e2oy=s=>s?0:105,e2dir=s=>s?1:-1;
 const e2h=(x,y)=>Math.sqrt(x*x+y*y),e2cl=(v,a,b)=>v<a?a:v>b?b:v,e2rn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return(u-2)*1.73};
 function e2Role(s,i){const r=slotPos(M.sq[s],i)||'CM';return r==='GK'?'GK':/B$|CB|WB/.test(r)?'DEF':/ST|CF|LW|RW/.test(r)?'ATT':'MID'}
-function e2At(p){const q=P[p.id],st=q.st,sta=M.sta&&M.sta[p.side]?staF(M.sta[p.side][p.slot]):1,o=q.ovr||70;if(p.slot===0)return{pac:60,sho:30,pas:st[2]||60,dri:50,def:60,phy:70,gk:o,ovr:o,sta};
+function matchCard(p){
+ const q=M.T?.[p.side]?.ps?.[p.slot];
+ return q?.id===p.id?q:P[p.id]
+}
+function e2At(p){const q=matchCard(p),st=q.st,sta=M.sta&&M.sta[p.side]?staF(M.sta[p.side][p.slot]):1,o=q.ovr||70;if(p.slot===0)return{pac:60,sho:30,pas:st[2]||60,dri:50,def:60,phy:70,gk:o,ovr:o,sta};
  return{pac:st[0]*sta,sho:st[1],pas:st[2],dri:st[3]*(.9+.1*sta),def:st[4]*(.9+.1*sta),phy:st[5],gk:30,ovr:o,sta}}
 /* how dangerous a spot is for the side attacking it */
 function e2V(s,x,y){const dg=e2h(x-34,y-e2gy(s));return .32*Math.exp(-dg/13)+.03*Math.exp(-dg/60)+.06*Math.max(0,1-dg/105)}
@@ -4100,7 +4170,7 @@ function e2Start(s){M.posC=[0,0];const E=M.e2={on:1,rem:0,ps:[[0,0],[0,0]],tid:0
  if(M.ref)M.ref.e={x:M.ref.x*68,y:M.ref.y*105,vx:0,vy:0};
  e2Restart('ko',s,34,52.5);feed(M,`Kick-off! ${esc(M.sq[s].name||M.sq[s].ab)} get us underway.`)}
 /* team quality 0..1 from the average rating on the pitch */
-const e2TQ=s=>{const T=M.pl.filter(p=>p.side===s&&!p.gone);return e2cl((T.reduce((t,p)=>t+(P[p.id].ovr||65),0)/Math.max(1,T.length)-55)/35,0,1)};
+const e2TQ=s=>{const T=M.pl.filter(p=>p.side===s&&!p.gone);return e2cl((T.reduce((t,p)=>t+(matchCard(p).ovr||65),0)/Math.max(1,T.length)-55)/35,0,1)};
 const e2Team=s=>M.pl.filter(p=>p.side===s&&!p.gone);
 const e2Base=p=>{const sl=FORM[p.f][p.slot];let x=sl.x/100,y=.5+sl.y/100*.46;if(p.side){x=1-x;y=1-y}return[x*68,y*105]};
 /* ---------- ball physics ---------- */
@@ -4126,7 +4196,18 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.kmSlow)e2KmSlow
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
  }
  e2Sync(E);e2Anim(dt)}
-function e2Minute(E){const p=E.poss,t=p[0]+p[1]||1;E.poss=[0,0];$('#pb').style.width=(possession(M)*100).toFixed(1)+'%';M.mom[M.min]=(p[0]>p[1]?1:-1)*(.12+Math.abs(p[0]-p[1])/t*.4)}
+function countMinutes(m,half){
+ if(!m.opt?.clubTraining||m.min>(half===1?45:90))return;
+ const minutes=m.minutes??={};
+ for(const p of m.pl)if(p.side===0&&!p.gone)minutes[p.id]=(minutes[p.id]||0)+1
+}
+function matchMinutes(m,all){
+ return Object.entries(m.minutes||{}).map(([key,min])=>{
+  const id=+key,r=all.find(p=>p.s===0&&p.id===id)?.r??m.rat['0-'+id]??6.4;
+  return [id,min,Math.round(clamp(r,4.5,10)*10)]
+ })
+}
+function e2Minute(E){countMinutes(M,E.half);const p=E.poss,t=p[0]+p[1]||1;E.poss=[0,0];$('#pb').style.width=(possession(M)*100).toFixed(1)+'%';M.mom[M.min]=(p[0]>p[1]?1:-1)*(.12+Math.abs(p[0]-p[1])/t*.4)}
 function e2Half(E){E.half=2;E.stop=0;M.ht=1;M.htg=[...M.g];banner('Half time');SFX.whistle(2);E.dead={k:'ht',t:0};M.carrier=null;E.own=null;
  setTimeout(()=>{if(M?.e2!==E||E.dead?.k!=='ht')return;if(M.script)e2Resume();else openHT()},1300)}
 function e2Resume(){const E=M.e2;if(!E)return;E.mt=45;M.min=45;e2Restart('ko',1,34,52.5);feed(M,'The second half is underway.')}
@@ -4741,8 +4822,10 @@ async function endMatch(){if(M.over||M.opt.watch)return;M.over=1;M.act=null;M.q=
  const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me?evoTrack(M,w):[],wd=M.A.me||M.A.draft?wkTrack(M,w):[];
  if(ONLINE()&&rw.mode&&rw.mode!=='none'){
    const it={mode:rw.mode,w,tx:crypto.randomUUID()};
+   if(it.mode==='season')it.minutes=matchMinutes(M,all);
    (S.pq=S.pq||[]).push(it);save();
    await pqFlush();rw.c=it.reward||0;rw.bonus=it.bonus;rw.milestone=it.milestone;
+   if(it.xp)rw.n+=' +'+it.xp+' squad XP.'+(it.ready?' Training ready for '+it.ready+' in Squad.':'');
    if(it.failed)rw.n='Match could not be registered. Check your club before playing again.';
    else if(S.pq.includes(it))rw.n+=' Result pending. Retrying when connected.';
  }else if(!ONLINE())S.coins+=rw.c;
@@ -5102,7 +5185,7 @@ const ONLINE=()=>!!(AC&&AC.token);
 const EMSG={update_required:'Reload the game to update it',claim_first:'Claim your previous draft reward first',no_coins:'Not enough coins',locked:'That is still locked',done:'Already claimed',not_owned:'You no longer own that player',min_squad:'You need at least 11 players',slow_down:'Slow down a little and try again',limit:'Daily limit reached',requirements:'Requirements not met',offline:'No connection. Check your internet and try again',signed_out:'Sign in again to continue',owned:'Already in your club',no_pack:'That pack is gone',bad_day:'Prices changed. Refresh and try again'};
 const eMsg=x=>EMSG[x.err]||'That did not work. Try again';
 var ECV=0;async function econ(op,a={}){ECV++;const r=await api('econ','POST',Object.assign({op},a));ECV++;if(r.d&&r.d.w)applyW(r.d.w);if(!r.ok)return{ok:false,err:r.st===0?'offline':r.d.error,st:r.st};return{ok:true,r:r.d.r}}
-function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
+function applyW(w){if(!w||!S)return;if(w.ls!==undefined)S.ls=w.ls;S.training=w.training||{};S.coins=w.coins;S.owned=w.owned;S.packs=w.packs.slice();const s=S.season;s.div=w.season.div;s.m=w.season.m;s.pts=w.season.pts;s.res=w.season.res.slice();s.best=w.season.best;s.titles=w.season.titles;S.lgDone=Object.assign(S.lgDone||{},w.lgDone);S.drafts=w.drafts||0;if(S.wk&&S.wk.pick&&w.wk&&w.wk.w===S.wk.w&&!w.wk.pick)S.wk.pick=0;if(S.wk&&S.wk.pick&&!w.wk)S.wk.pick=0;
  const sq=S.squad;if(!sq.xi||sq.xi.some(i=>i==null||!S.owned[i]))sq.xi=fitXI(sq.f,Object.keys(S.owned).map(Number));sq.bench=(sq.bench||[]).filter(i=>S.owned[i]&&!sq.xi.includes(i));
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}setCoins()}
 let queueTask=null,queueTimer=0;
@@ -5120,14 +5203,14 @@ async function drainMatches(){
    if(it.mode==='none'){S.pq.shift();save();continue}
    if(!it.tx)it.tx=crypto.randomUUID();
    try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toastStorage();return}
-   const x=await econ('match',{mode:it.mode,w:it.w,tx:it.tx});
+   const x=await econ('match',{mode:it.mode,w:it.w,tx:it.tx,minutes:it.minutes});
    if(session!==AC)return;
    if(!x.ok&&((x.st!==400&&x.st!==409)||x.err==='slow_down')){
      if(x.st!==401)queueTimer=setTimeout(pqFlush,x.st===429||x.err==='slow_down'?60000:30000);
      return
    }
    S.pq.shift();
-   if(x.ok){it.reward=x.r.c;it.bonus=x.r.bonus;it.milestone=x.r.milestone}
+   if(x.ok){it.xp=x.r.xp;it.ready=x.r.ready;it.reward=x.r.c;it.bonus=x.r.bonus;it.milestone=x.r.milestone}
    else{
      it.failed=x.err;
      S._failedMatches=[...(S._failedMatches||[]).slice(-19),it];
