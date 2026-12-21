@@ -193,3 +193,57 @@ if(!count){
   assert.deepEqual(run('[pl(0,1).e.role,pl(0,10).e.role,pl(0,10).e.mv]'),['DEF','ATT',null]);
  });
 }
+if(!count){
+ test('camera keeps ground and lofted passes in frame in both renderers',()=>{
+  const misses=run(`(()=>{
+   window.setup(24,75,75,1);M.preIntro=0;M.e2.dead=null;
+   const bad=[];
+   for(const [W,H] of [[320,460],[390,580],[800,380],[1024,768]])
+   for(const webgl of [false,true])for(const speed of [1,2,4,8]){
+    M.geo={W,H};M.cam={x:34,y:52.5,k:Math.min(W/27.5,H/36.5)};
+    M.g3=webgl?{}:null;M.speed=speed;
+    for(const dir of [-1,1])for(let i=0;i<=60;i++){
+     const u=dir===1?i/60:1-i/60;
+     M.ball={x:.01+.98*u,y:.99-.98*u,z:Math.sin(u*Math.PI)*2.5};
+     Object.assign(M.e2.ball,{vx:dir*16,vy:-dir*25});
+     camStep(16);if(webgl)g3Cam(M.g3,i*16);
+     const pt=P2(M.ball.x,M.ball.y,M.ball.z*3.2);
+     if(!(pt.X>4&&pt.X<W-4&&pt.Y>4&&pt.Y<H-4))bad.push([W,H,webgl,speed,i,pt]);
+    }
+   }
+   return bad.slice(0,2)
+  })()`);
+  assert.deepEqual(misses,[]);
+ });
+ test('recorded strides follow motion and 3D rendering does not advance them',()=>{
+  const [a,b,c,d]=run(`(()=>{
+   window.setup(45,75,75,1);const p=pl(0,6);
+   Object.assign(p.e,{vx:5,vy:0,tx:60,ty:50});p.pose=null;
+   const a=p.ph;e2Move(M.e2,1/60);e2Sync(M.e2);const b=p.ph;
+   g3Pose(p,100,16);g3Pose(p,116,16);return [a,b,p.ph,p.g3.ph]
+  })()`);
+  assert.ok(b>a);assert.equal(c,b);assert.equal(d,b);
+ });
+ test('slow motion interpolates recorded frames without changing physics or bridging pauses',()=>{
+  const state=run(`(()=>{
+   window.setup(51,75,75,1);
+   const E=M.e2;
+   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null])});
+   const before=JSON.stringify(E.ball);
+   M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
+   e2Replay(E,25);
+   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt];
+   e2Replay(E,100);
+   return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
+  })()`);
+  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.42,.42,true]);
+ });
+ test('flight cue is limited to loose, elevated balls',()=>{
+  assert.equal(run(`(()=>{
+   window.setup(52,75,75,1);
+   let count=0;const c={save(){},restore(){},beginPath(){},ellipse(){count++},stroke(){}};
+   const q={X:20,Y:20,s:10};M.carrier=null;flightMark(c,q,0);flightMark(c,q,3);
+   M.carrier=M.pl[1];flightMark(c,q,3);return count
+  })()`),1);
+ });
+}
