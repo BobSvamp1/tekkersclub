@@ -4141,6 +4141,38 @@ function g3RunLeg(an,J,i,d){
  an[2]+=(knee-an[2])*J.runWeight;
  an[3]+=(pitch-thigh-knee-an[3])*J.runWeight;
 }
+// Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
+// simulation. The renderer and replay only consume these two filtered signals.
+function e2Balance(p,vx,vz,nx,nz,sp,dt,locked,a){
+ const x=vx+nx,z=vz+nz,len=Math.sqrt(x*x+z*z);
+ const gain=locked||len<.01?0:Math.min(1,sp/1.5)/(len*dt);
+ const drive=clamp(((nx-vx)*x+(nz-vz)*z)*gain/8,-1,1);
+ const cut=clamp(((nx-vx)*z-(nz-vz)*x)*gain/8,-1,1);
+ p.drive=(p.drive||0)*(1-a)+drive*a;
+ p.cut=(p.cut||0)*(1-a)+cut*a;
+}
+function strideLength(speed,drive=0,cut=0){
+ return (1.05+.36*speed)*(1-.16*Math.max(0,-drive)-.12*Math.abs(cut));
+}
+function g3Balance(J,p,sp,s,mode){
+ const drive=p.drive||0,cut=p.cut||0,brake=Math.max(0,-drive),push=Math.max(0,drive);
+ const lateral=Math.abs(cut),load=Math.min(1,brake+.72*lateral);
+ // Absorb a stop with bent knees. Open the outside arm and lead a cut with
+ // the shoulders. Defenders shuffling face the ball rather than their velocity.
+ J.drop+=.083*load+.024*push;
+ J.lift*=1-.65*load;
+ J.ab+=.18*brake;
+ if(mode)return;
+ J.lean=clamp(J.lean+.16*push-.23*brake,-.15,.42);
+ J.roll-=.23*cut;
+ J.tw+=.20*cut;
+ J.hy=clamp(J.hy+.22*cut,-1.05,1.05);
+ // Shielding already extends one arm. Blend by maximum to avoid stacking poses.
+ J.abL=Math.max(J.abL,-.38*cut);J.abR=Math.max(J.abR,.38*cut);
+ const pump=.14*push*s*Math.min(1,sp/3);
+ J.al+=pump-.15*brake;J.ar-=pump+.15*brake;
+ J.el+=.16*push;J.er+=.16*push;
+}
 function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,pose=p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000,sp=Math.hypot(mx,mz),run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=Math.hypot((b.x-p.x)*68,(b.y-p.y)*105);
  /* heading */
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
@@ -4160,10 +4192,21 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  else{if(now-(st.mt||0)>500&&st.mode){st.mode=0;st.mt=now}if(!p.ref||bd<40)ty=toBall}
  if(pose)st.mode=0;
  if(pose!=='kick'&&pose!=='throw'&&pose!=='throwin')st.kickY=null;
- let dyw=ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));const yr=lock?0:1-Math.exp(-dt*(pose==='kick'?.026:sp>.6?.012:.0075));st.yaw+=dyw*yr;const turn=dyw*yr/Math.max(1,dt);
- /* inertia: lean into acceleration, bank into turns */
- const acc=(sp-st.spd)/Math.max(1,dt);st.spd=sp;st.ax+=(clamp(acc*90,-.3,.3)-st.ax)*Math.min(1,dt*.006);
- st.lean+=(clamp(.06+.17*Math.min(1,run)+st.ax,-.2,.38)-st.lean)*Math.min(1,dt*.008);st.roll+=(clamp(-turn*sp*24,-.3,.3)-st.roll)*Math.min(1,dt*.01);
+ const live=M.e2&&p.e&&!p.ref&&!M.intro;
+ const rate=live?(M.rep?.rate??M.speed??1)*E2C.SPD:1;
+ const elapsed=M.paused?0:dt*Math.min(3,rate);
+ let dyw=ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
+ const yr=lock?0:1-Math.exp(-elapsed*(pose==='kick'?.026:sp>.6?.012:.0075));
+ st.yaw+=dyw*yr;
+ if(live){
+  st.lean=.06+.17*Math.min(1,run);st.roll=0;
+ }else{
+  const acc=(sp-st.spd)/Math.max(1,dt),turn=dyw*yr/Math.max(1,dt);
+  st.ax+=(clamp(acc*90,-.3,.3)-st.ax)*Math.min(1,dt*.006);
+  st.lean+=(clamp(.06+.17*Math.min(1,run)+st.ax,-.2,.38)-st.lean)*Math.min(1,dt*.008);
+  st.roll+=(clamp(-turn*sp*24,-.3,.3)-st.roll)*Math.min(1,dt*.01);
+ }
+ st.spd=sp;
  /* the stride follows the ground: phase advances with distance covered, cycle length grows with speed, so planted feet don't slide */
  st.ph=M.e2&&p.e?p.ph:(st.ph==null?(p.k||0)*7:st.ph)+sp*dt/1000/(1.05+.36*sp)*Math.PI*2;
  const ph=st.ph,s=Math.sin(ph),c=Math.cos(ph),r=clamp((sp-2)/6,0,1),rr=clamp((sp-1.8)/1.6,0,1),A=clamp(.06+G3K.a*sp,.06,.74),KN=(.22+.62*rr+.95*r),J={yaw:st.yaw,lift:0,drop:0,lean:st.lean*(sp>.3?1:.4),roll:st.roll,tw:-s*(.06+.12*r),hy:0,hp:.06,
@@ -4237,12 +4280,13 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   // Blend out as the support leg takes the weight of a shot or first touch.
   const w=(1-ikw)*(1-(J.plantWeight||0))*E(clamp((sp-1.9)/1.3,0,1));
   J.runWeight=w;J.cycle=ph/(2*Math.PI)-.5;J.pace=r;
-  J.step=(1.05+.36*sp)/G3C.PS;
+  J.step=strideLength(sp,live?p.drive:0,live?p.cut:0)/G3C.PS;
   J.stance=Math.min(.21,.245/J.step);
   J.drop+=(Math.max(J.drop,.075+.015*r)-J.drop)*w;
   J.lift+=((.032+.035*r)*s*s-J.lift)*w;
   J.roll+=.04*c*w;J.el+=.13*c*w;J.er-=.13*c*w;
  }
+ if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);
  if(J.plant){
   if(st.supportPose!==pose||st.supportTime>p.pt||st.supportSide!==J.plant){
    const w=.135*J.plant;
@@ -4529,7 +4573,9 @@ function e2Step(E,dt){const b=E.ball;
  if(!E.dead||E.dead.gkh){const side=E.own?E.own.side:E.lts;E.poss[side]++;M.posC[side]++}
  e2RefMove(E,dt)}
 /* ---------- movement: every player steers to a target with his own pace and acceleration ---------- */
-function e2Move(E,dt){for(const p of M.pl){if(p.gone)continue;const e=p.e,a=e2At(p);
+function e2Move(E,dt){
+ const balanceGain=1-Math.exp(-dt*12);
+ for(const p of M.pl){if(p.gone)continue;const e=p.e,a=e2At(p);
   const locked=p.pose==='slide'||p.pose==='fall'||p.pose==='dive'||p.pose==='stagger'&&p.pt<250;
   let tx=e.tx==null?e.x:e.tx,ty=e.ty==null?e.y:e.ty;const dx=tx-e.x,dy=ty-e.y,d=e2h(dx,dy);
   const vmax=(5.2+a.pac/100*4.8)*(e.run?1:e.jog?.74:.88)*(p.slot===0?.85:1)*(p===E.own?(.78+a.dri/100*.18):1),acc=5+a.pac/100*3+(e.run?1:0);
@@ -4537,11 +4583,13 @@ function e2Move(E,dt){for(const p of M.pl){if(p.gone)continue;const e=p.e,a=e2At
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
   /* personal space from team-mates */
   if(!locked&&p!==E.own)for(const q of M.pl){if(q===p||q.gone||q.side!==p.side)continue;const ox=e.x-q.e.x,oy=e.y-q.e.y,d2=ox*ox+oy*oy;if(d2<2.2*2.2&&d2>1e-8){const od=Math.sqrt(d2),f=(2.2-od)*1.4;wx+=ox/od*f;wy+=oy/od*f}}
+  const prevX=e.vx,prevZ=e.vy;
   if(locked){const k=Math.exp(-dt*(p.pose==='dive'?1.2:3));e.vx*=k;e.vy*=k}
   else{let ax=wx-e.vx,ay=wy-e.vy;const am=e2h(ax,ay),lim=acc*dt*(am>wv+2?1.8:1);if(am>lim){ax*=lim/am;ay*=lim/am}e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);
-  if(!locked)p.ph+=speed*dt/(1.05+.36*speed)*Math.PI*2;
+  e2Balance(p,prevX,prevZ,e.vx,e.vy,speed,dt,locked,balanceGain);
+  if(!locked)p.ph+=speed*dt/strideLength(speed,p.drive,p.cut)*Math.PI*2;
   e.x=e2cl(e.x+e.vx*dt,-12,80);e.y=e2cl(e.y+e.vy*dt,-4,109)}}
 function e2Sync(E){const b=E.ball;M.ball.x=b.x/68;M.ball.y=b.y/105;M.ball.z=b.z/3.2;M.carrier=E.own||(E.dead&&E.dead.gkh?E.dead.taker:null);{const D=E.dead,tk=D&&D.k==='throw'&&D.taker;M.held=tk&&e2h(tk.e.x-D.x,tk.e.y-D.y)<1.6?tk:null}M.carSide=E.own?E.own.side:E.lts;
  for(const p of M.pl){const e=p.e;if(!e)continue;p.x=e.x/68;p.y=e.y/105;p.vx=e.vx/68000;p.vy=e.vy/105000}
@@ -4891,7 +4939,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  /* goal kicks, keeper in hand, other free kicks: pick the best ball */
  E.dead=null;E.own=tk;const c=e2SetPass(E,tk);if(c){if(D.gkh&&c.d<32){e2Act(E,tk,c);E.kick.throw=1;E.kick.mode='l'}else e2Act(E,tk,c)}else{const k={k:'pass',mode:'l',to:null,tx:e2cl(34+(Math.random()-.5)*40,6,62),ty:e2cl(52.5+e2dir(D.s)*10,10,95),d:45};e2Act(E,tk,k)}}
 /* ---------- replay of the goal ---------- */
-function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3300&&f.t<=g+600);if(fr.length<20)return;E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo}))};M.rep=E.rep;M.conf=[];M.btr=[];
+function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3300&&f.t<=g+600);if(fr.length<20)return;E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo,drive:p.drive,cut:p.cut}))};M.rep=E.rep;M.conf=[];M.btr=[];
  const gl=M.el.querySelector('.gol');if(gl)gl.className='gol';const r=M.el.querySelector('.rpl');r.classList.add('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz')}
 function e2Replay(E,dt){const R2=E.rep,slow=R2.tt>R2.g-650&&R2.tt<R2.g+250;R2.rate=slow?.28:.6;R2.tt+=dt*R2.rate;
  if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
@@ -4911,6 +4959,7 @@ function e2Replay(E,dt){const R2=E.rep,slow=R2.tt>R2.g-650&&R2.tt<R2.g+250;R2.ra
   p.x=mix(q[0],r[0]);p.y=mix(q[1],r[1]);p.ph=mix(q[2],r[2]);p.pose=q[3];
   p.pt=q[3]===r[3]&&r[4]>=q[4]?mix(q[4],r[4]):q[4];
   p.pd=q[5];p.dd=q[6];p.vx=mix(q[7],r[7]);p.vy=mix(q[8],r[8]);p.kickTo=q[9];
+  p.drive=mix(q[10]||0,r[10]||0);p.cut=mix(q[11]||0,r[11]||0);
  });tickFx(dt*.5)}
 
 /* ---------- key moments: a few times a match the player picks what the man on the ball does.
@@ -5003,7 +5052,7 @@ function loop(now){if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,no
  M.pauseDraw=M.paused?now:undefined;
  const dt=Math.min(50,real);
  if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.g3)g3Frame(now);else draw(now)}
- if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)){(M.rec=M.rec||[]).push({t:now,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
+ if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)){(M.rec=M.rec||[]).push({t:now,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 const KY=1,KB=16,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}

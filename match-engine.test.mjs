@@ -65,13 +65,60 @@ if(!count){
    const state=run(`(()=>{
     window.setup(714,75,75,${speed});
     for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
-    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y])]
+    return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph])]
    })()`);
    assert.ok(Math.abs(state[0]-11.2)<1e-8);
    assert.ok(Math.abs(state[1]-2.4)<1e-8);
    first??=state;
    assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
   }
+ });
+ test('braking shortens the stride, lowers the hips and opens the arms before push-off',()=>{
+  const [steady,stop,start,left,right]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   Object.assign(p,{pose:null,walk:0,vx:0,vy:5/105000,ph:0,x:.1,y:.3});
+   for(const q of M.pl)if(q.side!==p.side)q.x=.9; // isolate balance from shielding
+   function sample(dx,dz){
+    p.g3=null;p.drive=p.cut=0;
+    for(let i=0;i<18;i++)e2Balance(p,0,5,dx/60,5+dz/60,5,1/60,false,1-Math.exp(-.2));
+    const J=g3Pose(p,500,16),O=g3Rig(p,J);
+    return [J.step,J.drop,J.lean,J.ab,J.roll,J.abL,J.abR,O.ftR[13]];
+   }
+   return [sample(0,0),sample(0,-8),sample(0,8),sample(-8,0),sample(8,0)]
+  })()`);
+  assert.ok(stop[0]<steady[0]&&stop[1]>steady[1]&&stop[3]>steady[3]);
+  assert.ok(stop[2]<steady[2]&&start[2]>steady[2]);
+  assert.ok(left[4]>steady[4]&&right[4]<steady[4]);
+  assert.ok(left[5]>left[6]&&right[6]>right[5]);
+  for(const frame of [steady,stop,start,left,right]){
+   assert.ok(frame.every(Number.isFinite));
+   assert.ok(Math.abs(frame[7]-steady[7])<.001);
+  }
+ });
+ test('a close defender and a cut share one shielding arm',()=>{
+  const [outside,inside,angle]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   Object.assign(p,{pose:null,walk:0,vx:0,vy:5/105000,x:.5,y:.5,ph:0,cut:-1,drive:-1,g3:null});
+   Object.assign(pl(0,7),{x:.501,y:.5});
+   const J=g3Pose(p,500,16);
+   return [J.abL,J.abR,J.ab+J.abL]
+  })()`);
+  assert.equal(outside,.9);assert.equal(inside,0);assert.ok(angle<Math.PI/2);
+ });
+ test('balance recovers when stationary and is unaffected by repeated render passes',()=>{
+  const [first,second,rest]=run(`(()=>{
+   window.setup(712,75,75,8);
+   const p=pl(1,7);p.drive=-1;p.cut=.8;p.pose=null;
+   const before=[p.drive,p.cut,p.ph];
+   for(let i=0;i<8;i++)g3Pose(p,16*i,16);
+   const after=[p.drive,p.cut,p.ph];
+   for(let i=0;i<60;i++)e2Balance(p,0,0,0,0,0,1/60,false,1-Math.exp(-.2));
+   return [before,after,[p.drive,p.cut]];
+  })()`);
+  assert.deepEqual(first,second);
+  assert.ok(rest.every(v=>Math.abs(v)<.00001));
  });
  test('no clock debt during team panel, half time or replay',()=>{
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
@@ -285,15 +332,15 @@ if(!count){
   const state=run(`(()=>{
    window.setup(51,75,75,1);
    const E=M.e2;
-   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null])});
+   const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25])});
    const before=JSON.stringify(E.ball);
    M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
    e2Replay(E,25);
-   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt];
+   const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut];
    e2Replay(E,100);
    return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]
   })()`);
-  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.42,.42,true]);
+  assert.deepEqual(state.map(v=>typeof v==='number'?+v.toFixed(5):v),[.41,.41,1,10,.25,-.25,.42,.42,true]);
  });
  test('flight cue is limited to loose, elevated balls',()=>{
   assert.equal(run(`(()=>{
