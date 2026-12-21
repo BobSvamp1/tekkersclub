@@ -143,3 +143,53 @@ if(!count){
   }
  });
 }
+if(!count){
+ test('style changes immediately reweight safe outlets for both teams',()=>{
+  for(const s of [0,1]){
+   const scores=run(`(()=>{
+    window.setup(23,75,75,1);
+    const s=${s},E=M.e2,o=pl(s,6),q=pl(s,9);
+    q.f='433';o.e.x=34;o.e.y=52;
+    const pass=(style,x,d)=>{
+     M.tc[s].s=style;
+     return e2PassBias(E,o,q,'g',x,52+d*e2dir(s),d,.85)
+    };
+    return [pass('bal',34,10),pass('poss',34,10),pass('poss',34,32),
+     pass('wing',59,8),pass('wing',34,8),pass('long',34,32),pass('long',34,9)]
+   })()`);
+   assert.equal(scores[0],0);
+   assert.ok(scores[1]>0&&scores[2]<0&&scores[3]>scores[4]&&scores[5]>scores[6]);
+  }
+ });
+ test('counter window starts on control even if a tackle already changed last touch',()=>{
+  run(`window.setup(26,75,75,1);
+   M.e2.dead=null;M.e2.t=10;M.e2.lts=1;e2Gain(M.e2,pl(1,6),0)`);
+  assert.ok(run('e2Break(M.e2,1)&&!e2Break(M.e2,0)'));
+  run('M.e2.t=14;e2Gain(M.e2,pl(1,7),0);M.e2.t=16');
+  assert.equal(run('e2Break(M.e2,1)'),false);
+  run("e2Gain(M.e2,pl(0,7),0);e2Restart('throw',0,1,55)");
+  assert.equal(run('e2Break(M.e2,0)'),false);
+ });
+ test('wide slots use both flanks in every formation and defensive lines narrow',()=>{
+  for(const f of ['433','442','4231','352']){
+   const targets=run(`(()=>{
+    window.setup(33,75,75,1);
+    const E=M.e2,t=M.tc[0],f='${f}';
+    E.own=null;E.ball.x=34;
+    const target=(slot,att)=>{
+     const p=pl(0,slot);p.f=f;e2Shape(E,p,att);return p.e.tx
+    };
+    t.s='wing';t.m='bal';
+    const wings=FORM[f].flatMap((sl,i)=>/^[LR][WM]$/.test(sl.p)?[target(i,true)]:[]);
+    const normal=target(1,false);t.m='def';
+    return [...wings,normal,target(1,false)]
+   })()`);
+   assert.deepEqual(targets.slice(0,2),[5,63]);
+   assert.ok(targets[3]>targets[2]);
+  }
+ });
+ test('swapping positions updates roles and clears the old run',()=>{
+  run("window.setup(28,75,75,1);pl(0,1).e.mv={k:'behind'};swapSlots(M,0,1,10)");
+  assert.deepEqual(run('[pl(0,1).e.role,pl(0,10).e.role,pl(0,10).e.mv]'),['DEF','ATT',null]);
+ });
+}
