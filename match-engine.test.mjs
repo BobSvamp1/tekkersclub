@@ -268,6 +268,66 @@ if(!count){
   })()`);
   for(const [hard,soft,pinned,reset] of results)assert.ok(hard>.6&&Math.abs(hard-2*soft)<1e-6&&pinned&&reset);
  });
+ test('a hard turn loads the planted leg and reduces flight on both sides',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.carrier=p;
+   Object.assign(p,{vx:0,vy:6/105000,walk:0,pose:null,drive:0});
+   return [0,-1,1].map(cut=>{
+    p.cut=cut;p.ph=0;p.g3=null;
+    const planted=g3Pose(p,500,16);
+    p.ph=Math.PI/2;
+    return [planted.drop,g3Pose(p,516,16).lift];
+   })
+  })()`);
+  for(const [drop,lift] of results.slice(1)){
+   assert.ok(drop>results[0][0]+.08&&lift<results[0][1]*.6);
+  }
+ });
+ test('sliding defenders stay low on the supporting boot and forearm on both sides',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),out=[];
+   for(const side of [-1,1])for(const speed of [0,5]){
+    Object.assign(p,{vx:0,vy:speed/105000,walk:0,ph:1.6,x:.5,y:.5,g3:null});
+    setPose(p,'slide',920,side);
+    for(const pt of [230,300,365]){
+     p.pt=pt;
+     const O=g3Rig(p,g3Pose(p,pt,16)),suffix=side>0?'L':'R';
+     out.push([O.shorts[13],O['ft'+suffix][13],O['fa'+suffix][13]]);
+    }
+   }
+   return out
+  })()`);
+  for(const [hip,boot,arm] of results)assert.ok(hip<.33&&boot<.13&&arm<.19,JSON.stringify(results));
+ });
+ test('keeper gathers below the face, releases a short throw and leaves back passes at the feet',()=>{
+  const result=run(`(()=>{
+   window.setup(714,75,75,1);
+   const E=M.e2,p=pl(1,0),out=[],pick=e2SetPass;
+   try{
+    e2Restart('gkh',1,p.e.x,p.e.y,p);
+    e2Sync(E);
+    const sample=t=>{
+     p.pt=t;const O=g3Rig(p,g3Pose(p,t,16));
+     return [O.hnL[13],O.head[13],Math.hypot(...[12,13,14].map(i=>O.hnL[i]-O.hnR[i])),p._hb]
+    };
+    out.push(sample(150),sample(980));
+    e2SetPass=()=>({k:'pass',d:15,tx:p.e.x,ty:p.e.y+15,to:pl(1,3)});
+    E.dead.t=1;e2Dead(E,1/60);e2Sync(E);
+    out.push(p.pose,E.kick.throw,sample(p.kickTo.hit-1));
+    M.carrier=null;out.push(sample(p.kickTo.hit+1)[3]);
+    p.pose=null;M.carrier=p;out.push(sample(0)[3]);
+    return out;
+   }finally{e2SetPass=pick}
+  })()`);
+  for(const [hand,head,width,held] of result.slice(0,2)){
+   assert.ok(held&&hand<head-.4&&hand>1.1&&width>.25&&width<.42,JSON.stringify(result));
+  }
+  assert.equal(result[2],'throw');assert.equal(result[3],1);
+  assert.ok(result[4][0]>2&&result[4][3]);
+  assert.equal(result[5],false);assert.equal(result[6],false);
+ });
  test('slides and falls keep a support point and rise smoothly on both sides',()=>{
   const results=run(`(()=>{
    window.setup(714,75,75,1);
