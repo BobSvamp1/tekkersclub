@@ -4323,6 +4323,42 @@ function g3Contact(p,J){
  J.abL+=.46*Math.max(0,side);J.abR+=.46*Math.max(0,-side);
  J.el+=.32*w;J.er+=.32*w;J.hp-=.13*front;
 }
+// A running arm can reach past the simulation's collision radius. Fold it
+// before shoulder contact, using the same pitch positions in a replay.
+function g3Duel(p,J){
+ const cs=Math.cos(J.yaw),sn=Math.sin(J.yaw),carrier=p===M.carrier;
+ let left=0,right=0,front=0,back=0;
+ for(const q of M.pl){
+  if(q.side===p.side||q.gone||q.pose==='slide'||q.pose==='fall'||q.pose==='dive')continue;
+  const dx=(q.x-p.x)*68;
+  if(Math.abs(dx)>=1.5)continue;
+  const dz=(q.y-p.y)*105,d2=dx*dx+dz*dz;
+  if(d2>=2.25)continue;
+  const d=Math.sqrt(d2),pressure=1-g3Ramp(d,.82,1.5);
+  const lateral=(dx*cs-dz*sn)/Math.max(.01,d),forward=(dx*sn+dz*cs)/Math.max(.01,d);
+  // Opponents on opposite sides constrain both elbows without summing forces.
+  left=Math.max(left,pressure*clamp(2*lateral,0,1));
+  right=Math.max(right,pressure*clamp(-2*lateral,0,1));
+  front=Math.max(front,pressure*forward);back=Math.max(back,-pressure*forward);
+ }
+ const w=Math.max(left,right,front,back);
+ if(!w)return;
+ const side=left-right;
+ J.drop=Math.max(J.drop,(carrier?.14:.11)*w);
+ J.lift*=1-.55*w;
+ J.roll+=(.12*side-J.roll)*w*.85;
+ J.tw+=(carrier?.24:-.16)*side;
+ J.hy=clamp(J.hy+.15*side,-1.05,1.05);
+ // Check a forward lean when opponents meet head on. A player protecting
+ // the ball can still lean forward into space when pressured from behind.
+ J.lean+=(-.17-J.lean)*front+.10*back;
+ const nearL=Math.max(left,front),nearR=Math.max(right,front);
+ J.abL+=(.055-J.ab-J.abL)*nearL;J.abR+=(.055-J.ab-J.abR)*nearR;
+ J.tuckL=.34*left;J.tuckR=.34*right;
+ const guard=carrier?-.36:-.18;
+ J.al+=(guard+.48*front-J.al)*nearL;J.ar+=(guard+.48*front-J.ar)*nearR;
+ J.el+=(1.08-J.el)*nearL;J.er+=(1.08-J.er)*nearR;
+}
 // Use the ball from the current frame (also in replays). The boot can
 // reach the ball, but it cannot drag the simulation or stretch the leg.
 function g3Carry(p,J,u,side,ball){
@@ -4384,11 +4420,15 @@ function g3GroundAction(J,u,side,slide){
  // The trailing leg and supporting arm follow the initial impact.
  const impact=g3Ramp(u,slide?.16:.26,slide?.29:.39)*(1-g3Ramp(u,.4,.65));
  J.groundAction=true;
- J.drop=.10*brace+.24*recover;
+ // Keep weight on the bent leg through the first step back into play.
+ const settle=g3Ramp(u,.76,1);
+ J.drop=.10*brace+.24*recover+.085*settle;
+ J.recovering=settle;
  J.lift=.055*floor;
  J.bp=slide?0:1.42*floor;J.br=(slide?-1.39:.15)*side*floor;
  J.piv=slide?.085:.115;J.lean=J.lean*(1-weight)+.21*brace+.22*recover-(slide?.17:0)*floor;
  J.tw=J.tw*(1-weight)+side*(.18*recover+(slide?.09:.28)*impact);
+ J.lean+=.095*settle;
  J.hp=-.28*floor+.16*recover;
  // Trailing knee tucks under the hips before the player stands.
  const lead=(slide?-1.19:-.11)*floor-.36*recover;
@@ -4438,6 +4478,14 @@ function g3Recover(st,J,p,elapsed,now,replay){
  const last=st.lastPose;
  const cut=!last||st.replay!==replay||now-st.drawTime>180||now<st.drawTime||
   Math.abs(p.x-st.drawX)>.06||Math.abs(p.y-st.drawY)>.04;
+ if(cut||p.pose)st.rise=0;
+ else if(last.recovering)st.rise=last.recovering;
+ if(st.rise){
+  st.rise=Math.max(0,st.rise-elapsed/225);
+  const load=g3Ramp(st.rise,0,1);
+  J.drop=Math.max(J.drop,.085*load);
+  J.lift*=1-.65*load;
+ }
  if(cut||p.pose)st.blendFrom=null;
  else if(st.action||st.gait!==st.mode){st.blendFrom=last;st.blendTime=0}
  if(st.blendFrom){
@@ -4597,7 +4645,10 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  }
  if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);
  if(live&&p===M.carrier&&!gk&&!p.walk)g3Carry(p,J,u,dd,b);
- if(live&&!p.walk&&!p._hb&&(!pose||pose==='lunge'||pose==='barge'||pose==='stagger'))g3Contact(p,J);
+ if(live&&!p.walk&&!p._hb&&(!pose||pose==='lunge'||pose==='barge'||pose==='stagger')){
+  g3Contact(p,J);
+  if(!gk)g3Duel(p,J);
+ }
  if(J.plant){
   if(st.supportPose!==pose||st.supportTime>p.pt||st.supportSide!==J.plant){
    const w=.135*J.plant;
@@ -4650,7 +4701,7 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
  if(p.g3){const a=O.ftL,b=O.ftR;p.g3.fw=[[a[12],0,a[14]],[b[12],0,b[14]]]}
  const sp=g3Cp(pel);g3T(sp,0,B.sp,0);g3RX(sp,J.lean*.65+a*.5);g3RY(sp,J.tw);g3RZ(sp,J.roll);O.torso=sp;
  const nk=g3Cp(sp);g3T(nk,0,B.tor*build.height+.12,0);O.neck=nk;const hd=g3Cp(nk);g3T(hd,0,.008,0);g3RY(hd,J.hy-J.tw);g3RX(hd,J.hp-J.lean*.4);g3T(hd,0,.1,0);O.head=hd;
- const arm=(sx,al,el,ab)=>{const ua=g3Cp(sp);g3T(ua,sx*B.shX*build.width,B.shY*build.height,0);g3RZ(ua,sx*(J.ab+ab+.035));g3RX(ua,al);const fa=g3Cp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);if(J.grip)g3RZ(fa,-sx*J.grip);const hn=g3Cp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
+ const arm=(sx,al,el,ab)=>{const ua=g3Cp(sp);g3T(ua,sx*B.shX*build.width,B.shY*build.height,0);g3RZ(ua,sx*(J.ab+ab+.035));g3RX(ua,al);const fa=g3Cp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);const tuck=J.grip||(sx>0?J.tuckL:J.tuckR);if(tuck)g3RZ(fa,-sx*tuck);const hn=g3Cp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
  [O.uaL,O.faL,O.hnL]=arm(1,J.al,J.el,J.abL);[O.uaR,O.faR,O.hnR]=arm(-1,J.ar,J.er,J.abR);
  // Scale meshes only after solving joints. Preserve ankle targets and ball reach.
  g3S(sp,build.width,build.height,build.limb);

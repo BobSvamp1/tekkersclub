@@ -96,16 +96,63 @@ if(!count){
    assert.ok(Math.abs(frame[7]-steady[7])<.001);
   }
  });
- test('a close defender and a cut share one shielding arm',()=>{
+ test('a defender at arm’s length and a cut share one shielding arm',()=>{
   const [outside,inside,angle]=run(`(()=>{
    window.setup(714,75,75,1);
    const p=pl(1,7);M.carrier=p;
    Object.assign(p,{pose:null,walk:0,vx:0,vy:5/105000,x:.5,y:.5,ph:0,cut:-1,drive:-1,g3:null});
-   Object.assign(pl(0,7),{x:.501,y:.5});
+   Object.assign(pl(0,7),{x:.5+1.5/68,y:.5});
    const J=g3Pose(p,500,16);
    return [J.abL,J.abR,J.ab+J.abL]
   })()`);
   assert.equal(outside,.9);assert.equal(inside,0);assert.ok(angle<Math.PI/2);
+ });
+ test('both shoulders and forearms stay apart in mirrored running duels and replays',()=>{
+  const results=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),q=pl(0,7);M.carrier=p;M.pl=[p,q];
+   let hands=9,elbows=9,shoulders=9;
+   for(const replay of [false,true])for(const side of [-1,1])for(let i=0;i<16;i++){
+    M.rep=replay?{rate:.28}:null;
+    for(const r of M.pl)Object.assign(r,{vx:0,vy:5/105000,walk:0,ph:i*Math.PI/8,x:.5,y:.5,
+     g3:{yaw:0,lean:0,roll:0,spd:5,mt:500},pose:null});
+    q.x+=side*.72/68;q.ph+=Math.PI;
+    const before=M.pl.map(r=>[r.x,r.y,r.vx,r.vy,r.ph]).flat();
+    const a=g3Rig(p,g3Pose(p,500,16)),b=g3Rig(q,g3Pose(q,500,16));
+    const gap=k=>side*(b[k+(side>0?'R':'L')][12]-a[k+(side>0?'L':'R')][12]);
+    hands=Math.min(hands,gap('hn'));elbows=Math.min(elbows,gap('fa'));shoulders=Math.min(shoulders,gap('ua'));
+    if(M.pl.map(r=>[r.x,r.y,r.vx,r.vy,r.ph]).flat().some((v,j)=>v!==before[j]))throw Error('physics drift');
+   }
+   return [hands,elbows,shoulders]
+  })()`);
+  assert.ok(results[0]>.16&&results[1]>.11&&results[2]>.23,JSON.stringify(results));
+ });
+ test('at contact a cut folds the shielding arm and a second opponent constrains the other side',()=>{
+  const data=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7),q=pl(0,7),r=pl(0,6);M.pl=[p,q,r];M.carrier=p;
+   Object.assign(p,{pose:null,walk:0,vx:0,vy:5/105000,x:.5,y:.5,ph:0,cut:-1,drive:-1,g3:null});
+   Object.assign(q,{x:.501,y:.5});Object.assign(r,{x:.5-.72/68,y:.5});
+   const J=g3Pose(p,500,16);r.pose='slide';
+   const single=g3Pose(p,516,16);
+   return [J.ab+J.abL,J.ab+J.abR,J.el,J.er,single.tuckL,single.tuckR||0]
+  })()`);
+  assert.ok(data[0]<.1&&data[1]<.1&&data[2]>1&&data[3]>1&&data[4]>0&&data[5]===0,JSON.stringify(data));
+ });
+ test('ground recovery carries knee bend into the next step and clears on a replay cut',()=>{
+  const [first,end,cut]=run(`(()=>{
+   window.setup(714,75,75,1);
+   const p=pl(1,7);M.pl=[p];M.carrier=null;
+   Object.assign(p,{vx:0,vy:0,walk:0,ph:0,x:.5,y:.5});
+   setPose(p,'slide',920,1);p.pt=910;g3Pose(p,1000,10);
+   p.pose=null;const first=g3Pose(p,1010,10).drop;
+   for(let i=1;i<=24;i++)g3Pose(p,1010+i*10,10);
+   const end=p.g3.rise;
+   setPose(p,'fall',920,1);p.pt=910;g3Pose(p,1260,10);
+   p.pose=null;M.rep={rate:.28};g3Pose(p,1270,10);
+   return [first,end,p.g3.rise]
+  })()`);
+  assert.ok(first>.075&&end===0&&cut===0);
  });
  test('balance recovers when stationary and is unaffected by repeated render passes',()=>{
   const [first,second,rest]=run(`(()=>{
