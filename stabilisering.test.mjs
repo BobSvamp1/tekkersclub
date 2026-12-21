@@ -639,3 +639,72 @@ test('club records include former players, unknown costs never count as profit a
   assert.match(run('careerPanel(P[0])'),/7.8/);
   assert.match(run("recordTab='sales';clubRecords()"),/Paid — · Sold 100 · Net 95/);
 });
+
+test('form uses five appearances, limits single games and recovers on rest without rewriting ratings',()=>{
+  const w=economy.newWallet(null,epoch),[id,other]=Object.keys(w.owned).map(Number);
+  const play=(rating,minutes=90,pid=id)=>{
+    reward(w,'match',{mode:'season',w:0,minutes:[[pid,minutes,rating,0,0,0]]});
+    return w.matchForm[id].delta;
+  };
+  assert.deepEqual([play(100),play(85),play(79)],[0,1,3]);
+  assert.equal(play(70,90,other),1);
+  assert.deepEqual(w.matchForm[id].recent,[100,85,79]);
+  play(45,5);
+  play(66);
+  play(64);
+  assert.deepEqual(w.matchForm[id].recent,[85,79,45,66,64]);
+  const before=JSON.stringify(w.matchForm);
+  reward(w,'match',{mode:'friendly',w:0,minutes:[[id,90,100,0,0,0]]});
+  assert.equal(JSON.stringify(w.matchForm),before);
+});
+
+test('poor confidence improves with rest, short cameos do not trigger strong form',()=>{
+  const w=economy.newWallet(null,epoch),[a,b]=Object.keys(w.owned).map(Number);
+  const match=minutes=>reward(w,'match',{mode:'season',w:1,minutes});
+  for(let i=0;i<3;i++)match([[a,90,50,0,0,0],[b,5,100,0,0,0]]);
+  assert.equal(w.matchForm[a].delta,-2);
+  assert.equal(w.matchForm[b].delta,0);
+  match([[b,90,65,0,0,0]]);
+  assert.equal(w.matchForm[a].delta,-1);
+  for(let i=0;i<3;i++)match([[b,90,65,0,0,0]]);
+  assert.equal(w.matchForm[a].delta,0);
+  assert.deepEqual(w.matchForm[a].recent,[50,50,50]);
+});
+
+test('form stays with a withdrawn listing, resets on sale and is not applied twice on retry',async t=>{
+  const {store,u,buyer,send,as,pid}=marketFixture(t);
+  const m={op:'match',mode:'season',w:0,minutes:[[pid,90,90,1,0,0]],tx:crypto.randomUUID()};
+  await send(m);await send(m);
+  assert.deepEqual(store.wallet(u).matchForm[pid].recent,[90]);
+  const list=async()=>{
+    await send({pid,price:200,preview:JSON.stringify(store.wallet(u).training[pid])},'market/list');
+    return (await send({},'market/mine','GET')).open[0].id;
+  };
+  const cancel=await send({id:await list()},'market/cancel');
+  assert.deepEqual(cancel.w.matchForm[pid].recent,[90]);
+  const id=await list();as(buyer);
+  const result=await send({id},'market/buy');
+  assert.equal(result.status,200);
+  assert.equal(result.w.matchForm[pid],undefined);
+  assert.equal(store.wallet(u).matchForm[pid],undefined);
+  assert.equal(store.wallet(u).career[pid].apps,1);
+});
+
+test('form affects only club matches, leaves card rarity, training and valuation alone',()=>{
+  const {run}=client();
+  run(login+`S=fresh();window.pid=S.squad.xi[1];S.training={[pid]:{xp:35,picks:[0]}};
+    window.valueBefore=mv(saleCard(pid));window.side={me:1,...S.squad,tac:S.tac};
+    S.matchForm={[pid]:{delta:3,recent:[78,81,93]}};M=newMS(side,side,1,{clubTraining:1})`);
+  assert.equal(run('myT().ps[1].ovr-P[pid].ovr'),4);
+  assert.equal(run('e2At({side:0,id:pid,slot:1}).pac-P[pid].st[0]'),5);
+  assert.equal(run('e2At({side:1,id:pid,slot:1}).pac-P[pid].st[0]'),0);
+  assert.equal(run('trained(P[pid]).ovr-P[pid].ovr'),1);
+  assert.equal(run('mv(saleCard(pid))===valueBefore'),true);
+  assert.equal(run('newMS(side,side,1,{}).T[0].ps[1]===P[pid]'),true);
+  assert.equal(run('tier(matchReady(P[pid]))===tier(P[pid])'),true);
+  assert.match(run('VIEWS.squad()'),/On fire form/);
+  assert.match(run('VIEWS.club()'),/On fire form/);
+  assert.match(run('careerPanel(P[pid])'),/9\.3.*8\.1.*7\.8/s);
+  assert.doesNotMatch(run('card(saleCard(pid))'),/formmark/);
+  assert.equal(run('matchReady({...P[pid],ovr:98}).ovr'),99);
+});
