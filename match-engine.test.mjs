@@ -11,6 +11,7 @@ function client(storage=new Map()) {
   const node = new Proxy(function(){},{
     get(_,k){
       if(k===Symbol.toPrimitive)return ()=>0;
+      if(k==='getContext')return type=>type==='webgl2'?null:node;
       if(k==='querySelectorAll')return ()=>[];
       if(k==='contains'||k==='matches')return ()=>false;
       return node;
@@ -34,7 +35,7 @@ function client(storage=new Map()) {
 }
 const run=client();
 run(`
- S.gfx='lo';S.snd=0;endMatch=()=>{M.over=1};
+ S.snd=0;endMatch=()=>{M.over=1};
  window.setup=(seed,l,r,speed)=>{
   Math.random=_rng=mulberry(seed);
   const a=aiTeam(CLUBS[0],l),b=aiTeam(CLUBS[1],r);
@@ -245,5 +246,48 @@ if(!count){
    const q={X:20,Y:20,s:10};M.carrier=null;flightMark(c,q,0);flightMark(c,q,3);
    M.carrier=M.pl[1];flightMark(c,q,3);return count
   })()`),1);
+ });
+}
+if(!count){
+ test('legacy graphics preference cannot bypass WebGL or restore the switch',()=>{
+  const result=run(`(()=>{
+   window.setup(85,75,75,8);
+   const create=document.createElement,attempts=[];
+   let removed=false;
+   try{
+    S.gfx='lo';
+    document.createElement=()=>({getContext:type=>{attempts.push(type);return null},remove:()=>{removed=true}});
+    g3Start(M.el);
+   }finally{document.createElement=create;delete S.gfx}
+   return [attempts,removed,M.g3,typeof ACT.gfxT,setHTML().includes('High quality graphics')]
+  })()`);
+  assert.deepEqual(result,[['webgl2'],true,null,'undefined',false]);
+ });
+ test('the full stadium fits one shadow map through camera pans and 8x zoom',()=>{
+  // Exercise scene setup and frame submission with a mock GL driver.
+  for(const weather of ['day','night','rain','snow']){
+   const result=run(`(()=>{
+    window.setup(86,75,75,8);M.wx='${weather}';M.preIntro=0;
+    const gl=document.body;
+    const g=g3New({getContext:()=>gl});
+    const fixed=Array.from(g.LVP);
+    let extent=0;
+    for(const x of [-27.1,95.1])for(const y of [0,16.4])for(const z of [-27.1,132.1]){
+     for(let i=0;i<3;i++)extent=Math.max(extent,Math.abs(fixed[i]*x+fixed[i+4]*y+fixed[i+8]*z+fixed[i+12]));
+    }
+    let frames=0;
+    for(const [W,H] of [[390,580],[800,380]]){
+     M.geo={W,H,dpr:1};M.cam={x:34,y:52.5,k:Math.min(W/27.5,H/36.5)};
+     for(const speed of [1,8,4,2]){
+      M.speed=speed;M.ball.x=speed===8?.98:.02;M.ball.y=speed===8?.95:.05;
+      for(let i=0;i<120;i++)camStep(16);
+      g3Frame(1000+frames++*16);
+      if(!fixed.every((v,i)=>v===g.LVP[i]))return false;
+     }
+    }
+    return extent<.995&&extent>0
+   })()`);
+   assert.equal(result,true,weather);
+  }
  });
 }
