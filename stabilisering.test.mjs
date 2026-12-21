@@ -562,3 +562,80 @@ test('market prices agree across all tiers and do not include local Evolutions',
   assert.match(run('transferInfo(saleCard(pid))'),/Level 2 · 35 XP/);
   assert.ok(run('mv(saleCard(pid))>mv(marketCard(pid))'));
 });
+
+test('season records survive retries and keep the original score, rating and minutes',async t=>{
+  const {store,u,send}=server(t),w=store.wallet(u);
+  const [a,b]=Object.keys(w.owned).map(Number);
+  const m={op:'match',mode:'season',w:0,tx:crypto.randomUUID(),minutes:[[a,90,82,2,0,0],[b,35,70,0,1,0]]};
+  const first=await send(m);
+  assert.deepEqual(first.w.career[a],{apps:1,min:90,g:2,a:0,ratings:82,cs:0});
+  assert.equal(first.w.career[b].a,1);
+  assert.deepEqual((await send(m)).w.career,first.w.career);
+  assert.equal((await send({...m,minutes:[[a,90,82,3,0,0]]})).status,409);
+  for(const minutes of [[[a,90,65]],[[a,90,80,0,2,0]],[[a,90,70,1,0,0],[a,1,70,0,0,0]]]){
+    const res=await send({...m,tx:crypto.randomUUID(),minutes});
+    assert.deepEqual(res.w.career,first.w.career);
+  }
+  assert.deepEqual(store.wallet(u).career,first.w.career);
+});
+test('cup counts the losing side, with 60 keeper minutes required and no training XP',()=>{
+  const w=economy.newWallet(null,epoch),id=economy.CAT.find(p=>p.pos==='GK').id;
+  w.owned[id]=1;
+  for(const [minutes,cs] of [[59,0],[60,1],[0,1]]){
+    w.cup={tier:0,round:0};
+    reward(w,'match',{mode:'cup',w:1,minutes:[[id,minutes,75,0,0,minutes]]});
+    assert.equal(w.career[id].cs,cs);
+  }
+  assert.equal(w.career[id].apps,3);
+  assert.equal(w.career[id].min,119);
+  assert.equal(w.training?.[id],undefined);
+  reward(w,'match',{mode:'friendly',w:0,minutes:[[id,90,80,1,0,90]]});
+  assert.equal(w.career[id].apps,3);
+});
+test('report keeps a substituted scorer, a late assist and the actual keeper',()=>{
+  const {run}=client();
+  const report=run(`(()=>{
+    const m={opt:{clubTraining:1},rat:{'0-1':8.3},pl:[{side:0,id:1,slot:1},{side:0,id:2,slot:0}],
+      gid:[[1,1],[]],aid:[[3],[]],g:[2,0],out:[[1],[]],sq:[{xi:[2,3]}]};
+    for(let i=1;i<=90;i++){m.min=i;countMinutes(m,i<=45?1:2)}
+    const all=[{s:0,id:2,r:7},{s:0,id:3,r:7.5}];
+    const clean=matchReport(m,all);m.g[1]=1;
+    return JSON.stringify([clean,matchReport(m,all)[1][5]])
+  })()`);
+  assert.deepEqual(JSON.parse(report),[[[1,90,83,2,0,0],[2,90,70,0,0,90],[3,0,75,0,1,0]],0]);
+});
+test('sold players keep their club records, and realized profits follow ownership and fees',async t=>{
+  const {store,u,buyer,send,as,pid,training}=marketFixture(t);
+  const w=store.wallet(u);w.costs={[pid]:125};store.putWallet(u.id,w);
+  await send({op:'match',mode:'season',w:0,minutes:[[pid,90,85,2,0,0]],tx:crypto.randomUUID()});
+  const list=()=>send({pid,price:200,preview:JSON.stringify(store.wallet(u).training[pid])},'market/list');
+  await list();
+  const one=()=>send({},'market/mine','GET').then(x=>x.open[0].id);
+  await send({id:await one()},'market/cancel');
+  assert.equal(store.wallet(u).costs[pid],125);
+  await list();const id=await one();as(buyer);
+  const {w:b}=await send({id},'market/buy');
+  assert.equal(b.costs[pid],200);
+  assert.equal(b.career[pid],undefined);
+  const seller=store.wallet(u);
+  assert.equal(seller.career[pid].g,2);
+  assert.equal(seller.costs[pid],undefined);
+  assert.equal(seller.transfers.profit,65);
+  assert.equal(seller.transfers.sales[0].net,190);
+  const qs=await send({op:'qs',id:pid});
+  assert.equal(qs.w.transfers.profit,economy.val(economy.card(pid))-200);
+  assert.equal(qs.w.transfers.sales[0].source,'quick');
+});
+test('club records include former players, unknown costs never count as profit and sales stay bounded',()=>{
+  const w=economy.newWallet(null,epoch);
+  for(let i=0;i<55;i++)economy.recordSale(w,0,100,95,epoch+i,'scout');
+  assert.equal(w.transfers.sales.length,50);
+  assert.equal(w.transfers.priced,0);
+  assert.equal(w.transfers.profit,0);
+  const {run}=client();
+  run(login+`S=fresh();delete S.owned[0];S.career={0:{apps:2,ratings:155,g:3,a:0,cs:0,min:120}};S.transfers=${JSON.stringify(w.transfers)}`);
+  assert.match(run('recordLink()'),/3 goals/);
+  assert.match(run('clubRecords()'),/Former/);
+  assert.match(run('careerPanel(P[0])'),/7.8/);
+  assert.match(run("recordTab='sales';clubRecords()"),/Paid — · Sold 100 · Net 95/);
+});
