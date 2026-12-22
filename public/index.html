@@ -1359,7 +1359,7 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 /* Chest-up portraits share a square grid with a wider crop. */
 .ph .photo.studio{width:106%;left:5%;top:-1%;
  --edge:linear-gradient(to bottom,black 79%,transparent 90%)}
-.photo.studio img{width:400%;height:400%}
+.photo.studio .pilot{width:400%;height:400%}
 .mini .photo.studio{width:92%;left:13%;top:-1%;--edge:linear-gradient(to bottom,black 73%,transparent 83%)}
 .card .evb{top:.4em;left:37%}
 </style>
@@ -1698,7 +1698,7 @@ function cardPhoto(p){
  const cols=studio?4:8,rows=studio?4:6;
  const col=n%cols,row=Math.floor(n/cols)%rows;
  const sheet=studio?'studio-1':'team-'+Math.floor(n/48);
- return `<div class="ph"><span class="photo${studio?' studio':''}"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/${sheet}.webp"></span></div>`;
+ return `<div class="ph"><span class="photo studio"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/${sheet}.webp?v=2"></span></div>`;
 }
 document.addEventListener('error',event=>{
  const img=event.target,id=img?.dataset?.portrait;

@@ -678,7 +678,7 @@ test('squad and bench cards show three current attributes for each natural posit
  }
 });
 
-test('chest-up portraits have distinct crops on both card sizes and leave other players alone',()=>{
+test('chest-up portraits have distinct crops on both card sizes and cover every player',()=>{
  const {run}=client();
  const sheet=readFileSync(new URL('./public/portraits/studio-1.webp',import.meta.url));
  assert.equal(sheet.readUIntLE(24,3)+1,1224);
@@ -687,6 +687,7 @@ test('chest-up portraits have distinct crops on both card sizes and leave other 
   const crops=new Set();
   for(const p of P){
    const photo=cardPhoto(p);
+   if(!photo.includes('photo studio'))return false;
    if(!STUDIO_PLAYERS.includes(p.id)){
     if(!photo.includes('/portraits/team-'))return false;
     continue;
