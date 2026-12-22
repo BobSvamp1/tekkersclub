@@ -878,3 +878,14 @@ test('offside: flag up for a man beyond the last defender, not from a throw-in',
   out.push(E.dead?E.dead.k+E.dead.s:'play')}return out})()`);
  assert.deepEqual([...r],['fk1','play','play']);
 });
+test('kits: every rival is clearly different from your home kit, whatever you wear',()=>{
+ const bad=run(`(()=>{const bad=[];const mine=['#0c9b5f','#c8102e','#ffffff','#111827','#1d4ed8','#facc15','#f97316','#38bdf8','#7c3aed','#ec4899','#7f1d1d','#9ca3af'];
+  for(const c1 of mine)for(const pat of KIT_PATS)for(const c2 of ['#ffffff','#111827','#c8102e']){if(c1===c2)continue;const A={c1,c2,kits:{h:{pat,c1,c2,sl:c1,tr:c2,co:'v',sh:c2,so:c1,nu:c2,gk:'#ff8a1f'}}};
+   for(const k of CLUBS){const B=aiTeam(k,65),[a,b]=kitPair(A,B),g=kitGap(a,b);if(!(g>=40)||kitD(a.gk,b.body)<30||kitD(b.gk,a.body)<30)bad.push([c1,c2,pat,b.body,Math.round(g)].join())}}
+  return bad})()`);
+ assert.equal(bad.length,0,bad.length+' '+[...bad].slice(0,12).join(' | '));
+});
+test('your matches run at normal speed, 2 x 2 minutes',()=>{
+ const r=run(`(()=>{window.setup(3,75,75,1);M.ctl={jx:0,jy:0};return [M.speed,E2C.PLAY/E2C.SPD,!!ACT.mspd]})()`);
+ assert.equal(r[0],1);assert.ok(r[1]>220&&r[1]<240);assert.equal(r[2],false);
+});

@@ -342,8 +342,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .scb div b{display:inline-block}.scb div b.pop{animation:spop .7s cubic-bezier(.2,1.8,.4,1)}
 @keyframes spop{0%{transform:scale(2.4);color:var(--acc2)}100%{transform:none}}
 .clk{display:inline-block;font:800 13px/1 var(--hd);background:var(--acc);color:#03261c;padding:3px 8px;margin-top:3px;min-width:40px;text-align:center;clip-path:var(--sk)}
-.pbar{display:flex;height:3px;margin:6px 14px 0;overflow:hidden;background:var(--kb)}
-.pbar s{display:block;background:var(--ka);transition:width .6s}
+.pbar{display:flex;height:3px;margin:6px 14px 0;overflow:hidden;background:var(--kbl,var(--kb))}
+.pbar s{display:block;background:var(--kal,var(--ka));transition:width .6s}
 .stage{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}.stage.g3v canvas:first-child{z-index:1}.stage canvas.g3c{z-index:0;pointer-events:none}.stage.g3v.night::after{background:radial-gradient(110% 80% at 50% 45%,transparent 40%,rgba(2,4,14,.62) 100%)}.stage.g3v::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(2,6,18,.42) 100%)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage.shk{animation:sshk .5s}
@@ -388,7 +388,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .mst{display:grid;gap:8px;margin:10px 0}
 .mst div{display:grid;grid-template-columns:40px 1fr 40px;gap:10px;align-items:center;font:800 18px var(--hd)}
 .mst span{font:600 12px var(--bd);color:var(--mute);display:block;letter-spacing:.06em;text-transform:uppercase}
-.mst i{display:flex;height:5px;overflow:hidden;background:var(--kb)}.mst i s{background:var(--ka)}
+.mst i{display:flex;height:5px;overflow:hidden;background:var(--kbl,var(--kb))}.mst i s{background:var(--kal,var(--ka))}
 .earn{display:flex;align-items:center;justify-content:center;gap:8px;font:900 28px var(--hd);margin:16px 0 6px;color:var(--gold)}
 .earn+p{color:var(--mute);margin:0 0 16px}
 .chips.wrap{flex-wrap:wrap;overflow:visible;padding-bottom:4px}
@@ -3105,23 +3105,38 @@ function kitGet(c,w){const d=kitDef(c||{},w),x=c&&c.kits&&c.kits[w];if(!x||typeo
  for(const k in d){const v=x[k];if(k==='pat'?KIT_PATS.includes(v):k==='co'?KIT_CO.includes(v):HEX.test(v))d[k]=v}return d}
 const kitM=k=>({body:k.c1,pc:k.c2,pat:k.pat,sl:k.sl,trim:k.tr,shorts:k.sh,sock:k.so,gk:k.gk,co:k.co,num:k.nu});
 const colD=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),(p>>8&255)-(q>>8&255),(p&255)-(q&255))};
+/* how different two colours look to the eye (CIE Lab), not how far apart their RGB numbers are */
+const LABC={};function kitLab(h){if(LABC[h])return LABC[h];const n=parseInt(h.slice(1),16),l=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92}),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
+ x=f((l[0]*.4124+l[1]*.3576+l[2]*.1805)/.95047),y=f(l[0]*.2126+l[1]*.7152+l[2]*.0722),z=f((l[0]*.0193+l[1]*.1192+l[2]*.9505)/1.08883);return LABC[h]=[116*y-16,500*(x-y),200*(y-z)]}
+const labD=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),kitD=(a,b)=>labD(kitLab(a),kitLab(b));
+/* how much of the shirt the second colour covers */
+const KIT_MIX={stripes:.5,hoops:.5,halves:.5,quarters:.5,checks:.5,fade:.45,pinstripes:.2,sash:.25,chevron:.2,band:.25,panels:.3};
+function kitShirt(k){const m=KIT_MIX[k.pat]||0,a=kitLab(k.body),b=kitLab(k.pc||k.body),c=kitLab(k.sl||k.body);return a.map((v,i)=>(v*(1-m)+b[i]*m)*.8+c[i]*.2)}
+/* contrast between two teams from the match camera: the shirt as a whole, and any big area in the same colour counts against it */
+function kitGap(a,b){const cs=k=>[k.body,...((KIT_MIX[k.pat]||0)>=.3?[k.pc]:[])];let mn=999;for(const x of cs(a))for(const y of cs(b))mn=Math.min(mn,kitD(x,y));return Math.min(labD(kitShirt(a),kitShirt(b)),mn+15)}
+/* you always wear your home kit. The other side wears home, then away, then a third kit, whichever is first clearly different */
+function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].map(w=>kitM(kitGet(B,w)));let kb=cand.find(k=>kitGap(ka,k)>=OK);
+ if(!kb){const third=['#f5f5f5','#1d4ed8','#dc2626','#facc15','#111827','#7c3aed','#f97316','#38bdf8'].map(c=>({body:c,pc:c,pat:'plain',sl:c,trim:lum(c)>.55?'#111827':'#ffffff',shorts:c,sock:c,gk:'#b9f23d',co:'crew',num:lum(c)>.55?'#111827':'#ffffff'}));kb=[...cand,...third].reduce((m,k)=>kitGap(ka,k)>kitGap(ka,m)+(m===cand[0]||m===cand[1]?0:8)?k:m)}
+ /* shorts and socks: not the same as yours either */
+ const far=(mine,x)=>kitD(mine,x)>=38?x:[kb.body,kb.trim,kb.pc,'#f5f5f5','#15171c'].filter(Boolean).find(c=>kitD(mine,c)>=38)||x;kb.shorts=far(ka.shorts,kb.shorts);kb.sock=far(ka.sock||ka.body,kb.sock||kb.body);
+ /* keepers stand out from both teams and from each other */
+ const gk=(k,o)=>{const no=[ka.body,kb.body,o].filter(Boolean),d=c=>Math.min(...no.map(n=>kitD(n,c)));return d(k.gk)>=40?k.gk:['#b9f23d','#ff8a1f','#ec4899','#22d3ee','#a78bfa','#facc15'].reduce((m,c)=>d(c)>d(m)?c:m,k.gk)};ka.gk=gk(ka,null);kb.gk=gk(kb,ka.gk);return[ka,kb]}
+/* the referee wears black unless a team is dark, then yellow, pink or light blue */
+function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c))),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
+ M.refK=c==='#1d2026'?{body:c,trim:'#e9c443',shorts:c,sock:c,gk:c}:{body:c,trim:'#1d2026',shorts:'#1d2026',sock:'#1d2026',gk:c}}return M.refK}
 function startMatch(A,B,opt,cb){
  A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1,opt),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
- const cd=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),(p>>8&255)-(q>>8&255),(p&255)-(q&255))};let kb=lum(B.c1)>.72?B.c2:B.c1;if(lum(kb)>.72)kb='#1d4ed8';if(cd(kb,A.c1)<120)kb=[B.c2,'#1d4ed8','#dc2626','#f5f5f5'].find(c=>c.length===7&&cd(c,A.c1)>=120&&c!==kb)||'#dc2626';const tb=kb===B.c1?B.c2:'#111';
- /* your home kit; the other side wears home, then away, and only falls back to a plain kit if both clash */
- const ka=kitM(kitGet(A,'h'));let kbk=null;if(B.kits)for(const w of['h','a']){const k=kitGet(B,w);if(colD(k.c1,ka.body)>=110&&colD(k.c1,ka.sl)>=90){kbk=kitM(k);break}}
- if(!kbk){if(colD(kb,ka.body)<120)kb=['#1d4ed8','#dc2626','#f5f5f5','#111827'].find(c=>colD(c,ka.body)>=120)||kb;kbk={body:kb,trim:kb===B.c1?B.c2:'#111',shorts:'#15171c',gk:'#b9f23d'}}
- if(colD(kbk.gk,ka.gk)<90)kbk.gk=ka.gk==='#b9f23d'?'#ff8a1f':'#b9f23d';
- M=Object.assign(ms,{preIntro:1,A,B,opt,cb,posC:[1,1],q:[],act:null,ball:{x:.5,y:.5,z:0},carrier:null,carSide:0,recv:null,pend:null,speed:S.mspd||1,conf:[],dust:[],net:null,ref:{x:.58,y:.56,vx:0,vy:0,ph:0,lk:{s:1,h:0,hs:1,b:0},slot:5,side:2,k:3,spd:.00016,ref:1},over:0,paused:0,
+ const[ka,kbk]=kitPair(A,B),kb=kbk.body;
+ M=Object.assign(ms,{preIntro:1,A,B,opt,cb,posC:[1,1],q:[],act:null,ball:{x:.5,y:.5,z:0},carrier:null,carSide:0,recv:null,pend:null,speed:1,conf:[],dust:[],net:null,ref:{x:.58,y:.56,vx:0,vy:0,ph:0,lk:{s:1,h:0,hs:1,b:0},slot:5,side:2,k:3,spd:.00016,ref:1},over:0,paused:0,
   kits:[ka,kbk],st:stGet(A),pl:[]});M.tac=M.tc[0];
  [A,B].forEach((t,s)=>t.xi.forEach((id,i)=>M.pl.push({side:s,slot:i,id,f:t.f,x:.5,y:.5,vx:0,vy:0,k:R()*9,ph:0,force:null,lk:P[id].look,spd:spdOf(P[id]),pose:null,pt:0,pd:1,dd:1,tag:null,sprint:0})));
  M.pl.forEach(p=>{p.x=-.03-p.slot*.009;p.y=.5+(p.side?.011:-.011);p.walk=1;p.force=[p.x,p.y]});M.ref.x=-.02;M.ref.y=.5;M.ref.force=[-.02,.5];M.flash=[];
- document.body.classList.add('mxon');const el=document.createElement('div');el.className='mx';el.style.setProperty('--ka',A.c1);el.style.setProperty('--kb',kb);{const lt=c=>lum(c)<.2?shade(c,.5):c;el.style.setProperty('--kal',lt(A.c1));el.style.setProperty('--kbl',lt(kb))}M.el=el;
+ document.body.classList.add('mxon');const el=document.createElement('div');el.className='mx';el.style.setProperty('--ka',ka.body);el.style.setProperty('--kb',kb);{/* bars on the dark panels: a dark team is shown in its light trim, never in the other team's colour */const lt=(k,o)=>lum(k.body)>=.2?k.body:[k.trim,'#f5f5f5','#9aa6c4','#f5c542'].find(c=>lum(c)>.4&&(!o||kitD(c,o)>=30))||'#9aa6c4',b1=lum(kbk.body)>=.2?kbk.body:null,al=lt(ka,b1);el.style.setProperty('--kal',al);el.style.setProperty('--kbl',lt(kbk,al))}M.el=el;
  el.innerHTML=`<div class="mtitle">${esc(opt.title)}</div><div class="sb"><div class="tm" style="--kc:${A.c1}">${crest(A)}<span>${esc(A.ab)}</span></div><div class="scb"><div><b id="g0">0</b>–<b id="g1">0</b></div><span class="clk" id="clk">0'</span></div><div class="tm b" style="--kc:${kb}">${crest(B)}<span>${esc(B.ab)}</span></div></div>
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
  <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${{day:'☀ Day',night:'☾ Night · floodlights',rain:'☂ Rain',snow:'❄ Snow'}[M.wx]}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.round(TA[k]),b=Math.round(TB[k]);return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
- <div class="feed"></div><div class="mctl"><button class="btn2" data-a="mspd">${S.mspd||1}×</button>${opt&&opt.watch?'':'<button class="btn2" data-a="mpause">❚❚ Team</button>'}</div>`;
+ <div class="feed"></div><div class="mctl"><button class="btn2" style="grid-column:1/-1" data-a="mpause">❚❚ Team</button></div>`;
  el.insertAdjacentHTML('beforeend','<div class="pmx"></div>');M.paused=1;
  $('#ov').append(el);pmRender();
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');M.g3=null;try{g3Start(stg)}catch(e){console.warn(e);M.g3=null}M.introE=0;
@@ -3516,7 +3531,7 @@ function kitUnit(c,pat,pc){c.fillStyle=pc;c.beginPath();
  c.fill()}
 /* pattern on the shirt path that was just filled: o = top-left corner, u = across, v = down */
 function kitPat(c,kit,ox,oy,ux,uy,vx,vy){if(!kit||!kit.pat||kit.pat==='plain')return;c.save();c.clip();c.transform(ux,uy,vx,vy,ox,oy);kitUnit(c,kit.pat,kit.pc);c.restore()}
-function drawPl(c,p,X,Y,s,now){const kit=p.ref?{body:'#1d2026',trim:'#e9c443',shorts:'#1d2026',gk:'#1d2026'}:M.kits[p.side],L=p.lk,gk=p.slot===0&&!p.ref,body=gk?kit.gk:kit.body,trim=kit.trim,shorts=gk?shd(kit.gk,-.5):kit.shorts,sock=gk?shd(kit.gk,-.12):(kit.sock||body),slv=gk?body:(kit.sl||body),kp=gk?null:kit,sk=SKIN[L.s],hc=HAIR[L.h],sp=Math.hypot(p.vx,p.vy),pose=p.pose,pt=p.pt||0,pd=p.pd||1,u=clamp(pt/pd,0,1),dd=p.dd||1;
+function drawPl(c,p,X,Y,s,now){const kit=p.ref?refKit():M.kits[p.side],L=p.lk,gk=p.slot===0&&!p.ref,body=gk?kit.gk:kit.body,trim=kit.trim,shorts=gk?shd(kit.gk,-.5):kit.shorts,sock=gk?shd(kit.gk,-.12):(kit.sock||body),slv=gk?body:(kit.sl||body),kp=gk?null:kit,sk=SKIN[L.s],hc=HAIR[L.h],sp=Math.hypot(p.vx,p.vy),pose=p.pose,pt=p.pt||0,pd=p.pd||1,u=clamp(pt/pd,0,1),dd=p.dd||1;
  if(gk){p._hc=[];p._hf=[X,Y,s]}
  /* which way is he facing: towards the camera, away from it, or sideways */
  const mx=p.vx*68,my=p.vy*105,bl=M.ball,watch=!pose&&!p.ref&&!p.faceCam&&p!==M.carrier&&sp<p.spd*.5&&bl;
@@ -4021,7 +4036,7 @@ function g3Parts(g){const gl=g.gl,L=(r0,r1,l,s,sx)=>g3Mesh(gl,g3Limb(r0,r1,l,s||
  /* shirt prints: kit pattern, collar, number on the back, crest on the chest */
  g.shirt=new Map();g.bootC=['#15171c','#f4f4f4','#e7ff3a','#ff4d6d','#3ad6ff','#ff9f1c','#15171c','#f4f4f4'];}
 function g3Shirt(g,p){const key=p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':'');if(g.shirt.has(key))return g.shirt.get(key);
- const kit=p.ref?{body:'#1d2026',trim:'#e9c443'}:M.kits[p.side],gk=p.slot===0&&!p.ref,c=g3Cv(256,128),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;
+ const kit=p.ref?refKit():M.kits[p.side],gk=p.slot===0&&!p.ref,c=g3Cv(256,128),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;
  x.fillStyle=body;x.fillRect(0,0,256,128);
  if(!gk&&!p.ref&&kit.pat&&kit.pat!=='plain'){for(const ox of[0,128]){x.save();x.beginPath();x.rect(ox,0,128,128);kitPat(x,kit,ox-2,12,132,0,0,118);x.restore()}}
  /* side seams and a subtle fabric fold shading */
@@ -4719,7 +4734,7 @@ function g3NetBulge(g,n){
   P[k+2]+=n.s*strength*pulse*Math.exp(-.45*r*r);
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,n.back.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(P))}
-function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?{body:'#1d2026',trim:'#e9c443',shorts:'#1d2026',sock:'#1d2026',gk:'#1d2026'}:M.kits[p.side],H=g3Hex,
+function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],H=g3Hex,
  C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
  const sk={col:C.sk,spec:.18,gloss:18,rim:.1},cl={spec:.12,gloss:14,rim:.12};
  dr(P.torso,O.torso,{...cl,tex:g3Shirt(g,p)});dr(P.shorts,O.shorts,{...cl,col:C.sh});dr(P.neck,O.neck,sk);dr(P.head,O.head,sk);
@@ -4762,7 +4777,7 @@ function g3Over(now,rigs){const{W,H,dpr}=M.geo,c=M.ctx;c.setTransform(dpr,0,0,dp
 /*E2>*/
 /* ================= Engine 2: real-time football. Players read the game and decide; the score is what happens on the pitch ================= */
 /* metres and seconds; side 0 attacks towards y=0, side 1 towards y=105 */
-const E2C={SPD:1.4,LEN:420,GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
+const E2C={SPD:1.4,LEN:420,PLAY:320,/* your matches: 2 x 2 minutes with stoppage time (320 / 1.4 = 229 s for 90') */GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
 const e2gy=s=>s?105:0,e2oy=s=>s?0:105,e2dir=s=>s?1:-1;
 const e2h=(x,y)=>Math.sqrt(x*x+y*y),e2cl=(v,a,b)=>v<a?a:v>b?b:v,e2rn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return(u-2)*1.73};
 function e2Role(s,i){const r=slotPos(M.sq[s],i)||'CM';return r==='GK'?'GK':/B$|CB|WB/.test(r)?'DEF':/ST|CF|LW|RW/.test(r)?'ATT':'MID'}
@@ -4799,7 +4814,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.kmSlow)e2KmSlow
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  E.rem+=Math.min(100,Math.max(0,dt))*.06*(M.speed||1)*E2C.SPD;
  while(E.rem>=1-1e-9){
-  E.rem-=1;E.t+=1/60;E.mt+=90/(60*E2C.LEN);
+  E.rem-=1;E.t+=1/60;E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN));
   const mn=Math.floor(E.mt+1e-9);
  if(mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;$('#clk').textContent=(M.min>(E.half===1?45:90)?(E.half===1?45:90)+'+'+(M.min-(E.half===1?45:90)):M.min)+"'";tire(M);aiTick(M);recalc(M);e2Minute(E)}
  const live=E.shot&&!E.shot.done;if(E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
@@ -5619,7 +5634,7 @@ function e2KdSteer(E,o){for(const q of e2Team(1-o.side)){const e=q.e;if(!e)conti
  else if(e.kmHold&&(e.kmHold<=E.t||E.own!==o))e.kmHold=0}}
 
 /* the moment and the play after it run at normal speed, then the chosen match speed comes back */
-function e2KmSpd(v){if(v===1&&M.speed!==1&&M.kmSp==null)M.kmSp=M.speed;M.speed=v;const b=document.querySelector('[data-a=mspd]');if(b)b.textContent=M.speed+'×'}
+function e2KmSpd(v){if(v===1&&M.speed!==1&&M.kmSp==null)M.kmSp=M.speed;M.speed=v;}
 function e2KmSlow(E){const t=performance.now()-M.kmSlow.t0,live=E.kick||(E.shot&&!E.shot.done)||(E.pass&&E.pass.live)||E.own&&E.own.side===(M.kmSlow.side||0);
  if(t>9000||(t>2500&&!live)||(t>2500&&E.dead&&E.dead.k!=='goal')){M.kmSlow=null;if(M.kmSp!=null){const v=M.kmSp;M.kmSp=null;e2KmSpd(v)}}}
 
@@ -5818,7 +5833,6 @@ async function endMatch(){if(M.over||M.opt.watch)return;M.over=1;M.act=null;M.q=
  ${statsHTML(M,1)}
  <div class="earn"><i class="cn"></i>+${fmt(rw.c)}</div><p>${esc(rw.n)}</p>${en.length?`<p class="evn">Evolution ready: ${en.map(esc).join(', ')}! Claim it in Club → Evolutions.</p>`:''}${wd.length?`<p class="evn">Weekly objective complete: ${wd.map(esc).join(', ')}! Claim it on the Home screen.</p>`:''}<button class="btn w" data-a="mclose">Continue</button>`;
  M.el.querySelector('.sb .clk').textContent='FT';M.el.append(r);w===0?SFX.win():w===1?SFX.lose():0}
-ACT.mspd=(v,b)=>{if(!M)return;M.kmSlow=null;M.kmSp=null;M.speed=M.speed>=8?1:M.speed*2;S.mspd=M.speed;save();b.textContent=M.speed+'×'};
 ACT.mclose=()=>{document.body.classList.remove('mxon');if(!M)return;ambStop();const back=M.opt.back,fan=M.fan;M.dead=1;M.ro.disconnect();g3Free();M.el.remove();M=null;go(back);if(fan)fanfare(fan)};
 
 /* ---------- first-time guide ---------- */
