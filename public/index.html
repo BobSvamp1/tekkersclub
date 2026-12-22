@@ -6369,12 +6369,19 @@ function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"
  <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
- <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your club, cards and coins are deleted for good':'Start over from a fresh bronze squad'}</small></span><i class="chev"></i></button></div>`}
+ <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst===2?'Starting over…':S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your players, coins, packs and season are deleted for good':'Start over from a fresh bronze squad'+(AC.token?'. Your club name, friends and leagues stay':'')}</small></span><i class="chev"></i></button></div>`}
 function setOpen(){const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
 ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
-ACT.resetAsk=()=>{if(!S._rst){S._rst=1;setOpen();return}try{localStorage.removeItem(KEY);localStorage.removeItem(NET_LOCAL.key)}catch(e){}location.reload()};
+ACT.resetAsk=async()=>{if(!S._rst){S._rst=1;setOpen();return}
+ if(!AC.token){try{localStorage.removeItem(KEY);localStorage.removeItem(NET_LOCAL.key)}catch(e){}location.reload();return}
+ // signed in: the club lives on the server, so it has to start over there first. Nothing is erased here unless that worked
+ if(S._rst===2)return;S._rst=2;setOpen();clearTimeout(clT);clConf=1;
+ const f=fresh();delete f.isNew;Object.assign(f,{name:S.name,club:S.club,tour:0});if(S.vib!==undefined)f.vib=S.vib;
+ const r=await api('club/reset','POST',{data:f,dev:DEV});
+ if(!r.ok){clConf=0;S._rst=0;setOpen();toast(errT(r));if(AC.dirty)clPush();return}
+ S.pq=[];S._pack=null;S._failedMatches=[];clLoad(r.d.data,r.d.rev,r.d.updated)};
 ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><div class="legal">
  <p><i>Last updated 17 December 2026</i></p>
  <p><b>The short version:</b> Tekkers Club stores what it needs to run your account, save your club and let you play with friends. Your data is never sold, and there are no ads or trackers.</p>

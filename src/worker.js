@@ -200,6 +200,15 @@ function pushText(k, d) {
   return { t: "Tekkers Club", b: "Something happened at your club.", tag: k };
 }
 
+// coins, cards, packs and season progress in a save always come from the server's wallet
+function sealSave(d, w) {
+  delete d.pq; delete d.mod; delete d.lgOff;
+  d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
+  d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
+  d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
+  if (d.squad) { const own = (x) => (x != null && w.owned[x] ? x : null); d.squad.xi = (d.squad.xi || []).map(own); d.squad.bench = (d.squad.bench || []).filter((x) => w.owned[x]); }
+}
+
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -449,11 +458,7 @@ export class Store extends DurableObject {
       if (!b.data || typeof b.data !== "object" || !b.data.owned || !b.data.squad) return json({ error: "bad_save" }, 400);
       // coins, cards, packs and season progress come from the server's wallet, never from the phone
       const w = this.wallet(u, b.data), d = b.data;
-      delete d.pq; delete d.mod; delete d.lgOff;
-      d.career = w.career || {}; d.costs = w.costs || {}; d.transfers = w.transfers || null;
-      d.onMarket = w.onMarket || {}; d.training = w.training || {}; d.coins = w.coins; d.owned = w.owned; d.packs = w.packs;
-      d.season = Object.assign({}, d.season || {}, { div: w.season.div, m: w.season.m, pts: w.season.pts, res: w.season.res, best: w.season.best, titles: w.season.titles });
-      if (d.squad) { const own = (x) => (x != null && w.owned[x] ? x : null); d.squad.xi = (d.squad.xi || []).map(own); d.squad.bench = (d.squad.bench || []).filter((x) => w.owned[x]); }
+      sealSave(d, w);
       const data = JSON.stringify(d);
       if (data.length > 1_400_000) return json({ error: "too_large" }, 413);
       const cur = this.one("SELECT rev FROM saves WHERE uid=?", u.id), rev = cur ? cur.rev : 0;
@@ -462,6 +467,26 @@ export class Store extends DurableObject {
       const now = Date.now(), nrev = rev + 1;
       this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub,dev) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub,dev=excluded.dev", u.id, data, nrev, now, JSON.stringify(pubTeam(b.data)), String(b.dev || "").slice(0, 40));
       return json({ rev: nrev, updated: now, w: pubWallet(w) });
+    }
+
+    /* start over: a new starter club in the same account. Friends, leagues, club name and badge stay.
+       Rewards already collected today or this week are remembered, so starting over never pays them twice. */
+    if (route === "POST club/reset") {
+      const d = b.data;
+      if (!d || typeof d !== "object" || !d.owned || !d.squad || JSON.stringify(d).length > 200_000) return json({ error: "bad_save" }, 400);
+      if (this.limited(u.id, "clreset", 5, DAY)) return json({ error: "slow_down" }, 429);
+      return this.ctx.storage.transactionSync(() => {
+        const old = this.wallet(u), w = newWallet(d, Date.now()), now = Date.now();
+        for (const k of ["daily", "ls", "wk", "lgDone", "sbcDay", "mt"]) if (old[k] !== undefined) w[k] = old[k];
+        this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
+        this.sql.exec("DELETE FROM notes WHERE uid=? AND k IN ('mk','mkx')", u.id);
+        this.putWallet(u.id, w);
+        sealSave(d, w);
+        // the revision keeps counting, so every other device sees that the club changed
+        const cur = this.one("SELECT rev FROM saves WHERE uid=?", u.id), rev = (cur ? cur.rev : 0) + 1;
+        this.sql.exec("INSERT INTO saves(uid,data,rev,updated,pub,dev) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,rev=excluded.rev,updated=excluded.updated,pub=excluded.pub,dev=excluded.dev", u.id, JSON.stringify(d), rev, now, JSON.stringify(pubTeam(d)), String(b.dev || "").slice(0, 40));
+        return json({ rev, updated: now, data: d, w: pubWallet(w) });
+      });
     }
 
     if (route === "POST delete") {
