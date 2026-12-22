@@ -1859,8 +1859,13 @@ function facePic(p){
  const cols=studio?4:8,rows=extra?8:studio?4:6;
  const col=n%cols,row=Math.floor(n/cols)%rows;
  const sheet=extra?'extra-1':studio?'studio-1':'team-'+Math.floor(n/48);
- return `<span class="photo studio${extra?' extra':''}"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%${extra?';height:800%':''}" src="/portraits/${sheet}.webp?v=2"></span>`;
+ return `<span class="photo studio${extra?' extra':''}"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}"${studio?'':` data-hi="${id}"`} style="left:-${col*100}%;top:-${row*100}%${extra?';height:800%':''}" src="/portraits/${sheet}.webp?v=2"></span>`;
 }
+/* a card shown large swaps its 160 px tile for a sharper 320 px file of the same portrait; small cards never fetch it */
+document.addEventListener('load',e=>{const o=e.target,id=o&&o.dataset&&o.dataset.hi;if(!id)return;const b=o.parentElement;if(!b)return;
+ const w=Math.max((b.offsetWidth||0)*(b.currentCSSZoom||1),b.getBoundingClientRect().width)*(window.devicePixelRatio||1);if(w<165)return;
+ const n=new Image();n.alt='';n.dataset.portrait=o.dataset.portrait;n.style.cssText='left:0;top:0;width:100%;height:100%';n.src=o.src.replace(/[^/]+$/,'hi/'+id+'.webp');delete o.dataset.hi;
+ n.decode().then(()=>{if(o.isConnected)o.replaceWith(n)}).catch(()=>{})},true);
 const cardPhoto=p=>`<div class="ph">${facePic(p)}</div>`;
 document.addEventListener('error',event=>{
  const img=event.target,id=img?.dataset?.portrait;
