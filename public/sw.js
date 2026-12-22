@@ -4,6 +4,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
+  if(/\.mp4$/.test(u.pathname))return; // film clips are streamed in parts, straight from the server
   if(u.origin===location.origin&&u.pathname.startsWith('/api/'))return; // account and save calls always go to the server
   if(u.origin===location.origin){
     // network first for the game page so updates arrive, cache as offline fallback

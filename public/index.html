@@ -984,7 +984,7 @@ body.pxon #app,body.mxon #app{visibility:hidden}
 .acf .btn.w,.acdel .btn.w{width:100%;margin-top:4px}.acerr{min-height:0;margin:0 0 10px;font:600 14px/1.4 var(--bd);color:#ff7a8a}.acerr:empty{display:none}
 .aclink{display:block;margin:14px auto 0;font:600 14px var(--bd);color:#9fb3ff;text-decoration:underline;text-underline-offset:3px}.aclink.in{display:inline;margin:0}
 .acfine{margin:12px 0 0;font:500 13px/1.5 var(--bd);color:var(--mute)}
-.acs .seg{margin-top:12px}
+.acs .seg{margin-top:12px;grid-template-columns:1fr 1fr!important}
 .acpick{display:grid;gap:10px;margin-top:14px}.acpick>button{display:block;width:100%;text-align:left;padding:14px;background:rgba(255,255,255,.06);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
 .acpick>button:active{background:rgba(255,255,255,.12)}.acpick i{display:block;margin-top:10px;font:800 15px var(--hd);letter-spacing:.06em;text-transform:uppercase;font-style:normal;color:var(--acc)}
 .acbox small{display:block;font:700 12px var(--hd);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.acbox b{display:block;margin:4px 0 2px;font:800 20px var(--hd);color:var(--ink)}.acbox span{display:block;font:500 14px/1.45 var(--bd);color:#c9d4f0}
@@ -1008,30 +1008,12 @@ body.pxon #app,body.mxon #app{visibility:hidden}
 #gate{position:fixed;inset:0;z-index:35;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(120% 55% at 50% 0,rgba(37,82,200,.45),transparent 70%),radial-gradient(90% 40% at 50% 62%,rgba(12,155,95,.16),transparent 70%),linear-gradient(180deg,#0a1236,#03051a 70%);transition:opacity .4s,transform .4s}
 #gate.out{opacity:0;transform:scale(1.03);pointer-events:none}
 body.gated #app,body.gated #tour{visibility:hidden}
-.gt-in{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px)}
-.gt-hero{position:relative;text-align:center}
-.gt-beam{position:absolute;top:-40px;width:160px;height:420px;background:linear-gradient(180deg,rgba(255,244,200,.22),transparent 75%);filter:blur(6px);pointer-events:none;clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
-.gt-beam.l{left:-60px;transform:rotate(-24deg);transform-origin:top}.gt-beam.r{right:-60px;transform:rotate(24deg);transform-origin:top}
-.gt-mark{position:relative;display:flex;align-items:center;justify-content:center;gap:12px}
-.gt-cr{width:58px;height:64px;flex:none;filter:drop-shadow(0 4px 14px rgba(242,184,58,.35))}.gt-cr svg{width:100%;height:100%}
-.gt-mark h1{margin:0;text-align:left;font:900 italic 46px/.86 var(--hd);text-transform:uppercase;letter-spacing:-.01em}
-.gt-mark h1 span{display:block}.gt-mark h1 span:last-child{background:linear-gradient(180deg,#ffe9a8,#f2b83a 55%,#b26b0a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gt-cards{position:relative;height:250px;margin:44px auto 6px;max-width:360px}
 .gt-cards .gc{position:absolute;top:24px;left:50%}.gt-cards .card{font-size:12.5px}
 .gt-cards .gc.a{transform:translateX(-118%) rotate(-11deg)}.gt-cards .gc.c{transform:translateX(18%) rotate(11deg)}
 .gt-cards .gc.b{top:0;transform:translateX(-50%) scale(1.12);z-index:2;animation:gtf 4s ease-in-out infinite}
 @keyframes gtf{50%{transform:translateX(-50%) scale(1.12) translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.gt-cards .gc.b{animation:none}}
-.gt-tag{margin:18px auto 20px;max-width:330px;font:500 18px/1.45 var(--bd);color:#d6e0fb}
-.gt-cta{display:grid;gap:10px}.gt-cta .btn{min-height:54px;font-size:20px}
-.gt-keep{margin:12px 0 0;font:500 14px/1.45 var(--bd);color:var(--gold)}
-.gt-feats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:34px}
-.gt-feats>div{padding:14px 13px;background:linear-gradient(165deg,rgba(80,120,255,.14),rgba(255,255,255,.03));clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
-.gt-feats b{display:block;font:800 17px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.02em}
-.gt-feats p{margin:6px 0 0;font:500 13.5px/1.45 var(--bd);color:#b7c4e6}
-.gt-foot{margin-top:28px;text-align:center;font:500 13px/1.6 var(--bd);color:var(--mute)}.gt-foot p{margin:0}
-.gt-foot button,.gt-foot a{color:#9fb3ff;text-decoration:underline;text-underline-offset:2px;font:inherit}
-@media (min-width:700px){.gt-in{padding-top:56px}.gt-mark h1{font-size:56px}}
 .legal .lgsig{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}/* ---------- packs v2: crimped foil wrapper ---------- */
 .pack{--k1:#fff;--k2:#aaa;--k3:#444;--k4:#111;--kg:#fff;position:relative;aspect-ratio:3/4.3;overflow:visible;container-type:inline-size;background:none;clip-path:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.6));font-family:var(--hd);color:#fff}
 .pk-bronze{--k1:#ffd8b0;--k2:#d0854a;--k3:#6b3412;--k4:#190a02;--kg:#ff9a4d}
@@ -1146,14 +1128,10 @@ body.gated #app,body.gated #tour{visibility:hidden}
  #view .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
  #nav::before{order:-2;position:static;height:auto;left:auto;right:auto;top:auto}
  #nav button::before{display:none!important}
- #view .gt-feats{grid-template-columns:repeat(4,1fr)}
  .shp{left:50%;right:auto;bottom:auto;top:50%;width:min(600px,92vw);max-width:none;max-height:86vh;margin:0;transform:translate(-50%,-47%) scale(.98);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s;clip-path:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px));padding:22px 26px 26px}
  .sh.in .shp{transform:translate(-50%,-50%);opacity:1}
  .shp .grab{display:none}
  .mx{max-width:560px;box-shadow:0 0 0 100vmax rgba(2,4,14,.9)}
- #gate .gt-in{max-width:920px;padding-top:6vh}
- #gate .gt-cta{max-width:420px;margin:0 auto}
- #gate .gt-feats{grid-template-columns:repeat(4,1fr)}
 }
 .psh{margin:4px 0 14px;padding:14px;background:linear-gradient(100deg,rgba(255,200,61,.14),rgba(255,255,255,.04));border-left:3px solid var(--gold)}
 .psh b{display:block;font:800 16px/1.15 var(--hd);text-transform:uppercase;letter-spacing:.03em}
@@ -1230,7 +1208,6 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .h::before{display:none}.h{margin:26px 0 10px}
 .hq>span:empty,.hm-t>span:empty{display:none}
 /* landing: one idea, one button */
-.gt-tag span{display:block}.gt-tag{font:800 italic 28px/1.08 var(--hd)!important;text-transform:uppercase;letter-spacing:.01em;color:#fff!important;margin:22px auto 22px!important;text-align:center}
 /* club page */
 .hqx{position:relative;max-width:640px;margin:0 auto}
 .hqh{display:flex;align-items:center;gap:12px;margin:2px 0 10px}.hqh b{flex:1;font:900 italic 30px/1 var(--hd);text-transform:uppercase;letter-spacing:-.01em}
@@ -1300,7 +1277,6 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 @keyframes gtf2{0%,100%{transform:translateX(-50%) scale(1.12)}50%{transform:translateX(-50%) scale(1.12) translateY(-6px)}}
 @keyframes gtfa{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
 @keyframes gtfc{from{transform:translateX(-50%) rotate(0) scale(.8);opacity:0}}
-#gate .gt-tag{position:relative;z-index:4;max-width:none;font-size:clamp(17px,5.8vw,28px)!important}#gate .gt-tag span{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.gt-pk{display:none}.gt-cards.rip .gc{animation:none!important}}
 /* ---------- matches on a computer: the pitch fills the window and everything else floats on top ---------- */
 .fsb{display:none}
@@ -1325,13 +1301,6 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
  .mx:has(.pmx) .mctl [data-a=mpause],.mx:has(.htp) .mctl [data-a=mpause]{display:none}
 }
 /* landing on a computer: centred on the screen and scaled up on big monitors */
-@media (min-width:1000px) and (min-height:560px){#gate{display:flex;flex-direction:column}#gate .gt-in{margin:auto;width:100%;box-sizing:border-box;padding-top:28px;padding-bottom:28px}}
-@media (min-width:1200px) and (min-height:760px){#gate .gt-in{zoom:1.2}}
-@media (min-width:1500px) and (min-height:940px){#gate .gt-in{zoom:1.4}}
-@media (min-width:2200px) and (min-height:1300px){#gate .gt-in{zoom:1.75}}
-.gt-go{min-height:60px;font-size:24px}
-.gt-in2{display:block;width:100%;margin-top:14px;padding:10px;color:var(--mute);font:600 15px var(--bd);text-align:center}.gt-in2 u{color:#fff;text-underline-offset:3px}
-.gt-foot{margin-top:28px!important}
 /* Studio cards. Preserve existing layout sizes and touch/tilt targets. */
 .card,.mini:not(.empty){
  --cp:polygon(0 8%,9% 5%,25% 0,75% 0,91% 5%,100% 8%,100% 89%,96% 92%,50% 100%,4% 92%,0 89%);
@@ -1434,7 +1403,7 @@ h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var
 .seas::before,.seas::after,.cuphead::after,.lgpl::after{display:none!important}.seas{padding:18px!important}
 #view .sh1 small{font:600 15px/1.2 var(--bd)!important}.plg,.plg span{font-size:14px!important}.season-steps span{font-size:14px!important}.season-steps b{font-size:15px}.cup small,.lgpl small,.sbc small{font-size:15px!important}
 #toast{border-radius:8px;background:#fff!important;text-transform:none;letter-spacing:0;font:600 16px/1.3 var(--bd)}
-:is(.lghero,.frempty,.frme,.frc,.frr,.lgh,.lgbox,.lgfin,.lgnext,.lgmt,.ntr,.acpick>button,.gt-feats>div){clip-path:none!important;border-radius:10px;box-shadow:none!important;background:var(--p1)!important;border-color:transparent}
+:is(.lghero,.frempty,.frme,.frc,.frr,.lgh,.lgbox,.lgfin,.lgnext,.lgmt,.ntr,.acpick>button){clip-path:none!important;border-radius:10px;box-shadow:none!important;background:var(--p1)!important;border-color:transparent}
 .srow2{clip-path:none!important;background:var(--p2)!important}.lghero .btn,.lghero .btn2,.mgrid .btn,.mgrid .btn2{padding:0 10px;font-size:16px}
 .hqh *{font-style:normal!important}.hqstage [class*=hqkw],.hqstage [class*=hqkw] button,.hqo button,.hqrail button,.hqseg,.hqseg button{border-radius:8px!important}.hqstage{border-radius:10px;overflow:hidden;margin-left:0!important;margin-right:0!important}.swt{clip-path:none!important;border-radius:50%;max-width:46px;width:100%;justify-self:center}
 .pmx .btn.w{position:sticky;bottom:12px;z-index:5;box-shadow:0 0 0 12px rgba(6,10,26,.75)}
@@ -1510,6 +1479,41 @@ body.nu small:not(:is(.pack,.card,.sb) *),.plg span,.season-steps span,.instr>*:
  #view :is(.sbc,.frempty,.frme) .btn{width:auto!important;min-width:260px;max-width:360px}#view .btn.w,#view .btn2.w{max-width:420px}
  #view .cta{max-width:560px}#view .hqsw{grid-template-columns:repeat(auto-fill,44px)!important;gap:10px}#view .lghero>div:has(>.btn){max-width:560px}
 }
+/* ---------- landing page ---------- */
+#gate{background:var(--bg0)}
+.ld-top{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 20px 0}
+.ld-logo{display:flex;align-items:center;gap:10px;font:800 25px/1 var(--hd);text-transform:uppercase}.ld-logo i{width:29px;height:33px}.ld-logo svg{width:100%;height:100%;display:block}
+.ld-in{min-height:44px;padding:0 16px;border-radius:8px;background:rgba(19,26,46,.85);font:600 16px/1 var(--bd)}.ld-in:hover{background:var(--p3)}
+.ld-hero{position:relative;overflow:clip;padding-bottom:34px}
+.ld-hero::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,20,.8) 0,rgba(7,10,20,.2) 26%,rgba(7,10,20,.55) 48%,var(--bg0) 74%),url(arena.webp) 50% 0/auto 74% no-repeat}
+.ld-hw{position:relative;display:flex;flex-direction:column}
+#gate .gt-cards{order:-1;width:100%;height:262px;margin:16px auto 0;clip-path:inset(-120px -200px 0)}
+.ld-tx{position:relative;padding:0 20px}
+.ld-tx h1{margin:14px 0 0;font:700 clamp(23px,7.3vw,58px)/1.08 var(--hd);text-transform:uppercase}.ld-tx h1 span{display:block}
+.ld-tx p{margin:12px 0 0;font:500 18px/1.4 var(--bd);color:#d5dcee}.ld-tx .btn{width:100%;margin-top:18px}.ld-tx p.sm{margin-top:12px;font-size:16px;color:var(--mute)}
+.ld-s{padding:0 20px;margin:46px auto 0;max-width:1328px}
+.ld-s h2,.ld-film h2{margin:0;font:700 34px/1.06 var(--hd);text-transform:uppercase;text-wrap:balance}.ld-s p,.ld-film p{margin:10px 0 0;max-width:34em;font:500 17px/1.45 var(--bd);color:#d5dcee}
+.ld-film{margin-top:20px}.ld-film video{display:block;width:100%;aspect-ratio:648/840;object-fit:cover;background:#1f5a2c}
+.ld-film>div{padding:20px 20px 0}
+.ld-team{display:grid;gap:22px}.ld-team .pitch{max-width:none;margin:0;pointer-events:none;border-radius:10px;aspect-ratio:360/500}
+.ld-ways ul{margin:20px 0 0;padding:0;list-style:none;display:grid}.ld-ways li{padding:15px 0;border-top:1px solid var(--line)}.ld-ways li b{display:flex;align-items:center;gap:9px;font:600 23px/1.1 var(--hd)}.ld-ways li em{padding:2px 7px;border-radius:6px;background:var(--gold);color:#14110a;font:700 13px/1.25 var(--bd)}.ld-ways li span{display:block;margin-top:5px;font:500 17px/1.4 var(--bd);color:var(--mute)}
+.ld-end{padding-bottom:40px}.ld-end .btn{width:100%;margin-top:18px}
+.ld-foot{display:flex;flex-wrap:wrap;gap:4px 22px;padding:18px 20px calc(env(safe-area-inset-bottom) + 22px);border-top:1px solid var(--line);font:500 15px/1.4 var(--bd)}.ld-foot button,.ld-foot a{padding:9px 0;font:inherit;color:#c3cbe0;text-decoration:underline;text-underline-offset:3px}
+@media (min-width:860px){
+ .ld-top{width:100%;box-sizing:border-box;max-width:1440px;margin:0 auto;padding:22px 56px 0}.ld-logo{font-size:30px}.ld-logo i{width:35px;height:40px}
+ .ld-hero{min-height:min(780px,88dvh);display:flex;flex-direction:column;padding:0}
+ .ld-hero::before{background:linear-gradient(180deg,rgba(7,10,20,.75) 0,rgba(7,10,20,0) 24%,rgba(7,10,20,0) 60%,var(--bg0) 100%),linear-gradient(90deg,rgba(7,10,20,.96) 0,rgba(7,10,20,.86) 42%,rgba(7,10,20,.2) 72%,rgba(7,10,20,.45) 100%),url(arena.webp) 50% 30%/cover no-repeat}
+ .ld-hw{flex:1;width:100%;box-sizing:border-box;max-width:1440px;margin:0 auto;padding:10px 56px 30px;flex-direction:row;align-items:center;justify-content:space-between;gap:30px}
+ .ld-tx{padding:0;flex:none}.ld-tx h1{margin:0;font-size:clamp(37px,4.7vw,69px);line-height:1.04}.ld-tx p{margin-top:20px;font-size:21px}.ld-tx .btn{width:auto;margin-top:28px;padding:0 38px}
+ #gate .gt-cards{order:0;flex:none;width:360px;max-width:none;margin:0 1vw 0 0;zoom:1.45}
+ .ld-s{box-sizing:border-box;max-width:1440px;padding:0 56px;margin-top:88px}.ld-s h2,.ld-film h2{font-size:56px}.ld-s p,.ld-film p{font-size:20px}
+ .ld-film{box-sizing:border-box;max-width:1440px;padding:0 56px;margin:10px auto 0}.ld-film video{aspect-ratio:2/1;border-radius:10px}.ld-film>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:50px;align-items:start;padding:26px 0 0}.ld-film p{margin-top:4px}
+ .ld-team{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:70px;align-items:center}.ld-team .pitch{aspect-ratio:16/12.5}.ld-team .slot .mini{font-size:17px}
+ .ld-ways ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;margin-top:30px}.ld-ways li{padding:18px 0 0}.ld-ways li b{font-size:27px}
+ .ld-end{padding-bottom:80px}.ld-end .btn{width:auto;padding:0 38px;margin-top:24px}
+ .ld-foot{max-width:1440px;margin:0 auto;box-sizing:border-box;padding:18px 56px 26px;font-size:16px}
+}
+@media (min-width:860px) and (max-width:1180px){#gate .gt-cards{zoom:.82}}
 </style>
 </head><body class="nu">
 
@@ -6710,15 +6714,20 @@ function lvGuestEnd(m){const L=LV,o=m.o||{};if(L.ended)return;L.ended=1;const sw
 /* ---------- landing page: an account is needed to play ---------- */
 function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  const c1=pk(p=>!p.sp&&p.tw==null&&p.ovr<=66&&p.ovr>=63),c2=pk(p=>p.sp&&p.ovr<92),c3=pk(p=>!p.sp&&p.tw==null&&p.ovr<=86&&p.ovr>=84);
- return`<div class="gt-in">
- <div class="gt-hero"><i class="gt-beam l"></i><i class="gt-beam r"></i>
-  <div class="gt-mark"><span class="gt-cr">${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</span><h1><span>Tekkers</span><span>Club</span></h1></div>
-  <div class="gt-cards rip"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div>
-  <p class="gt-tag"><span>Open packs.</span><span>Build your team.</span><span>Challenge your friends.</span></p>
-  <div class="gt-cta"><button class="btn w gt-go" data-a="gateUp">Start your club</button><button class="gt-in2" data-a="gateIn">Already have a club? <u>Sign in</u></button></div>
- </div>
- <footer class="gt-foot"><p>Free. No ads. You can't pay for packs.</p><p><button data-a="privacy">Privacy policy</button> · <a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></p></footer></div>`}
-function gateShow(){let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g)}g.innerHTML=gateHTML();document.body.classList.add('gated')}
+ /* a real eleven from the catalogue on the squad pitch; the clip is a real goal from the match engine */
+ const F=Object.keys(FORM).find(k=>FN[k]==='4-3-3')||Object.keys(FORM)[0],used=new Set(),XI=FORM[F].map(q=>{const c=P.filter(p=>p.id<640&&p.pos===q.p&&!used.has(p.id)&&p.ovr>=78&&p.ovr<=90&&p.last.length<9).sort((x,y)=>hsh(x.id)-hsh(y.id))[0]||P.find(p=>!used.has(p.id));used.add(c.id);return c.id});
+ return`<header class="ld-hero"><div class="ld-top"><span class="ld-logo"><i>${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</i>Tekkers Club</span><button class="ld-in" data-a="gateIn">Sign in</button></div>
+ <div class="ld-hw"><div class="ld-tx"><h1><span>Open packs.</span><span>Build your team.</span><span>Challenge your friends.</span></h1><p>And play every match yourself, on your phone or computer.</p><button class="btn big" data-a="gateUp">Start your club</button><p class="sm">Free. No ads. You can't pay for packs.</p></div>
+ <div class="gt-cards rip" aria-hidden="true"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div></div></header>
+ <section class="ld-film"><video muted loop playsinline preload="none" aria-label="A goal scored in the game"></video><div><h2>You are on the ball</h2><p>Pass, dribble, tackle and shoot. Play with touch, keyboard or controller. A match takes about five minutes.</p></div></section>
+ <section class="ld-s ld-team"><div><h2>Your eleven, your way</h2><p>There are 640 players to find. Pick team-mates who share a club, league or country to raise your chemistry, then choose the formation and tactics.</p></div><div aria-hidden="true">${pitchHTML(F,XI,{ch:XI.map((_,i)=>1+i%3)},'none').replace(/<(\/?)button/g,'<$1span')}</div></section>
+ <section class="ld-s ld-ways"><h2>Pick a match</h2><ul><li><b>Season</b><span>Climb from Division 10 to Division 1.</span></li><li><b>Draft</b><span>Pick a new team and try to win four in a row.</span></li><li><b>Friends League</b><span>A week-long season against your mates.</span></li><li><b>Live match <em>Beta</em></b><span>Play a friend online, both in control.</span></li></ul></section>
+ <section class="ld-s ld-end"><h2>Your first packs are ready</h2><button class="btn big" data-a="gateUp">Start your club</button></section>
+ <footer class="ld-foot"><button data-a="privacy">Privacy policy</button><a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></footer>`}
+function gateShow(){let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g)}g.innerHTML=gateHTML();document.body.classList.add('gated');gateFilm(g)}
+/* the clip is fetched when it comes near the screen, plays only while it shows, and stays a still for anyone who prefers less motion */
+function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+ new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
 function gateHide(){const g=document.getElementById('gate');document.body.classList.remove('gated');if(g){g.classList.add('out');setTimeout(()=>g.remove(),450)}}
 ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');
 
