@@ -642,26 +642,28 @@ test('club records include former players, unknown costs never count as profit a
 
 test("every nationality draws from multiple portrait sheets",()=>{
  const {run}=client();
- assert.ok(run(`[...new Set(P.map(p=>p.nat))].every(n=>new Set(P.filter(p=>p.nat===n&&!STUDIO_PLAYERS.includes(p.id)).map(p=>Math.floor(PORTRAIT_IDS[p.id]/48))).size>=6)`));
+ assert.ok(run(`[...new Set(P.map(p=>p.nat))].every(n=>new Set(P.filter(p=>p.nat===n&&PORTRAIT_IDS[p.id]<624).map(p=>Math.floor(PORTRAIT_IDS[p.id]/48))).size>=6)`));
 });
 
-test('portrait sheets cover the catalogue, never repeat within a club and persist across upgrades',()=>{
+test('each player has a unique rendered portrait across upgrades',()=>{
   const {run}=client();
-  const ids=run('PORTRAIT_IDS'),clubs=new Set(),counts=new Map();
+  const ids=run('PORTRAIT_IDS');
+  assert.equal(new Set(ids).size,640);
+  const crops=new Set();
   for(const p of run('P')){
-    const id=ids[p.id],key=p.club+'-'+id;
-    assert.ok(Number.isInteger(id)&&id>=0&&id<384);
-    assert.ok(!clubs.has(key));clubs.add(key);
-    counts.set(id,(counts.get(id)||0)+1);
+    assert.ok(Number.isInteger(ids[p.id])&&ids[p.id]>=0&&ids[p.id]<640);
+    const photo=run('cardPhoto(P.find(p=>p.id==='+p.id+'))');
+    const [,style,src]=photo.match(/style="([^"]+)" src="([^"]+)"/);
+    assert.ok(!crops.has(src+style));
+    crops.add(src+style);
   }
-  assert.equal(counts.size,384);
-  assert.equal(Math.max(...counts.values()),2);
+  assert.equal(crops.size,640);
   assert.ok(run(`P.every(p=>{
     const photo=cardPhoto(p),up={...p,evo:true,ovr:p.ovr+1};
     return card(up).includes(photo)&&mini(p,2).includes(photo)&&
       (p.pos==='GK'?GKK:SK).every(stat=>card(up).includes('</b>'+stat));
   })`));
-  for(let i=0;i<8;i++){
+  for(let i=0;i<13;i++){
     const image=readFileSync(new URL('./public/portraits/team-'+i+'.webp',import.meta.url));
     assert.equal(image.toString('ascii',8,16),'WEBPVP8X');
     assert.equal(image.readUIntLE(24,3)+1,1280);
@@ -693,7 +695,7 @@ test('chest-up portraits have distinct crops on both card sizes and cover every 
   for(const p of P){
    const photo=cardPhoto(p);
    if(!photo.includes('photo studio'))return false;
-   if(!STUDIO_PLAYERS.includes(p.id)){
+   if(PORTRAIT_IDS[p.id]<624){
     if(!photo.includes('/portraits/team-'))return false;
     continue;
    }
