@@ -677,3 +677,23 @@ test('squad and bench cards show three current attributes for each natural posit
   assert.equal(run(`miniStats({pos:'${pos}',st:[91,82,73,64,55,46]}).map(pair=>pair.join(' ')).join(',')`),expected);
  }
 });
+
+test('chest-up portraits have distinct crops on both card sizes and leave other players alone',()=>{
+ const {run}=client();
+ const sheet=readFileSync(new URL('./public/portraits/studio-1.webp',import.meta.url));
+ assert.equal(sheet.readUIntLE(24,3)+1,1224);
+ assert.equal(sheet.readUIntLE(27,3)+1,1224);
+ assert.ok(run(`(()=>{
+  const crops=new Set();
+  for(const p of P){
+   const photo=cardPhoto(p);
+   if(!STUDIO_PLAYERS.includes(p.id)){
+    if(!photo.includes('/portraits/team-'))return false;
+    continue;
+   }
+   if(!photo.includes('/portraits/studio-1.webp')||!card(p).includes(photo)||!mini(p,2).includes(photo))return false;
+   crops.add(photo.match(/style="([^"]+)"/)[1]);
+  }
+  return crops.size===16&&crops.has('left:-300%;top:-300%');
+ })()`));
+});
