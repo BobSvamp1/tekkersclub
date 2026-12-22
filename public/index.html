@@ -1344,9 +1344,12 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .card .stamp{position:absolute;inset:88.4% 0 auto;display:flex;align-items:center;justify-content:center;gap:.48em;color:var(--m1);font-style:italic;letter-spacing:-.1em;font-weight:900;font-size:.84em;line-height:1}
 .stamp:before,.stamp:after{content:'';background:var(--m2);width:1.42em;height:1px}
 .mini .r{left:.075em;top:.47em}
-.mini .nm{top:64%;height:18%}
+.mini .nm{top:52%;height:13%}
+.mini .key-stats{position:absolute;inset:65% 6% auto;display:grid;grid-template-columns:repeat(3,1fr);color:var(--paper);line-height:1;text-align:center;border-top:1px solid color-mix(in srgb,var(--m1) 45%,transparent);padding-top:.055em;font-variant-numeric:tabular-nums}
+.mini .key-stats b,.mini .key-stats small{display:block;font-weight:800;font-size:.78em}
+.mini .key-stats small{font-size:.52em;font-weight:700;letter-spacing:-.02em;color:var(--m1)}
 .mini .nm span{font-size:.69em}
-.mini .ph:after{background:linear-gradient(transparent 43%,var(--inkplate) 60%)}
+.mini .ph:after{background:linear-gradient(transparent 38%,var(--inkplate) 54%)}
 .card .evb{top:.4em;left:37%}
 </style>
 </head><body>
@@ -1688,7 +1691,17 @@ document.addEventListener('error',event=>{
 },true);
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
  return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true">TC</i><i class="gl"></i></div>`}
-const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+// Pick by the card's natural position, even when played out of position.
+const MINI_STATS={
+ GK:[0,1,3], CB:[0,4,5], LB:[0,2,4], RB:[0,2,4],
+ CDM:[2,4,5], CM:[2,3,4], CAM:[1,2,3], LM:[0,2,3], RM:[0,2,3],
+ LW:[0,1,3], RW:[0,1,3], ST:[0,1,3]
+};
+function miniStats(p){
+ const labels=p.pos==='GK'?GKK:SK;
+ return (MINI_STATS[p.pos]||MINI_STATS.CM).map(i=>[labels[i],p.st[i]]);
+}
+const mini=(p,ch,stats=miniStats(p))=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div><div class="key-stats">${stats.map(([label,value])=>`<span><b>${value}</b><small>${label}</small></span>`).join('')}</div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* ---------- packs v2 ---------- */
 const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
 document.documentElement.style.setProperty('--crimp',PK_CRIMP);
@@ -1878,7 +1891,7 @@ function sqbarHTML(T){const L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.
  <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>`}
 function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,s.y/100),id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
  if(id==null)return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="Draft ${s.p}" style="${st}"><div class="mini empty"><b>+</b><span>${s.p}</span></div></button>`;
- const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1;return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}" style="${st}">${mini(p,T.ch[i])}${ok?'':`<em>${s.p}</em>`}${act==='slot'&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
+ const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1,stats=miniStats(p);return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}, ${stats.map(pair=>pair.join(' ')).join(', ')}" style="${st}">${mini(p,T.ch[i],stats)}${ok?'':`<em>${s.p}</em>`}${act==='slot'&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
 VIEWS.squad=()=>{const f=S.squad.f,T=myT();
  return sqbarHTML(T)+`<div class="chips">${Object.keys(FORM).map(k=>`<button class="chip${k===f?' on':''}" data-a="form" data-v="${k}">${FN[k]}</button>`).join('')}</div>`+pitchHTML(f,S.squad.xi,T,'slot')+benchHTML()+trainingLink()+tacHTML()+`
  <div class="two"><button class="btn2" data-a="nav" data-v="club">My club</button><button class="btn2" data-a="mktGo">Transfer market</button></div>

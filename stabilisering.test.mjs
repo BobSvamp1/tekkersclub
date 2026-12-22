@@ -663,3 +663,17 @@ test('portrait sheets cover the catalogue, never repeat within a club and persis
     assert.equal(image.readUIntLE(27,3)+1,960);
   }
 });
+
+test('squad and bench cards show three current attributes for each natural position',()=>{
+ const {run}=client();
+ assert.ok(run(`Object.keys(PROF).every(pos=>{
+  const p={...P[0],pos,st:[91,82,73,64,55,46]};
+  const html=mini(p,2);
+  return MINI_STATS[pos]?.length===3&&new Set(MINI_STATS[pos]).size===3&&
+   (html.match(/<small>/g)||[]).length===3&&
+   miniStats(p).every(([label,value])=>html.includes('<b>'+value+'</b><small>'+label+'</small>'));
+ })`));
+ for(const [pos,expected] of [['GK','DIV 91,HAN 82,REF 64'],['ST','PAC 91,SHO 82,DRI 64'],['CB','PAC 91,DEF 55,PHY 46']]){
+  assert.equal(run(`miniStats({pos:'${pos}',st:[91,82,73,64,55,46]}).map(pair=>pair.join(' ')).join(',')`),expected);
+ }
+});
