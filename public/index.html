@@ -1326,10 +1326,10 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .card .pn:before,.mini .pn:before{background:var(--foil),repeating-linear-gradient(125deg,#fff1 0 .025em,transparent .03em .15em),var(--art)}
 .card .ph,.mini .ph{inset:2% 2.1% 1.5%;clip-path:var(--cp);width:auto;height:auto;mask-image:none;-webkit-mask-image:none;filter:none;overflow:hidden;pointer-events:none}
 /* Darken the foil behind the shoulders before fading the portrait.
-   The ellipse reaches zero at the last pixel of each square photo. */
+   Keep the fade parallel to the name on both card sizes. */
 .ph:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 39%,var(--inkplate) 56%,var(--inkplate) 88%,transparent 122%)}
 .ph .photo{position:absolute;display:block;width:83%;aspect-ratio:1;left:21%;top:1%;overflow:hidden;
- --edge:radial-gradient(ellipse 82% 62% at 50% 38%,black 77%,rgba(0,0,0,.95) 83%,rgba(0,0,0,.64) 90%,rgba(0,0,0,.16) 96%,transparent 100%);
+ --edge:linear-gradient(to bottom,black 84%,transparent 100%);
  -webkit-mask-image:var(--edge);mask-image:var(--edge)}
 .photo img{position:absolute;width:800%;height:600%;max-width:none;display:block}
 .ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 46%,var(--inkplate) 62%,var(--inkplate) 88%,transparent 100%);opacity:.32}
@@ -1358,9 +1358,9 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .mini .ph:before{background:linear-gradient(transparent 34%,var(--inkplate) 53%)}
 /* Chest-up portraits share a square grid with a wider crop. */
 .ph .photo.studio{width:106%;left:5%;top:-1%;
- --edge:radial-gradient(ellipse 66% 64% at 50% 36%,black 73%,rgba(0,0,0,.92) 81%,rgba(0,0,0,.46) 91%,transparent 100%)}
+ --edge:linear-gradient(to bottom,black 79%,transparent 90%)}
 .photo.studio img{width:400%;height:400%}
-.mini .photo.studio{width:92%;left:13%;top:-1%}
+.mini .photo.studio{width:92%;left:13%;top:-1%;--edge:linear-gradient(to bottom,black 73%,transparent 83%)}
 .card .evb{top:.4em;left:37%}
 </style>
 </head><body>
