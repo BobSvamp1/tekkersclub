@@ -1332,6 +1332,58 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .gt-go{min-height:60px;font-size:24px}
 .gt-in2{display:block;width:100%;margin-top:14px;padding:10px;color:var(--mute);font:600 15px var(--bd);text-align:center}.gt-in2 u{color:#fff;text-underline-offset:3px}
 .gt-foot{margin-top:28px!important}
+/* Studio cards. Preserve existing layout sizes and touch/tilt targets. */
+.card,.mini:not(.empty){
+ --cp:polygon(0 8%,9% 5%,25% 0,75% 0,91% 5%,100% 8%,100% 89%,96% 92%,50% 100%,4% 92%,0 89%);
+ --foil:linear-gradient(145deg,transparent 23%,#fff5 23.2%,transparent 24% 33%,#fff6 33.2%,#fff1 35%,#0002 39%,transparent 39.3% 43%,#fffa 43.2%,transparent 44% 55%,#fff4 55.2%,transparent 59%);
+ --inkplate:#231706;--paper:#fff1cf
+}
+.t-bronze.card,.t-bronze.mini{--inkplate:#301610;--paper:#ffe0cc}
+.t-silver.card,.t-silver.mini{--inkplate:#101b2c;--paper:#f0f7ff}
+.t-prime.card,.t-prime.mini{--inkplate:#320413;--pbg:radial-gradient(ellipse at 68% 28%,#ff5257,#b3072c 38%,#470419 69%)}
+.t-mythic.card,.t-mythic.mini{--inkplate:#160833;--pbg:conic-gradient(from 25deg at 32% 61%,#190541,#5517bb 9%,#8de6ff 10%,#a749fa 11%,#331386 13%,#9f44ff 17%,#190541 21%,#5517bb 72%,#9266fd 76%,#280a62 83%,#190541)}
+.t-totw.card,.t-totw.mini{--inkplate:#0b0b10}
+.card .fr:before{inset:.092em}.card .fr:after{inset:.145em}
+.card .pn{inset:.215em}.mini .pn{inset:.14em}
+.card .pn:before,.mini .pn:before{background:var(--foil),repeating-linear-gradient(125deg,#fff1 0 .025em,transparent .03em .15em),var(--art)}
+.card .ph,.mini .ph{inset:2% 2.1% 1.5%;clip-path:var(--cp);width:auto;height:auto;mask-image:none;-webkit-mask-image:none;filter:none;overflow:hidden;pointer-events:none}
+/* Darken the foil behind the shoulders before fading the portrait.
+   Keep the fade parallel to the name on both card sizes. */
+.ph:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 39%,var(--inkplate) 56%,var(--inkplate) 88%,transparent 122%)}
+.ph .photo{position:absolute;display:block;width:83%;aspect-ratio:1;left:21%;top:1%;overflow:hidden;
+ --edge:linear-gradient(to bottom,black 84%,transparent 100%);
+ -webkit-mask-image:var(--edge);mask-image:var(--edge)}
+.photo img{position:absolute;width:800%;height:600%;max-width:none;display:block}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 46%,var(--inkplate) 62%,var(--inkplate) 88%,transparent 100%);opacity:.32}
+.ph .face{position:absolute;top:3%;left:21%;width:82%;height:auto}
+.card .r{left:.27em;top:1.04em;width:2.9em}
+.card .r b{font-size:2.72em;letter-spacing:-.05em}
+.card .r span{font-size:1.06em;line-height:1.04}
+.card .fl{top:4.85em;left:.88em;width:1.73em;height:1.13em}
+.card .cr{left:.79em;top:6.25em;width:1.91em;height:2.06em}
+.card .dv,.card .nm:before,.card .st:after{display:none}
+.card .nm,.mini .nm{background:none;clip-path:none;top:62%;height:12%;left:2%;right:2%;line-height:1}
+.card .nm span,.mini .nm span{color:var(--paper);font-weight:800;letter-spacing:0;transform:skewX(-7deg);max-width:96%;padding:0 .06em;text-shadow:0 .065em .12em #0009}
+.card .nm span{font-size:1.53em}
+.card .st{inset:74.4% 6% auto;grid-template:auto / repeat(6,1fr);gap:0;grid-auto-flow:row;padding-top:.23em;border-top:.06em solid var(--m2);color:var(--paper)}
+.card .st span,.card .st span:nth-child(n+4){padding:0;align-items:center;gap:.12em;flex-direction:column;font-size:.64em;line-height:1;letter-spacing:0;text-shadow:0 1px 2px #0006}
+.card .st b{font-size:1.51em;min-width:0}
+.card .stamp{position:absolute;inset:88.4% 0 auto;display:flex;align-items:center;justify-content:center;gap:.48em;color:var(--m1);font-style:italic;letter-spacing:-.1em;font-weight:900;font-size:.84em;line-height:1}
+.stamp:before,.stamp:after{content:'';background:var(--m2);width:1.42em;height:1px}
+.mini .r{left:.075em;top:.47em}
+.mini .nm{top:52%;height:13%}
+.mini .key-stats{position:absolute;inset:65% 6% auto;display:grid;grid-template-columns:repeat(3,1fr);color:var(--paper);line-height:1;text-align:center;border-top:1px solid color-mix(in srgb,var(--m1) 45%,transparent);padding-top:.055em;font-variant-numeric:tabular-nums}
+.mini .key-stats b,.mini .key-stats small{display:block;font-weight:800;font-size:.78em}
+.mini .key-stats small{font-size:.52em;font-weight:700;letter-spacing:-.02em;color:var(--m1)}
+.mini .nm span{font-size:.69em}
+.mini .photo{width:76%;left:24.5%}
+.mini .ph:before{background:linear-gradient(transparent 34%,var(--inkplate) 53%)}
+/* Chest-up portraits share a square grid with a wider crop. */
+.ph .photo.studio{width:106%;left:5%;top:-1%;
+ --edge:linear-gradient(to bottom,black 79%,transparent 90%)}
+.photo.studio .pilot{width:400%;height:400%}
+.mini .photo.studio{width:92%;left:13%;top:-1%;--edge:linear-gradient(to bottom,black 73%,transparent 83%)}
+.card .evb{top:.4em;left:37%}
 </style>
 <style>
 @font-face{font-family:'Big Shoulders TC';src:url(bigshoulders.woff) format('woff');font-weight:100 900;font-display:swap;size-adjust:114%}
@@ -1765,9 +1817,36 @@ function hairSVG(t,xl,xr,g,c,h){const st=`stroke="${shade(c,-.45)}" stroke-opaci
  case 4:return`<ellipse cx="44" cy="21" rx="6" ry="3" fill="#fff" opacity=".18"/>`;
  default:return`<path d="M${xl} 34C${xl-1.5} 17 44 7 57 8.5C65 9.5 ${xr+1.5} 17 ${xr} 33C${xr-2} 25.5 60 21.5 53.5 21.5C46.5 21.5 41.5 25.5 ${xl+1.5} 33Z" fill="${g}"/><path d="M45 10Q52 12 57 18M50 8.5Q58 10 61 16M42 13Q47 15 50 20" ${st}/>`}}
 const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.st[3]-48)/10)+(h%2),1,5),wf:clamp(2+(h>>3)%3+(p.ovr>=86?1:0),1,5)}};
+// Fixed by original player ID. Club changes, new ratings and special
+// editions must never reshuffle the existing catalogue.
+const PORTRAIT_IDS=[100,13,14,235,132,46,358,105,260,629,379,68,340,26,369,145,320,178,383,177,116,308,365,41,636,110,255,24,265,372,172,249,53,376,5,165,17,160,56,277,193,156,361,185,310,200,223,355,101,229,279,281,302,205,336,251,247,345,176,88,342,149,244,195,337,314,50,373,202,635,248,344,352,4,280,51,363,266,236,108,299,250,297,161,271,233,113,292,375,38,480,216,347,382,93,272,175,371,225,311,25,36,230,169,577,341,118,433,152,370,30,89,256,123,171,61,168,530,274,321,221,163,246,125,52,327,291,129,181,637,323,285,9,386,483,162,94,627,315,20,580,312,107,436,80,188,307,638,40,28,39,533,133,47,288,283,92,44,8,187,389,55,486,583,218,349,60,139,262,333,258,103,197,354,95,27,62,49,439,536,212,21,381,31,392,294,65,489,74,326,586,264,278,67,69,442,151,306,268,539,86,267,126,253,639,167,226,153,224,625,42,395,492,303,338,289,589,287,445,273,542,29,18,343,252,398,495,1,301,592,448,357,545,138,79,234,401,135,63,206,498,34,215,631,33,356,595,210,257,304,3,451,122,548,300,359,404,141,501,598,454,269,551,243,134,407,360,11,201,504,284,295,66,293,313,45,601,157,144,190,275,457,213,554,199,378,329,148,339,43,241,240,203,70,261,410,507,186,604,460,557,158,413,325,324,319,322,510,164,607,150,463,208,231,560,416,513,155,610,466,368,367,222,563,419,214,170,239,633,516,189,613,469,628,211,566,422,232,362,98,130,48,35,519,331,616,472,569,173,196,159,290,228,192,335,425,346,522,619,15,475,572,75,111,276,428,525,622,183,478,575,174,431,528,124,351,2,85,384,23,481,578,434,531,78,387,263,484,37,242,0,581,71,237,437,296,534,198,317,328,390,487,109,204,131,238,91,309,217,632,584,112,72,440,84,537,143,393,490,81,104,634,587,316,184,207,254,443,540,119,286,282,270,318,353,396,245,493,590,446,12,543,399,496,593,140,449,546,209,402,83,499,596,452,549,22,405,502,332,630,599,455,552,408,73,505,602,10,458,555,411,19,6,508,364,219,605,461,558,414,154,330,128,511,608,464,64,561,417,142,514,59,611,467,259,564,115,420,137,517,614,470,567,423,166,32,380,520,617,377,473,570,227,194,97,426,348,523,620,476,573,429,526,305,623,479,350,121,576,432,529,385,482,7,579,435,532,388,485,582,438,535,391,298,488,585,220,102,441,538,99,394,180,491,588,444,57,90,541,397,494,591,147,447,544,96,400,179,334,117,497,594,366,450,547,403,500,597,120,453,58,550,406,503,114,600,76,87,456,553,409,506,603,459,556,412,127,16,509,136,606,462,559,415,512,77,609,465,562,418,515,612,468,146,565,421,191,624,518,615,471,568,424,521,618,374,182,474,106,571,82,427,524,621,54,477,574,626,430,527];
+// The final 16 portraits use the original 4x4 sheet.
+function cardPhoto(p){
+ const id=PORTRAIT_IDS[p.id]??(hsh(p.id)%624),studio=id>=624;
+ const n=studio?id-624:id;
+ const cols=studio?4:8,rows=studio?4:6;
+ const col=n%cols,row=Math.floor(n/cols)%rows;
+ const sheet=studio?'studio-1':'team-'+Math.floor(n/48);
+ return `<div class="ph"><span class="photo studio"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/${sheet}.webp?v=2"></span></div>`;
+}
+document.addEventListener('error',event=>{
+ const img=event.target,id=img?.dataset?.portrait;
+ if(id==null||!P[id]||!img.closest('.photo'))return;
+ img.closest('.ph').innerHTML=face(P[id],1);
+},true);
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
-const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+ return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true">TC</i><i class="gl"></i></div>`}
+// Pick by the card's natural position, even when played out of position.
+const MINI_STATS={
+ GK:[0,1,3], CB:[0,4,5], LB:[0,2,4], RB:[0,2,4],
+ CDM:[2,4,5], CM:[2,3,4], CAM:[1,2,3], LM:[0,2,3], RM:[0,2,3],
+ LW:[0,1,3], RW:[0,1,3], ST:[0,1,3]
+};
+function miniStats(p){
+ const labels=p.pos==='GK'?GKK:SK;
+ return (MINI_STATS[p.pos]||MINI_STATS.CM).map(i=>[labels[i],p.st[i]]);
+}
+const mini=(p,ch,stats=miniStats(p))=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div><div class="key-stats">${stats.map(([label,value])=>`<span><b>${value}</b><small>${label}</small></span>`).join('')}</div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* ---------- packs v2 ---------- */
 const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
 document.documentElement.style.setProperty('--crimp',PK_CRIMP);
@@ -1954,7 +2033,7 @@ function sqbarHTML(T){const L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.
  <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>`}
 function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,s.y/100),id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
  if(id==null)return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="Draft ${s.p}" style="${st}"><div class="mini empty"><b>+</b><span>${s.p}</span></div></button>`;
- const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1;return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}" style="${st}">${mini(p,T.ch[i])}${ok?'':`<em>${s.p}</em>`}${(act==='slot'||act==='pickS')&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
+ const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1,stats=miniStats(p);return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}, ${stats.map(pair=>pair.join(' ')).join(', ')}" style="${st}">${mini(p,T.ch[i],stats)}${ok?'':`<em>${s.p}</em>`}${(act==='slot'||act==='pickS')&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
 const POSN={GK:'Goalkeeper',CB:'Centre back',LB:'Left back',RB:'Right back',CDM:'Defensive midfielder',CM:'Centre midfielder',CAM:'Attacking midfielder',LM:'Left midfielder',RM:'Right midfielder',LW:'Left winger',RW:'Right winger',ST:'Striker'};
 const STN=['Pace','Shooting','Passing','Dribbling','Defending','Physical'],STG=['Diving','Handling','Kicking','Reflexes','Speed','Positioning'];
 let SELI=-1;

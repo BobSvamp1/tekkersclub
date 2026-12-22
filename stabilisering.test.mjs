@@ -687,3 +687,69 @@ test('live room: passes messages to the other player only, with limits',()=>{
   for(let i=0;i<300;i++)room.webSocketMessage(b,'{}');assert.ok(a.got.length<=181,'flooding is cut off: '+a.got.length);
   a.got=[];b.readyState=3;room.webSocketClose(b,1006);assert.deepEqual(a.got,['{"t":"peer","on":0}']);
 });
+
+test("every nationality draws from multiple portrait sheets",()=>{
+ const {run}=client();
+ assert.ok(run(`[...new Set(P.map(p=>p.nat))].every(n=>new Set(P.filter(p=>p.nat===n&&PORTRAIT_IDS[p.id]<624).map(p=>Math.floor(PORTRAIT_IDS[p.id]/48))).size>=6)`));
+});
+
+test('each player has a unique rendered portrait across upgrades',()=>{
+  const {run}=client();
+  const ids=run('PORTRAIT_IDS');
+  assert.equal(new Set(ids).size,640);
+  const crops=new Set();
+  for(const p of run('P')){
+    assert.ok(Number.isInteger(ids[p.id])&&ids[p.id]>=0&&ids[p.id]<640);
+    const photo=run('cardPhoto(P.find(p=>p.id==='+p.id+'))');
+    const [,style,src]=photo.match(/style="([^"]+)" src="([^"]+)"/);
+    assert.ok(!crops.has(src+style));
+    crops.add(src+style);
+  }
+  assert.equal(crops.size,640);
+  assert.ok(run(`P.every(p=>{
+    const photo=cardPhoto(p),up={...p,evo:true,ovr:p.ovr+1};
+    return card(up).includes(photo)&&mini(p,2).includes(photo)&&
+      (p.pos==='GK'?GKK:SK).every(stat=>card(up).includes('</b>'+stat));
+  })`));
+  for(let i=0;i<13;i++){
+    const image=readFileSync(new URL('./public/portraits/team-'+i+'.webp',import.meta.url));
+    assert.equal(image.toString('ascii',8,16),'WEBPVP8X');
+    assert.equal(image.readUIntLE(24,3)+1,1280);
+    assert.equal(image.readUIntLE(27,3)+1,960);
+  }
+});
+
+test('squad and bench cards show three current attributes for each natural position',()=>{
+ const {run}=client();
+ assert.ok(run(`Object.keys(PROF).every(pos=>{
+  const p={...P[0],pos,st:[91,82,73,64,55,46]};
+  const html=mini(p,2);
+  return MINI_STATS[pos]?.length===3&&new Set(MINI_STATS[pos]).size===3&&
+   (html.match(/<small>/g)||[]).length===3&&
+   miniStats(p).every(([label,value])=>html.includes('<b>'+value+'</b><small>'+label+'</small>'));
+ })`));
+ for(const [pos,expected] of [['GK','DIV 91,HAN 82,REF 64'],['ST','PAC 91,SHO 82,DRI 64'],['CB','PAC 91,DEF 55,PHY 46']]){
+  assert.equal(run(`miniStats({pos:'${pos}',st:[91,82,73,64,55,46]}).map(pair=>pair.join(' ')).join(',')`),expected);
+ }
+});
+
+test('chest-up portraits have distinct crops on both card sizes and cover every player',()=>{
+ const {run}=client();
+ const sheet=readFileSync(new URL('./public/portraits/studio-1.webp',import.meta.url));
+ assert.equal(sheet.readUIntLE(24,3)+1,1224);
+ assert.equal(sheet.readUIntLE(27,3)+1,1224);
+ assert.ok(run(`(()=>{
+  const crops=new Set();
+  for(const p of P){
+   const photo=cardPhoto(p);
+   if(!photo.includes('photo studio'))return false;
+   if(PORTRAIT_IDS[p.id]<624){
+    if(!photo.includes('/portraits/team-'))return false;
+    continue;
+   }
+   if(!photo.includes('/portraits/studio-1.webp')||!card(p).includes(photo)||!mini(p,2).includes(photo))return false;
+   crops.add(photo.match(/style="([^"]+)"/)[1]);
+  }
+  return crops.size===16&&crops.has('left:-300%;top:-300%');
+ })()`));
+});
