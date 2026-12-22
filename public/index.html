@@ -1327,10 +1327,10 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .card .ph,.mini .ph{inset:2% 2.1% 1.5%;clip-path:var(--cp);width:auto;height:auto;mask-image:none;-webkit-mask-image:none;filter:none;overflow:hidden;pointer-events:none}
 .ph .photo{position:absolute;display:block;width:77%;aspect-ratio:1;left:25%;top:1%;overflow:hidden;mask-image:linear-gradient(black 95%,transparent);-webkit-mask-image:linear-gradient(black 95%,transparent)}
 .photo img{position:absolute;width:800%;height:600%;max-width:none;display:block}
-.ph .shirt{position:absolute;inset:48% -15% 0 7%;clip-path:polygon(0 35%,11% 18%,36% 4%,50% 13%,64% 4%,89% 18%,100% 35%,100% 100%,0 100%);background:linear-gradient(123deg,#fff4,transparent 28%,#0004 48%,transparent 71%,#0006),repeating-linear-gradient(100deg,#0001 0 1px,transparent 1px 3px),var(--kit)}
-.ph .shirt:before{content:'';position:absolute;left:33%;width:34%;top:-7%;height:19%;border-radius:50%;background:#10101c;border-bottom:.12em solid var(--trim)}
-.ph .shirt:after{content:'';position:absolute;inset:0;background:var(--trim);clip-path:polygon(0 32%,35% 4%,36% 6%,0 36%,0 100%,100% 100%,100% 36%,64% 6%,65% 4%,100% 32%,100% 100%,0 100%)}
-.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 46%,var(--inkplate) 66%,var(--inkplate) 88%,transparent 122%)}
+.ph .shirt{position:absolute;inset:44% -16% 0 8%;clip-path:polygon(0 31%,10% 18%,35% 4%,39% 7%,45% 10%,50% 11%,55% 10%,61% 7%,65% 4%,90% 18%,100% 31%,100% 100%,0 100%);background:linear-gradient(123deg,#fff4,transparent 28%,#0004 48%,transparent 71%,#0006),repeating-linear-gradient(100deg,#0001 0 1px,transparent 1px 3px),var(--kit)}
+.ph .shirt:before{content:'';position:absolute;left:33%;width:34%;top:-6%;height:20%;border-radius:50%;background:#10101c;border-bottom:.12em solid var(--trim)}
+.ph .shirt:after{content:'';position:absolute;inset:0;background:var(--trim);clip-path:polygon(0 24%,32% 6%,32% 8%,0 26%,0 100%,100% 100%,100% 26%,68% 8%,68% 6%,100% 24%,100% 100%,0 100%)}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 51%,var(--inkplate) 66%,var(--inkplate) 88%,transparent 122%)}
 .ph .face{position:absolute;top:3%;left:21%;width:82%;height:auto}
 .card .r{left:.27em;top:1.04em;width:2.9em}
 .card .r b{font-size:2.72em;letter-spacing:-.05em}
@@ -1682,7 +1682,7 @@ const PORTRAIT_IDS=[100,13,14,235,132,46,358,105,260,55,30,161,340,363,230,145,3
 function cardPhoto(p){
  const n=PORTRAIT_IDS[p.id]??(hsh(p.id)%384),club=CLUBS[p.club];
  const col=n%8,row=Math.floor(n/8)%6;
- return `<div class="ph" style="--kit:${club.c1};--trim:${club.c2}"><i class="shirt"></i><span class="photo"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/team-${Math.floor(n/48)}.webp"></span></div>`;
+ return `<div class="ph" style="--kit:${club.c1};--trim:${club.c2}"><span class="photo"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/team-${Math.floor(n/48)}.webp"></span><i class="shirt"></i></div>`;
 }
 document.addEventListener('error',event=>{
  const img=event.target,id=img?.dataset?.portrait;
