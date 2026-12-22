@@ -699,7 +699,7 @@ test('each player has a unique rendered portrait across upgrades',()=>{
   assert.equal(new Set(ids).size,640);
   const crops=new Set();
   for(const p of run('P')){
-    assert.ok(Number.isInteger(ids[p.id])&&ids[p.id]>=0&&ids[p.id]<640);
+    assert.ok(Number.isInteger(ids[p.id])&&ids[p.id]>=0&&ids[p.id]<1280);
     const photo=run('cardPhoto(P.find(p=>p.id==='+p.id+'))');
     const [,style,src]=photo.match(/style="([^"]+)" src="([^"]+)"/);
     assert.ok(!crops.has(src+style));
@@ -743,13 +743,23 @@ test('chest-up portraits have distinct crops on both card sizes and cover every 
   for(const p of P){
    const photo=cardPhoto(p);
    if(!photo.includes('photo studio'))return false;
-   if(PORTRAIT_IDS[p.id]<624){
+   if(PORTRAIT_IDS[p.id]%640<624){
     if(!photo.includes('/portraits/team-'))return false;
     continue;
    }
    if(!photo.includes('/portraits/studio-1.webp')||!card(p).includes(photo)||!mini(p,2).includes(photo))return false;
    crops.add(photo.match(/style="([^"]+)"/)[1]);
   }
-  return crops.size===16&&crops.has('left:-300%;top:-300%');
+  return crops.size===P.filter(p=>PORTRAIT_IDS[p.id]%640>=624).length;
+ })()`));
+});
+
+test('a mirrored portrait never shares a country or a club with its original',()=>{
+ const {run}=client();
+ assert.ok(run(`(()=>{
+  const by=new Map(PORTRAIT_IDS.map((v,i)=>[v,P[i]]));let pairs=0;
+  for(const [v,p] of by){if(v<640)continue;const q=by.get(v-640);if(!q)continue;pairs++;
+   if(q.nat===p.nat||q.club===p.club||!cardPhoto(p).includes('scaleX(-1)')||cardPhoto(q).includes('scaleX'))return false}
+  return pairs>0;
  })()`));
 });
