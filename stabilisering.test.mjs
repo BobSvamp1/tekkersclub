@@ -639,3 +639,27 @@ test('club records include former players, unknown costs never count as profit a
   assert.match(run('careerPanel(P[0])'),/7.8/);
   assert.match(run("recordTab='sales';clubRecords()"),/Paid — · Sold 100 · Net 95/);
 });
+
+test('portrait sheets cover the catalogue, never repeat within a club and persist across upgrades',()=>{
+  const {run}=client();
+  const ids=run('PORTRAIT_IDS'),clubs=new Set(),counts=new Map();
+  for(const p of run('P')){
+    const id=ids[p.id],key=p.club+'-'+id;
+    assert.ok(Number.isInteger(id)&&id>=0&&id<384);
+    assert.ok(!clubs.has(key));clubs.add(key);
+    counts.set(id,(counts.get(id)||0)+1);
+  }
+  assert.equal(counts.size,384);
+  assert.equal(Math.max(...counts.values()),2);
+  assert.ok(run(`P.every(p=>{
+    const photo=cardPhoto(p),up={...p,evo:true,ovr:p.ovr+1};
+    return card(up).includes(photo)&&mini(p,2).includes(photo)&&
+      (p.pos==='GK'?GKK:SK).every(stat=>card(up).includes('</b>'+stat));
+  })`));
+  for(let i=0;i<8;i++){
+    const image=readFileSync(new URL('./public/portraits/team-'+i+'.webp',import.meta.url));
+    assert.equal(image.toString('ascii',8,16),'WEBPVP8X');
+    assert.equal(image.readUIntLE(24,3)+1,1280);
+    assert.equal(image.readUIntLE(27,3)+1,960);
+  }
+});

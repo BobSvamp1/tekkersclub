@@ -1310,6 +1310,47 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .gt-go{min-height:60px;font-size:24px}
 .gt-in2{display:block;width:100%;margin-top:14px;padding:10px;color:var(--mute);font:600 15px var(--bd);text-align:center}.gt-in2 u{color:#fff;text-underline-offset:3px}
 .gt-foot{margin-top:28px!important}
+/* Studio cards. Preserve existing layout sizes and touch/tilt targets. */
+.card,.mini:not(.empty){
+ --cp:polygon(0 8%,9% 5%,25% 0,75% 0,91% 5%,100% 8%,100% 89%,96% 92%,50% 100%,4% 92%,0 89%);
+ --foil:linear-gradient(145deg,transparent 23%,#fff5 23.2%,transparent 24% 33%,#fff6 33.2%,#fff1 35%,#0002 39%,transparent 39.3% 43%,#fffa 43.2%,transparent 44% 55%,#fff4 55.2%,transparent 59%);
+ --inkplate:#231706;--paper:#fff1cf
+}
+.t-bronze.card,.t-bronze.mini{--inkplate:#301610;--paper:#ffe0cc}
+.t-silver.card,.t-silver.mini{--inkplate:#101b2c;--paper:#f0f7ff}
+.t-prime.card,.t-prime.mini{--inkplate:#320413;--pbg:radial-gradient(ellipse at 68% 28%,#ff5257,#b3072c 38%,#470419 69%)}
+.t-mythic.card,.t-mythic.mini{--inkplate:#160833;--pbg:conic-gradient(from 25deg at 32% 61%,#190541,#5517bb 9%,#8de6ff 10%,#a749fa 11%,#331386 13%,#9f44ff 17%,#190541 21%,#5517bb 72%,#9266fd 76%,#280a62 83%,#190541)}
+.t-totw.card,.t-totw.mini{--inkplate:#0b0b10}
+.card .fr:before{inset:.092em}.card .fr:after{inset:.145em}
+.card .pn{inset:.215em}.mini .pn{inset:.14em}
+.card .pn:before,.mini .pn:before{background:var(--foil),repeating-linear-gradient(125deg,#fff1 0 .025em,transparent .03em .15em),var(--art)}
+.card .ph,.mini .ph{inset:2% 2.1% 1.5%;clip-path:var(--cp);width:auto;height:auto;mask-image:none;-webkit-mask-image:none;filter:none;overflow:hidden;pointer-events:none}
+.ph .photo{position:absolute;display:block;width:77%;aspect-ratio:1;left:25%;top:1%;overflow:hidden;mask-image:linear-gradient(black 95%,transparent);-webkit-mask-image:linear-gradient(black 95%,transparent)}
+.photo img{position:absolute;width:800%;height:600%;max-width:none;display:block}
+.ph .shirt{position:absolute;inset:48% -15% 0 7%;clip-path:polygon(0 35%,11% 18%,36% 4%,50% 13%,64% 4%,89% 18%,100% 35%,100% 100%,0 100%);background:linear-gradient(123deg,#fff4,transparent 28%,#0004 48%,transparent 71%,#0006),repeating-linear-gradient(100deg,#0001 0 1px,transparent 1px 3px),var(--kit)}
+.ph .shirt:before{content:'';position:absolute;left:33%;width:34%;top:-7%;height:19%;border-radius:50%;background:#10101c;border-bottom:.12em solid var(--trim)}
+.ph .shirt:after{content:'';position:absolute;inset:0;background:var(--trim);clip-path:polygon(0 32%,35% 4%,36% 6%,0 36%,0 100%,100% 100%,100% 36%,64% 6%,65% 4%,100% 32%,100% 100%,0 100%)}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 46%,var(--inkplate) 66%,var(--inkplate) 88%,transparent 122%)}
+.ph .face{position:absolute;top:3%;left:21%;width:82%;height:auto}
+.card .r{left:.27em;top:1.04em;width:2.9em}
+.card .r b{font-size:2.72em;letter-spacing:-.05em}
+.card .r span{font-size:1.06em;line-height:1.04}
+.card .fl{top:4.85em;left:.88em;width:1.73em;height:1.13em}
+.card .cr{left:.79em;top:6.25em;width:1.91em;height:2.06em}
+.card .dv,.card .nm:before,.card .st:after{display:none}
+.card .nm,.mini .nm{background:none;clip-path:none;top:62%;height:12%;left:2%;right:2%;line-height:1}
+.card .nm span,.mini .nm span{color:var(--paper);font-weight:800;letter-spacing:0;transform:skewX(-7deg);max-width:96%;padding:0 .06em;text-shadow:0 .065em .12em #0009}
+.card .nm span{font-size:1.53em}
+.card .st{inset:74.4% 6% auto;grid-template:auto / repeat(6,1fr);gap:0;grid-auto-flow:row;padding-top:.23em;border-top:.06em solid var(--m2);color:var(--paper)}
+.card .st span,.card .st span:nth-child(n+4){padding:0;align-items:center;gap:.12em;flex-direction:column;font-size:.64em;line-height:1;letter-spacing:0;text-shadow:0 1px 2px #0006}
+.card .st b{font-size:1.51em;min-width:0}
+.card .stamp{position:absolute;inset:88.4% 0 auto;display:flex;align-items:center;justify-content:center;gap:.48em;color:var(--m1);font-style:italic;letter-spacing:-.1em;font-weight:900;font-size:.84em;line-height:1}
+.stamp:before,.stamp:after{content:'';background:var(--m2);width:1.42em;height:1px}
+.mini .r{left:.075em;top:.47em}
+.mini .nm{top:64%;height:18%}
+.mini .nm span{font-size:.69em}
+.mini .ph:after{background:linear-gradient(transparent 48%,var(--inkplate) 68%)}
+.card .evb{top:.4em;left:37%}
 </style>
 </head><body>
 
@@ -1635,9 +1676,22 @@ function hairSVG(t,xl,xr,g,c,h){const st=`stroke="${shade(c,-.45)}" stroke-opaci
  case 4:return`<ellipse cx="44" cy="21" rx="6" ry="3" fill="#fff" opacity=".18"/>`;
  default:return`<path d="M${xl} 34C${xl-1.5} 17 44 7 57 8.5C65 9.5 ${xr+1.5} 17 ${xr} 33C${xr-2} 25.5 60 21.5 53.5 21.5C46.5 21.5 41.5 25.5 ${xl+1.5} 33Z" fill="${g}"/><path d="M45 10Q52 12 57 18M50 8.5Q58 10 61 16M42 13Q47 15 50 20" ${st}/>`}}
 const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.st[3]-48)/10)+(h%2),1,5),wf:clamp(2+(h>>3)%3+(p.ovr>=86?1:0),1,5)}};
+// Fixed by original player ID. Club changes, new ratings and special
+// editions must never reshuffle the existing catalogue.
+const PORTRAIT_IDS=[100,13,14,235,132,46,358,105,260,55,30,161,340,363,230,145,373,178,383,177,116,308,28,41,353,110,255,50,265,372,172,382,225,376,55,221,17,160,236,277,193,156,361,94,310,200,223,355,101,229,95,89,302,205,336,251,370,345,176,88,342,149,244,195,314,337,24,320,202,165,248,344,17,4,280,51,26,266,236,108,299,250,297,68,271,233,113,292,375,38,105,216,347,249,93,272,175,278,53,341,25,36,230,169,108,311,118,68,152,247,30,281,256,123,171,61,168,271,274,321,369,163,246,125,52,327,291,129,181,23,323,285,9,56,379,162,185,16,315,20,205,312,107,274,80,188,307,6,40,365,39,26,133,47,288,283,92,44,8,187,246,5,4,51,218,349,60,139,262,333,258,103,197,354,279,27,62,49,337,288,212,21,201,31,355,294,65,352,74,326,169,264,371,67,69,272,151,306,268,341,86,267,126,253,240,167,226,153,224,175,42,281,172,303,338,289,216,287,250,273,56,343,18,29,252,352,31,1,301,252,46,357,381,138,79,234,197,135,63,206,1,34,215,382,33,356,235,210,257,304,3,266,122,301,300,359,369,141,344,280,5,269,264,243,134,253,360,11,381,249,284,295,66,293,313,45,14,157,144,190,275,153,213,284,199,378,329,148,339,43,241,240,203,70,261,152,43,186,329,292,267,158,277,325,324,319,322,201,164,18,150,36,208,231,278,313,132,155,308,321,368,367,222,185,148,214,170,239,300,167,189,21,20,296,211,40,52,232,362,98,130,48,35,261,331,200,211,27,173,196,159,290,228,192,335,347,346,285,269,15,210,208,75,111,276,349,192,107,183,9,248,174,150,160,124,351,2,85,48,23,202,47,8,199,78,258,263,15,37,242,0,336,71,237,45,296,103,198,317,328,37,2,109,204,131,238,91,309,217,234,342,112,72,291,84,193,143,299,346,81,104,233,306,316,184,207,254,71,262,119,286,282,270,318,353,270,245,184,195,302,12,204,251,358,357,140,319,365,209,256,83,254,109,228,203,22,273,116,332,222,209,293,3,243,73,265,360,10,310,309,368,19,6,29,364,219,242,289,276,215,154,330,128,19,343,221,64,207,219,142,286,59,311,370,259,162,115,174,137,42,217,275,229,144,166,32,380,44,259,377,231,268,227,194,97,168,348,22,214,237,32,331,354,305,196,255,350,121,287,59,12,213,367,7,282,173,38,223,339,157,227,348,263,298,345,104,220,102,161,244,99,206,180,0,371,34,57,90,7,198,245,304,147,232,226,96,239,179,334,117,260,295,366,149,220,363,181,49,120,359,58,33,212,151,114,317,76,87,218,13,24,35,10,247,186,380,127,16,257,136,351,194,145,96,155,77,297,176,283,366,113,340,39,146,121,156,191,383,298,224,356,307,41,316,28,374,182,241,106,11,82,225,164,115,54,305,279,238,146,25];
+function cardPhoto(p){
+ const n=PORTRAIT_IDS[p.id]??(hsh(p.id)%384),club=CLUBS[p.club];
+ const col=n%8,row=Math.floor(n/8)%6;
+ return `<div class="ph" style="--kit:${club.c1};--trim:${club.c2}"><i class="shirt"></i><span class="photo"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/team-${Math.floor(n/48)}.webp"></span></div>`;
+}
+document.addEventListener('error',event=>{
+ const img=event.target,id=img?.dataset?.portrait;
+ if(id==null||!P[id]||!img.closest('.photo'))return;
+ img.closest('.ph').innerHTML=face(P[id],1);
+},true);
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}<div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="gl"></i></div>`}
-const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i><div class="ph">${face(p,1)}</div><div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+ return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true">TC</i><i class="gl"></i></div>`}
+const mini=(p,ch)=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span>${esc(p.last)}</span></div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* ---------- packs v2 ---------- */
 const PK_CRIMP=(()=>{const n=22,d=1.3,top=[],bot=[];for(let i=0;i<=n;i++){const x=(i/n*100).toFixed(2);top.push(`${x}% ${i%2?d:0}%`);bot.unshift(`${x}% ${i%2?100-d:100}%`)}return`polygon(${top.join(',')},${bot.join(',')})`})();
 document.documentElement.style.setProperty('--crimp',PK_CRIMP);
