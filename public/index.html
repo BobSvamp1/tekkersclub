@@ -1325,12 +1325,9 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .card .pn{inset:.215em}.mini .pn{inset:.14em}
 .card .pn:before,.mini .pn:before{background:var(--foil),repeating-linear-gradient(125deg,#fff1 0 .025em,transparent .03em .15em),var(--art)}
 .card .ph,.mini .ph{inset:2% 2.1% 1.5%;clip-path:var(--cp);width:auto;height:auto;mask-image:none;-webkit-mask-image:none;filter:none;overflow:hidden;pointer-events:none}
-.ph .photo{position:absolute;display:block;width:77%;aspect-ratio:1;left:25%;top:1%;overflow:hidden;mask-image:linear-gradient(black 95%,transparent);-webkit-mask-image:linear-gradient(black 95%,transparent)}
+.ph .photo{position:absolute;display:block;width:83%;aspect-ratio:1;left:21%;top:1%;overflow:hidden;mask-image:linear-gradient(black 80%,transparent 100%);-webkit-mask-image:linear-gradient(black 80%,transparent 100%)}
 .photo img{position:absolute;width:800%;height:600%;max-width:none;display:block}
-.ph .shirt{position:absolute;inset:44% -16% 0 8%;clip-path:polygon(0 31%,10% 18%,35% 4%,39% 7%,45% 10%,50% 11%,55% 10%,61% 7%,65% 4%,90% 18%,100% 31%,100% 100%,0 100%);background:linear-gradient(123deg,#fff4,transparent 28%,#0004 48%,transparent 71%,#0006),repeating-linear-gradient(100deg,#0001 0 1px,transparent 1px 3px),var(--kit)}
-.ph .shirt:before{content:'';position:absolute;left:33%;width:34%;top:-6%;height:20%;border-radius:50%;background:#10101c;border-bottom:.12em solid var(--trim)}
-.ph .shirt:after{content:'';position:absolute;inset:0;background:var(--trim);clip-path:polygon(0 24%,32% 6%,32% 8%,0 26%,0 100%,100% 100%,100% 26%,68% 8%,68% 6%,100% 24%,100% 100%,0 100%)}
-.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 51%,var(--inkplate) 66%,var(--inkplate) 88%,transparent 122%)}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 41%,var(--inkplate) 58%,var(--inkplate) 88%,transparent 122%)}
 .ph .face{position:absolute;top:3%;left:21%;width:82%;height:auto}
 .card .r{left:.27em;top:1.04em;width:2.9em}
 .card .r b{font-size:2.72em;letter-spacing:-.05em}
@@ -1349,7 +1346,7 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .mini .r{left:.075em;top:.47em}
 .mini .nm{top:64%;height:18%}
 .mini .nm span{font-size:.69em}
-.mini .ph:after{background:linear-gradient(transparent 48%,var(--inkplate) 68%)}
+.mini .ph:after{background:linear-gradient(transparent 43%,var(--inkplate) 60%)}
 .card .evb{top:.4em;left:37%}
 </style>
 </head><body>
@@ -1680,9 +1677,9 @@ const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.
 // editions must never reshuffle the existing catalogue.
 const PORTRAIT_IDS=[100,13,14,235,132,46,358,105,260,55,30,161,340,363,230,145,373,178,383,177,116,308,28,41,353,110,255,50,265,372,172,382,225,376,55,221,17,160,236,277,193,156,361,94,310,200,223,355,101,229,95,89,302,205,336,251,370,345,176,88,342,149,244,195,314,337,24,320,202,165,248,344,17,4,280,51,26,266,236,108,299,250,297,68,271,233,113,292,375,38,105,216,347,249,93,272,175,278,53,341,25,36,230,169,108,311,118,68,152,247,30,281,256,123,171,61,168,271,274,321,369,163,246,125,52,327,291,129,181,23,323,285,9,56,379,162,185,16,315,20,205,312,107,274,80,188,307,6,40,365,39,26,133,47,288,283,92,44,8,187,246,5,4,51,218,349,60,139,262,333,258,103,197,354,279,27,62,49,337,288,212,21,201,31,355,294,65,352,74,326,169,264,371,67,69,272,151,306,268,341,86,267,126,253,240,167,226,153,224,175,42,281,172,303,338,289,216,287,250,273,56,343,18,29,252,352,31,1,301,252,46,357,381,138,79,234,197,135,63,206,1,34,215,382,33,356,235,210,257,304,3,266,122,301,300,359,369,141,344,280,5,269,264,243,134,253,360,11,381,249,284,295,66,293,313,45,14,157,144,190,275,153,213,284,199,378,329,148,339,43,241,240,203,70,261,152,43,186,329,292,267,158,277,325,324,319,322,201,164,18,150,36,208,231,278,313,132,155,308,321,368,367,222,185,148,214,170,239,300,167,189,21,20,296,211,40,52,232,362,98,130,48,35,261,331,200,211,27,173,196,159,290,228,192,335,347,346,285,269,15,210,208,75,111,276,349,192,107,183,9,248,174,150,160,124,351,2,85,48,23,202,47,8,199,78,258,263,15,37,242,0,336,71,237,45,296,103,198,317,328,37,2,109,204,131,238,91,309,217,234,342,112,72,291,84,193,143,299,346,81,104,233,306,316,184,207,254,71,262,119,286,282,270,318,353,270,245,184,195,302,12,204,251,358,357,140,319,365,209,256,83,254,109,228,203,22,273,116,332,222,209,293,3,243,73,265,360,10,310,309,368,19,6,29,364,219,242,289,276,215,154,330,128,19,343,221,64,207,219,142,286,59,311,370,259,162,115,174,137,42,217,275,229,144,166,32,380,44,259,377,231,268,227,194,97,168,348,22,214,237,32,331,354,305,196,255,350,121,287,59,12,213,367,7,282,173,38,223,339,157,227,348,263,298,345,104,220,102,161,244,99,206,180,0,371,34,57,90,7,198,245,304,147,232,226,96,239,179,334,117,260,295,366,149,220,363,181,49,120,359,58,33,212,151,114,317,76,87,218,13,24,35,10,247,186,380,127,16,257,136,351,194,145,96,155,77,297,176,283,366,113,340,39,146,121,156,191,383,298,224,356,307,41,316,28,374,182,241,106,11,82,225,164,115,54,305,279,238,146,25];
 function cardPhoto(p){
- const n=PORTRAIT_IDS[p.id]??(hsh(p.id)%384),club=CLUBS[p.club];
+ const n=PORTRAIT_IDS[p.id]??(hsh(p.id)%384);
  const col=n%8,row=Math.floor(n/8)%6;
- return `<div class="ph" style="--kit:${club.c1};--trim:${club.c2}"><span class="photo"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/team-${Math.floor(n/48)}.webp"></span><i class="shirt"></i></div>`;
+ return `<div class="ph"><span class="photo"><img alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%" src="/portraits/team-${Math.floor(n/48)}.webp"></span></div>`;
 }
 document.addEventListener('error',event=>{
  const img=event.target,id=img?.dataset?.portrait;
