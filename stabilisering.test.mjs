@@ -640,6 +640,11 @@ test('club records include former players, unknown costs never count as profit a
   assert.match(run("recordTab='sales';clubRecords()"),/Paid — · Sold 100 · Net 95/);
 });
 
+test("every nationality draws from multiple portrait sheets",()=>{
+ const {run}=client();
+ assert.ok(run(`[...new Set(P.map(p=>p.nat))].every(n=>new Set(P.filter(p=>p.nat===n&&!STUDIO_PLAYERS.includes(p.id)).map(p=>Math.floor(PORTRAIT_IDS[p.id]/48))).size>=6)`));
+});
+
 test('portrait sheets cover the catalogue, never repeat within a club and persist across upgrades',()=>{
   const {run}=client();
   const ids=run('PORTRAIT_IDS'),clubs=new Set(),counts=new Map();
