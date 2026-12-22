@@ -474,6 +474,16 @@ if(!count){
   const ids=JSON.parse(run(`JSON.stringify([...new Set(P.map(p=>PORTRAIT_IDS[p.id]??natPortrait(p)))])`));
   for(const id of ids)assert.ok(existsSync(new URL('public/portraits/face/'+id+'.webp',import.meta.url)),'face '+id);
  });
+ test('the player model file is complete: three levels of detail, valid bones, weights and triangles',()=>{
+  const b=readFileSync(new URL('public/models/player.bin',import.meta.url)),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n).toString()),v=4+n,x=v+h.n*28;
+  assert.equal(h.bones.length,16);assert.equal(h.inv.length,256);assert.ok(h.inv.every(Number.isFinite));
+  const total=[...h.lod,...h.hair].reduce((a,c)=>a+c,0);assert.equal(b.length,x+total*2);assert.ok(b.length<700*1024);
+  assert.ok(h.lod[0]<=78000&&h.lod[1]<=21000&&h.lod[2]<=9600,'triangle budget '+h.lod);
+  for(let i=0;i<total;i++)assert.ok(b.readUInt16LE(x+i*2)<h.n);
+  for(let i=0;i<h.n;i++){const o=v+i*28;assert.equal(b[o+20]+b[o+21]+b[o+22]+b[o+23],255);for(let k=16;k<20;k++)assert.ok(b[o+k]<16)}
+  const O=JSON.parse(run("(()=>{window.setup(716,75,75,1);const p=pl(1,7);return JSON.stringify(Object.keys(g3Rig(p,g3Pose(p,500,16))))})()"));
+  for(const k of h.bones)assert.ok(O.includes(k),k);
+ });
  test('hips oppose the shoulders and recovery blending never leaks across replay cuts',()=>{
   const [hip,tw,first,finished,replayed]=run(`(()=>{
    window.setup(715,75,75,1);

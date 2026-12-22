@@ -1,0 +1,1 @@
+How public/models/player.bin was made. Body: MakeHuman base mesh and targets (assets are CC0, github.com/makehumancommunity/makehuman). kit.py drapes the kit with cl.c, pack.py writes the file, faces.py paints the card portraits onto the head.
