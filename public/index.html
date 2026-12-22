@@ -1506,6 +1506,7 @@ body.nu small:not(:is(.pack,.card,.sb) *),.plg span,.season-steps span,.instr>*:
 #view .pack:not(.big) :is(.pk-stars,.pk-holo){animation:none}#view .st-p.on .pack :is(.pk-stars){animation:pktw 1.8s ease-in-out infinite alternate}
 #clm{display:block;height:1px}
 #view .dly,#view .st-o{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.srow2 .sval{flex:none;padding:9px 13px;border-radius:8px;background:var(--p3);font:600 15px/1 var(--bd);color:#fff}
 </style>
 </head><body class="nu">
 
@@ -4089,16 +4090,21 @@ const G3FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 vW;in vec3 vN;in vec2 vU;in vec4 vL;in vec3 vC;in vec3 vO;
 uniform vec3 uCol,uCol2,uSun,uSunC,uSky,uGnd,uEye,uFogC;
-uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uShK,uExp,uFog0;
+uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uShK,uExp,uFog0,uQ;uniform vec2 uRes;
 uniform vec4 uUVT;uniform sampler2D uTex;uniform sampler2DShadow uSh;
 #ifdef GROUND
-uniform vec4 uPl[26];uniform int uNP;uniform vec4 uRing;uniform float uWet,uSnow;uniform sampler2D uDet;uniform vec3 uDetM;
+uniform vec4 uPl[26];uniform int uNP;uniform vec4 uRing;uniform float uWet,uSnow,uNight;uniform sampler2D uDet;uniform vec3 uDetM;
 #endif
 out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float shad(){vec3 c=vL.xyz/vL.w*.5+.5;if(c.z>.999||c.x<0.||c.x>1.||c.y<0.||c.y>1.)return 1.;vec2 t=uShK/vec2(textureSize(uSh,0));float s=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uSh,vec3(c.xy+vec2(i,j)*t,c.z-.0009));return s/9.;}
+#ifdef GROUND
+/* a wide, soft look at the shadow map: only big shadows (the stands) fill it, so their edge can melt out over a couple of metres while players keep a crisp shadow */
+float wide(float r){vec3 c=vL.xyz/vL.w*.5+.5;if(c.z>.999||c.x<0.||c.x>1.||c.y<0.||c.y>1.)return 1.;vec2 t=r/vec2(textureSize(uSh,0));float a=hash(gl_FragCoord.xy)*6.283,s=0.;
+ for(int i=0;i<14;i++){float k=float(i)+.5,q=sqrt(k/14.),b=k*2.39996+a;s+=texture(uSh,vec3(c.xy+vec2(cos(b),sin(b))*q*t,c.z-.0016));}return s/14.;}
+#endif
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}
@@ -4116,7 +4122,7 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
  n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
  float grass=smoothstep(.56,.8,base.g/(base.r+base.b+.05));
- {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.60,.98,.28);base=mix(base,mix(gc,base*vec3(.9,.95,.5),.3),grass);}
+ {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.375,.60,.19);base=mix(base,mix(gc,base*vec3(.70,.60,.40),.3),grass);}
  /* blades at three sizes. The middle one is stretched away from the camera, so tufts read as standing grass; it is
     sized to stay visible at the distance the match is watched from, where single blades have already blurred together */
  vec3 d1=texture(uDet,wp*.34).rgb/uDetM,d2=texture(uDet,mat2(.8,-.6,.6,.8)*wp*.085+.37).rgb/uDetM,d3=texture(uDet,wp*vec2(.19,.062)+vec2(.13,.71)).rgb/uDetM;
@@ -4124,7 +4130,7 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  float tuft=clamp(1.+bl*.75+b2*.55+b3*1.15,.35,1.75);
  vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35);
  float pv=vn(wp*.13)*.65+vn(wp*.37+9.)*.35;
- vec3 tint=mix(vec3(1.05,1.,.86),vec3(.94,1.01,.98),smoothstep(.2,.8,pv));
+ vec3 tint=mix(vec3(1.06,1.,.84),vec3(.90,1.,1.02),smoothstep(.2,.8,pv));
  base=mix(base,base*det*tint*(.95+.1*n2),grass);
  N=normalize(N+vec3(n4-.5+bl*.6,0.,n1-.5-bl*.4)*.12*grass*(1.-uWet*.6));spec*=1.-.7*grass;
  if(uSnow>0.){float f=vn(wp*.35)*.5+vn(wp*1.1+3.7)*.3+vn(wp*4.3)*.2;float cov=smoothstep(.32,.62,f)*.85+.1;
@@ -4133,23 +4139,33 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
   if(grass<.5&&base.r>.5)base=mix(base,vec3(.12,.32,.85),uSnow);}
  /* wet grass is darker and deeper green; only the tips of the tufts catch the light, never a white sheet */
  base*=mix(vec3(1),vec3(.60,.69,.62),uWet*grass);spec+=uWet*grass*.10*smoothstep(1.05,1.5,tuft);gl=mix(gl,18.,uWet*grass);
- float ao=1.,mate=0.;for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;float r2=dot(d,d);ao*=1.-q.w*exp(-r2/(q.z*q.z));
+ float ao=1.,mate=0.;{vec2 e=min(wp-vec2(-4.4,-4.5),vec2(72.4,109.5)-wp);float m=min(e.x,e.y);ao*=1.-.42*exp(-max(m,0.)*max(m,0.)*.55);ao*=1.-.1*exp(-max(m,0.)*.28);}for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;float r2=dot(d,d);ao*=1.-q.w*exp(-r2/(q.z*q.z));
+  /* floodlights in the four corners: everyone throws a faint star of shadows */
+  if(uNight>.5&&r2<42.&&i<uNP-1)for(int k=0;k<4;k++){vec2 L=vec2(k%2==0?-14.:82.,k<2?-14.:119.),v=q.xy-L;float dl=length(v),ln=min(5.5,dl*.085);v/=dl;float u=clamp(dot(d,v),0.,ln),w=.24+u*.07;vec2 z=d-v*u;ao*=1.-.3*(1.-.65*u/ln)*exp(-dot(z,z)/(w*w));}
   if(q.z<0.){float r=sqrt(r2),R=-q.z*1.3,w=max(.05,.5*footprint);mate=max(mate,max(.2*(1.-smoothstep(R-w,R+w,r)),.95*(1.-smoothstep(.075-w,.075+w,abs(r-R)))));}}
  float edge=abs(length(wp-uRing.xy)-uRing.z);
  float aa=max(.045,.5*footprint);
  float ring=uRing.w*(1.-smoothstep(.075-aa,.075+aa,edge));
 #endif
- float nd=max(dot(N,uSun),0.),sh=shad();vec3 V=normalize(uEye-vW),H=normalize(uSun+V);
+ float nd=max(dot(N,uSun),0.),sh=shad();
+#ifdef GROUND
+ if(uQ>.5){float w=wide(17.);sh=mix(sh,max(w,.17),smoothstep(.3,.62,1.-w));}
+#endif
+ vec3 V=normalize(uEye-vW),H=normalize(uSun+V);
  float sp=pow(max(dot(N,H),0.),gl)*spec*(gl+8.)/30.;
  vec3 amb=mix(uGnd,uSky,N.y*.5+.5);
+#ifdef GROUND
+ amb*=mix(.62,1.,uSnow);
+#endif
  vec3 col=base*(amb+uSunC*nd*sh)+uSunC*sp*sh*step(0.,nd);
  col+=uRim*pow(1.-max(dot(N,V),0.),3.)*uSky*(base+.04)*3.;
+ if(uRim>.05){float e=pow(1.-max(dot(N,V),0.),2.5)*smoothstep(-.1,.7,N.y+.35);col+=e*uRim*3.2*(uSky*.9+uSunC*.22*(.35+.65*sh));}
  col+=base*uEm*4.;
 #ifdef GROUND
  col*=ao;col=mix(col,vec3(.08,.55,1.)*1.5,mate*(1.-ring));col=mix(col,vec3(1.,.8,.25)*1.6,ring);
 #endif
  col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
- col=aces(col*uExp);o=vec4(pow(col,vec3(1./2.2)),a);}`;
+ col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.42*dot(q,q);float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,1.06);}o=vec4(pow(col,vec3(1./2.2)),a);}`;
 const G3SFS=`#version 300 es
 precision mediump float;out vec4 o;void main(){o=vec4(1);}`;
 
@@ -4941,9 +4957,9 @@ function g3New(cv){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  g.shTex=dt;g.shFb=fb;g.shSz=SZ;g.white=g3Tex(gl,(()=>{const c=g3Cv(2,2),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);return c})());
  M.g3=g;drawStatic();g3Scene(g);g3Parts(g);g.bR=g3M();g.lb=null;
- const W={day:{sun:[-.55,.76,-.4],sc:[2.25,2.08,1.82],sky:[.3,.38,.52],gnd:[.13,.15,.1],fog:'#9fb4cc',fd:.0018,ex:.9,em:.12,clr:[.62,.72,.84]},
-  night:{sun:[.25,.9,.36],sc:[1.95,2.05,2.3],sky:[.07,.09,.17],gnd:[.03,.04,.03],fog:'#0b1124',fd:.0035,ex:.95,em:1.6,clr:[.02,.03,.07]},
-  rain:{sun:[-.35,.88,-.3],sc:[1.25,1.3,1.42],sky:[.5,.55,.63],gnd:[.17,.19,.17],fog:'#59636f',fd:.007,ex:1.05,em:.5,wet:1,clr:[.34,.38,.43]},
+ const W={day:{sun:[-.55,.76,-.4],sc:[2.35,2.12,1.74],sky:[.46,.56,.74],gnd:[.17,.2,.15],fog:'#9fb4cc',fd:.0022,ex:.92,em:.12,clr:[.62,.72,.84]},
+  night:{sun:[.25,.9,.36],sc:[2.25,2.35,2.6],sky:[.13,.17,.3],gnd:[.05,.06,.06],fog:'#0f1a33',fd:.0035,ex:1.02,lamps:1,em:1.6,clr:[.02,.03,.07]},
+  rain:{sun:[-.35,.88,-.3],sc:[1.25,1.3,1.42],sky:[.5,.55,.63],gnd:[.17,.19,.17],fog:'#59636f',fd:.007,ex:1.2,em:.5,wet:1,clr:[.34,.38,.43]},
   snow:{sun:[-.45,.82,-.35],sc:[1.7,1.72,1.85],sky:[.62,.67,.76],gnd:[.42,.44,.48],fog:'#c4ccd7',fd:.006,ex:.95,em:.35,snow:1,clr:[.75,.79,.85]}}[M.wx]||{};
  const l=Math.hypot(...W.sun);W.sun=W.sun.map(v=>v/l);g.W=W;g.LVP=g3ArenaLight(W.sun);return g}
 /* The sun is fixed for the match. Fit the full stadium once so pans and
@@ -4965,8 +4981,11 @@ function sizeMatchCanvas(cv,W,H,dpr){
  if(cv.width!==w)cv.width=w;
  if(cv.height!==h)cv.height=h;
 }
+/* graphics: auto, high or smooth, remembered on this device */
+const GFX={v:(()=>{try{return localStorage.getItem('tk_gfx')||'auto'}catch(e){return'auto'}})()};
+ACT.gfx=()=>{const o=['auto','high','smooth'];GFX.v=o[(o.indexOf(GFX.v)+1)%3];try{localStorage.setItem('tk_gfx',GFX.v)}catch(e){}setOpen()};
 function g3Size(W,H){
- const g=M.g3;if(!g.cap&&W*H>7e5)g.cap=Math.max(1,Math.min(2,Math.sqrt(3.2e6/(W*H))));/* big windows: about 3 million pixels at most */const d=Math.min(devicePixelRatio||1,g.cap||2);
+ const g=M.g3;if(g.q===undefined){g.q=GFX.v!=='smooth';if(GFX.v==='smooth')g.cap=1}if(!g.cap&&W*H>7e5)g.cap=Math.max(1,Math.min(2,Math.sqrt(3.2e6/(W*H))));/* big windows: about 3 million pixels at most */const d=Math.min(devicePixelRatio||1,g.cap||2);
  sizeMatchCanvas(g.cv,W,H,d);
  sizeMatchCanvas(M.ctx.canvas,W,H,M.geo.dpr);
  g.dpr=d;
@@ -4982,7 +5001,7 @@ function g3P(x,y,z){const g=M.g3,G=M.geo,m=g.VP,X=x*68,Y=z||0,Z=y*105,cx=m[0]*X+
 const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15],iw=1/Math.max(.01,w);return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w)),w}};
 function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
- if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%90===0&&g.frame>120&&g.ft>21&&Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05)){g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
+ if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%90===0&&g.frame>120&&g.ft>21&&GFX.v!=='high'){if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
  g3Size(G.W,G.H);
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
@@ -5013,14 +5032,14 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  /* ---- main pass ---- */
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,g.cv.width,g.cv.height);gl.clearColor(W.clr[0],W.clr[1],W.clr[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,g.shTex);
- const use=pp=>{gl.useProgram(pp.p);const U=pp.U;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uTex,0);gl.uniform1f(U.uShK,M.wx==='rain'||M.wx==='snow'?2.2:1.15);pp.c={};return pp};
+ const use=pp=>{gl.useProgram(pp.p);const U=pp.U;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uTex,0);gl.uniform1f(U.uShK,M.wx==='rain'||M.wx==='snow'?2.2:1.15);gl.uniform1f(U.uQ,g.q?1:0);gl.uniform2f(U.uRes,g.cv.width,g.cv.height);pp.c={};return pp};
  let cur=null;const set=(k,v,f)=>{if(cur.c[k]===v)return;cur.c[k]=v;const L=cur.U[k];if(L==null)return;f(L,v)},f1=(L,v)=>gl.uniform1f(L,v),f3=(L,v)=>gl.uniform3fv(L,v);
  const dr=(m,mt,o)=>{o=o||{};gl.uniformMatrix4fv(cur.U.uM,false,mt||I);set('uCol',o.col||WH,f3);set('uCol2',o.col2||o.col||WH,f3);set('uSplit',o.split==null?-1:o.split,f1);set('uSpec',o.spec==null?.25:o.spec,f1);set('uGloss',o.gloss||24,f1);set('uRim',o.rim||0,f1);set('uEm',o.em||0,f1);set('uA',o.a==null?1:o.a,f1);
   const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);gl.uniform1f(cur.U.uTexOn,tx?1:0)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
   gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)},WH=[1,1,1],UV1=[1,1,0,0];
  /* ground with contact shadows and the carrier ring */
  cur=use(pr.g);{const U=cur.U,A=[],mk=M.ctl&&!M.rep&&!M.intro&&!M.over,you=mk?M.ctl.me:null;let n=0;for(const r of rigs){if(n>=24)break;const q=r.p,tm=mk&&!q.ref&&q.side===0&&q!==you?-1:1,air=1-.5*g3Ramp(r.J.lift,.05,.38);A.push(q.x*68,q.y*105,.55*G3C.PS*tm,.42*air);n++}if(showBall){A.push(bx,bz,.32,.5*Math.max(0,1-(by-G3C.BR)*.7));n++}
-  gl.uniform4fv(U.uPl,new Float32Array(Math.max(4,A.length)).map((v,i)=>A[i]||0));gl.uniform1i(U.uNP,n);const ca=mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;gl.uniform4fv(U.uRing,ca?[ca.x*68,ca.y*105,.78*G3C.PS,.85]:[0,0,0,0]);gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uSnow,W.snow||0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
+  gl.uniform4fv(U.uPl,new Float32Array(Math.max(4,A.length)).map((v,i)=>A[i]||0));gl.uniform1i(U.uNP,n);const ca=mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;gl.uniform4fv(U.uRing,ca?[ca.x*68,ca.y*105,.78*G3C.PS,.85]:[0,0,0,0]);gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps&&g.q?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  /* stands, roofs, posts, boards */
  cur=use(pr.m);dr(g.mS,null,{spec:.08,gloss:10});dr(g.mR,null,{spec:.05});dr(g.mP,null,{spec:.6,gloss:60});dr(g.mBd,null,{spec:.2});dr(g.mL,null,{col:[1,.97,.9],em:W.em});
@@ -5060,7 +5079,7 @@ function g3NetBulge(g,n){
  gl.bindBuffer(gl.ARRAY_BUFFER,n.back.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(P))}
 function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],H=g3Hex,
  C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
- const sk={col:C.sk,spec:.18,gloss:18,rim:.1},cl={spec:.12,gloss:14,rim:.12};
+ const sk={col:C.sk,spec:.18,gloss:18,rim:.2},cl={spec:.12,gloss:14,rim:.24};
  dr(P.torso,O.torso,{...cl,tex:g3Shirt(g,p)});dr(P.shorts,O.shorts,{...cl,col:C.sh});dr(P.neck,O.neck,sk);dr(P.head,O.head,sk);
  const hair=P.hair[g3Build(p).style];
  if(hair)dr(hair,O.head,{col:C.hc,spec:.055,gloss:12,rim:.09});
@@ -6414,7 +6433,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 /* ---------- settings ---------- */
 function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
- ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}</div>
+ ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}<button class="srow2" data-a="gfx"><span><b>Match graphics</b><small>${{auto:'Picks what your device can handle',high:'Best looking',smooth:'Best for older phones and battery'}[GFX.v]}</small></span><em class="sval">${{auto:'Auto',high:'High',smooth:'Smooth'}[GFX.v]}</em></button></div>
  <div class="sgrp">${AC.token&&(pushOK()||isIOS())?sw('pushT',PUSH.on,'Push notifications',pushOK()?'Friend requests, invites and sales when the game is closed':'Add the game to your home screen first'):''}${PUSH.on?'<button class="srow2" data-a="pushTest"><span><b>Send a test notification</b><small>Check that notifications reach this device</small></span><i class="chev"></i></button>':''}</div>
  <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
