@@ -733,26 +733,14 @@ test('squad and bench cards show three current attributes for each natural posit
  }
 });
 
-test('chest-up portraits have distinct crops on both card sizes and cover every player',()=>{
+test('every portrait has its own small file, used by both card sizes',()=>{
  const {run}=client();
- const sheet=readFileSync(new URL('./public/portraits/studio-1.webp',import.meta.url));
- assert.equal(sheet.readUIntLE(24,3)+1,1224);
- assert.equal(sheet.readUIntLE(27,3)+1,1224);
- assert.ok(run(`(()=>{
-  const crops=new Set();
-  for(const p of P){
-   const photo=cardPhoto(p);
-   if(!photo.includes('photo studio'))return false;
-   if(PORTRAIT_IDS[p.id]>=640){if(!photo.includes("/portraits/extra-1.webp")||!photo.includes("height:800%"))return false;continue}
-   if(PORTRAIT_IDS[p.id]<624){
-    if(!photo.includes('/portraits/team-'))return false;
-    continue;
-   }
-   if(!photo.includes('/portraits/studio-1.webp')||!card(p).includes(photo)||!mini(p,2).includes(photo))return false;
-   crops.add(photo.match(/style="([^"]+)"/)[1]);
-  }
-  return crops.size===P.filter(p=>PORTRAIT_IDS[p.id]>=624&&PORTRAIT_IDS[p.id]<640).length;
- })()`));
+ for(const id of run('PORTRAIT_IDS')){
+  const f=readFileSync(new URL('./public/portraits/hi/'+id+'.webp',import.meta.url));
+  assert.equal(f.toString('ascii',8,16),'WEBPVP8X');
+  assert.ok(f.length<60000);
+ }
+ assert.ok(run(`P.every(p=>{const photo=cardPhoto(p);return photo.includes('/portraits/hi/'+PORTRAIT_IDS[p.id]+'.webp')&&card(p).includes(photo)&&mini(p,2).includes(photo)})`));
 });
 
 test('catalogue portraits use original images without mirroring',()=>{

@@ -1500,6 +1500,12 @@ body.nu small:not(:is(.pack,.card,.sb) *),.plg span,.season-steps span,.instr>*:
  .ec-hg button:hover{background:var(--p2)}.ec-hs+.ec-hw .ec-hg button{background:var(--p2)}.ec-hs+.ec-hw .ec-hg .on{background:var(--p3)}.ec-hs+.ec-hw .ec-hq2 button:not(.on){background:var(--p2)}
 }
 @media (max-height:700px) and (max-width:859px){.ec-hs{height:210px}}
+/* small cards and packs hold still: the glitter and layered shadows are for the ones shown large */
+:is(.cell,.slot,.bnr,.mini) .pn::after,.mini .pn::after{animation:none}
+.cell .card,.cell .card .fl,.cell .card .cr,.cell .card .ph{filter:none}.cell .card .gl{mix-blend-mode:normal;opacity:.35}
+#view .pack:not(.big) :is(.pk-stars,.pk-holo){animation:none}#view .st-p.on .pack :is(.pk-stars){animation:pktw 1.8s ease-in-out infinite alternate}
+#clm{display:block;height:1px}
+#view .dly,#view .st-o{content-visibility:auto;contain-intrinsic-size:auto 420px}
 </style>
 </head><body class="nu">
 
@@ -1844,19 +1850,13 @@ const xtra=p=>{const h=hsh(p.id+7);return{sm:p.pos==='GK'?1:clamp(Math.round((p.
 const PORTRAIT_IDS=[211,25,571,108,291,30,431,542,181,629,358,407,162,94,640,442,73,519,329,157,350,317,36,324,117,532,554,55,363,477,417,90,404,341,78,232,2,156,216,112,118,461,333,555,45,228,109,60,429,592,445,582,5,3,535,613,336,176,110,236,502,494,273,426,380,680,459,483,523,575,99,85,23,641,122,526,39,452,141,215,568,619,321,681,337,280,193,126,682,642,18,130,349,182,496,242,434,643,480,614,644,433,271,149,348,645,327,15,72,618,604,264,625,289,50,92,245,189,155,569,438,56,402,451,683,581,0,24,285,361,298,170,319,684,513,147,159,31,42,481,512,35,421,365,413,435,646,299,293,87,305,473,47,300,578,279,240,322,41,440,479,410,577,76,204,84,485,647,344,38,589,140,522,579,476,8,346,597,432,572,98,43,558,303,238,487,544,64,474,545,51,261,71,116,369,283,114,587,152,617,354,343,180,371,144,685,338,106,1,281,318,286,454,295,557,686,648,576,251,381,83,63,398,649,387,687,650,297,312,241,302,548,688,209,458,190,392,607,70,463,651,652,210,689,509,635,120,653,145,492,339,274,609,294,563,74,355,506,382,177,308,128,243,82,654,226,418,655,366,360,246,583,408,307,623,17,488,377,633,88,599,565,13,447,229,543,559,620,690,323,267,249,467,691,351,166,385,692,693,326,287,347,150,541,288,656,428,471,537,475,504,422,448,486,470,657,527,427,658,497,135,456,143,415,394,223,414,127,462,97,278,615,573,37,27,478,275,131,694,32,370,388,395,552,334,263,659,40,247,600,171,34,520,495,6,53,67,595,409,4,525,508,59,386,161,695,660,266,449,328,608,469,105,175,111,561,389,465,696,306,356,10,661,367,697,57,591,7,546,167,536,528,372,22,621,662,663,547,270,44,310,20,233,104,138,368,121,26,154,393,91,133,269,276,69,119,580,664,516,665,244,258,637,21,499,203,129,605,515,101,698,254,173,332,187,489,611,62,33,29,666,472,484,65,54,359,11,311,259,353,437,260,531,406,399,309,164,123,214,424,534,282,315,262,510,125,89,419,667,46,699,668,493,320,533,603,464,16,700,566,397,669,524,14,570,670,457,584,560,107,636,80,296,66,158,585,375,68,550,292,511,113,390,466,172,453,252,671,163,672,12,455,257,205,239,178,553,439,335,564,314,28,49,256,673,160,500,482,443,701,468,137,631,627,134,186,601,401,77,169,507,521,517,674,624,115,100,208,191,277,212,529,638,675,606,676,425,403,460,139,376,562,491,342,540,253,313,574,301,325,590,501,594,383,518,79,384,622,168,93,61,378,142,539,185,9,416,86,124,628,598,330,420,610,411,52,201,612,248,505,345,556,75,272,357,192,316,255,352,58,331,567,304,151,96,81,48,639,19,498,340,444,290,677,678,362,136,593,373,396,679,530,602,132,95,441,102,265,391,103];
 /* a player outside the catalogue borrows from someone of the same country */
 function natPortrait(p){const L=P.filter(q=>q.id<640&&q.nat===p.nat);return L.length?PORTRAIT_IDS[L[hsh(p.id)%L.length].id]:hsh(p.id)%624}
-function facePic(p){
- const id=PORTRAIT_IDS[p.id]??natPortrait(p),extra=id>=640,studio=id>=624&&!extra;
- const n=extra?id-640:studio?id-624:id;
- const cols=studio?4:8,rows=extra?8:studio?4:6;
- const col=n%cols,row=Math.floor(n/cols)%rows;
- const sheet=extra?'extra-1':studio?'studio-1':'team-'+Math.floor(n/48);
- return `<span class="photo studio${extra?' extra':''}"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}"${studio?'':` data-hi="${id}"`} style="left:-${col*100}%;top:-${row*100}%${extra?';height:800%':''}" src="/portraits/${sheet}.webp?v=2"></span>`;
-}
-/* a card shown large swaps its 160 px tile for a sharper 320 px file of the same portrait; small cards never fetch it */
-document.addEventListener('load',e=>{const o=e.target,id=o&&o.dataset&&o.dataset.hi;if(!id)return;const b=o.parentElement;if(!b)return;
- const w=Math.max((b.offsetWidth||0)*(b.currentCSSZoom||1),b.getBoundingClientRect().width)*(window.devicePixelRatio||1);if(w<165)return;
- const n=new Image();n.alt='';n.dataset.portrait=o.dataset.portrait;n.style.cssText='left:0;top:0;width:100%;height:100%';n.src=o.src.replace(/[^/]+$/,'hi/'+id+'.webp');delete o.dataset.hi;
- n.decode().then(()=>{if(o.isConnected)o.replaceWith(n)}).catch(()=>{})},true);
+/* one small file per portrait: a page only fetches and unpacks the faces that are on screen */
+function facePic(p){const id=PORTRAIT_IDS[p.id]??natPortrait(p);
+ return `<span class="photo studio${id>=640?' extra':''}"><img alt="" decoding="async" loading="lazy" data-portrait="${p.id}" data-face="${id}" style="left:0;top:0;width:100%;height:100%" src="/portraits/hi/${id}.webp"></span>`}
+/* if that file is missing, cut the same face out of its sheet */
+document.addEventListener('error',e=>{const o=e.target,id=o&&o.dataset&&o.dataset.face;if(id==null)return;e.stopImmediatePropagation();delete o.dataset.face;
+ const x=id>=640,st=id>=624&&!x,n=x?id-640:st?id-624:+id,c=st?4:8,r=x?8:st?4:6;
+ o.style.cssText=`left:-${n%c*100}%;top:-${Math.floor(n/c)%r*100}%;width:${c*100}%;height:${r*100}%`;o.src=o.src.replace(/hi\/[^/]+$/,(x?'extra-1':st?'studio-1':'team-'+Math.floor(n/48))+'.webp?v=2')},true);
 const cardPhoto=p=>`<div class="ph">${facePic(p)}</div>`;
 document.addEventListener('error',event=>{
  const img=event.target,id=img?.dataset?.portrait;
@@ -2087,7 +2087,10 @@ const seg=()=>`<div class="seg"><button class="${ctab==='players'?'on':''}" data
 VIEWS.club=()=>{if(ctab==='records')return seg()+clubRecords();if(ctab==='sbc')return seg()+sbcList();if(ctab==='evo')return seg()+evoList();const ids=Object.keys(S.owned).map(Number),G={GK:['GK'],DEF:['CB','LB','RB'],MID:['CDM','CM','CAM','LM','RM'],ATT:['LW','RW','ST']};
  const l=ids.map(i=>trained(P[i])).filter(p=>cf==='All'||G[cf].includes(p.pos)).sort((a,b)=>b.sp-a.sp||b.ovr-a.ovr);
  return`${seg()}${ONLINE()?recordLink():''}<h2 class="h">My club <small>${ids.length} players</small></h2><div class="chips">${['All','GK','DEF','MID','ATT'].map(k=>`<button class="chip${k===cf?' on':''}" data-a="filt" data-v="${k}">${k}</button>`).join('')}</div>
- <div class="grid">${l.map(p=>`<button class="cell" data-a="detail" data-v="${p.id}">${card(p)}${S.squad.xi.includes(p.id)?'<i class="inxi">XI</i>':''}</button>`).join('')}</div>`};
+ <div class="grid" id="clg">${clubCells(l,0)}</div><i id="clm"></i>`};
+/* cards are built a screenful at a time, just ahead of the scroll */
+function clubCells(l,from){const CLN=from?9:24;if(from+CLN<l.length)requestAnimationFrame(()=>{const m=$('#clm');if(!m||typeof IntersectionObserver==='undefined')return;const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect();const g=$('#clg');if(m.isConnected&&g)g.insertAdjacentHTML('beforeend',clubCells(l,from+CLN))},{root:$('#view'),rootMargin:'1800px'});io.observe(m)});
+ return l.slice(from,from+CLN).map(p=>`<button class="cell" data-a="detail" data-v="${p.id}">${card(p)}${S.squad.xi.includes(p.id)?'<i class="inxi">XI</i>':''}</button>`).join('')}
 VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  const K=Object.keys(PACKS).filter(k=>!PACKS[k].hide);if(!K.includes(PSEL))PSEL=K.filter(k=>unl(k)&&S.coins>=PACKS[k].price).pop()||K[0];
  return segS()+`<section class="st-m"><div class="st-t">${storeSel()}</div><div class="st-k">${K.map(k=>`<button class="st-p${k===PSEL?' on':''}${unl(k)?'':' plk'}" data-a="packS" data-v="${k}" aria-label="${esc(PACKS[k].n)}, ${fmt(PACKS[k].price)} coins">${packArt(k)}<b>${fmt(PACKS[k].price)}</b></button>`).join('')}</div></section>
