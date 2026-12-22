@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 // Node 24. MATCHES=200 node match-engine.test.mjs for seeded offline trials.
 // Trial fields: seed, target ratings, goals, shots, fouls, corners, xG, passes (attempted, completed per side), frames.
 import test from 'node:test';
@@ -445,26 +446,33 @@ if(!count){
   })()`);
   assert.deepEqual(results,[true,true,true,5]);
  });
- test('all 15 portrait cuts render with complete meshes and a bounded draw count',()=>{
-  const count=run(`(()=>{
+ test('every haircut renders with complete meshes, a bounded draw count and a phone-sized mesh',()=>{
+  const r=JSON.parse(run(`(()=>{
    window.setup(716,75,75,1);
    const p=pl(1,7),g={gl:document.body};g3Parts(g);
    const valid=G=>G.p.length===G.n.length&&G.c.length===G.p.length&&G.u.length*3===G.p.length*2&&
     G.p.every(Number.isFinite)&&G.n.every(Number.isFinite)&&G.i.every(i=>i>=0&&i*3<G.p.length);
-   if(!valid(g3FaceMesh())||!valid(g3BootMesh()))return -1;
-   let max=0;
-   for(let st=0;st<HSTY.length;st++){
-    if(HSTY[st]!=='bald'&&!valid(g3HairMesh(HSTY[st])))return -2;
-    p.lk={...p.lk,st,b:1};p.build=null;
-    const J=g3Pose(p,500,16),O=g3Rig(p,J);
-    let draws=0;
+   if(!valid(g3FaceMesh())||!valid(g3BootMesh()))return '{"bad":"head"}';
+   const out={draws:{},tri:0};
+   for(const st of['x',...Object.keys(G3HS)]){
+    const G=g3HairMesh(st);if(st==='x'?G:!valid(G))return JSON.stringify({bad:st+[G.p.length,G.n.length,G.c.length,G.u.length,G.p.findIndex(x=>!Number.isFinite(x)),G.n.findIndex(x=>!Number.isFinite(x)),G.c.length,Math.max(...G.i),Math.min(...G.i)]});
+    if(G)out.tri=Math.max(out.tri,G.i.length/3);
+    p.look3={id:-1,st,sk:'#c08060',hr:'#302010'};p._c=null;p.build=null;
+    const J=g3Pose(p,500,16),O=g3Rig(p,J);let draws=0;
     g3DrawPl(g,{p,O,J},(mesh,m)=>{if(!mesh||!m.every(Number.isFinite))throw Error('invalid rig');draws++});
-    if(draws!==(HSTY[st]==='bald'?17:18))return -3;
-    max=Math.max(max,draws);
+    out.draws[st]=draws;
    }
-   return max
-  })()`);
-  assert.equal(count,18);
+   return JSON.stringify(out)
+  })()`));
+  assert.equal(r.bad,undefined);
+  for(const [st,n] of Object.entries(r.draws))assert.equal(n,r.draws.x+(st==='x'?0:1),st);
+  assert.ok(r.draws.x<=18,'draws '+r.draws.x);assert.ok(r.tri<6000,'triangles '+r.tri);
+ });
+ test('every portrait in use has its own 3D face, haircut and colours',()=>{
+  const bad=JSON.parse(run(`JSON.stringify([...new Set(P.map(p=>PORTRAIT_IDS[p.id]??natPortrait(p)))].filter(id=>{const q=G3LOOK.substr(id*13,13);return !/^[a-zA-Z][0-9a-f]{12}$/.test(q)||(!'xb'.includes(q[0])&&!G3HS[q[0]])}))`));
+  assert.deepEqual(bad.filter(id=>id>=0),[]);
+  const ids=JSON.parse(run(`JSON.stringify([...new Set(P.map(p=>PORTRAIT_IDS[p.id]??natPortrait(p)))])`));
+  for(const id of ids)assert.ok(existsSync(new URL('public/portraits/face/'+id+'.webp',import.meta.url)),'face '+id);
  });
  test('hips oppose the shoulders and recovery blending never leaks across replay cuts',()=>{
   const [hip,tw,first,finished,replayed]=run(`(()=>{

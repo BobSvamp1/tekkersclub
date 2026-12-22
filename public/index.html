@@ -4275,56 +4275,48 @@ function g3Build(p){
   boot:(seed>>>13)%8,style:p.ref?0:hairOf({id,look:{...p.lk}})};
 }
 // Assemble static details once. Colour multipliers work with every skin tone.
+/* what each portrait looks like, measured from the card: hair style, skin colour, hair colour (13 characters per portrait) */
+const G3LOOK='se0a68dd6b791kdea691aa8d76Cdba289957e5cadca38dc8ad91wdca186816a53adda48cceb18bCe4a992d9c4a1wdda3888c775bwe1a690d6ba97qdea58eac926bbdda48b72563fwd99f86a9936dqdca18accb38fadea78f866d55wdea68edec49ecdca38bb49d6eqe0a890caad84cdca38cb59f72ke2ab93cfac8awe1a890d7ba95adea58d5c473dkdfa78ebca182bdea790ad8d70Ce0a68ed6ba91wdca289937c5bmdaa185e5d7bewdba287b89e78cdfa68e886e57Cd79e82aa9571se0a992ddbe98kdea78fb0967cadea68e4c3a2ecdfa48cecd3aeae3aa95a68a6dwdea4899c8161ce2a58de3c8a0qe3ac93d9be96wdba088b79773adfa68db49777wdca289bc9e78adda38be2d5c1Cdba087bea077bdea48b553f2ekdfa58dc4ad8badda189a48868adea48bbda282cdea289dec39dwdda58b9b795er9f7661484445f906b5d21201ddad7c651e1a1aba67968221d1fr9a7266716366f8d6c62211e1bt90695b211f1ef9672691e1c1cua176653e3638f997163211e1cd9b72622f2c2cc967165201f1dt9e75644e3c30f9a7263201c1cd9b74654d4749fa1796a22201era97b654f4947ta47661221f1db8b6a5e2f2a2at987060232120ra6786462595bca176642c2422c906d61c7b89fd836760241e20f936e601a1818r98705f5a4e4ec886b62292521raa7c68625a5af9b75671e1c1bd956b57272122faf806a1f1c1bt816661181414r936d5e4c4648fa77966221f1dcb1826fa7907ad916b5d27221fra37766544b4df9c73661f1c1bf99705e201d1bt986f5d1d1919c9d756726201era37665594f50c9c75681d1c1bt906f6624211fr8e6a5e544a4ac886a6225221fra57764584b4dda579692f2b29cdb9a7e2c2a24bd8997c52443bwdc9b7b1f1e1bCcd8f7335302bae1a58b2f2c29we1a184372d26bd69577392b25Cdc9e80282622we1a082231e1acc98a6d6e5c46udb96734e413fwdd9c80544432cdb9c7e2f2926cdb9b813e362bCd99c81272520wdc9b803c342dwd9987f342c2bcde9d7e3a3028Ccd8f71373229adfa184302723wdc9d844e3f32Cdb9a7e2c2922md6987a3a3531be09f8656443dCd597782b2a22ae0a4872b2827wdf9e7c40342dce09e7e322a21Cda9b803a3128Cc98a6c38312cbde9e823c302dwdf9e7f342c27cd79878ead9bewd695772a2622Cde9d7f2f2723cdc9c81392e29Cdb997f493c2fae1a3883e3832qd9987a242220Cda987c44362eCd693742a2824adf9e832d2927wdf9d7e332c26bdd9b804d3c34Cd897782d2925ke2a488322b29Ce0a0876b5a44ae0a184362e29Cd39578221f1fCd0987b2c2a26             bd39880564541             ud29679464042ccf977ee5c8aaCcc92773a342fbd69a7f363233             ad49c7f2b2a2aLd69d81242322acf967837363bCcf977c34312ewd19677242422wd2997a74675bCca8f712c2a28bcf95798e7569Cc1876640322drc2886c383839cd4997adcc9aa             ad39a821e1f1fad59c83242120wd9a18738322cbd89e834d4949mc78d7439393cCd39c8134312bac88972212122bd1997f222021             kd3977f302d32cd49c832a2a28Lcf9578302e2bcd39a7ad9c7ab             cd89f8431302bbd2987e82645accd9678272723                          kca8f724b4c55Cc58c722d2b27bd4997e473c33             cd0977b483f34ad8a185222220ad69d852a2421wd79c83241f1cwc78e732b231d                                                                                           wd99d801d1c19             md89b82281f1fae0a58f1c1a18mcf977d504036                          mcd93772e2d2amd99f85332721be1a0861d1715wd6987fb19773kdda288232122             Cd39982322e29udea089453e39md69d833c2f2b                                                                              md899822b211e                          Cd49a8634302c             wdb9e851a1515wd7997b523827                          kdda0891c1918ae0a48cd5b490                          md89d87302d2a             cba857226211fmda9e84473d30Cd89c812f2b28kd79980403536Cc78a6f2e2a25ad6987d3c3631Cd298794c3d2eqd196771d1a17Cca8f6e5a4632ad5997b33302eudb9a7fd9a990Cc98d722f2c26             Cd094773c3429ad79a7f2b2623wd69a7e534536ad194762c2925ccb8e6f302d28ada9e83332b26cdb9d7e312c26wd99b7e2c2820bd99a7d523f35Cc4896d3a352awd294794f4135qda9b7f302a28cd296775a4533Ccb8e75766447ad99a7c2a231eCd1967f2b2624ad1967a3b322e             wd4997a30261fkdda089463f3cCd5967a534333wd6997e534132Cca9173393128qda9f84242220ad4957b44382eccc917456453aCd2967a292420bdb9c8158443bCc78c6e58483aCd59a7e302c25ada9b82251e1cCd69a7f504034ad99a80312b29             cd0967422201cCd094772f2b25wd7997e3b2f26we4ac97ae9472bdca28d856e59cd5967e91825fke1a491bb9987mdba2899d8467bdb9e8a8d7268cd69b81d2b791wdea492aa937awdea38cc9af8dCdfa38a91805fbd69c8288705dcd89d84a6906awe4aa93d6c298cd29a84c6ab8bwdea4907e6e56adfa5929c846ecdca18ee6cea8kd8a289baa581wdca18bb69c7fae2a69175604dCd9a08ac8ac87udfa392d7a094cdaa287aa936fwe2a790958362we0a48b7e6e53cd79f86c1ad88bdea18e776254wdba189c2aa87we0a3909b8561cd39981b29e7bwdd9e8a92805dwe2a892d7c098we0a691c5ac88ada9d886c6356cd1947bc9a686ke2a591b09882kdfa18f9e8773wdfa690d0b68fbe0a6917e6558cdca28acaad8cqdda38cb99d82we0a794bea882qdb9f8b947a61Cd2987d94825eae0a68ed8c2a0adea38a746456adea18dad926fcdfa390ab8f6df997062252322Cd79c7f1c1b1bmdba486262220wdaa28a806648r9d6d5a6c625fcd1977a1f1c1acdda38c95774fcd79b811d1c1bbd99e85795e54d906958353230wdca38c3f362bCd1977a232320ad59e7de1cfaeo976f602c2826wd89e86342e23rc0886c5f5250ad69b7e242223cdba18ac7ad8dmd49f803e3633f987164252423udda48a514a46Ccc9075212120bd2957e3d2e28md49c8024211fcab7b68e2d8c4we0a48e4e4236cd59b7e2c2826ccd92772a2522             wd59c8556483ad987064221e1fadda287282623md8a085272523b996f61846a68cdea48cb59775wda9f8423221ef9d72641f1e1dwdba28b473e3a             kd99f824a4340oc08669302a27cd2977c232121cdba3872c2a28             cdda38ec3a686kda9f833d3733f9c71641b1a19Lc98f7738302craa765c756564Cdda0868e6c3ebdaa081c49d89wdca17e1c1a18x966b5587604cbdda3886b5245md39c7b383432Cce957322231fxdda38ac7937cwe3a47c22211dda6776036332foce93768f7445xcf9978bb896ccaa7e6a262524wdc9f84806a47caf7d5fe2d5b8             xd8a084c39077Cd39b7c30302dx8f6a5a816051Cdea38aa27c48             wdaa1844b3f2fzd59b7c33302boc88e6b776446wd99d7b252422bdfa48aa38879dad7c63292624             Cda9c80ab8d58ad79e7f292626x9f76638f6a59xe0aa92ca9984cd196712a2a25ta77968222320wdfa18b7e6c47xdea58ac8957cudba07c44413dce2a889b69e7d             kdc9f7b333231x936f5f846456Cd39980b18a53Cd3967822221ebe0a28a816b60cd99e7f302e2a             oc88e6e40382eda26f5b594d4ewdba188564133ad39a7c282424Cc58a713c3732             qdea28a423630h946d60342f2cldfa28f8e765frcb8c6b605652cd79e83cbad8dLd59a803a322cccf9579cdb48dad69c827c6552d86665c2b292a             ccc997f4a3f3awd49b7c2d2927ta47565262221             udfa38c554845rb98365474042wd79b82d9bb9bkd09576231f20Ld3977929241ff90685b211d1cadca28d7e6354dbe85663c312dcdba089ceb294Ccd9376332d2ccb37e671b1717ad19577c4baaakdca38a2f2829Ld89e81413731kdea78e2c2626Cd093772b2a27d9f7365625856wd49880886c54cc58c70211e1dcda9f864c3e39qdea38d2e2c2ccd19b7e36312ble2a995dac09fd906457272020we0a48c564635rcd9272524847Ccc8f73443c33ad99d834e3c33obe82634c3c32rae755c6a5a5cwe6a37e1e1b1cmd39a78363432be6a585513b2dccf8f70dacfbcfa97760262424Ce1a1843a3028ad49c7fe0ddd7be0a58daa8e7dda87561302e2d             cad7e6c2a2626Cd6997bdfd7c0ke3a78fd0b0a2Ccc896f232322rdaa187363030me0a8884b423cqe6aa92967c5dae3a888dbc4a1Cd9977a222322t9c756b6b5a46mdaa4833a3431rb67d62564c4b             ta274661e1d1bce6a687c1a481we2a081846546ae4a4832e2a28rdb9f80363431add9e8652473fca97661dfcdb3Cdfa3852b2724qe9a78af6eddcb956b5bc8baae             rdc9c824c4344oad78642f2a27bd89379342b2awe0a48adccfb7da5705d282625cde9e81282622r976c5e4b4446wdca181a19c8fbd69a82a08676Cd69474302b26bdfa586231e1ad9a6e609d8d85ke3a68c383334rb1775e7b6c6ewe7a6841e1b19md49e7d373432be1a1854b3629Cda9a7c3a352fc9e7365312e2eke0a283534541c976e60eaddc9bdea086c1a89dda676633d3836             cac7e6f302c2amdfa788473e3cqe4a890a68a6cae2a785deceb7Cd9987d20211fta9796b1e1d1dce1a283bca086we6a688806a4aae5a7882e2b28oae7966443d38             ae4a68b4d4138             wdb9a7d847252rb17b626d6165cdda083342f2dc9b7062bbbbbcwe6a78c4f3e2fc9d73681e1d1eqd99d7a24201abe3a58f927368wdc9d7e2f2c27h976d5f262524Cdc9c7ed8c0a0md89e7d2c2828cdfa0832e2a25dab7a692f2928we2a5898c7658cc1876e1a1918we2a7861f1c19qe6aa93413939oa67262383430ce3a289876e56be1a5853b2e27ke5ac924c413cfa274681c1919cdb9b7f25211erb07a60736766cd5a0878e6a3ewd59a7c35332ac9c7261292726mcd95733a3939udea38e8c7261Cc38a6d2d2b27bde9f8147352awe2a47d232020da5745c363532             wd1987d564735             ccb97809e7a4bcd09778342e29zd49977171814bd99e87a38e80Lcc927236312at9e74626d583awce977a3c382d             o9d74652e2c25cca9377cab492ad69a79252221mdca2824a423cqe0a48d836b4ffa17261262422Cd59a7e2c2a25adda482d8c29fudb9d804a4241dac7960423734Cd79c88e7d8beccd9579282624wdaa08644392eoc38562564433rb581697b6a68cd49d89826c50cc38b6734322dt9e7261181614wd9a08ca89074             da376642a2626wd2987c2e2b24od397793c3327Cca90782d2b27ad89e87554232t917061191918wdaa08540362dra16f5c6e6563wdc9c7a252321             bd89e80453628bd49d84a69182d966a5735312e             c9b73642e2b27             qdda58d907a5d             Ccf91752c2b2af946d6022201fcdda384b8a085wd99d8081654aadca081342f2cwcd9e8e94825fkca9a88453a2cmc99d8ebcac8fcc0907d443a29bce9b8879604dCbb9083a7885cwc99a8374644fub78b73b5a283aca9d8d453d2fwcda08ab09e80cca9f8c3f372bscf9f92b09f7cacfa194a68964wc99a887b6a51xcb9c8db78d7fccc9d90d4c2a3sc89b8e937f68cbd947f7c6e55ac29483998669wc496868c7b62ccc9d8ccebc9dwc6998553483ccc79c8dcea875dc19681353433wcd9f93b29d83zca9e907f7059Cc59d8d4a4435ad0a194c3af94lcb9c8c6e6451cc29785ab9678sca9d8e6f6958acd9e90ac9c80wbe8f7b4e4135aca9a8ea89680acfa1944f4335kca9b8bd1a89eCbc907eab9d79bcc9d8f997f72ac89c8d6a605cwc99d92b29c80c887270232422c816d6bdac89cd7c68611f2020b796562333234t816f6ed8c59ec866f6b2f2d2ad856e6a2c2a30b7c6866454445o827070353432r93766c3a383dx89706a7c655ft87706a181a19b7e69662b2a2cd8f72683e3b3bc7e6b68262724r76645f3d3c3ft8e71691a1a1bb8a6d683f3c3dt84716e1f2021x866f6a786460r7a6662403f44b77686c353336';
+const g3LookOf=p=>{if(p.look3)return p.look3;const id=p.ref||!P[p.id]?-1:PORTRAIT_IDS[p.id]??natPortrait(P[p.id]),q=id<0?'':G3LOOK.substr(id*13,13).trim();return p.look3=q?{id,st:q[0],sk:'#'+q.slice(1,7),hr:'#'+q.slice(7)}:{id:-1,st:'a',sk:SKIN[p.lk?.s??1],hr:HAIR[p.lk?.h??0]}};
+/* the head: a real profile with brow, eye sockets, nose, lips and chin. The faces in /portraits/face are unrolled around exactly this shape */
+const HD={y:[.135,.125,.105,.075,.04,.01,-.02,-.05,-.08,-.105,-.122,-.13],x:[0,.035,.062,.08,.089,.091,.089,.083,.072,.055,.032,0],f:[0,.04,.066,.088,.098,.1,.098,.096,.094,.088,.074,.03],b:[0,.05,.078,.1,.11,.11,.104,.088,.06,.035,.018,0]};
+const g3Ip=(v,X,Y)=>{/* X falling or rising */const d=X[1]<X[0]?-1:1;if((v-X[0])*d<=0)return Y[0];for(let i=1;i<X.length;i++)if((v-X[i])*d<=0){const t=(v-X[i-1])/(X[i]-X[i-1]);return Y[i-1]+(Y[i]-Y[i-1])*t}return Y[Y.length-1]};
+const g3Gs=(v,s)=>Math.exp(-(v/s)*(v/s));
+function g3Skull(a,y){const c=Math.cos(a),x=g3Ip(y,HD.y,HD.x)*Math.sin(a),f=Math.max(0,c);let z=g3Ip(y,HD.y,c>0?HD.f:HD.b)*c;
+ z+=f*(.026*g3Gs(x,.0125)*g3Ip(y,[-.048,-.037,.006],[0,1,0])-.007*g3Gs(Math.abs(x)-.033,.015)*g3Gs(y,.012)+.004*g3Gs(y-.02,.009)*g3Gs(x,.05)+.005*g3Gs(y+.066,.011)*g3Gs(x,.022)+.006*g3Gs(y+.107,.012)*g3Gs(x,.022));return[x,y,z]}
+/* a closed grid: rows x columns, position from fn(row, column) */
+function g3Grid(rows,cols,fn){const G=g3G();for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const q=fn(j,k);G.p.push(q[0],q[1],q[2]);G.n.push(0,0,0);G.u.push(q[3]||0,q[4]||0);const c=q[5]==null?1:q[5];G.c.push(c,c,c)}
+ for(let j=0;j<rows-1;j++)for(let k=0;k<cols-1;k++){const a=j*cols+k,b=a+1,c=a+cols,d=c+1;G.i.push(a,c,b,b,c,d)}g3Norm(G);return G}
+/* more columns towards the front, where the face is */
+const g3Az=(k,n)=>{const t=k/(n-1)*2-1;return Math.PI*(t*.55+.45*t*t*t)};
 function g3FaceMesh(){
- const G=g3Lathe([[.13,0,0],[.12,.052,.059],[.087,.093,.1],[.041,.103,.112],
- [0,.101,.109],[-.04,.094,.1],[-.079,.077,.085],[-.106,.054,.06],[-.119,0,0]],14);
- for(let i=0;i<G.p.length;i+=3)G.p[i+2]+=Math.max(0,-G.p[i+1])*.34;
- g3Norm(G);
- const piece=(shape,x,y,z,shade,tilt=0)=>{
-  const m=g3M();g3T(m,x,y,z);g3RY(m,tilt);g3Add(G,shape,m,[shade,shade,shade]);
- };
- for(const side of [-1,1]){
-  piece(g3Sph(.021,6,0,Math.PI,1.55,.74),side*.099,-.016,-.002,.96);
-  piece(g3Box(.034,.009,.009),side*.041,.016,.101,.32,side*.4);
-  piece(g3Box(.019,.011,.009),side*.041,-.002,.099,.21,side*.4);
- }
- piece(g3Sph(.015,6,0,Math.PI,1.73,1.25),0,-.025,.108,.97);
- piece(g3Box(.046,.008,.008),0,-.065,.11,.56);
- return G
-}
-function g3HairMesh(style){
- const textured=['curltop','twists','afro','cornrows'].includes(style);
- const h={crop:.012,sidepart:.019,quiff:.029,slick:.018,buzz:.002,fade:.011,curltop:.029,
-  afro:.049,hightop:.043,twists:.033,cornrows:.011,bun:.014,long:.018,hawk:.003}[style];
- const seg=textured?24:14;
- const G=g3Lathe(Array.from({length:8},(_,j)=>[7-j,j?1:0,j?1:0]),seg);
- for(let i=0;i<G.p.length/3;i++){
-  const t=(i%(seg+1))*2*Math.PI/seg,u=Math.floor(i/(seg+1))/7;
-  const front=Math.sin(t),side=Math.cos(t);
-  const a=u*(1.72-.56*front+(style==='long'?.39:0)*Math.max(0,-front));
-  const sweep=style==='sidepart'?side*.016:style==='quiff'?front*.018:0;
-  const wave=textured?Math.sin(t*10+(style==='cornrows'?0:4*u)):.25*Math.sin(t*4);
-  const ridge=style==='hightop'?Math.min(1,1.48*Math.sin(a)):Math.sin(a);
-  const r=ridge*(1.05+h*3.5+(style==='afro'?.24:0)+(textured?.068:.024)*wave);
-  G.p[3*i]=.111*side*r+(style==='sidepart'?.009*(1-u):0);
-  G.p[3*i+1]=.149*Math.cos(a)+h*(1-u*u)+.011*wave*u+sweep*u;
-  G.p[3*i+2]=.128*front*r-.002-(style==='slick'?.012*(1-u):0);
-  if(style==='quiff')G.p[3*i+1]+=.04*Math.max(0,front)*Math.sin(Math.PI*u);
-  if(style==='twists')G.p[3*i+1]-=.031*u*u*(1+wave);
-  if(style==='fade'||style==='buzz')G.p[3*i+1]+=(style==='fade'?.038:.017)*u*u;
-  if(style==='crop')G.p[3*i+1]-=.019*u*u*Math.max(0,front);
-  if(style==='afro')G.p[3*i+1]-=.024*u*u;
-  if(style==='curltop')G.p[3*i+1]+=.022*Math.abs(side)*u;
-  const shade=.81+(textured?.21:.07)*wave+.18*(1-u);
-  G.c.fill(shade,3*i,3*i+3);
- }
- g3Norm(G);
- const extra=(shape,y,z)=>{const m=g3M();g3T(m,0,y,z);g3Add(G,shape,m)};
- if(style==='bun')extra(g3Sph(.065,10),.095,-.105);
- if(style==='hawk')extra(g3Lathe([[.195,0,0],[.17,.022,.073],[.11,.029,.112],[.03,.024,.115]],10),0,-.012);
- if(style==='long')extra(g3Sph(.115,10,0,Math.PI,1.34,.68),-.046,-.081);
- return G
-}
+ const ys=[.135,.13,.12,.105,.085,.065,.048,.034,.024,.014,.006,-.002,-.01,-.018,-.026,-.032,-.037,-.043,-.049,-.056,-.063,-.07,-.078,-.09,-.1,-.108,-.115,-.122,-.127,-.13],n=47;
+ const G=g3Grid(ys.length,n,(j,k)=>{const a=g3Az(k,n),q=g3Skull(a,ys[j]);return[q[0],q[1],q[2],.5+a/(2*Math.PI),(.135-ys[j])/.265*.96]});
+ for(const d of[-1,1]){/* ears, in the plain skin at the foot of the picture */const E=g3Sph(.02,10,0,Math.PI,1.6,1);for(let i=0;i<E.p.length;i+=3){E.p[i]*=.42;E.p[i]+=.006*g3Gs(E.p[i+2],.01)*-d}E.u=E.u.map((v,i)=>i%2?.985:.2);const m=g3M();g3T(m,d*.0935,-.016,-.008);g3RY(m,d*.35);g3RZ(m,-d*.12);g3Add(G,E,m,[.97,.97,.97])}
+ return G}
+/* hair grows out of the same skull. top, side: thickness; n: how curly; low: how far down the neck; fr: fringe */
+const G3HS={a:{t:.019,s:.005,n:.0045},c:{t:.034,s:.009,n:.0115},C:{t:.036,s:.027,n:.0125,low:.02,ear:1},s:{t:.028,s:.012,n:.004,sw:1},w:{t:.03,s:.021,n:.006,low:.03,ear:1,sw:.6},q:{t:.025,s:.008,n:.004,q:.024},k:{t:.014,s:.01,n:.0025,low:.012},f:{t:.026,s:.005,n:.003},o:{t:.058,s:.05,n:.009,low:.012,ear:1},h:{t:.058,s:.005,n:.004},m:{t:.027,s:.021,n:.005,fr:.036,ear:1,low:.012},r:{t:.011,s:.009,n:0,rd:.0055,low:.01},t:{t:.03,s:.01,n:.017},d:{t:.02,s:.018,n:.006,fr:.004,ear:1},l:{t:.026,s:.022,n:.004,ear:1,low:.02},L:{t:.034,s:.034,n:.012,ear:1,low:.02},u:{t:.013,s:.01,n:.0025,low:.01},z:{t:.003,s:.002,n:0,mo:.055}};
+function g3HairMesh(st){const h=G3HS[st];if(!h)return null;
+ const n=47,rows=17,line=a=>{const b=Math.abs(a);return g3Ip(b,[0,.7,1.1,1.45,1.75,2.2,Math.PI],[.094-(h.fr||0)*.9,.082-(h.fr||0)*.75,.044,h.ear?-.02:-.004,h.ear?-.038:.012,-.066-(h.low||0),-.084-(h.low||0)])};
+ const G=g3Grid(rows,n,(j,k)=>{const a=g3Az(k,n),t=j/(rows-1),lo=line(a)+(.0045*Math.sin(a*23)+.003*Math.sin(a*41+1))*g3Gs(a,1.1),y=.1349+(lo-.1349)*Math.pow(t,1.15),q=g3Skull(a,Math.max(-.128,y)),c=Math.cos(a),sn=Math.sin(a);
+  const up=clamp((y-.028)/.075,0,1),u2=up*up*(3-2*up);let T=h.s+(h.t-h.s)*u2,shade=1;
+  /* lumps follow the place on the head, not the angle, so nothing gathers at the crown */const f0=h.n>.008?92:58,w=h.n?Math.sin(q[0]*f0+1.7*Math.sin(q[2]*47))*Math.sin(q[2]*f0*.93+y*31+1.2*Math.sin(q[0]*51)):0,w2=h.n?Math.sin(q[0]*39-q[2]*33+y*44)*.6:0;
+  T+=h.n*(w+w2);shade+=(h.n>.008?.17:.07)*w;
+  if(h.rd){const r=Math.abs(Math.sin(q[0]*92+(1-u2)*sn*2));T+=h.rd*(r*2-1);shade=.62+.42*r}
+  if(h.q)T+=h.q*Math.max(0,c)*u2*(.55+.45*g3Gs(y-.1,.03));
+  if(h.sw)T+=.008*h.sw*sn*u2;
+  if(h.mo){const r=g3Gs(q[0],.017)*(c>-.95?1:0);T+=h.mo*r*clamp((y-.02)/.06,0,1);shade=.75+.3*r}
+  if(st==='h')T+=.012*u2*Math.min(1,Math.hypot(q[0],q[2])/.05);
+  if((st==='w'||st==='s'||st==='k')&&c<0)T+=.006*(1-u2);
+  T*=1-.22*g3Gs(t,.16);const ed=clamp((1-t)/(c>.2?.5:.24),0,1);T=T*Math.pow(ed,c>.2?.8:.62)-(t===1?.007:0);
+  const dx=q[0],dy=(y-.02)*.9,dz=q[2]+.006,l=Math.hypot(dx,dy,dz)||1;shade*=.8+.2*clamp(T/(h.t+.001),0,1)+.06*u2;
+  const X=q[0]+dx/l*T,Y2=q[1]+dy/l*T,Z=q[2]+dz/l*T;return[X,Y2,Z,...(st==='r'?[X*9.5,Z*2+Y2*2]:'coCLthd'.includes(st)?[X*6.5+Z*2.2,Y2*6.5+Z*3.1]:[a/(2*Math.PI)*5,(.16-y)*3.2+.12*sn]),shade]});
+ const add=(S0,m,c)=>g3Add(G,S0,m,[c,c,c]),rnd=mulberry(41);
+ if(st==='l'||st==='L'){/* falls to the shoulders */const cur=st==='L'?1:0,R=9,K=31;for(const inn of[0,1]){const C=g3Grid(R,K,(j,k)=>{const v=j/(R-1),kk=inn?K-1-k:k,a=1.18+(2*Math.PI-2.36)*kk/(K-1),y=.045-.255*v,w=Math.sin(a*9+v*9)*.5+Math.sin(a*17-v*13)*.5,r=1+.16*Math.sin(v*2.2)-.1*v,th=(inn?-.004:.021+cur*.012)+(inn?0:w*(cur?.012:.005)),ex=(.092*r+th),ez=(.106*r+th);return[Math.sin(a)*ex*(v>.98?.9:1),y+(inn?0:.008*w),Math.cos(a)*ez-.004,(a/(2*Math.PI))*(cur?6:5),v*(cur?2.2:1.1),.92+.12*w-(.08*v)]});g3Add(G,C,g3M())}}
+ if(st==='d'){/* locs, each hanging on its own */for(let i=0;i<34;i++){const a=(i<26?1.0+(2*Math.PI-2)*i/25:(i<30?-1:1)*(.5+.13*((i-26)%4))),front=i>=26,L0=front?.05+rnd()*.03:.15+rnd()*.05,y0=front?.085:.06+rnd()*.02,r0=.0105+rnd()*.003,off=front?.03:.02+rnd()*.012,q=g3Skull(a,y0),m=g3M();g3T(m,q[0]*(1+off/.09),y0,q[2]*(1+off/.1)-.002);g3RX(m,(front?-.28:.05)*Math.cos(a));g3RZ(m,Math.sin(a)*(.1+rnd()*.08));add(g3Limb(r0,r0*.72,L0,7),m,.74+rnd()*.26)}}
+ if(st==='r')for(let i=0;i<7;i++){const x=(i-3)*.021,m=g3M();g3T(m,x,-.052,-.098+Math.abs(x)*.35);g3RX(m,.16);add(g3Limb(.0095,.006,.085+.012*(i%2),6),m,.8)}
+ if(st==='u'){const m=g3M();g3T(m,0,.062,-.128);add(g3Sph(.036,12),m,.95);const m2=g3M();g3T(m2,0,.05,-.112);add(g3Sph(.022,8),m2,.6)}
+ return G}
 function g3BootMesh(){
  const G=g3Lathe([[.064,0,0],[.055,.042,.059],[.02,.05,.096],[.002,.053,.13],
  [-.027,.055,.139],[-.036,.054,.138],[-.039,.054,.138],[-.053,.052,.134],[-.054,0,0]],12);
@@ -4343,42 +4335,69 @@ function g3BootMesh(){
 }
 // Give sleeve hems, shorts and sock cuffs a darker woven edge without
 // a second material or draw call. UV thresholds follow the garment seam.
-function g3KitLimb(gl,profile,seam,split,edge=seam-1){
- const G=g3Lathe(profile,10,j=>j<seam?split-.015:split+.015);
- const ring=11*3;
- G.c.fill(.69,edge*ring,(edge+1)*ring);
+function g3KitLimb(gl,profile,seam,split,edge=seam-1,shape){
+ const seg=16,G=g3Lathe(profile,seg,j=>j<seam?split-.015:split+.015),ring=(seg+1)*3;
+ G.c.fill(.72,edge*ring,(edge+1)*ring);
+ if(shape){for(let i=0;i<G.p.length;i+=3)shape(G.p,i,Math.floor(i/ring));g3Norm(G)}
  return g3Mesh(gl,G)
 }
+/* the shirt: shoulders, chest and a loose hem, with soft folds where the cloth hangs */
+function g3Torso(){const Y=[.566,.586,.578,.56,.535,.5,.46,.42,.37,.31,.24,.17,.1,.04,-.02,-.055,-.078,-.08,-.06],X=[.05,.069,.077,.104,.156,.196,.21,.213,.208,.198,.187,.178,.174,.175,.181,.189,.196,.186,.1],F=[.045,.062,.069,.08,.093,.108,.12,.128,.13,.127,.122,.118,.118,.121,.126,.132,.137,.127,.08],B=[.05,.066,.074,.087,.1,.113,.122,.127,.126,.12,.113,.11,.114,.12,.128,.133,.138,.128,.08],n=37;
+ return g3Grid(Y.length,n,(j,k)=>{const t=-k/(n-1)*2*Math.PI,c=Math.cos(t),s0=Math.sin(t),y=Y[j],lowr=clamp((.3-y)/.3,0,1),fold=1+.016*lowr*Math.sin(6*t+y*13)+.01*lowr*Math.sin(11*t-y*21);
+  let x=X[j]*Math.sign(c)*Math.pow(Math.abs(c),.84)*fold,z=(s0>0?F[j]:B[j])*Math.sign(s0)*Math.pow(Math.abs(s0),.9)*fold;
+  if(s0>0)z+=.011*g3Gs(Math.abs(x)-.085,.05)*g3Gs(y-.405,.05)*s0;else z-=.008*g3Gs(Math.abs(x)-.095,.045)*g3Gs(y-.42,.06)*-s0;
+  return[x,y,z,-t/(2*Math.PI),g3Ip(y,[.545,.5,.44,.36,.24,.1,-.02,-.075],[0,.14,.29,.43,.57,.71,.86,1])]})}
+/* hand: palm, four fingers held together and slightly curled, thumb in front */
+function g3HandMesh(k){const G=g3Sph(.034*k,12,0,Math.PI,1.18,1);for(let i=0;i<G.p.length;i+=3)G.p[i]*=.5;
+ for(let f=0;f<4;f++){const m=g3M(),z=(f-1.5)*.0145*k;g3T(m,0,-.026*k,z+.002);g3RX(m,-z*3);g3RZ(m,.0);g3Add(G,g3Limb(.0092*k,.0072*k,[.048,.054,.05,.04][3-f]*k,7),m,[.97,.97,.97])}
+ const m=g3M();g3T(m,0,-.004,.03*k);g3RX(m,-.55);g3Add(G,g3Limb(.0105*k,.008*k,.036*k,7),m);g3Norm(G);return G}
 function g3Parts(g){const gl=g.gl,L=(r0,r1,l,s,sx)=>g3Mesh(gl,g3Limb(r0,r1,l,s||10,sx));
  g.P={
-  torso:g3Mesh(gl,g3Lathe([[.58,0,0],[.57,.05,.05],[.545,.1,.075],[.5,.183,.115],[.44,.214,.13],[.36,.208,.128],[.24,.178,.118],[.1,.158,.112],[-.02,.162,.112],[-.05,.15,.1]],22,(j,v)=>j<3?0:(j-2)/7)),
-  shorts:g3Mesh(gl,g3Lathe([[.1,0,0],[.1,.15,.1],[.06,.168,.112],[-.04,.18,.12],[-.14,.17,.12],[-.16,.12,.1],[-.165,0,0]],18)),
-  neck:L(.056,.067,.145,8),shadowHead:g3Mesh(gl,g3Sph(.117,10,0,Math.PI,1.15,1.07)),head:g3Mesh(gl,g3FaceMesh()),
-  ua:g3KitLimb(gl,[[.068,0,0],[.045,.056,.059],[.01,.073,.076],[-.088,.068,.07],
-   [-.149,.066,.069],[-.155,.054,.055],[-.195,.052,.054],[-.27,.043,.046],[-.295,.043,.043],[-.332,0,0]],5,.56),
-  fa:L(.044,.032,G3B.fa,9),hand:g3Mesh(gl,g3Sph(.045,8,0,Math.PI,1.32,.78)),glove:g3Mesh(gl,g3Sph(.061,8,0,Math.PI,1.19,.84)),
-  th:g3KitLimb(gl,[[.04,0,0],[.01,.097,.106],[-.12,.101,.112],[-.185,.1,.11],[-.19,.085,.092],
-   [-.26,.084,.093],[-.37,.069,.076],[-.44,.061,.067],[-.47,.051,.056],[-.49,0,0]],4,.48),
-  sh:g3KitLimb(gl,[[.03,.035,.035],[0,.057,.058],[-.062,.062,.065],[-.07,.068,.07],[-.14,.067,.071],
-   [-.2,.06,.065],[-.33,.041,.046],[-.42,.037,.04],[-.46,.025,.025],[-.47,0,0]],3,.20,3),
+  torso:g3Mesh(gl,g3Torso()),
+  shorts:g3Mesh(gl,g3Lathe([[.1,0,0],[.1,.135,.092],[.06,.15,.103],[0,.166,.114],[-.06,.184,.128],[-.14,.176,.124],[-.16,.12,.1],[-.165,0,0]],24)),
+  neck:L(.055,.063,.15,14),shadowHead:g3Mesh(gl,g3Sph(.117,10,0,Math.PI,1.15,1.07)),head:g3Mesh(gl,g3FaceMesh()),
+  ua:g3KitLimb(gl,[[.076,0,0],[.07,.028,.031],[.053,.053,.058],[.028,.07,.075],[-.01,.077,.081],[-.088,.076,.079],[-.158,.081,.083],[-.162,.053,.055],[-.2,.052,.054],[-.255,.045,.047],[-.295,.041,.042],[-.332,0,0]],7,.56,6,(P,i,j)=>{if(j>3&&j<7)P[i+2]+=.003*Math.sin(P[i]*90+j*2)}),
+  fa:g3Mesh(gl,g3Lathe([[.03,0,0],[.012,.036,.038],[-.03,.043,.045],[-.08,.044,.043],[-.15,.037,.034],[-.215,.03,.025],[-.262,.027,.022],[-.285,0,0]],14)),hand:g3Mesh(gl,g3HandMesh(1.12)),glove:g3Mesh(gl,g3HandMesh(1.5)),
+  th:g3KitLimb(gl,[[.045,0,0],[.012,.099,.108],[-.11,.111,.12],[-.205,.12,.128],[-.21,.084,.09],[-.27,.083,.092],[-.36,.07,.078],[-.43,.06,.067],[-.47,.052,.058],[-.49,0,0]],4,.48,3,(P,i,j)=>{const x=P[i],z=P[i+2],a=Math.atan2(z,x);if(j===2||j===3){const f=1+(j-1)*.022*Math.sin(5*a+j);P[i]*=f;P[i+2]*=f}if(j>4&&j<8)P[i+2]+=.006}),
+  sh:g3KitLimb(gl,[[.03,.035,.035],[0,.055,.058],[-.055,.058,.06],[-.064,.066,.067],[-.14,.068,.07],[-.21,.058,.061],[-.33,.042,.045],[-.42,.039,.042],[-.46,.028,.028],[-.47,0,0]],3,.20,3,(P,i)=>{/* calf at the back, straight shin in front */const y=P[i+1];P[i+2]-=.017*g3Gs(y+.15,.085)}),
   boot:g3Mesh(gl,g3BootMesh()),
-  hair:HSTY.map(style=>style==='bald'?null:g3Mesh(gl,g3HairMesh(style))),
-  beard:g3Mesh(gl,g3Lathe([[.01,.094,.079],[-.025,.091,.092],[-.071,.068,.079],[-.086,.041,.053],[-.09,0,0]],12)),
+  hair:Object.fromEntries(Object.keys(G3HS).map(k=>[k,null])),
   card:g3Mesh(gl,g3Box(.012,.13,.09)),
   ring:null};
  /* shirt prints: kit pattern, collar, number on the back, crest on the chest */
  g.shirt=new Map();g.bootC=['#15171c','#f4f4f4','#e7ff3a','#ff4d6d','#3ad6ff','#ff9f1c','#15171c','#f4f4f4'];}
+/* a player's own face from his card. Until it has arrived (or if it is missing) a plain one in his colours */
+function g3Face(g,L){const M2=g.face||(g.face=new Map()),key=L.id<0?L.sk+L.hr:L.id;if(M2.has(key))return M2.get(key);
+ const c=g3Cv(256,160),x=c.getContext('2d'),q=y=>(.135-y)/.265*.96*160;x.fillStyle=L.sk;x.fillRect(0,0,256,160);
+ if(L.st!=='x'){x.fillStyle=L.hr;x.beginPath();x.moveTo(0,0);x.lineTo(256,0);x.lineTo(256,q(-.09));for(const[a,y]of[[2.2,-.075],[1.75,-.03],[1.45,-.02],[1.1,.03],[.7,.064],[0,.074],[-.7,.064],[-1.1,.03],[-1.45,-.02],[-1.75,-.03],[-2.2,-.075]])x.lineTo(128+a*40.7,q(y));x.lineTo(0,q(-.09));x.fill()}
+ for(const d of[-1,1]){const X=128+d*14.5;x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.ellipse(X,q(0),4.6,2.4,0,0,7);x.fill();x.fillStyle='#1d1512';x.beginPath();x.arc(X,q(0),2.1,0,7);x.fill();x.strokeStyle=L.hr;x.lineWidth=2.4;x.beginPath();x.moveTo(X-6,q(.017));x.quadraticCurveTo(X,q(.024),X+6,q(.017));x.stroke()}
+ x.fillStyle='rgba(120,40,35,.5)';x.beginPath();x.ellipse(128,q(-.066),8,2.4,0,0,7);x.fill();
+ x.fillStyle=L.sk;x.fillRect(0,155,128,5);x.fillStyle=L.hr;x.fillRect(128,155,128,5);
+ const t=g3Tex(g.gl,c);M2.set(key,t);
+ if(L.id>=0&&typeof Image!=='undefined'){const im=new Image();im.decoding='async';im.onload=()=>{if(g.gl.isContextLost()||M2.get(key)!==t)return;try{const n=g3Tex(g.gl,im);M2.set(key,n);g.gl.deleteTexture(t)}catch(e){}};im.src='/portraits/face/'+L.id+'.webp'}
+ return t}
+/* strands, curls or braided rows: one small grey picture each, tinted with the player's hair colour */
+function g3HairTex(g,st){const k=st==='r'?'r':'coCLt'.includes(st)?'c':'s',M2=g.htex||(g.htex={});if(M2[k])return M2[k];const S=128,c=g3Cv(S,S),x=c.getContext('2d'),r=mulberry(k==='c'?5:k==='r'?6:7);x.fillStyle=k==='r'?'#8c8c8c':'#a2a2a2';x.fillRect(0,0,S,S);x.lineCap='round';
+ const wrap=f=>{for(const a of[-S,0,S])for(const b of[-S,0,S]){x.save();x.translate(a,b);f();x.restore()}};
+ if(k==='s')for(let i=0;i<260;i++){const X=r()*S,Y=r()*S,L=30+r()*60,b=(r()-.5)*9,v=r();x.strokeStyle=v<.45?`rgba(40,40,40,${.10+r()*.2})`:`rgba(255,255,255,${.08+r()*.24})`;x.lineWidth=.7+r()*1.6;wrap(()=>{x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+b,Y+L*.5,X+b*.3,Y+L);x.stroke()})}
+ else if(k==='c')for(let i=0;i<150;i++){const X=r()*S,Y=r()*S,R0=4+r()*7,a=r()*6.3,v=r();for(const[o,col,w]of[[1.6,'rgba(60,60,60,.26)',3],[0,v<.6?'rgba(225,225,225,.34)':'rgba(140,140,140,.4)',2.2]])wrap(()=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(X+o,Y+o,R0,a,a+3.9);x.stroke()})}
+ else for(let i=0;i<8;i++){const X=(i+.5)*S/8;for(let y=0;y<S;y+=6.4){for(const d of[-1,1]){x.strokeStyle='rgba(235,235,235,.75)';x.lineWidth=3.4;x.beginPath();x.moveTo(X+d*4.4,y);x.lineTo(X,y+5);x.stroke()}}x.fillStyle='rgba(120,95,80,.9)';x.fillRect(X+S/16-1.2,0,2.4,S)}
+ return M2[k]=g3Tex(g.gl,c,{rep:1})}
+const g3Vivid=h=>{/* the sun bleaches fair hair: start from a richer tone */const l=(h[0]+h[1]+h[2])/3,k=l>.3?1.18:1.12;return h.map((v,i)=>clamp((l+(v-l)*k)*(l>.36?[1.5,1.42,1.42][i]:1.28),0,1.35))};
+const g3HairOf=(g,st)=>{if(!G3HS[st])return null;return g.P.hair[st]||(g.P.hair[st]=g3Mesh(g.gl,g3HairMesh(st)))};
 /* the club badge painted on a shirt */
 function crestCv(x,c,X,Y,w){const sh=new Path2D(EMB_SH[c.sh]||EMB_SH.shield),c1=c.c1,c2=c.c2;x.save();x.translate(X,Y);x.scale(w/40,w/40);x.fillStyle=c2;x.fill(sh);x.translate(2.300,2.600);x.scale(.885,.885);x.fillStyle=c1;x.fill(sh);x.clip(sh);x.fillStyle=c2;
  const f=(...r)=>x.fillRect(...r);if(c.pat==='halves')f(20,0,22,46);else if(c.pat==='stripes')for(const k of[6.500,14.500,22.500,30.500])f(k,0,4,46);else if(c.pat==='hoops')for(const k of[9,19,29,39])f(0,k,40,5);else if(c.pat==='quarters'){f(20,0,20,23);f(0,23,20,23)}else if(c.pat==='cross'){f(16.500,0,7,46);f(0,17,40,7)}else if(c.pat==='sash')x.fill(new Path2D('M-4 12 6 2 44 40 34 50Z'));else if(c.pat==='chevron')x.fill(new Path2D('M-2 40 20 25 42 40V50L20 35-2 50Z'));
  const sy=(EMB_SYM[c.sym]||EMB_SYM.none)(c1).match(/ d="([^"]+)"/),t=(a,y,z)=>{x.font=`800 ${z}px 'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=2;x.strokeStyle=c1;x.strokeText(a,20,y);x.fillStyle=c2;x.fillText(a,20,y)};
  if(sy){const q=new Path2D(sy[1]);x.lineWidth=2;x.strokeStyle=c1;x.stroke(q);x.fill(q,'evenodd')}t(c.ab||'',sy?36:29,sy?10:15);x.restore()}
-function g3Shirt(g,p){const big=M.hq||(M.shot==='cu'&&M.e2.dead.scorer===p),em=M.hq?M.crest:big?(p.side?M.B:M.A):null,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''))+(big?'b':'');if(g.shirt.has(key))return g.shirt.get(key);
- const kit=p.ref?refKit():M.kits[p.side],gk=p.slot===0&&!p.ref,Q=big?4:1,c=g3Cv(256*Q,128*Q),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;x.scale(Q,Q);
+function g3Shirt(g,p){const big=M.hq||(M.shot==='cu'&&M.e2.dead.scorer===p),em=M.hq?M.crest:p.ref?null:p.side?M.B:M.A,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''))+(big?'b':'');if(g.shirt.has(key))return g.shirt.get(key);
+ const kit=p.ref?refKit():M.kits[p.side],gk=p.slot===0&&!p.ref,Q=big?4:2,c=g3Cv(256*Q,128*Q),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;x.scale(Q,Q);
  x.fillStyle=body;x.fillRect(0,0,256,128);
  if(!gk&&!p.ref&&kit.pat&&kit.pat!=='plain'){for(const ox of[0,128]){x.save();x.beginPath();x.rect(ox,0,128,128);kitPat(x,kit,ox-2,12,132,0,0,118);x.restore()}}
  /* side seams and a subtle fabric fold shading */
  const sg=x.createLinearGradient(0,0,256,0);[[0,.12],[.12,0],[.38,0],[.5,.12],[.62,0],[.88,0],[1,.12]].forEach(([o,a])=>sg.addColorStop(o,`rgba(0,0,0,${a})`));x.fillStyle=sg;x.fillRect(0,0,256,128);
+ /* creases: from the armpits towards the waist, and across the stomach */
+ {const r0=mulberry(7);x.lineCap='round';for(const ox of[0,128])for(let n=0;n<9;n++){const side=n%2?1:-1,x0=ox+64+side*(46-r0()*14),y0=38+r0()*62,dx=-side*(14+r0()*24),dy=6+r0()*16;for(const[o,col,w]of[[0,'rgba(0,0,0,.10)',4.5],[2.2,'rgba(255,255,255,.075)',3]]){x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(x0,y0+o);x.quadraticCurveTo(x0+dx*.5,y0+dy*.9+o,x0+dx,y0+dy*.6+o);x.stroke()}}}
  // Shoulder piping and side panels follow the existing kit colours.
  x.fillStyle=trim;
  for(const ox of [0,128]){
@@ -4398,7 +4417,7 @@ function g3Shirt(g,p){const big=M.hq||(M.shot==='cu'&&M.e2.dead.scorer===p),em=M
  else{x.fillStyle=trim;x.beginPath();x.moveTo(205,29);x.lineTo(223,29);x.lineTo(222,41);x.lineTo(214,48);x.lineTo(206,41);x.fill();
  x.fillStyle=body;x.fillRect(212,32,4,10)}
  x.fillStyle=trim;x.fillRect(165,33,12,4);
- if(big&&!gk){x.fillStyle=lum(body)>.55?'#10141f':'#fff';x.font="800 17px 'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText('TEKKERS',192,64)}
+ if(!gk&&!p.ref){x.fillStyle=lum(body)>.55?'#10141f':'#fff';x.font="800 17px 'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText(p.side?SPON[hsh((M.B&&M.B.name||'').length*7+3)%SPON.length].toUpperCase().slice(0,9):'TEKKERS',192,64)}
  else{x.fillStyle='rgba(255,255,255,.3)';x.fillRect(164,61,56,6)}
  const t=g3Tex(g.gl,c);g.shirt.set(key,t);return t}
 /* joint angles for one player this frame */
@@ -5050,7 +5069,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
  /* who is on screen */
- const vis=p=>{/* nobody blocks the lens */if(M.shot&&!(M.shot==='cu'&&p===M.e2.dead.scorer)&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<3.8)return false;const q=g3W(p.x*68,1,p.y*105);return q.X>-80&&q.X<G.W+80&&q.Y>-140&&q.Y<G.H+140};
+ const vis=p=>{/* nobody blocks the lens */if(M.shot&&!(M.shot==='cu'&&p===M.e2.dead.scorer)&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<3.8)return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
  const list=M.pl.filter(p=>!p.gone);if(M.ref)list.push(M.ref);
  const rigs=[];for(const p of list){const J=g3Pose(p,now,dt),on=vis(p);rigs.push({p,J,O:g3Rig(p,J),on})}
  /* ball: rolls with its movement; sits in the keeper's hands when he holds it */
@@ -5121,13 +5140,12 @@ function g3NetBulge(g,n){
   P[k+2]+=n.s*strength*pulse*Math.exp(-.45*r*r);
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,n.back.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(P))}
-function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,L=p.lk,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],H=g3Hex,
- C=p._c||(p._c={sk:H(SKIN[L.s]),hc:H(HAIR[L.h]),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
- const sk={col:C.sk,spec:.18,gloss:18,rim:.2},cl={spec:.12,gloss:14,rim:.24};
- dr(P.torso,O.torso,{...cl,tex:g3Shirt(g,p)});dr(P.shorts,O.shorts,{...cl,col:C.sh});dr(P.neck,O.neck,sk);dr(P.head,O.head,sk);
- const hair=P.hair[g3Build(p).style];
- if(hair)dr(hair,O.head,{col:C.hc,spec:.055,gloss:12,rim:.09});
- if(L.b&&!p.ref){const beard=g3Cp(O.head);g3T(beard,0,-.059,.027);dr(P.beard,beard,{col:C.hc,spec:.05})}
+function g3DrawPl(g,r,dr){const p=r.p,O=r.O,P=g.P,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],H=g3Hex,F=g3LookOf(p),
+ C=p._c||(p._c={sk:H(F.sk),hc:H(F.hr),sh:H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c'),so:H(gk?shd(kit.gk,-.15):kit.sock||kit.body),sl:H(gk?kit.gk:kit.sl||kit.body),gl:H(gk?'#f2f4f7':'#fff'),bt:H(g.bootC[g3Build(p).boot])});
+ const sk={col:C.sk,spec:.18,gloss:18,rim:.09},cl={spec:.12,gloss:14,rim:.13};
+ dr(P.torso,O.torso,{...cl,tex:g3Shirt(g,p)});dr(P.shorts,O.shorts,{...cl,col:C.sh});dr(P.neck,O.neck,sk);dr(P.head,O.head,{spec:.1,gloss:18,rim:.07,tex:g3Face(g,F)});
+ const hair=g3HairOf(g,F.st);
+ if(hair)dr(hair,O.head,{col:C.hv||(C.hv=g3Vivid(C.hc)),tex:g3HairTex(g,F.st),spec:.06,gloss:14,rim:.02});
  for(const k of['L','R']){dr(P.th,O['th'+k],{...cl,col:C.sk,col2:C.sh,split:.48});dr(P.sh,O['sh'+k],{...cl,col:C.so,col2:C.sk,split:.20});dr(P.boot,O['ft'+k],{col:C.bt,spec:.24,gloss:32});
   dr(P.ua,O['ua'+k],{...cl,col:gk?C.sl:C.sk,col2:C.sl,split:gk?2:.56});dr(P.fa,O['fa'+k],{...cl,col:gk?C.sl:C.sk,col2:gk?C.sl:C.sk,split:-1});dr(gk?P.glove:P.hand,O['hn'+k],gk?{col:C.gl,spec:.2}:sk)}
  if(p.pose==='card'){const m=g3Cp(O.hnR);g3T(m,0,-.06,.02);dr(P.card,m,{col:[1,.84,.1],em:.3})}}
