@@ -907,3 +907,17 @@ test('drafts are played by you, and the computer gets sharper towards the final 
  assert.deepEqual([...r],[true,true,0,true,0,1,0]);
  assert.match(script,/M\.sq\[0\]\.me\|\|M\.sq\[0\]\.draft\)&&!M\.ctl\)ACT\.mctl/);
 });
+test('back-pass: the keeper plays a team-mate\'s pass with his feet, but may catch a header',()=>{
+ const r=run(`(()=>{const out=[];for(const hd of [0,1])for(let n=0;n<8;n++){window.setup(40+n,75,75,1);const E=M.e2;E.dead=null;E.kick=null;const g=e2GK(0),o=pl(0,3);for(const p of M.pl)if(p!==g){p.e.y=40;p.pose=null}
+  g.e.x=34;g.e.y=101;E.own=null;E.lt=o;E.lts=0;E.tid=(E.tid||0)+1;Object.assign(E.ball,{x:34,y:100.6,z:hd?.9:0,vx:0,vy:1});E.pass={s:0,by:o,to:g,t:E.t,live:1,hd};e2Gain(E,g,!e2BackPass(E,g));out.push(E.dead&&E.dead.k==='gkh'?'hands':'feet')}return out})()`);
+ assert.ok([...r].slice(0,8).every(x=>x==='feet'),[...r].join());assert.ok([...r].slice(8).every(x=>x==='hands'),[...r].join());
+});
+test('after a goal everyone is in place for the kick-off at once',()=>{
+ const r=run(`(()=>{window.setup(51,75,75,1);const E=M.e2;E.dead=null;E.kick=null;E.lt=pl(0,9);E.ball.x=34;E.ball.y=1;M.rec=[];e2Goal(E,0,34);let wait=0;for(let i=0;i<900;i++){e2Tick(16,i*16);if(E.dead&&E.dead.k==='ko'){wait++;if(E.dead.t>=E.dead.wait)break}else if(wait)break}
+  return wait*.016})()`);
+ assert.ok(r>0&&r<1.2,'waited '+r);
+});
+test('shoot-out: ends exactly when it is decided',()=>{
+ const r=run(`[[[3,0],[3,3]],[[3,0],[3,2]],[[4,4],[5,5]],[[5,4],[6,6]],[[5,4],[6,5]],[[2,4],[4,4]]].map(([s,k])=>soOver({s,k}))`);
+ assert.deepEqual([...r],[true,false,false,true,false,true]);
+});
