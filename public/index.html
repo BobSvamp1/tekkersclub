@@ -3114,11 +3114,15 @@ const KIT_MIX={stripes:.5,hoops:.5,halves:.5,quarters:.5,checks:.5,fade:.45,pins
 function kitShirt(k){const m=KIT_MIX[k.pat]||0,a=kitLab(k.body),b=kitLab(k.pc||k.body),c=kitLab(k.sl||k.body);return a.map((v,i)=>(v*(1-m)+b[i]*m)*.8+c[i]*.2)}
 /* contrast between two teams from the match camera: the shirt as a whole, and any big area in the same colour counts against it */
 function kitGap(a,b){const cs=k=>[k.body,...((KIT_MIX[k.pat]||0)>=.3?[k.pc]:[])];let mn=999;for(const x of cs(a))for(const y of cs(b))mn=Math.min(mn,kitD(x,y));return Math.min(labD(kitShirt(a),kitShirt(b)),mn+15)}
-/* you always wear your home kit. The other side wears home, then away, then a third kit, whichever is first clearly different */
-function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].map(w=>kitM(kitGet(B,w)));let kb=cand.find(k=>kitGap(ka,k)>=OK);
- if(!kb){const third=['#f5f5f5','#1d4ed8','#dc2626','#facc15','#111827','#7c3aed','#f97316','#38bdf8'].map(c=>({body:c,pc:c,pat:'plain',sl:c,trim:lum(c)>.55?'#111827':'#ffffff',shorts:c,sock:c,gk:'#b9f23d',co:'crew',num:lum(c)>.55?'#111827':'#ffffff'}));kb=[...cand,...third].reduce((m,k)=>kitGap(ka,k)>kitGap(ka,m)+(m===cand[0]||m===cand[1]?0:8)?k:m)}
- /* shorts and socks: not the same as yours either */
- const far=(mine,x)=>kitD(mine,x)>=38?x:[kb.body,kb.trim,kb.pc,'#f5f5f5','#15171c'].filter(Boolean).find(c=>kitD(mine,c)>=38)||x;kb.shorts=far(ka.shorts,kb.shorts);kb.sock=far(ka.sock||ka.body,kb.sock||kb.body);
+/* the whole outfit: black shirt and green shorts against green shirt and black shorts is the same two colours from the match camera.
+   So their shirt also has to differ from your shorts, their shorts from your shirt, and neither may vanish into the grass */
+function kitGapAll(a,b){return Math.min(kitGap(a,b),kitD(a.body,b.shorts)+8,kitD(a.shorts,b.body)+14,kitD(b.body,'#6fa04a')+10)}
+/* you always wear your home kit. The other side wears home, then away, then a third kit, whichever is first clearly different.
+   Each is also tried in one colour from collar to socks, which is the easiest to read */
+function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].flatMap(w=>{const k=kitM(kitGet(B,w));return[k,{...k,shorts:k.body,sock:k.body}]});let kb=cand.find(k=>kitGapAll(ka,k)>=OK);
+ if(!kb){const third=['#f5f5f5','#dc2626','#1d4ed8','#facc15','#111827','#7c3aed','#f97316','#38bdf8','#ec4899'].map(c=>({body:c,pc:c,pat:'plain',sl:c,trim:lum(c)>.55?'#111827':'#ffffff',shorts:c,sock:c,gk:'#b9f23d',co:'crew',num:lum(c)>.55?'#111827':'#ffffff'}));kb=third.find(k=>kitGapAll(ka,k)>=OK)||[...cand,...third].reduce((m,k)=>kitGapAll(ka,k)>kitGapAll(ka,m)?k:m)}
+ /* socks and sleeves in your shirt colour would undo it */
+ if(kitD(ka.body,kb.sock||kb.body)<40)kb.sock=kb.body;if(kitD(ka.body,kb.sl||kb.body)<40)kb.sl=kb.body;
  /* keepers stand out from both teams and from each other */
  const gk=(k,o)=>{const no=[ka.body,kb.body,o].filter(Boolean),d=c=>Math.min(...no.map(n=>kitD(n,c)));return d(k.gk)>=40?k.gk:['#b9f23d','#ff8a1f','#ec4899','#22d3ee','#a78bfa','#facc15'].reduce((m,c)=>d(c)>d(m)?c:m,k.gk)};ka.gk=gk(ka,null);kb.gk=gk(kb,ka.gk);return[ka,kb]}
 /* the referee wears black unless a team is dark, then yellow, pink or light blue */
@@ -3132,7 +3136,7 @@ function startMatch(A,B,opt,cb){
  [A,B].forEach((t,s)=>t.xi.forEach((id,i)=>M.pl.push({side:s,slot:i,id,f:t.f,x:.5,y:.5,vx:0,vy:0,k:R()*9,ph:0,force:null,lk:P[id].look,spd:spdOf(P[id]),pose:null,pt:0,pd:1,dd:1,tag:null,sprint:0})));
  M.pl.forEach(p=>{p.x=-.03-p.slot*.009;p.y=.5+(p.side?.011:-.011);p.walk=1;p.force=[p.x,p.y]});M.ref.x=-.02;M.ref.y=.5;M.ref.force=[-.02,.5];M.flash=[];
  document.body.classList.add('mxon');const el=document.createElement('div');el.className='mx';el.style.setProperty('--ka',ka.body);el.style.setProperty('--kb',kb);{/* bars on the dark panels: a dark team is shown in its light trim, never in the other team's colour */const lt=(k,o)=>lum(k.body)>=.2?k.body:[k.trim,'#f5f5f5','#9aa6c4','#f5c542'].find(c=>lum(c)>.4&&(!o||kitD(c,o)>=30))||'#9aa6c4',b1=lum(kbk.body)>=.2?kbk.body:null,al=lt(ka,b1);el.style.setProperty('--kal',al);el.style.setProperty('--kbl',lt(kbk,al))}M.el=el;
- el.innerHTML=`<div class="mtitle">${esc(opt.title)}</div><div class="sb"><div class="tm" style="--kc:${A.c1}">${crest(A)}<span>${esc(A.ab)}</span></div><div class="scb"><div><b id="g0">0</b>–<b id="g1">0</b></div><span class="clk" id="clk">0'</span></div><div class="tm b" style="--kc:${kb}">${crest(B)}<span>${esc(B.ab)}</span></div></div>
+ el.innerHTML=`<div class="mtitle">${esc(opt.title)}</div><div class="sb"><div class="tm" style="--kc:var(--kal)">${crest(A)}<span>${esc(A.ab)}</span></div><div class="scb"><div><b id="g0">0</b>–<b id="g1">0</b></div><span class="clk" id="clk">0'</span></div><div class="tm b" style="--kc:var(--kbl)">${crest(B)}<span>${esc(B.ab)}</span></div></div>
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
  <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${{day:'☀ Day',night:'☾ Night · floodlights',rain:'☂ Rain',snow:'❄ Snow'}[M.wx]}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.round(TA[k]),b=Math.round(TB[k]);return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
@@ -3820,7 +3824,8 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
   cov*=1.-wear;base=mix(base,vec3(.78,.81,.87),uSnow*grass*cov);
   if(grass<.5&&base.r>.5)base=mix(base,vec3(.12,.32,.85),uSnow);}
  spec+=uWet*.45*grass;gl=mix(gl,60.,uWet*grass);base*=1.-uWet*.22*grass;
- float ao=1.;for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;ao*=1.-q.w*exp(-dot(d,d)/(q.z*q.z));}
+ float ao=1.,mate=0.;for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;float r2=dot(d,d);ao*=1.-q.w*exp(-r2/(q.z*q.z));
+  if(q.z<0.){float r=sqrt(r2),R=-q.z*1.3,w=max(.05,.5*footprint);mate=max(mate,max(.2*(1.-smoothstep(R-w,R+w,r)),.95*(1.-smoothstep(.075-w,.075+w,abs(r-R)))));}}
  float edge=abs(length(wp-uRing.xy)-uRing.z);
  float aa=max(.045,.5*footprint);
  float ring=uRing.w*(1.-smoothstep(.075-aa,.075+aa,edge));
@@ -3832,7 +3837,7 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  col+=uRim*pow(1.-max(dot(N,V),0.),3.)*uSky*(base+.04)*3.;
  col+=base*uEm*4.;
 #ifdef GROUND
- col*=ao;col=mix(col,vec3(1.,.8,.25)*1.6,ring);
+ col*=ao;col=mix(col,vec3(.08,.55,1.)*1.5,mate*(1.-ring));col=mix(col,vec3(1.,.8,.25)*1.6,ring);
 #endif
  col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
  col=aces(col*uExp);o=vec4(pow(col,vec3(1./2.2)),a);}`;
@@ -4695,8 +4700,8 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
   const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);gl.uniform1f(cur.U.uTexOn,tx?1:0)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
   gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)},WH=[1,1,1],UV1=[1,1,0,0];
  /* ground with contact shadows and the carrier ring */
- cur=use(pr.g);{const U=cur.U,A=[];let n=0;for(const r of rigs){if(n>=24)break;const q=r.p,air=1-.5*g3Ramp(r.J.lift,.05,.38);A.push(q.x*68,q.y*105,.55*G3C.PS,.42*air);n++}if(showBall){A.push(bx,bz,.32,.5*Math.max(0,1-(by-G3C.BR)*.7));n++}
-  gl.uniform4fv(U.uPl,new Float32Array(Math.max(4,A.length)).map((v,i)=>A[i]||0));gl.uniform1i(U.uNP,n);const ca=M.carrier&&!M.rep&&!M.intro?M.carrier:null;gl.uniform4fv(U.uRing,ca?[ca.x*68,ca.y*105,.78*G3C.PS,.85]:[0,0,0,0]);gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uSnow,W.snow||0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
+ cur=use(pr.g);{const U=cur.U,A=[],mk=M.ctl&&!M.rep&&!M.intro&&!M.over,you=mk?M.ctl.me:null;let n=0;for(const r of rigs){if(n>=24)break;const q=r.p,tm=mk&&!q.ref&&q.side===0&&q!==you?-1:1,air=1-.5*g3Ramp(r.J.lift,.05,.38);A.push(q.x*68,q.y*105,.55*G3C.PS*tm,.42*air);n++}if(showBall){A.push(bx,bz,.32,.5*Math.max(0,1-(by-G3C.BR)*.7));n++}
+  gl.uniform4fv(U.uPl,new Float32Array(Math.max(4,A.length)).map((v,i)=>A[i]||0));gl.uniform1i(U.uNP,n);const ca=mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;gl.uniform4fv(U.uRing,ca?[ca.x*68,ca.y*105,.78*G3C.PS,.85]:[0,0,0,0]);gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uSnow,W.snow||0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  /* stands, roofs, posts, boards */
  cur=use(pr.m);dr(g.mS,null,{spec:.08,gloss:10});dr(g.mR,null,{spec:.05});dr(g.mP,null,{spec:.6,gloss:60});dr(g.mBd,null,{spec:.2});dr(g.mL,null,{col:[1,.97,.9],em:W.em});
@@ -4756,7 +4761,7 @@ function flightMark(c,q,h){
 }
 function g3Over(now,rigs){const{W,H,dpr}=M.geo,c=M.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
  for(const d of M.dust){const q=P2(d.wx,d.wy,.05),f=q.s/11;c.globalAlpha=Math.max(0,d.life/d.ml)*.7;c.fillStyle=d.c;c.beginPath();c.arc(q.X+d.X*f,q.Y+d.Y*f*CS,d.r*f*.8,0,7);c.fill()}c.globalAlpha=1;
- if(M.rings){M.rings=M.rings.filter(r=>now-r.t<380);for(const r of M.rings){const a=(now-r.t)/380,q=P2(r.x,r.y,.02),rr=q.s*(.5+a*2.4)*r.k;c.strokeStyle=`rgba(255,255,255,${(.55*(1-a)).toFixed(3)})`;c.lineWidth=Math.max(1,q.s*.14*(1-a));c.beginPath();c.ellipse(q.X,q.Y,rr,rr*.62,0,0,7);c.stroke()}}
+ if(M.rings){M.rings=M.rings.filter(r=>now-r.t<380);for(const r of M.rings){const a=Math.max(0,(now-r.t)/380),q=P2(r.x,r.y,.02),rr=q.s*(.5+a*2.4)*r.k;c.strokeStyle=`rgba(255,255,255,${(.55*(1-a)).toFixed(3)})`;c.lineWidth=Math.max(1,q.s*.14*(1-a));c.beginPath();c.ellipse(q.X,q.Y,rr,rr*.62,0,0,7);c.stroke()}}
  /* camera flashes in the crowd on big moments */
  const g=M.g3;if(!matchMotion.matches&&M.flashT&&now<M.flashT&&g.seats){for(let i=0;i<4;i++){const k=Math.floor(Math.random()*g.seats.length/4)*4;(g.fl=g.fl||[]).push({x:g.seats[k],y:g.seats[k+1]+1.3,z:g.seats[k+2],life:120+Math.random()*140})}}
  if(g.fl&&g.fl.length){c.save();c.globalCompositeOperation='lighter';for(const f of g.fl){f.life-=16;const q=g3W(f.x,f.y,f.z),rr=Math.max(1.5,q.s*.35);const gr=c.createRadialGradient(q.X,q.Y,0,q.X,q.Y,rr*3);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(q.X-rr*3,q.Y-rr*3,rr*6,rr*6)}c.restore();g.fl=g.fl.filter(f=>f.life>0)}
@@ -5661,7 +5666,7 @@ function draw(now){const{W,H,dpr}=M.geo,c=M.ctx,b=M.ball;now=now||performance.no
   drawPl(c,p,q.X,q.Y,s,now);
   if(p===M.carrier&&!p.tag){const pp=P[p.id],fs=Math.max(11,s*.95),Hh=2.5*s*VZ;c.font=`700 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';const t=pp.last,tw=c.measureText(t).width,rw=fs*1.5,x0=q.X-(tw+rw+10)/2,y0=q.Y-Hh-fs*1.75;
    c.fillStyle='rgba(4,8,26,.78)';c.fillRect(x0,y0,tw+rw+10,fs*1.25);c.fillStyle=GLOW[tier(pp)]||'#ffd24a';c.fillRect(x0,y0,rw,fs*1.25);c.fillStyle='#0b0f1e';c.fillText(pp.ovr,x0+rw/2,y0+fs*.98);c.fillStyle='#fff';c.fillText(t,x0+rw+5+tw/2,y0+fs*.98)}}
- if(M.rings){M.rings=M.rings.filter(r=>now-r.t<380);for(const r of M.rings){const a=(now-r.t)/380,q=P2(r.x,r.y),rr=q.s*(.5+a*2.4)*r.k;c.strokeStyle=`rgba(255,255,255,${(.6*(1-a)).toFixed(3)})`;c.lineWidth=Math.max(1,q.s*.18*(1-a));c.beginPath();c.ellipse(q.X,q.Y,rr,rr*CS*.5,0,0,7);c.stroke()}}
+ if(M.rings){M.rings=M.rings.filter(r=>now-r.t<380);for(const r of M.rings){const a=Math.max(0,(now-r.t)/380),q=P2(r.x,r.y),rr=q.s*(.5+a*2.4)*r.k;c.strokeStyle=`rgba(255,255,255,${(.6*(1-a)).toFixed(3)})`;c.lineWidth=Math.max(1,q.s*.18*(1-a));c.beginPath();c.ellipse(q.X,q.Y,rr,rr*CS*.5,0,0,7);c.stroke()}}
  scenery(c,1);
  wxDraw(c,W,H);
  if(M.cutT){const a=1-(now-M.cutT)/220;if(a>0){c.fillStyle=`rgba(0,0,0,${(a*.75).toFixed(3)})`;c.fillRect(0,0,W,H)}}
