@@ -813,3 +813,21 @@ test('the reset button asks the server first and erases nothing when that fails'
   assert.equal(run('AC.rev'),8);
   assert.equal(run('AC.dirty'),0);
 });
+test('a badge from another club can only bring colours, never markup',async()=>{
+  const {run}=client();
+  const svg=run(`crest({c1:'#fff"/><img src=x onerror=alert(1)>',c2:'red',ab:'<b>',sh:'shield',sym:'nope',pat:'cross'})`);
+  assert.ok(!svg.includes('<img')&&!svg.includes('<b>'));
+  for(const sh of run('Object.keys(EMB_SH)'))for(const sym of run('Object.keys(EMB_SYM)'))
+    assert.ok(run(`crest({c1:'#112233',c2:'#ffffff',ab:'TC',sh:'${sh}',sym:'${sym}'})`).includes('</svg>'));
+});
+test('every tab and option of the club editor renders and saves',async()=>{
+  const {run}=client();
+  run("hqInit();cur='hq'");
+  for(const tab of ['badge','kits','stadium'])for(const q of run(`Object.keys(HQ_SUB.${tab})`)){
+    const h=run(`HQ.tab='${tab}';HQ.sub={${tab}:'${q}'};VIEWS.hq()`);
+    assert.ok(h.includes('data-a="hq')&&!h.includes('undefined'),tab+' '+q);
+  }
+  run("HQ.d.name='New FC';ACT.hqSet('k|c1|#c8102e');ACT.hqSave()");
+  assert.equal(run('S.name'),'New FC');
+  assert.equal(run('S.club.kits.h.c1'),'#c8102e');
+});
