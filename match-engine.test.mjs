@@ -902,3 +902,8 @@ test('skill: tap, double tap and hold give different moves, and a spin needs a r
  assert.deepEqual([...r].map(x=>x.split(':')[0]),['tap','spin','turn','tap','tap','turn']);
  assert.equal(r[1],'spin:roul');assert.notEqual(r[4],'tap:roul');
 });
+test('drafts are played by you, and the computer gets sharper towards the final and Division 1',()=>{
+ const r=run(`(()=>{const up=a=>a.every((v,i)=>!i||v>=a[i-1]);return [up(HARD_DRAFT),up(HARD_DIV.slice(1).reverse()),HARD_DIV[10],up(DRAFT.tg),M&&(M.ctl=null,M.hard=1,e2Hard(1)),(M.ctl={},e2Hard(1)),e2Hard(0)]})()`);
+ assert.deepEqual([...r],[true,true,0,true,0,1,0]);
+ assert.match(script,/M\.sq\[0\]\.me\|\|M\.sq\[0\]\.draft\)&&!M\.ctl\)ACT\.mctl/);
+});
