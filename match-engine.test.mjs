@@ -868,3 +868,13 @@ if(!count){
   }
  });
 }
+test('offside: flag up for a man beyond the last defender, not from a throw-in',()=>{
+ const r=run(`(()=>{const out=[];for(const [y,rk] of [[24,null],[33,null],[24,'throw']]){
+  window.setup(18,75,75,1);const E=M.e2;E.dead=null;E.kick=null;E.pass=null;
+  for(const p of e2Team(1))if(p.slot){p.e.y=p.slot<5?30:60}pl(1,0).e.y=1;
+  for(const p of e2Team(0))if(p.slot)p.e.y=70;
+  const o=pl(0,6),r=pl(0,9);o.e.x=40;o.e.y=44;r.e.x=40;r.e.y=y;E.own=o;Object.assign(E.ball,{x:40,y:43.6,z:0});E.rsK=rk;
+  E.pass={s:0,by:o,to:r,t:E.t,live:1,off:e2OffList(E,o,rk)};E.own=null;e2Gain(E,r,0);
+  out.push(E.dead?E.dead.k+E.dead.s:'play')}return out})()`);
+ assert.deepEqual([...r],['fk1','play','play']);
+});
