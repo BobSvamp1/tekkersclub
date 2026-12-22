@@ -91,7 +91,8 @@ registerHooks({
     return next(url,context);
   }
 });
-const {Store}=await import('./src/worker.js');
+globalThis.WebSocketRequestResponsePair??=class{constructor(a,b){this.a=a;this.b=b}};
+const {Store,Live}=await import('./src/worker.js');
 function server(t){
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
@@ -297,7 +298,7 @@ test('a local SQLite backup restores the club, wallet and receipts together',asy
 
 test('branch previews use their own Store without live routes or external scripts',()=>{
   const cfg=JSON.parse(file('wrangler.jsonc'));
-  assert.deepEqual(cfg.previews,{durable_objects:{bindings:[{name:'DB',class_name:'Store'}]}});
+  assert.deepEqual(cfg.previews,{durable_objects:{bindings:[{name:'DB',class_name:'Store'},{name:'LIVE',class_name:'Live'}]}});
   assert.ok(cfg.migrations.some(m=>m.new_sqlite_classes?.includes('Store')));
   assert.match(file('src/worker.js'),/export class Store extends DurableObject/);
 });
@@ -638,4 +639,51 @@ test('club records include former players, unknown costs never count as profit a
   assert.match(run('clubRecords()'),/Former/);
   assert.match(run('careerPanel(P[0])'),/7.8/);
   assert.match(run("recordTab='sales';clubRecords()"),/Paid — · Sold 100 · Net 95/);
+});
+
+/* live friendlies: who may enter which room, and what the room passes on */
+function liveServer(t){
+  const {db,store,u}=server(t);
+  for(const [id,n] of [['u1','Test'],['u2','Friend'],['u3','Stranger']])db.prepare('INSERT INTO users(id,username,ulow,email,salt,hash,created) VALUES(?,?,?,?,?,?,?)').run(id,n,n.toLowerCase(),n+'@x.se','s','h',1);
+  db.prepare('INSERT INTO friends(a,b,st,at) VALUES(?,?,1,1)').run('u1','u2');
+  for(const id of ['u2','u3'])db.prepare('INSERT INTO saves(uid,data,rev,updated,pub) VALUES(?,?,1,1,?)').run(id,'{}','{"name":"X"}');
+  const told=[];store.ctx.waitUntil=()=>{};store.env={LIVE:{idFromName:n=>n,get:n=>({tell:async m=>told.push([n,m.t])})}};
+  const as=(id,name)=>async(path,b={},method='POST')=>{store.auth=async()=>({u:{id,username:name,created:1}});const r=await store.handle(path,method,'',b,'local','https://test.invalid');return {status:r.status,...await r.json()}};
+  return {db,store,told,me:as('u1','Test'),friend:as('u2','Friend'),stranger:as('u3','Stranger')};
+}
+test('live: only friends can be invited, and only the two of them get into the room',async t=>{
+  const {store,told,me,friend,stranger}=liveServer(t);
+  assert.equal((await me('live/invite',{username:'Stranger'})).status,403);
+  const {room}=await me('live/invite',{username:'Friend'});assert.match(room,/^[0-9a-f]{24}$/);
+  const n=(await friend('notes',{},'GET')).items;assert.equal(n.length,1);assert.equal(n[0].room,room);assert.equal(n[0].from,'Test');
+  assert.equal((await stranger('live/ticket',{room})).status,404);
+  const a=await me('live/ticket',{room}),b=await friend('live/ticket',{room});
+  assert.deepEqual([a.role,b.role,a.with,b.with],[0,1,'Friend','Test']);
+  assert.deepEqual(store.liveTicket(a.ticket),{room,role:0});assert.equal(store.liveTicket(a.ticket),null,'a ticket works once');
+  assert.equal((await friend('notes',{},'GET')).items.length,0,'joining clears the invite');
+  await stranger('live/end',{room});assert.equal((await me('live/ticket',{room})).status,200,'outsiders cannot end it');
+  await friend('live/end',{room});assert.equal((await me('live/ticket',{room})).status,404);
+  assert.deepEqual(told,[]);
+});
+test('live: saying no, taking it back and old invites',async t=>{
+  const {db,told,me,friend}=liveServer(t);
+  let {room}=await me('live/invite',{username:'Friend'});await friend('live/end',{room});assert.deepEqual(told.at(-1),[room,'declined']);
+  ({room}=await me('live/invite',{username:'Friend'}));const first=room;({room}=await me('live/invite',{username:'Friend'}));
+  assert.deepEqual(told.at(-1),[first,'cancelled']);assert.equal((await friend('notes',{},'GET')).items.length,1,'one open invite at a time');
+  db.prepare('UPDATE lives SET at=?').run(Date.now()-7e5);db.prepare('UPDATE notes SET at=?').run(Date.now()-7e5);
+  assert.equal((await friend('notes',{},'GET')).items.length,0);assert.equal((await friend('live/ticket',{room})).status,404);
+});
+test('live: a result counts for both without a second notification',async t=>{
+  const {db,me,friend}=liveServer(t);
+  await me('friendly',{username:'Friend',ga:2,gb:1,live:1});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM friendlies').get().n,1);assert.equal((await friend('notes',{},'GET')).items.length,0);
+});
+test('live room: passes messages to the other player only, with limits',()=>{
+  const socks=[],ctx={setWebSocketAutoResponse(){},getTags:w=>w.tags,getWebSockets:r=>socks.filter(w=>w.readyState<3&&(r==null||w.tags.includes(r)))};
+  const room=new Live(ctx,{}),mk=r=>{const w={tags:[r],readyState:1,got:[],send(m){this.got.push(m)},close(){this.readyState=3}};socks.push(w);return w};
+  const a=mk('0'),b=mk('1');
+  room.webSocketMessage(a,'{"t":"f"}');assert.deepEqual([a.got.length,b.got],[0,['{"t":"f"}']]);
+  room.webSocketMessage(a,'x'.repeat(20000));assert.equal(b.got.length,1,'too large');
+  for(let i=0;i<300;i++)room.webSocketMessage(b,'{}');assert.ok(a.got.length<=181,'flooding is cut off: '+a.got.length);
+  a.got=[];b.readyState=3;room.webSocketClose(b,1006);assert.deepEqual(a.got,['{"t":"peer","on":0}']);
 });

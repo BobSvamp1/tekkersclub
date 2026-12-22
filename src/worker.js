@@ -23,6 +23,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
     const stub = env.DB.get(env.DB.idFromName("main"));
     const ip = req.headers.get("cf-connecting-ip") || "local";
+    if (url.pathname === "/api/live/ws") return liveSocket(req, env, stub, url);
     try {
       return await stub.handle(url.pathname.slice(5), req.method, req.headers.get("authorization") || "", await body(req), ip, url.origin);
     } catch (e) {
@@ -36,6 +37,57 @@ async function body(req) {
   const t = await req.text();
   if (t.length > 1_500_000) throw new Error("too_large");
   try { return t ? JSON.parse(t) : {}; } catch { return {}; }
+}
+
+/* ---------- live friendlies: two phones in one room ----------
+   The Store checks who may enter and hands out a one-time ticket; the room only passes messages between the two.
+   The inviter's phone runs the match (role 0), the friend's phone shows it and sends its controls (role 1). */
+async function liveSocket(req, env, stub, url) {
+  if (req.headers.get("upgrade") !== "websocket") return json({ error: "websocket_only" }, 426);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== url.origin) return json({ error: "forbidden" }, 403);
+  let t = null;
+  try { t = await stub.liveTicket(String(url.searchParams.get("t") || "")); } catch {}
+  if (!t) return json({ error: "bad_ticket" }, 403);
+  const h = new Headers(req.headers);
+  h.set("x-live-role", String(t.role)); // set here, so a client cannot choose its own side
+  return env.LIVE.get(env.LIVE.idFromName(t.room)).fetch(new Request(req, { headers: h }));
+}
+const LIVE_MAX = 16000, LIVE_RATE = 90; // bytes per message, messages per second and player
+export class Live extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.rate = new Map();
+    // keep-alive answers do not wake the room
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+  fetch(req) {
+    const role = req.headers.get("x-live-role") === "1" ? "1" : "0";
+    for (const old of this.ctx.getWebSockets(role)) { try { old.close(4000, "replaced"); } catch {} }
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1], [role]);
+    const other = this.peer(role);
+    pair[1].send(JSON.stringify({ t: "hi", peer: !!other }));
+    if (other) this.send(other, JSON.stringify({ t: "peer", on: 1 }));
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  peer(role) { return this.ctx.getWebSockets(role === "0" ? "1" : "0").find((w) => w.readyState === 1) || null; }
+  send(ws, m) { try { ws.send(m); } catch {} }
+  webSocketMessage(ws, m) {
+    if (typeof m !== "string" || m.length > LIVE_MAX) return;
+    const role = this.ctx.getTags(ws)[0], sec = Math.floor(Date.now() / 1000), r = this.rate.get(role);
+    if (r && r.sec === sec) { if (++r.n > LIVE_RATE) return; } else this.rate.set(role, { sec, n: 1 });
+    const o = this.peer(role);
+    if (o) this.send(o, m);
+  }
+  webSocketClose(ws, code) {
+    const role = this.ctx.getTags(ws)[0];
+    if (code !== 4000 && !this.ctx.getWebSockets(role).some((w) => w !== ws && w.readyState === 1)) { const o = this.peer(role); if (o) this.send(o, JSON.stringify({ t: "peer", on: 0 })); }
+    try { ws.close(1000); } catch {}
+  }
+  webSocketError(ws) { this.webSocketClose(ws, 1006); }
+  // from the Store: the friend said no, or the invite was taken back
+  tell(m) { for (const w of this.ctx.getWebSockets()) this.send(w, JSON.stringify(m)); }
 }
 
 /* ---------- helpers ---------- */
@@ -141,6 +193,7 @@ function pushText(k, d) {
   if (k === "freq") return { t: "Friend request", b: `${f} wants to be your friend.`, tag: "fr-" + f };
   if (k === "fok") return { t: "New friend", b: `${f} accepted your friend request.`, tag: "fok-" + f };
   if (k === "fr") return { t: "Friendly played", b: `${f} played your team: ${f} ${d.ga}–${d.gb} you.`, tag: "fry-" + f };
+  if (k === "live") return { t: "Live match", b: `${f} wants to play you live right now.`, tag: "live-" + f };
   if (k === "lg") return { t: "League invite", b: `${f} invited you to ${d.name || "a Friends League"}.`, tag: "lg-" + (d.lid || "") };
   if (k === "mk") return { t: "Player sold", b: `${f || "A scout"} bought your player for ${Number(d.price || 0).toLocaleString("en-US")} coins.`, tag: "mk" };
   if (k === "mkx") return { t: "Listing expired", b: "A player you listed did not sell and is back in your club.", tag: "mkx" };
@@ -153,6 +206,7 @@ export class Store extends DurableObject {
     this.env = env;
     this.sql = ctx.storage.sql;
     this.hits = new Map();
+    this.tickets = new Map();
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, username TEXT NOT NULL, ulow TEXT UNIQUE NOT NULL,
         email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL);
@@ -171,6 +225,7 @@ export class Store extends DurableObject {
       CREATE INDEX IF NOT EXISTS notes_u ON notes(uid);
       CREATE TABLE IF NOT EXISTS push(endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS push_u ON push(uid);
+      CREATE TABLE IF NOT EXISTS lives(id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, st INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS receipts(uid TEXT NOT NULL, tx TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(uid,tx));
       CREATE TABLE IF NOT EXISTS wallets(uid TEXT PRIMARY KEY, w TEXT NOT NULL, updated INTEGER NOT NULL);
@@ -415,6 +470,7 @@ export class Store extends DurableObject {
       for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
       this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
+      this.sql.exec("DELETE FROM lives WHERE a=? OR b=?", u.id, u.id);
       this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
       this.sql.exec("DELETE FROM users WHERE id=?", u.id);
       return json({ ok: 1 });
@@ -474,8 +530,39 @@ export class Store extends DurableObject {
       if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
       if (!(ga >= 0 && ga <= 30 && gb >= 0 && gb <= 30)) return json({ error: "bad_score" }, 400);
       this.sql.exec("INSERT INTO friendlies(a,b,ga,gb,at) VALUES(?,?,?,?,?)", u.id, t.id, ga, gb, Date.now());
-      this.note(t.id, "fr", { from: u.username, ga, gb });
+      if (!b.live) this.note(t.id, "fr", { from: u.username, ga, gb }); // after a live match both already know
       return json(this.friendList(u.id));
+    }
+
+    /* ---------- live friendlies (beta) ---------- */
+    if (route === "POST live/invite") {
+      if (this.limited(u.id, "live", 30, 36e5)) return json({ error: "slow_down" }, 429);
+      const t = this.byName(b.username);
+      if (!t || !this.areFriends(u.id, t.id)) return json({ error: "not_friends" }, 403);
+      if (!this.one("SELECT 1 AS x FROM saves WHERE uid=? AND pub IS NOT NULL", t.id)) return json({ error: "no_team" }, 404);
+      this.liveEnd(this.sql.exec("SELECT * FROM lives WHERE a=?", u.id).toArray(), "cancelled"); // one open invite at a time
+      const id = rand(12);
+      this.sql.exec("INSERT INTO lives(id,a,b,at) VALUES(?,?,?,?)", id, u.id, t.id, Date.now());
+      this.note(t.id, "live", { from: u.username, room: id });
+      return json({ room: id });
+    }
+    if (route === "POST live/ticket") {
+      if (this.limited(u.id, "livet", 120, 36e5)) return json({ error: "slow_down" }, 429);
+      const l = this.one("SELECT * FROM lives WHERE id=?", String(b.room || "")), now = Date.now();
+      if (!l || (l.a !== u.id && l.b !== u.id)) return json({ error: "live_gone" }, 404);
+      // an unanswered invite lasts ten minutes, a match that has started can be rejoined for half an hour
+      if (now - l.at > (l.st ? 18e5 : 6e5)) { this.liveEnd([l]); return json({ error: "live_gone" }, 404); }
+      const role = l.a === u.id ? 0 : 1, o = this.one("SELECT username FROM users WHERE id=?", role ? l.a : l.b);
+      if (role && !l.st) { this.sql.exec("UPDATE lives SET st=1,at=? WHERE id=?", now, l.id); this.liveNote(l); }
+      for (const [k, x] of this.tickets) if (now > x.exp) this.tickets.delete(k);
+      const tok = rand(16);
+      this.tickets.set(tok, { room: l.id, role, exp: now + 3e4 });
+      return json({ ticket: tok, role, with: o ? o.username : "" });
+    }
+    if (route === "POST live/end") { // take an invite back, say no, or finish
+      const l = this.one("SELECT * FROM lives WHERE id=? AND (a=? OR b=?)", String(b.room || ""), u.id, u.id);
+      if (l) this.liveEnd([l], l.st ? "" : l.a === u.id ? "cancelled" : "declined");
+      return json({ ok: 1 });
     }
 
     /* ---------- Friends League ---------- */
@@ -591,6 +678,7 @@ export class Store extends DurableObject {
       return json({ ok: 1 });
     }
     if (route === "GET notes") {
+      this.sql.exec("DELETE FROM notes WHERE uid=? AND k='live' AND at<?", u.id, Date.now() - 6e5);
       const rows = this.sql.exec("SELECT id,k,data,at,seen FROM notes WHERE uid=? ORDER BY id DESC LIMIT 50", u.id).toArray();
       return json({ items: rows.map((r) => ({ id: r.id, k: r.k, at: r.at, seen: !!r.seen, ...JSON.parse(r.data) })), unread: rows.filter((r) => !r.seen).length });
     }
@@ -628,6 +716,7 @@ export class Store extends DurableObject {
     this.sql.exec("DELETE FROM sessions WHERE exp<?", now);
     this.sql.exec("DELETE FROM resets WHERE exp<?", now);
     this.sql.exec("DELETE FROM notes WHERE at<?", now - 60 * DAY);
+    this.sql.exec("DELETE FROM lives WHERE at<?", now - 36e5);
     this.mkSweep(true);
     this.sql.exec("DELETE FROM market WHERE st!='open' AND done<?", now - 30 * DAY);
     await this.ctx.storage.setAlarm(now + DAY);
@@ -681,6 +770,17 @@ export class Store extends DurableObject {
     this.putWallet(l.seller, sw);
     if (why === "expired") this.note(l.seller, "mkx", { from: "", pid: l.pid });
   }
+
+  liveNote(l) { this.sql.exec("DELETE FROM notes WHERE uid=? AND k='live' AND data LIKE ?", l.b, '%"room":"' + l.id + '"%'); }
+  liveEnd(rows, why) {
+    for (const l of rows) {
+      this.liveNote(l);
+      this.sql.exec("DELETE FROM lives WHERE id=?", l.id);
+      if (why && this.env.LIVE) this.ctx.waitUntil(this.env.LIVE.get(this.env.LIVE.idFromName(l.id)).tell({ t: why }).catch(() => {}));
+    }
+  }
+  // one use, thirty seconds: the socket address then never contains the login token
+  liveTicket(tok) { const x = this.tickets.get(tok); if (!x) return null; this.tickets.delete(tok); return x.exp > Date.now() ? { room: x.room, role: x.role } : null; }
 
   note(uid, k, data) {
     this.sql.exec("INSERT INTO notes(uid,k,data,at) VALUES(?,?,?,?)", uid, k, JSON.stringify(data), Date.now());

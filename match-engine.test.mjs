@@ -921,3 +921,11 @@ test('shoot-out: ends exactly when it is decided',()=>{
  const r=run(`[[[3,0],[3,3]],[[3,0],[3,2]],[[4,4],[5,5]],[[5,4],[6,6]],[[5,4],[6,5]],[[2,4],[4,4]]].map(([s,k])=>soOver({s,k}))`);
  assert.deepEqual([...r],[true,false,false,true,false,true]);
 });
+test('live: the friend plays side 1 with his controls turned round, and the picture he gets is the mirror of the pitch',()=>{
+ const r=run(`(()=>{window.setup(61,75,75,1);M.on='host';LV={ev:[],buf:[],seq:0,peer:1,role:0,with:'x'};M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.ctl2={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;E.dead=null;E.kick=null;
+  const o=pl(1,8);for(const p of M.pl){p.pose=null;if(p.side===0&&p.slot)p.e.y=20}o.e.x=20;o.e.y=50;E.own=o;Object.assign(E.ball,{x:20,y:50.4,z:0,vx:0,vy:0});
+  const f0=lvSnap(E);lvInput({x:0,y:-1});for(let i=0;i<40;i++)e2Tick(16,i*16);const down=o.e.y>50.5,me2=M.ctl2.me===o;
+  lvInput({x:0,y:0,p:'b',w:9});const pw=M.ctl2.pw;lvInput({x:NaN,y:'q',p:'nope'});const safe=M.ctl2.jx===0&&M.ctl2.jy===0;
+  const i=M.pl.indexOf(o),a=f0.p[i];M.on=null;LV=null;M.ctl2=null;return [down,me2,pw,safe,a[0],a[1],f0.o===i]})()`);
+ assert.deepEqual([...r],[true,true,1,true,2000,5000,true]);
+});

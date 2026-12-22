@@ -15,6 +15,10 @@
       {
         "name": "DB",
         "class_name": "Store"
+      },
+      {
+        "name": "LIVE",
+        "class_name": "Live"
       }
     ]
   },
@@ -23,6 +27,12 @@
       "tag": "v1",
       "new_sqlite_classes": [
         "Store"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "Live"
       ]
     }
   ],
