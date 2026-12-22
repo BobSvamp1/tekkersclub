@@ -889,3 +889,9 @@ test('your matches run at normal speed, 2 x 2 minutes',()=>{
  const r=run(`(()=>{window.setup(3,75,75,1);M.ctl={jx:0,jy:0};return [M.speed,E2C.PLAY/E2C.SPD,!!ACT.mspd]})()`);
  assert.equal(r[0],1);assert.ok(r[1]>220&&r[1]<240);assert.equal(r[2],false);
 });
+test('kick-off: Pass finds the team-mate standing next to you, whichever way you lean',()=>{
+ const r=run(`(()=>{const out=[];for(const [jx,jy] of [[0,0],[0,-1],[-1,0],[.7,-.7]])for(let n=0;n<5;n++){window.setup(20+n,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;e2Restart('ko',0,34,52.5);const D=E.dead;let mate=null,got=null;
+  for(let i=0;i<1500;i++){if(E.dead===D&&D.t>=D.wait){mate=D.mate;M.ctl.jx=jx;M.ctl.jy=jy;M.ctl.press='a'}e2Tick(16,i*16);if(!E.dead&&E.own&&E.own!==D.taker){got=E.own;break}}
+  out.push(!!mate&&got===mate)}return out})()`);
+ assert.equal([...r].length,20);assert.ok([...r].every(Boolean),[...r].join());
+});
