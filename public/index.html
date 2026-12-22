@@ -16,7 +16,7 @@
 <title>Tekkers Club</title>
 <meta name="claude:search" content="Tekkers Club is a mobile football squad-builder game played in portrait mode. You open card packs, collect fictional footballers on bronze, silver, gold and special cards, build an eleven with formations and chemistry, then play animated simulated matches and knockout cups against AI teams. Night-stadium look with a perspective pitch, pack walkout animations and live match commentary, similar to an ultimate-team card game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700;800&family=Saira+Condensed:wght@500;600;700;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#eef3ff;--mute:#8d9cc2;--line:rgba(150,180,255,.15);--pan:linear-gradient(160deg,rgba(30,46,88,.94),rgba(12,20,44,.94));--acc:#21f0b3;--acc2:#0aa57c;--gold:#ffcc4d;--red:#ff4466;--green:#21f0b3;--hd:'Kanit','Arial Narrow',sans-serif;--bd:'Archivo',system-ui,sans-serif;--cf:'Barlow Condensed','Arial Narrow',sans-serif;--ch:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));--sk:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -1334,8 +1334,9 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .gt-foot{margin-top:28px!important}
 </style>
 <style>
+@font-face{font-family:'Big Shoulders TC';src:url(bigshoulders.woff) format('woff');font-weight:100 900;font-display:swap;size-adjust:114%}
 /* ================= Calm layer: one main thing per screen, sentence case, soft corners, the ground behind the menus ================= */
-:root{--ink:#fff;--mute:#b3bdd6;--line:#232c45;--bg0:#070a14;--p1:#131a2e;--p2:#1b2440;--p3:#26314f;--pan:var(--p1);--edge:none;--sk:none;--ch:none;--cut:none;--hd:'Saira','Saira Condensed','Arial Narrow',sans-serif;--hc:'Saira Condensed','Arial Narrow',sans-serif}
+:root{--ink:#fff;--mute:#b3bdd6;--line:#232c45;--bg0:#070a14;--p1:#131a2e;--p2:#1b2440;--p3:#26314f;--pan:var(--p1);--edge:none;--sk:none;--ch:none;--cut:none;--hd:'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif;--hc:'Saira Condensed','Arial Narrow',sans-serif}
 .card,.mini,.pack,.mx .sb{--hd:var(--hc)}
 body{background:var(--bg0)}
 body.nu :is(#app,.sh,.htp,.pmx,.res) :not(:is(.card,.mini,.pack,.crest,.card *,.mini *,.pack *,.sb *)){text-transform:none;letter-spacing:0}
@@ -1370,6 +1371,8 @@ h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var
 .srow2{clip-path:none!important;background:var(--p2)!important}.lghero .btn,.lghero .btn2,.mgrid .btn,.mgrid .btn2{padding:0 10px;font-size:16px}
 .hqh *{font-style:normal!important}.hqstage [class*=hqkw],.hqstage [class*=hqkw] button,.hqo button,.hqrail button,.hqseg,.hqseg button{border-radius:8px!important}.hqstage{border-radius:10px;overflow:hidden;margin-left:0!important;margin-right:0!important}.swt{clip-path:none!important;border-radius:50%;max-width:46px;width:100%;justify-self:center}
 .pmx .btn.w{position:sticky;bottom:12px;z-index:5;box-shadow:0 0 0 12px rgba(6,10,26,.75)}
+body.nu :is(.nhero,.sqd,.st-t) h1,body.nu #nav::before{text-transform:uppercase!important}
+body.nu small:not(:is(.pack,.card,.sb) *),.plg span,.season-steps span,.instr>*:first-child{font-family:var(--bd)!important}.nh-k{font-family:var(--bd)!important;font-weight:700!important}
 /* phone tab bar */
 #nav{background:#0d1222!important;align-items:stretch;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}#nav::before{display:none}
 #nav button{font:600 13px/1 var(--bd);color:#aab5d0;justify-content:center;min-height:56px;gap:6px}#nav button.on,#nav .pl.on{color:var(--gold)}#nav button.on svg,#nav .pl.on span svg{stroke:var(--gold)!important}
@@ -1380,7 +1383,7 @@ h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var
 /* home */
 .nhero{position:relative;display:flex;flex-direction:column-reverse;gap:12px}
 .nh-c{position:relative;width:216px;height:196px;margin:2px auto 0;pointer-events:auto}.nh-c>div{position:absolute;top:22px;font-size:11.4px}.nh-c .c0{left:-8px;transform:rotate(-9deg);filter:brightness(.72)}.nh-c .c1{right:-8px;transform:rotate(9deg);filter:brightness(.72)}.nh-c .c2{left:50%;top:0;margin-left:-68px;font-size:13.6px;z-index:2}
-.nh-k{margin:0;font:600 16px/1.2 var(--hd);color:var(--gold)}.nhero h1{margin:6px 0 0;font:700 35px/1.06 var(--hd);text-wrap:balance}
+.nh-k{margin:0;font:600 16px/1.2 var(--hd);color:var(--gold)}.nhero h1{margin:9px 0 0;font:700 44px/.98 var(--hd);text-wrap:balance}
 .nh-vs{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:16px;color:#d5dcee}.nh-vs i{width:26px;height:30px;flex:none}.nh-vs i svg{width:100%;height:100%;display:block}.nh-vs b{color:#fff}.nh-vs u{width:1px;height:22px;background:rgba(255,255,255,.3)}.nh-vs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nh-go{margin-top:16px}.nh-go .btn{width:100%}.nh-go>span{display:block;margin-top:10px;text-align:center;color:#d5dcee;font-size:16px}
 .ntg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}#view h2.h+.ntg{margin-top:10px}
@@ -1403,8 +1406,8 @@ h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var
 @media (min-width:1000px) and (min-height:560px){
  #app{grid-template-columns:auto minmax(0,1fr);grid-template-rows:88px minmax(0,1fr) 54px}
  #nav{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:32px;padding:0 0 0 56px;background:none!important;border:0}
- #nav::before{display:block!important;margin:0 14px 0 0;font:800 24px/1 var(--hd);text-transform:none;letter-spacing:-.01em;background:none;-webkit-text-fill-color:#fff;color:#fff;white-space:nowrap}
- #nav button,#nav .pl{order:0;margin:0;padding:12px 0;min-height:48px;background:none!important;font:600 19px/1 var(--hd);color:#c3cbe0;clip-path:none}#nav button:hover{color:#fff}#nav button.on,#nav .pl.on{color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+ #nav::before{display:block!important;margin:0 14px 0 0;font:800 27px/1 var(--hd);letter-spacing:.01em;background:none;-webkit-text-fill-color:#fff;color:#fff;white-space:nowrap}
+ #nav button,#nav .pl{order:0;margin:0;padding:12px 0;min-height:48px;background:none!important;font:600 21px/1 var(--hd);color:#c3cbe0;clip-path:none}#nav button:hover{color:#fff}#nav button.on,#nav .pl.on{color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
  #nav svg,#nav .pl span{display:none!important}
  #nav [data-n]::before{position:absolute!important;left:100%!important;top:2px!important;margin-left:4px}
  #top{grid-column:2;grid-row:1;max-width:none;margin:0;padding:0 56px 0 24px;justify-content:flex-end;gap:14px}#top .prof{flex:0 1 auto;order:-1;margin-right:10px}#top .bell{margin-left:0}
@@ -1415,7 +1418,7 @@ h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var
  .btn kbd{display:inline-block}.btn.big{min-height:62px;font-size:22px;gap:15px}
  body.nogp .btn kbd{display:none}
  #view .seg{display:flex!important;gap:10px!important}#view .seg button{padding:0 24px;font-size:17px!important}
- .nhero{flex-direction:row;align-items:center;justify-content:space-between;gap:40px;min-height:max(360px,calc(100dvh - 396px))}.nh-t{max-width:640px}.nh-k{font-size:20px}.nhero h1{margin-top:10px;font-size:clamp(46px,4.7vw,72px);line-height:1.03}.nhero h1.lng{font-size:clamp(42px,4vw,60px)}
+ .nhero{flex-direction:row;align-items:center;justify-content:space-between;gap:40px;min-height:max(360px,calc(100dvh - 396px))}.nh-t{max-width:640px}.nh-k{font-size:20px}.nhero h1{margin-top:10px;font-size:clamp(58px,6.2vw,96px);line-height:.95}.nhero h1.lng{font-size:clamp(52px,5.3vw,80px)}
  .nh-vs{gap:14px;margin-top:22px;font-size:19px}.nh-vs i{width:36px;height:41px}.nh-go{display:flex;align-items:center;gap:22px;margin-top:30px}.nh-go .btn{width:auto}.nh-go>span{margin:0;font-size:18px}
  .nh-c{flex:none;width:340px;height:350px;margin:0 16px 0 0}.nh-c>div{top:44px;font-size:19.5px}.nh-c .c2{font-size:23px;margin-left:-115px}
  .ntg{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.ntl{min-height:122px;padding:18px 22px}.ntl b{font-size:23px}.ntl span{font-size:17px}
@@ -1938,9 +1941,9 @@ VIEWS.home=()=>{const T=myT(),top=T.ps.filter(Boolean).slice().sort((a,b)=>b.sp-
  const op=sd?null:seasonOpp(),need=Math.max(0,PROMO-s.pts),k=wkState(),ob=wkObjs(),od=ob.filter(id=>(k.prog[id]||0)>=WOBJ[id].n).length,oc=ob.some(id=>(k.prog[id]||0)>=WOBJ[id].n&&!k.claimed[id])||(ob.every(id=>k.claimed[id])&&!k.pick);
  const lg=(S.lgIds||[]).length,inc=(AC||{}).inc||0,goal=s.div>1?'promotion':'the title',ln=need?`${need} point${need>1?'s':''} from ${goal}`:s.div>1?'Promotion is yours':'The title is yours';
  const tl=(n,t,a,o={})=>`<button class="ntl${o.dot?' nd':''}" data-a="${a}"${o.v?` data-v="${o.v}"`:''}><b>${n}</b><span>${t}${o.tag?` <em>${o.tag}</em>`:''}</span></button>`;
- return`${instBanner()}<section class="nhero"><div class="nh-t"><p class="nh-k">${sd?`Division ${s.div}, season complete`:`Division ${s.div}, match ${s.m+1} of 10`}</p>
- <h1 class="${op&&op.name.length>17?'lng':''}">${op?`${esc(op.name)} await`:'Collect your rewards'}</h1>
- ${op?`<div class="nh-vs"><i>${crest(myClub())}</i><span>You <b>${T.rating}</b></span><u></u><i>${crest(op)}</i><span>${esc(op.name)} <b>${op.rating}</b></span></div>`:''}
+ return`${instBanner()}<section class="nhero"><div class="nh-t"><p class="nh-k">${sd?`Division ${s.div}, season complete`:`Next in Division ${s.div}, match ${s.m+1} of 10`}</p>
+ <h1 class="${op&&op.name.length>17?'lng':''}">${op?esc(op.name):'Collect your rewards'}</h1>
+ ${op?`<div class="nh-vs"><i>${crest(myClub())}</i><span>You <b>${T.rating}</b></span><u></u><i>${crest(op)}</i><span>Them <b>${op.rating}</b></span></div>`:''}
  <div class="nh-go">${op?'<button class="btn big" data-a="sPlay" data-prim="1">Play match<kbd>Enter</kbd></button>':'<button class="btn big" data-a="nav" data-v="play" data-prim="1">See the season</button>'}<span>${sd?`${s.pts} points`:ln}</span></div></div>
  <button class="nh-c" data-a="nav" data-v="squad" aria-label="Your squad">${[top[1],top[2],top[0]].map((p,i)=>p?`<div class="c${i}">${card(p)}</div>`:'').join('')}</button></section>
  <div class="ntg">${tl('Draft',S.draft?'Your draft is waiting':drFree()?'Your first one is free':'New team, four matches','dStart',{dot:S.draft})}${tl('Cups',live?`${esc(CUPS[c.tier].n)}, ${RN[c.round].toLowerCase()}`:'Three knockout games','nav',{v:'play',dot:live})}${tl('Friends League',lg?`${lg} league${lg>1?'s':''} running`:'A season with your mates','lgHub')}${tl('Play a friend',inc?`${inc} new request${inc>1?'s':''}`:'Live match','friends',{tag:'Beta',dot:inc})}</div>
