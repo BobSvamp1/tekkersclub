@@ -895,3 +895,10 @@ test('kick-off: Pass finds the team-mate standing next to you, whichever way you
   out.push(!!mate&&got===mate)}return out})()`);
  assert.equal([...r].length,20);assert.ok([...r].every(Boolean),[...r].join());
 });
+test('skill: tap, double tap and hold give different moves, and a spin needs a real dribbler',()=>{
+ const r=run(`(()=>{const out=[];for(const [dri,c] of [[90,'c'],[90,'c2'],[90,'c3'],[62,'c'],[62,'c2'],[62,'c3']]){window.setup(31,75,75,1);M.ctl={jx:.4,jy:-.9,me:null,press:null,mode:''};const E=M.e2;E.dead=null;E.kick=null;
+  const o=pl(0,9),q=matchCard(o);q.st=q.st.slice();q.st[3]=dri;const at=e2At;for(const p of M.pl){p.pose=null;if(p.side===1&&p.slot){p.e.x=4+p.slot*5;p.e.y=15}}o.e.x=34;o.e.y=45;const D=pl(1,3);D.e.x=34;D.e.y=43;E.own=o;Object.assign(E.ball,{x:34,y:44.6,z:0,vx:0,vy:0});M.ctl.press=c;e2Ctl(E);
+  out.push(o.e.skill?o.e.skill.hu+':'+o.e.skill.k:'none')}return out})()`);
+ assert.deepEqual([...r].map(x=>x.split(':')[0]),['tap','spin','turn','tap','tap','turn']);
+ assert.equal(r[1],'spin:roul');assert.notEqual(r[4],'tap:roul');
+});
