@@ -1387,7 +1387,11 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 /* The rating and position always sit on clear foil: the portrait stands a little to the right and its left edge fades out. */
 .ph .photo.studio{left:12%;width:102%;--side:linear-gradient(to right,transparent 9%,black 27%);-webkit-mask-image:var(--edge),var(--side);mask-image:var(--edge),var(--side);-webkit-mask-composite:source-in;mask-composite:intersect}
 .mini .photo.studio{left:29%;width:70%;top:2.5%;--side:linear-gradient(to right,transparent 0,black 14%);--edge:linear-gradient(to bottom,transparent 2.5%,black 4.5%,black 72%,transparent 92%)}
+/* The extra sheet is cropped closer: shown smaller, so heads match the rest of the catalogue. */
+.ph .photo.studio.extra{left:20%;width:83%;top:3.5%;--edge:linear-gradient(to bottom,transparent .5%,black 2%,black 84%,transparent 99%);--side:linear-gradient(to right,transparent 0,black 14%)}
+.photo.extra img{filter:saturate(1.14) contrast(1.03)}
 /* Three attributes you can read on a phone: bigger figures, name moved up to make room. */
+.mini .photo.studio.extra{left:38%;width:58%;top:4%;--edge:linear-gradient(to bottom,transparent .5%,black 2.5%,black 82%,transparent 99%);--side:linear-gradient(to right,transparent 0,black 10%)}
 .mini .ph:before{background:linear-gradient(transparent 28%,var(--inkplate) 47%)}
 .mini .nm{top:45%;height:13%}.mini .nm span{font-size:.72em}
 .mini .key-stats{inset:59% 4.5% auto;padding-top:.1em}
@@ -1845,7 +1849,7 @@ function facePic(p){
  const cols=studio?4:8,rows=extra?8:studio?4:6;
  const col=n%cols,row=Math.floor(n/cols)%rows;
  const sheet=extra?'extra-1':studio?'studio-1':'team-'+Math.floor(n/48);
- return `<span class="photo studio"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%${extra?';height:800%':''}" src="/portraits/${sheet}.webp?v=2"></span>`;
+ return `<span class="photo studio${extra?' extra':''}"><img class="${studio?'pilot':''}" alt="" decoding="async" data-portrait="${p.id}" style="left:-${col*100}%;top:-${row*100}%${extra?';height:800%':''}" src="/portraits/${sheet}.webp?v=2"></span>`;
 }
 const cardPhoto=p=>`<div class="ph">${facePic(p)}</div>`;
 document.addEventListener('error',event=>{
