@@ -531,12 +531,7 @@ export class Store extends DurableObject {
       if (this.limited(u.id, "del", 10, 36e5)) return json({ error: "slow_down" }, 429);
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
-      this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", u.id, u.id);
-      this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", u.id, u.id);
-      this.sql.exec("DELETE FROM lives WHERE a=? OR b=?", u.id, u.id);
-      this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
-      this.sql.exec("DELETE FROM users WHERE id=?", u.id);
+      this.ctx.storage.transactionSync(() => this.forget(u.id, u.username));
       return json({ ok: 1 });
     }
 
@@ -775,16 +770,38 @@ export class Store extends DurableObject {
     return json({ error: "not_found" }, 404);
   }
 
+  // removes an account and everything that belongs to it
+  forget(id, username) {
+    for (const { lid } of this.sql.exec("SELECT lid FROM league_members WHERE uid=?", id).toArray()) this.lgForget(lid, id);
+    for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push", "league_members"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+    this.sql.exec("DELETE FROM notes WHERE k IN ('freq','fok','fr','live','lg') AND json_extract(data,'$.from')=?", username); // nothing left to answer
+    this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
+    this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
+    this.sql.exec("DELETE FROM lives WHERE a=? OR b=?", id, id);
+    this.sql.exec("DELETE FROM market WHERE seller=?", id);
+    this.sql.exec("DELETE FROM users WHERE id=?", id);
+  }
+  // a league in the lobby loses the manager (or closes, if it was theirs); one that has started keeps the team, without the name
+  lgForget(lid, id) {
+    const r = this.one("SELECT doc FROM leagues WHERE id=?", lid);
+    if (!r) return;
+    const d = JSON.parse(r.doc), others = this.one("SELECT COUNT(*) AS n FROM league_members WHERE lid=? AND uid!=?", lid, id).n;
+    if (!others || (d.status === "lobby" && d.owner === id)) {
+      this.sql.exec("DELETE FROM leagues WHERE id=?", lid);
+      this.sql.exec("DELETE FROM league_members WHERE lid=?", lid);
+      return;
+    }
+    if (d.status === "lobby") {
+      delete d.members[id];
+      for (const k of Object.keys(d.claims || {})) if (d.claims[k] === id) delete d.claims[k];
+    } else if (d.members[id]) { d.members[id].name = "Former manager"; d.members[id].club = { ...d.members[id].club, name: "Former club", ab: "FC" }; }
+    this.sql.exec("UPDATE leagues SET doc=?,ver=ver+1 WHERE id=?", JSON.stringify(d), lid);
+  }
+
   async alarm() {
     const now = Date.now(), cut = now - 730 * DAY;
-    const old = this.sql.exec("SELECT id FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
-    for (const { id } of old) {
-      for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
-      this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
-      this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);
-      this.sql.exec("DELETE FROM market WHERE seller=?", id);
-      this.sql.exec("DELETE FROM users WHERE id=?", id);
-    }
+    const old = this.sql.exec("SELECT id,username FROM users WHERE COALESCE(seen,created) < ?", cut).toArray();
+    for (const { id, username } of old) this.ctx.storage.transactionSync(() => this.forget(id, username));
     this.sql.exec("DELETE FROM sessions WHERE exp<?", now);
     this.sql.exec("DELETE FROM resets WHERE exp<?", now);
     this.sql.exec("DELETE FROM notes WHERE at<?", now - 60 * DAY);
