@@ -1034,3 +1034,40 @@ test('nobody runs sideways and the crowd faces the pitch',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.match(h,/&&sp<\(pm===1\?3\.5:2\.8\)/);assert.match(h,/view=ca>\.62\?0\.:ca>-\.62\?1\.:2\./);
 });
+const newC='({jx:0,jy:0,me:null,press:null,mode:""})';
+test('pausing right after the half-time whistle opens the half-time panel, so the second half always starts',()=>{
+  assert.equal(run(`(()=>{window.setup(5,75,75,1);M.e2.dead={k:'ht',t:0};const q=M.el;M.el={querySelector:()=>null,append(){}};try{ACT.mpause()}catch(e){}M.el=q;return M.pmode})()`),'ht');
+});
+test('a Switch or Slide pressed before your restart never plays the ball for you',()=>{
+  const r=run(`(()=>{const out=[];for(const [k,key] of [['gkh','b'],['gkh','s'],['gk','b'],['fk','s'],['gk','a']]){window.setup(5,75,75,1);M.ctl=${newC};const E=M.e2;E.dead=null;E.kick=null;E.own=null;const g=e2GK(0);
+   if(k==='gkh'){g.e.x=34;g.e.y=101;e2Restart(k,0,34,101,g)}else e2Restart(k,0,30,k==='gk'?99.5:60);const D=E.dead;for(let i=0;i<30;i++)e2Tick(16,0);M.ctl.press=key;for(let i=0;i<400&&E.dead===D;i++)e2Tick(16,0);out.push(E.dead===D);M.ctl=null}return out})()`);
+  assert.deepEqual(r,[true,true,true,true,false]);
+});
+test('a goal kick is taken even when the place in goal is empty after a red card',()=>{
+  assert.equal(run(`(()=>{window.setup(5,75,75,1);const E=M.e2;cardEv(M,0,4,true);swapSlots(M,0,0,4);E.kick=null;e2Restart('gk',0,28,99.5);const D=E.dead;for(let i=0;i<900&&E.dead;i++)e2Tick(16,0);return !E.dead&&!!D.taker})()`),true);
+});
+test('the man who celebrates is the man on the scoresheet, also after a deflection',()=>{
+  const r=run(`(()=>{const out=[];for(let n=0;n<4;n++){window.setup(70+n,75,75,1);const E=M.e2;E.dead=null;E.kick=null;const s=n%2;E.shot={s,sh:7,done:1,t:E.t-(n>1?1:60),xg:.1};E.chain=n>1?[]:[pl(s,6)];E.lt=pl(1-s,3);E.ball.y=e2gy(s);e2Goal(E,s,34);const sc=E.dead.scorer;out.push(sc.side===s&&M.sq[s].xi[sc.slot]===M.gid[s][0]&&sc.slot===(n>1?7:6))}return out})()`);
+  assert.deepEqual(r,[true,true,true,true]);
+});
+test('the advertising boards stop a player',()=>{
+  const r=run(`(()=>{window.setup(5,75,75,1);const E=M.e2;E.dead=null;const p=pl(0,7);const out=[];for(const [tx,ty] of [[-30,50],[99,50],[34,-30],[34,140]]){for(let i=0;i<600;i++){p.e.tx=tx;p.e.ty=ty;p.e.run=1;p.pose=null;e2Move(E,1/60)}out.push(p.e.x,p.e.y)}return out})()`);
+  assert.ok(r.every((v,i)=>v>-4.2&&v<(i%2?109.2:72.2)),r.join());
+});
+test('a ball an opponent has won is not kicked off his feet',()=>{
+  assert.equal(run(`(()=>{window.setup(5,75,75,1);const E=M.e2;E.dead=null;const o=pl(0,7),q=pl(1,4);o.e.x=34;o.e.y=50;q.e.x=34.6;q.e.y=50;E.own=q;q.e.cd=9;q.e.got=E.t;Object.assign(E.ball,{x:34.6,y:50.3,z:0,vx:0,vy:0});E.kick={by:o,t:.01,k:'pass',mode:'g',tx:20,ty:30};e2Tick(17,0);return E.own===q&&!E.kick})()`),true);
+});
+test('Pass with nobody in front goes to the man beside you, not into empty space',()=>{
+  assert.equal(run(`(()=>{window.setup(5,75,75,1);const E=M.e2;E.dead=null;E.kick=null;E.rsK=null;M.ctl=${newC};const o=pl(0,9);for(const p of M.pl){p.pose=null;p.e.vx=p.e.vy=0;p.e.x=p.side?5:34;p.e.y=p.side?20+p.slot:90}o.e.x=20;o.e.y=40;const m=pl(0,7);m.e.x=38;m.e.y=41;M.ctl.jy=-1;const c=e2CtlPick(E,o,M.ctl);M.ctl=null;return c.to===m})()`),true);
+});
+test('nobody is offside when a wide free kick can be taken',()=>{
+  assert.equal(run(`(()=>{let off=0;for(let n=0;n<6;n++)for(const s of[0,1]){window.setup(700+n,78,78,1);const E=M.e2;M.ctl=${newC};M.ctl2=${newC};E.dead=null;E.kick=null;e2Restart('fk',s,8,s?83:22);for(let i=0;i<1500&&!E.dead.arm;i++)e2Tick(16,0);if(E.dead?.k!=='fk')throw Error('not waiting');off+=(e2OffList(E,E.dead.taker,'fk')||[]).length;M.ctl=M.ctl2=null}return off})()`),0);
+});
+test('a charge does not survive a pause, and a touch the phone takes away is not a shot',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.match(h,/M\.ctl&&\(M\.paused&&!M\.km\|\|!M\.g3&&!M\.on\)\)\{[^}]*e2CtlClr\(M\.ctl\);e2CtlClr\(M\.ctl2\)/);
+  assert.doesNotMatch(h,/addEventListener\('pointercancel',rel\)/);
+});
+test('a header is timed by pressing Shoot as the ball arrives, also while the button is still down',()=>{
+  assert.deepEqual(run(`(()=>{window.setup(5,75,75,1);M.ctl=${newC};const E=M.e2,p=pl(0,9),n=performance.now(),out=[];for(const [b,c] of [[null,null],[{k:'b',t:E.t},null],[null,n-100],[null,n-2000]]){M.ctl.buf=b;M.ctl.charge=c;out.push(e2Timed(E,p))}M.ctl=null;return out})()`),[false,true,true,false]);
+});
