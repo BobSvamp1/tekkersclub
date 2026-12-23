@@ -4697,7 +4697,7 @@ function g3KeeperGrip(J,p,u,throwing){
  J.el=J.er=1.14+.26*give-.58*release-.23*follow;
 }
 function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,pose=p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=Math.hypot(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=Math.hypot((b.x-p.x)*68,(b.y-p.y)*105);
- /* heading */
+ /* heading */if(st.spn&&pose!=='spin'){/* stopped halfway round: go on from there */st.yaw+=st.spn;st.spn=0}
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
  /* once a player is going down (or staggering) his facing is frozen until he is up again */
  const lock=pose==='fall'||pose==='slide'||pose==='stagger'||pose==='barge'||pose==='lunge'||pose==='rue'||pose==='dejected';
@@ -4776,12 +4776,12 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
    J.tw=dd*.36*k;J.ab=.17+.38*k;crouch(.10*k);break}
   case'stepover':{const q=(u*2)%1,side=u<.5?dd:-dd,k=Math.sin(Math.PI*q);if(side>0){J.tl=-.55*k;J.kl=.9*k;J.abL=.45*k}else{J.tr=-.55*k;J.kr=.9*k;J.abR=.45*k}J.roll=side*.14*k;J.ab=.45;crouch(.08);J.hp=.4;break}
   case'skill':{J.roll=dd*.22*Math.sin(Math.PI*u*2);J.tw=dd*.3*Math.sin(Math.PI*u);crouch(.07);J.ab=.4;J.tr=-.3*Math.sin(Math.PI*u);J.kr=.5*Math.sin(Math.PI*u);break}
-  case'spin':{J.yaw+=dd*Math.PI*2*E(u);crouch(.1);J.ab=.5;J.hp=.4;break}
+  case'spin':{J.yaw+=st.spn=dd*Math.PI*2*E(u);crouch(.1);J.ab=.5;J.hp=.4;break}
   case'jump':case'header':case'nod':g3Aerial(J,u,dd,pose,!p.ref&&hasPS(P[p.id],'aer')?1:0);break;
   case'chest':{const k=Math.sin(Math.PI*u);J.lean=-.38*k;J.ab=.9*k;J.al=J.ar=-.2*k;J.el=J.er=.6;J.hp=.6*k;crouch(.06*k);break}
   case'slide':case'fall':g3GroundAction(J,u,dd,pose==='slide');break;
   case'barge':{const k=Math.sin(Math.PI*u);J.roll=dd*.32*k;dd>0?J.abR=.6*k:J.abL=.6*k;J.lean+=.12*k;break}
-  case'lunge':{const k=Math.sin(Math.PI*u);J.roll=dd*.45*k;crouch(.22*k);if(dd>0){J.tr=-.9*k;J.trr=.5*k;J.kr=.2}else{J.tl=-.9*k;J.tlr=.5*k;J.kl=.2}J.ab=.6*k;break}
+  case'lunge':{const k=Math.sin(Math.PI*u);J.roll=dd*.45*k;crouch(.22*k);/* one leg out for the ball, the other stays behind and carries him */if(dd>0){J.tr=-.9*k;J.trr=.5*k;J.kr=.2;J.tl+=(.45-J.tl)*k;J.kl+=(.6-J.kl)*k}else{J.tl=-.9*k;J.tlr=.5*k;J.kl=.2;J.tr+=(.45-J.tr)*k;J.kr+=(.6-J.kr)*k}J.ab=.6*k;J.groundAction=true;J.gw=k;break}
   case'dive':g3Dive(J,u,dd,hasPS(P[p.id],'far')?1:0);break;
   case'celeb':{const t=now*.012+p.k;J.lift=Math.abs(Math.sin(t))*.22;J.al=-2.7;J.ar=-2.5;J.ab=.55;J.el=J.er=.2;J.kl=J.kr=.3+.5*Math.abs(Math.cos(t));J.lean=-.1;J.hp=-.35;break}
   case'cheer':{/* the run first, then a proper celebration once he has stopped. The legs keep running or stay planted by themselves */
@@ -5070,7 +5070,7 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
   // Align only the rendered skeleton, never the player or the physics ball.
   const floor=Math.min(O.ftL[13],O.ftR[13],O.shL[13],O.shR[13],
    O.hnL[13],O.hnR[13],O.faL[13],O.faR[13],O.shorts[13]-.10,O.head[13]-.12);
-  const shift=.055+(J.air||0)-floor;
+  const shift=(.055+(J.air||0)-floor)*(J.gw??1);
   for(const key in O)O[key][13]+=shift;
  }
  return O}
