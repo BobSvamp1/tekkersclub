@@ -7275,7 +7275,7 @@ ACT.frPlay=async u=>{const d=FRT&&FRT.u===u&&Date.now()-(FRT.t||0)<6e4?FRT.d:awa
 /* ---------- live friendlies (beta): two people, two phones ----------
    The inviter's phone (host) runs the match. It sends about 22 pictures of the pitch a second; the friend's phone (guest) shows them a
    moment later and sends its stick and buttons back. The guest sees everything turned round, so both attack up the screen as side 0. */
-const LV_PROTO=1,LV_FPS=22,LV_LAG=85,LV_WAIT=30;
+const LV_PROTO=2,LV_FPS=22,LV_LAG=85,LV_WAIT=30;
 var LV=null;
 const lvOn=()=>!!(M&&M.on&&LV);
 const LV_FLIP=new Set(['dive','tip','point','header','nod','volley','bicycle','kick','throw','punt']);/* poses whose direction is left or right on the pitch */
