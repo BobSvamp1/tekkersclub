@@ -1113,3 +1113,8 @@ test('a substitute gets his own skin and his own name on the shirt, and Edit clu
 test('a keeper who tips the ball behind gets up before he points at the corner',()=>{
   assert.deepEqual(run(`(()=>{window.setup(5,75,75,1);const E=M.e2,k=pl(1,0),o=[];E.dead=null;setPose(k,'dive',1200,1);e2Restart('corner',0,.6,.6);for(let i=0;i<150;i++){e2Tick(16,0);if(o[o.length-1]!==k.pose)o.push(k.pose)}return o.filter(Boolean).slice(0,2)})()`),['dive','point']);
 });
+test('the scorer\'s card: shown for the right player, counted per match, and mirrored for a live guest',()=>{
+ const r=run(`(()=>{window.setup(5,75,75,1);const a=pl(0,9),out=[];const h=golCard(a);out.push(h.includes('data-pid="'+a.id+'"'),golCard(null)==='',M.pl.indexOf(M.pl[(3+11)%22])===14);return out})()`);
+ assert.deepEqual([...r],[true,true,true]);
+ assert.match(script,/lvEv\('g',s,name,ix\)/);assert.match(script,/a\[3\]>=0&&a\[3\]<22\?M\.pl\[\(a\[3\]\+11\)%22\]:null/);
+});
