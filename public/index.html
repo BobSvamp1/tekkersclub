@@ -4634,6 +4634,7 @@ function g3Recover(st,J,p,elapsed,now,replay){
  const last=st.lastPose;
  const cut=!last||st.replay!==replay||now-st.drawTime>180||now<st.drawTime||
   Math.abs(p.x-st.drawX)>.06||Math.abs(p.y-st.drawY)>.04;
+ if(cut)st.mok=0;/* a cut starts from the new pose: nobody gets up from where he lay before it */
  if(cut||p.pose)st.rise=0;
  else if(last.recovering)st.rise=last.recovering;
  if(st.rise){
