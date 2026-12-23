@@ -562,7 +562,7 @@ export class Store extends DurableObject {
         this.sql.exec("UPDATE friends SET st=1 WHERE a=? AND b=?", t.id, u.id);
         this.note(t.id, "fok", { from: u.username });
       }
-      this.sql.exec("DELETE FROM notes WHERE uid=? AND k='freq' AND data LIKE ?", u.id, '%"' + (t ? t.username : "") + '"%');
+      if (t) this.sql.exec("DELETE FROM notes WHERE uid=? AND k='freq' AND json_extract(data,'$.from')=?", u.id, t.username);
       return json(this.friendList(u.id));
     }
 
@@ -570,7 +570,7 @@ export class Store extends DurableObject {
       const t = this.byName(b.username);
       if (t) {
         this.sql.exec("DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", u.id, t.id, t.id, u.id);
-        this.sql.exec("DELETE FROM notes WHERE (uid=? AND data LIKE ?) OR (uid=? AND k='freq' AND data LIKE ?)", u.id, '%"from":"' + t.username + '"%', t.id, '%"from":"' + u.username + '"%');
+        this.sql.exec("DELETE FROM notes WHERE (uid=? AND json_extract(data,'$.from')=?) OR (uid=? AND k='freq' AND json_extract(data,'$.from')=?)", u.id, t.username, t.id, u.username);
       }
       return json(this.friendList(u.id));
     }
