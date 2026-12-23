@@ -1123,6 +1123,26 @@ test('standing still on the ball: even a weak defender takes it, while a moment 
  const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9);M.ctl.me=o;E.own=o;E.stO=o;E.stT=.2;const a=e2Still(E,o);E.stT=1.4;const b=e2Still(E,o);E.stT=9;const c=e2Still(E,o),d=e2Still(E,pl(0,8));return [a,b,c,d]})()`);
  assert.equal(r[0],0);assert.ok(r[1]>.5);assert.equal(r[2],.6);assert.equal(r[3],0);
 });
+ test('a tackle from behind is punished harder than one from the front, and the player is told why',()=>{
+  const go=(kt,y)=>run(`(()=>{window.setup(9,75,75,1);const E=M.e2;let f=0,c=0;const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);
+   for(let i=0;i<2500;i++){M.yc={};M.mods[0][5]=1;q.gone=0;E.dead=null;E.stO=null;q.pose=o.pose=null;o.e.x=34;o.e.y=50;o.e.vx=0;o.e.vy=5;q.e.x=34;q.e.y=${y};E.own=o;const b=M.fo[0];
+    e2TackleRes(E,q,o,e2At(o),'${kt}',0);if(M.fo[0]>b){f++;if(q.gone||Object.keys(M.yc).length)c++}}return [f,c]})()`);
+  const back=go('slide',48.8),front=go('slide',51.2),stand=go('stand',51.2);
+  assert.ok(back[0]>front[0]*1.4&&front[0]>stand[0]*1.5,JSON.stringify([back,front,stand]));
+  assert.ok(back[1]/back[0]>2*front[1]/front[0],JSON.stringify([back,front]));assert.equal(stand[1],0);
+ });
+ test('a live guest sees the free kick and the card from his own side',()=>{
+  const r=run(`(()=>{window.setup(9,75,75,1);const out=[],old=note;note=(...a)=>out.push(a);try{
+   lvEvent(['fk','f',0,'Your free kick','Vera: late tackle',-1]);
+   lvEvent(['fk','y',1,'Yellow card','Obeng: late slide tackle. Free kick to ABC',4]);
+   lvEvent(['fk','r',0,'Red card','Vera: slide tackle from behind. Penalty to you',-1]);
+   lvEvent(['fk','f',1,'Penalty','Obeng: late tackle',-1])}finally{note=old}
+   return {out,ab:M.B.ab,yc:Object.keys(M.yc),p:M.pl[15].side+'-'+M.pl[15].id}})()`);
+  assert.deepEqual(r.out[0].slice(0,4),['f',1,'Free kick to '+r.ab,'Vera: late tackle']);
+  assert.deepEqual(r.out[1].slice(0,4),['y',0,'Yellow card','Obeng: late slide tackle. Your free kick']);
+  assert.deepEqual(r.out[2].slice(0,4),['r',1,'Red card','Vera: slide tackle from behind. Penalty']);
+  assert.deepEqual(r.out[3].slice(0,3),['f',0,'Penalty']);assert.deepEqual(r.yc,[r.p]);
+ });
 test('robbed: he cannot win it straight back by himself, and nobody tackles for you while the stick is at rest',()=>{
  const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);const idle=(M.ctl.me=o,e2Idle(o));M.ctl.jx=.8;const act=e2Idle(o),mate=e2Idle(pl(0,8)),ai=e2Idle(q);M.ctl.jx=0;
   const R=Math.random;let back=0;for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
