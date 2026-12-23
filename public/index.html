@@ -6367,6 +6367,8 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
   if(D.rp&&!E.rep){e2Restart('ko',D.s,34,52.5)}return}
  if(D.k==='so'){e2So(E,D);return}
  const tk=D.taker;if(!tk||tk.gone){e2Restart(D.k,D.s,D.x,D.y);return}
+ /* what you press while they take it, or in the moment your keeper catches it, is not saved up for later */
+ {const C=e2CtlOf(1-D.s),G=D.gkh&&D.t<.4?e2CtlOf(D.s):null;if(C)C.press=null;if(G)G.press=null}
  /* positions for the restart */
  const ai=Math.atan2(34-D.x,e2gy(D.s)-D.y),ax=Math.sin(ai),ay=Math.cos(ai);
  for(const p of M.pl){if(p.gone||p===tk)continue;e2Shape(E,p,p.side===D.s);const e=p.e;
@@ -6663,7 +6665,7 @@ function e2CtlLabels(att,C=M.ctl){if(!C)return;const mode=att==='cor'?'cor':att?
 function e2CtlSet(E,D,tk){const sd=D.s,C=e2CtlOf(sd);if(!sd&&C.tagd&&C.tagd!==tk&&C.tagd.tag&&C.tagd.tag.t==='You')C.tagd.tag=null;C.tagd=tk;C.me=tk;e2CtlLabels(D.k==='corner'?'cor':1,C);if(!sd)tk.tag={t:'You',c:'#7fd3ff',life:400};
  if(D.ctlThrow){if(E.t-D.ctlThrow.t<.48)return true;const c=D.ctlThrow.c;D.ctlDone=1;D.go=1;E.dead=null;E.own=tk;E.kick={by:tk,t:0,k:'pass',mode:'l',throw:1,to:c.to,tx:c.tx,ty:c.ty};return true}
  /* penalties, free kicks and corners wait for a fresh press once the taker is ready */
- if(!D.arm){D.arm=1;if(D.k==='pen'||D.k==='fk'||D.k==='corner')e2CtlClr(C)}
+ if(!D.arm){D.arm=1;if(D.k==='pen'||D.k==='fk'||D.k==='corner')e2CtlClr(C);else C.press=C.press==='a'?'a':null/* a Switch or Slide from before never makes the keeper shoot */}if(C.press!=='a'&&C.press!=='b')C.press=null;
  if(D.k==='throw'){tk.pose='throwin';tk.pd=900;tk.pt=0}
  /* kick-off: Pass goes to the man standing next to you; pull the stick back to play it to the midfield instead */
  const km=D.k==='ko'&&D.mate&&!D.mate.gone&&C.jy*-e2dir(sd)<.5?D.mate:null;if(km&&!sd){km.tag={t:P[km.id].last,c:'#ffd24a',life:260};tk.tag=null/* the names would overlap; the yellow ring shows who you are */}
