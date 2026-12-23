@@ -6496,7 +6496,7 @@ ACT.mctl=()=>{if(!M||!M.e2)return;const on=!M.ctl;M.el.classList.toggle('ctlon',
  el.querySelectorAll('.pbt button').forEach(bt=>{
   bt.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();inDev(ev.pointerType==='mouse'?IN.dev:'touch');if(bt.dataset.c!=='a')bt.setPointerCapture(ev.pointerId);inDown(bt.dataset.c)});
   const rel=()=>inUp(bt.dataset.c);
-  bt.addEventListener('pointerup',rel);bt.addEventListener('pointercancel',rel)});
+  bt.addEventListener('pointerup',rel);/* the phone took the touch away (a call, the app switcher): not a shot */bt.addEventListener('pointercancel',()=>{const C=M&&M.ctl;if(C){if(bt.dataset.c==='b')C.charge=null;if(bt.dataset.c==='c')C.skD=null}})});
  jz.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse')inDev('touch')});inDev(IN.dev);
  if(!S.skh&&tipOnce('skill')){const h=document.createElement('div');h.className='skhint';h.innerHTML='<b>Skill</b><span>Tap: feint</span><span>Double tap: spin</span><span>Hold: turn</span>';el.append(h)}};
 
@@ -6775,7 +6775,7 @@ function wxDraw(c,W,H){if(M.wx!=='rain'&&M.wx!=='snow')return;const t=performanc
  else{c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<90;i++){const x=(i*97.3+Math.sin(t*.001+i)*14+t*.012)%W,y=(i*53.1+t*.05*(1+i%3*.3))%H;c.beginPath();c.arc(x,y,1+i%3*.6,0,7);c.fill()}}
  c.restore()}
 document.addEventListener('visibilitychange',()=>{if(M)M.last=null});
-function loop(now){if(M&&M.ctl&&M.el){const pd=M.el.querySelector('.pad');if(pd){const h=M.paused&&!M.km?'none':'';if(pd.style.display!==h)pd.style.display=h}}if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,now-(M.last??now));M.last=now;
+function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being charged ends with the pause */e2CtlClr(M.ctl);e2CtlClr(M.ctl2)}if(M&&M.ctl&&M.el){const pd=M.el.querySelector('.pad');if(pd){const h=M.paused&&!M.km?'none':'';if(pd.style.display!==h)pd.style.display=h}}if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,now-(M.last??now));M.last=now;
  if(document.hidden||(M.paused&&!M.km&&M.geo&&now-M.pauseDraw<200)){requestAnimationFrame(loop);return}
  M.pauseDraw=M.paused?now:undefined;
  if(!M.g3&&!M.on){requestAnimationFrame(loop);return}
