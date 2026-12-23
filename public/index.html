@@ -3980,7 +3980,8 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
 #ifdef BALL
  {vec3 q=normalize(vO);float g=1.618,m=0.;vec3 D[6]=vec3[6](vec3(0,1,g),vec3(0,-1,g),vec3(1,g,0),vec3(-1,g,0),vec3(g,0,1),vec3(g,0,-1));
   for(int i=0;i<6;i++){float d=abs(dot(q,normalize(D[i])));m=max(m,d);}
-  base=mix(base,vec3(.06,.07,.09),smoothstep(.905,.915,m));base*=.92+.08*smoothstep(.83,.86,m);}
+  /* from far away the dark patches would only make a grey ball: let them fade so it stays bright */
+  base=mix(base,vec3(.06,.07,.09),smoothstep(.905,.915,m)*mix(1.,.3,smoothstep(.10,.32,length(fwidth(q)))));base*=.92+.08*smoothstep(.83,.86,m);}
 #endif
  base=pow(base,vec3(2.2));vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float spec=uSpec,gl=uGloss;
 #ifdef GROUND
@@ -4005,10 +4006,12 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  {vec2 q=(wp-vec2(34.,52.5))*vec2(.045,.02);float w=exp(-dot(q,q))*smoothstep(.42,.78,vn(wp*.55+31.)*.6+vn(wp*1.9)*.4);tint*=mix(vec3(1),vec3(1.13,1.,.86),w*.55);}
  base=mix(base,base*det*tint*(.95+.1*n2),grass);
  N=normalize(N+vec3(n4-.5+bl*.6,0.,n1-.5-bl*.4)*.12*grass*(1.-uWet*.6));spec*=1.-.7*grass;
- if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.17)*.5+vn(mat2(.6,-.8,.8,.6)*wp*.41+3.7)*.32+vn(mat2(.96,-.28,.28,.96)*wp*1.07+8.)*.18;float cov=mix(.36,.96,smoothstep(.27,.66,f));/* the tips of the grass stick out where it lies thin */cov-=smoothstep(.95,1.5,tuft)*(1.02-cov)*.9;
+ /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel */
+ float ln=smoothstep(.12,.36,min(base.r,base.b));
+ if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.17)*.5+vn(mat2(.6,-.8,.8,.6)*wp*.41+3.7)*.32+vn(mat2(.96,-.28,.28,.96)*wp*1.07+8.)*.18;float cov=mix(.24,.96,smoothstep(.27,.66,f));/* the tips of the grass stick out where it lies thin */cov-=smoothstep(.95,1.5,tuft)*(1.02-cov)*.9;
   float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.06,.04)),2.))*.5+exp(-pow(length((wp-vec2(34.,4.))*.12),2.))*.5+exp(-pow(length((wp-vec2(34.,101.))*.12),2.))*.5;
   cov*=1.-wear*.75;base=mix(base,vec3(.76,.80,.87)*(.92+.08*tuft),uSnow*grass*clamp(cov,0.,1.));
-  if(grass<.5&&base.r>.5)base=mix(base,vec3(.12,.32,.85),uSnow);}
+  base=mix(base,vec3(.012,.085,.55),uSnow*clamp(ln*1.5,0.,1.));}
  /* wet grass is darker and deeper green; only the tips of the tufts catch the light, never a white sheet */
  base*=mix(vec3(1),vec3(.60,.69,.62),uWet*grass);spec+=uWet*grass*.10*smoothstep(1.05,1.5,tuft);gl=mix(gl,18.,uWet*grass);
  float ao=1.,mate=0.;{vec2 e=min(wp-vec2(-4.4,-4.5),vec2(72.4,109.5)-wp);float m=min(e.x,e.y);ao*=1.-.42*exp(-max(m,0.)*max(m,0.)*.55);ao*=1.-.1*exp(-max(m,0.)*.28);}for(int i=0;i<26;i++){if(i>=uNP)break;vec4 q=uPl[i];vec2 d=wp-q.xy;float r2=dot(d,d);if(r2>(uNight>.5?42.:5.))continue;ao*=1.-q.w*exp(-r2/(q.z*q.z));
@@ -4017,7 +4020,7 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
   if(q.z<0.){float r=sqrt(r2),R=-q.z*1.3,w=max(.05,.5*footprint);mate=max(mate,max(.2*(1.-smoothstep(R-w,R+w,r)),.95*(1.-smoothstep(.075-w,.075+w,abs(r-R)))));}}
  float edge=abs(length(wp-uRing.xy)-uRing.z);
  float aa=max(.045,.5*footprint);
- float ring=uRing.w*(1.-smoothstep(.075-aa,.075+aa,edge));
+ float ring=uRing.w*(1.-smoothstep(.075-aa,.075+aa,edge)),rim=uRing.w*(1.-smoothstep(.15,.16+2.*aa,edge));
 #endif
  float nd=max(dot(N,uSun),0.),sh=shad();
 #ifdef GROUND
@@ -4034,14 +4037,21 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  float sp=pow(max(dot(N,H),0.),gl)*spec*(gl+8.)/30.;
  vec3 amb=mix(uGnd,uSky,N.y*.5+.5);
 #ifdef GROUND
- amb*=mix(.62,1.,uSnow);
+ amb*=mix(.80,1.,uSnow);
 #endif
  vec3 col=base*(amb+uSunC*nd*sh)+uSunC*sp*sh*step(0.,nd);
  col+=uRim*pow(1.-max(dot(N,V),0.),3.)*uSky*(base+.04)*3.;
  if(uRim>.05){float e=pow(1.-max(dot(N,V),0.),2.5)*smoothstep(-.1,.7,N.y+.35);col+=e*uRim*3.2*(uSky*.9+uSunC*.22*(.35+.65*sh));}
  col+=base*uEm*4.;
 #ifdef GROUND
- col*=ao;col=mix(col,vec3(.08,.55,1.)*1.5,mate*(1.-ring));col=mix(col,vec3(1.,.8,.25)*1.6,ring);
+ /* a wet pitch mirrors the grey sky and, further out, the lamps under the stand roofs as broken bands of light: strongest where water stands and at a low angle */
+ if(uWet>0.){float up=max(V.y,.05),fz=1.-up;fz*=fz;fz*=fz;float pool=smoothstep(.46,.72,pw*.6+pv*.4),film=(.35+.65*pool)*(.55+.6*smoothstep(.75,1.45,tuft));
+  vec2 hit=wp-V.xz/up*15.5;vec3 q=vec3(hit.y+10.,hit.x+10.,hit.x-78.);q*=q;float lamp=exp(-q.x*.022)+exp(-q.y*.022)+exp(-q.z*.022);
+  col=mix(col,pow(uFogC,vec3(2.2))*1.15,uWet*film*min(.10+fz*.85,.6));col+=uSunC*lamp*film*(.055+fz*.20)*uWet*(.5+.5*sh);}
+ /* four corner floodlights overlap in the middle of the pitch and thin out towards the edges */
+ if(uNight>.5){vec2 q=(wp-vec2(34.,52.5))/vec2(46.,68.);col*=1.10-.42*smoothstep(.15,1.1,dot(q,q));}
+ col*=ao;/* on snow the marks have to be darker than the ground, not lighter */
+ col=mix(col,mix(vec3(.08,.55,1.)*1.5,vec3(.01,.16,.75),uSnow),min(mate*(1.+.4*uSnow),1.)*(1.-ring));col=mix(col,vec3(.004,.01,.03),rim*mix(.45,.85,uSnow));col=mix(col,mix(vec3(1.45,.92,.10),vec3(1.5,.62,.02),uSnow),ring);
 #endif
  col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
  col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.42*dot(q,q);float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,1.06);}o=vec4(pow(col,vec3(1./2.2)),a);}`;
@@ -5706,8 +5716,14 @@ function flightMark(c,q,h){
  c.lineWidth=2.8;c.strokeStyle='rgba(6,18,30,.6)';c.stroke();
  c.lineWidth=1.35;c.strokeStyle='#fff6c4';c.stroke();c.restore()
 }
-function g3Over(now,rigs){if(M.hq)return;const{W,H,dpr}=M.geo,c=M.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
- for(const d of M.dust){const q=P2(d.wx,d.wy,.05),f=q.s/11;c.globalAlpha=Math.max(0,d.life/d.ml)*.7;c.fillStyle=d.c;c.beginPath();c.arc(q.X+d.X*f,q.Y+d.Y*f*CS,d.r*f*.8,0,7);c.fill()}c.globalAlpha=1;
+/* water or loose snow thrown up by running feet and by a fast ball along the ground. Has its own dice, so the match itself is not touched */
+let sprS=1;const sprR=()=>(sprS=sprS*48271%2147483647)/2147483647;
+function spray(g,now,rigs){const el=Math.min(60,now-(g.sprT||now));g.sprT=now;if(M.wx!=='rain'&&M.wx!=='snow'||M.paused||M.dust.length>90)return;const col=M.wx==='rain'?'rgba(214,228,240,.55)':'rgba(255,255,255,.75)',put=(x,y,n,s)=>{for(let i=0;i<n;i++)M.dust.push({wx:x/68+(sprR()-.5)*.009,wy:y/105+(sprR()-.5)*.004,X:0,Y:0,vx:(sprR()-.5)*.035*s,vy:-(.012+sprR()*.03)*s,r:.7+sprR()*.9,life:170+sprR()*170,ml:340,sp:1,c:col})},
+  /* the drops are drawn on top of the picture, so leave them out where somebody stands in front */hid=(x,z,me)=>{if(!M.shot)return false;const q=g3W(x,0,z);return rigs.some(r=>{if(!r.on||r.p===me)return false;const w=g3W(r.p.x*68,0,r.p.y*105);return w.w<q.w&&Math.abs(w.X-q.X)<w.s*.8&&q.Y>w.Y-w.s*2.6})};
+ for(const r of rigs){if(!r.on)continue;const p=r.p,v=Math.hypot(p.vx*68000,p.vy*105000);if(v>3&&sprR()<el*.0022*(v-2)&&!hid(p.x*68,p.y*105,p))put(p.x*68,p.y*105,2,.8)}
+ const b=g.lb,o=g.sprB;if(b&&o&&el>0&&!M.bhide){const v=Math.hypot(b[0]-o[0],b[2]-o[2])/el*1000;if(v>6&&v<60&&b[1]<.45&&!hid(b[0],b[2]))put(b[0],b[2],v>16?3:1,1)}g.sprB=b&&b.slice()}
+function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);const{W,H,dpr}=M.geo,c=M.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+ for(const d of M.dust){const q=P2(d.wx,d.wy,.05),f=q.s/11;c.globalAlpha=Math.max(0,d.life/d.ml)*.7;c.fillStyle=d.c;c.beginPath();c.arc(q.X+d.X*f,q.Y+d.Y*f*CS,d.sp?Math.min(d.r*f*.8,2.4):d.r*f*.8,0,7);c.fill()}c.globalAlpha=1;
  if(M.rings){M.rings=M.rings.filter(r=>now-r.t<380);for(const r of M.rings){const a=Math.max(0,(now-r.t)/380),q=P2(r.x,r.y,.02),rr=q.s*(.5+a*2.4)*r.k;c.strokeStyle=`rgba(255,255,255,${(.55*(1-a)).toFixed(3)})`;c.lineWidth=Math.max(1,q.s*.14*(1-a));c.beginPath();c.ellipse(q.X,q.Y,rr,rr*.62,0,0,7);c.stroke()}}
  /* camera flashes in the crowd on big moments */
  const g=M.g3;if(!matchMotion.matches&&M.flashT&&now<M.flashT&&g.seats){for(let i=0;i<4;i++){const k=Math.floor(Math.random()*g.seats.length/4)*4;(g.fl=g.fl||[]).push({x:g.seats[k],y:g.seats[k+1]+1.3,z:g.seats[k+2],life:120+Math.random()*140})}}
@@ -6823,8 +6839,10 @@ function celebrate(s,name){lvEv('g',s,name);const g=M.el.querySelector('.gol');g
 const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
 ACT.rskip=()=>{if(M&&M.e2&&M.e2.rep){M.repSkip=1;return}if(M&&M.shot==='cu'&&M.e2.dead){/* a press left over from the shot must not skip it */if(M.e2.dead.t>2.2)M.e2.dead.t=Math.max(M.e2.dead.t,6.3);return}if(!M||!M.act)return;if(M.act.k==='rep')M.act.t=M.act.d;if(M.act.k==='intro'){M.act.t=M.act.d;M.pl.forEach(p=>{const sl=FORM[p.f][p.slot];let x=sl.x/100,y=.5+sl.y/100*.46;if(p.side){x=1-x;y=1-y}p.x=x;p.y=y;p.vx=p.vy=0;p.force=null;p.walk=0;p.faceCam=0});M.setup=1;if(M.cam){M.cam.x=34;M.cam.y=52.5}}};
 function wxDraw(c,W,H){if(M.wx!=='rain'&&M.wx!=='snow')return;const t=performance.now();c.save();
- if(M.wx==='rain'){c.strokeStyle='rgba(200,215,235,.35)';c.lineWidth=1;c.beginPath();for(let i=0;i<110;i++){const x=(i*137.5+t*.05)%W,y=(i*71.3+t*.9)%H;c.moveTo(x,y);c.lineTo(x-3,y+12)}c.stroke()}
- else{c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<90;i++){const x=(i*97.3+Math.sin(t*.001+i)*14+t*.012)%W,y=(i*53.1+t*.05*(1+i%3*.3))%H;c.beginPath();c.arc(x,y,1+i%3*.6,0,7);c.fill()}}
+ /* three depths, one path each: far drops are short, faint and slow, near ones long and fast. A bigger window gets more of them */
+ const k=clamp(W*H/3.3e5,.8,2.4),near=M.shot?1.5:1;
+ if(M.wx==='rain')for(const[n,v,l,w,a]of[[90,.62,8,.8,.20],[60,1.0,16,1,.30],[16,1.7,34,1.5,.20]]){c.strokeStyle=`rgba(210,224,242,${a})`;c.lineWidth=w;c.beginPath();for(let i=0;i<n*k;i++){const q=H+l*2,y=(i*71.317+(i%7)*133.1+t*v)%q-l,x=(i*137.508+(i%5)*61.7-y*.2+t*.02)%W;c.moveTo(x<0?x+W:x,y);c.lineTo((x<0?x+W:x)-l*.2*near,y+l*near)}c.stroke()}
+ else for(const[n,v,r,a]of[[70,.032,1,.75],[36,.055,1.7,.85],[8,.095,3.1,.42]]){c.fillStyle=`rgba(255,255,255,${a})`;c.beginPath();for(let i=0;i<n*k;i++){const x=((i*97.31+(i%6)*41.3+Math.sin(t*.0009+i*1.7)*16+t*v*.35)%(W+8))-4,y=((i*53.17+(i%4)*117+t*v)%(H+8))-4;c.moveTo(x+r*near,y);c.arc(x,y,r*near,0,7)}c.fill()}
  c.restore()}
 document.addEventListener('visibilitychange',()=>{if(M)M.last=null});
 function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being charged ends with the pause */e2CtlClr(M.ctl);e2CtlClr(M.ctl2)}if(M&&M.ctl&&M.el){const pd=M.el.querySelector('.pad');if(pd){const h=M.paused&&!M.km?'none':'';if(pd.style.display!==h)pd.style.display=h}}if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,now-(M.last??now));M.last=now;
