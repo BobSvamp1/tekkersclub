@@ -373,6 +373,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 @keyframes sbw{0%{transform:translateX(100%)}22%,70%{transform:none}100%{transform:translateX(-101%)}}.tm.b.hit::before{animation-direction:normal;animation-name:sbx}@keyframes sbx{0%{transform:translateX(-100%)}22%,70%{transform:none}100%{transform:translateX(101%)}}
 .tm.hit>*{position:relative;z-index:1}.tm.hit span{animation:sbi 2.2s both}@keyframes sbi{0%,8%{color:#fff}16%,76%{color:var(--ki)}88%,100%{color:#fff}}
 .mx .penh{top:62px}.mx .sohud,.mx .lvtag{top:56px;left:10px}.mx .sohud~.penh{top:128px}.mx .lvtag~.penh{top:92px}
+/* the picture keeps one size from the line-ups to the final whistle */
+.mx:not(.play) .feed{display:none}
 /* full time: the same graphic, full width above the report */
 .mx:has(.res) .mtitle{position:static;opacity:1;margin-top:12px}
 .mx:has(.res) .sb{--sbk:#1a2550;position:relative;left:auto;top:auto;transform:none;opacity:1;display:grid;grid-template-columns:1fr auto 1fr;width:calc(100% - 24px);max-width:560px;box-sizing:border-box;margin:10px auto 26px;height:56px}
@@ -4155,7 +4157,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   {const r=mulberry(29);for(let i=0;i<46;i++){const q=r()*1024,w=30+r()*110,a=.05+r()*.10,dk=i%5<3,k=(r()-.5)*90,gr=x.createLinearGradient(q,0,q+w,0);for(const[s,v]of[[0,0],[.5,a],[1,0]])gr.addColorStop(s,`rgba(${dk?'0,0,0':'255,255,255'},${dk?v*1.3:v*.8})`);x.save();x.transform(1,0,k/256,1,-k/2,0);x.fillStyle=gr;x.fillRect(q,-10,w,276);x.restore()}}
   const r0=3,r1=15,G=g3G(),za=-9-.5-r0*RD,zb=-9-.5-r1*RD,ya=W0+r0*RH+1.05,yb=W0+r1*RH+1.05;G.p.push(6,ya,za,62,ya,za,62,yb,zb,6,yb,zb);G.n.push(0,1,1,0,1,1,0,1,1,0,1,1);G.u.push(0,1,1,1,1,0,0,0);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,1,2,0,2,3);g3Norm(G);g.tifo={m:g3Mesh(gl,G),t:g3Tex(gl,c),r0,r1}}
  /* crowd: one instanced figure per seat */
- {const kc=[K0.body,K0.body,K0.trim,K1.body,K1.body,K1.trim,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];if(ST.fans==='club')kc.splice(0,kc.length,K0.body,K0.body,K0.body,K0.trim,K0.trim,K0.sl||K0.body,K1.body,'#d9dde8','#2b3350');
+ {const /* mixed stands are still a home crowd: about five in home colours to every visitor */kc=[K0.body,K0.body,K0.body,K0.trim,K0.trim,K1.body,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];if(ST.fans==='club')kc.splice(0,kc.length,K0.body,K0.body,K0.body,K0.trim,K0.trim,K0.sl||K0.body,K1.body,'#d9dde8','#2b3350');
   const A=[],C=[],SK=[],seatW=.6,/* stairs every 22 seats */aisle=k=>(k+8)%22<2,put=(x,y,z)=>{if(rnd()<.08)return;A.push(x+(rnd()-.5)*.12,y,z+(rnd()-.5)*.1,rnd());C.push(...H(kc[Math.floor(rnd()*kc.length)]).map(v=>v*(.8+rnd()*.3)));SK.push(...H(SKIN[Math.floor(rnd()*6)]))};
   const rows=(ax,az,bx,bz,ox,oz,skip)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.floor(L/seatW);for(let i=0;i<ROWS;i++){const d=.5+i*RD+RD*.55,y=W0+(i+1)*RH;for(let k=0;k<n;k++){const t=(k+.5)/n,x=ax+(bx-ax)*t+ox*d,z=az+(bz-az)*t+oz*d;if(aisle(k)||skip&&skip(x,z,i))continue;put(x,y,z)}}};
   const tf=g.tifo;rows(-9,-9,77,-9,0,-1,tf?(x,z,i)=>x>5.4&&x<62.6&&i>=tf.r0&&i<=tf.r1:null);rows(-9,114,77,114,0,1);rows(-9,-9,-9,114,-1,0,(x,z,i)=>i<5&&z>48&&z<57);rows(77,-9,77,114,1,0);
@@ -5663,7 +5665,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
  /* who is on screen */
- const vis=p=>{/* nobody blocks the lens */if(M.shot&&!(M.shot==='cu'&&p===M.e2.dead.scorer)&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<(M.intro?1.3:3.8))return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
+ const vis=p=>{/* the referee leads the teams out past the lens: leave him out of that shot */if(p===M.ref&&M.shot==='wk')return false;/* nobody blocks the lens */if(M.shot&&!(M.shot==='cu'&&p===M.e2.dead.scorer)&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<(M.intro?1.3:3.8))return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
  const list=M.pl.filter(p=>!p.gone);if(M.ref)list.push(M.ref);
  const rigs=[],turn=g.frame&3;for(let i=0;i<list.length;i++){const p=list[i],on=vis(p),o=p._rg,off=o&&o.g===g&&!o.on;/* well outside the picture a body is worked out every fourth frame, with the time that has passed; the one on the ball always */
   if(off&&!on&&!M.shot&&(i&3)!==turn&&p!==M.carrier&&p!==M.held&&p.pose!=='throwin'){o.dt+=dt;rigs.push(o);continue}
@@ -7005,7 +7007,7 @@ function softCut(x,X0,Y0,W,H){const k=6,w=81*k,h=118*k,a=document.createElement(
  c.putImageData(D,0,0);x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='blur('+(KB*.07)+'px)';x.beginPath();x.rect(X0,Y0,W,H);x.clip();x.drawImage(a,X0,Y0,W,H);x.restore()}
 function drawStatic(){/* big windows get a sharper painted pitch, so the lines stay crisp */KB=16;if(M.g3&&innerWidth>=900&&innerHeight>=480&&M.g3.gl.getParameter(M.g3.gl.MAX_TEXTURE_SIZE)>=4096)KB=24;const c=document.createElement('canvas'),Wm=68+2*PMG,Hm=105+2*PMG;c.width=Wm*KB;c.height=Hm*KB;const x=c.getContext('2d'),X=m=>(m+PMG)*KB,Y=m=>(m+PMG)*KB,rnd=mulberry(77);
  /* crowd: one tile, rows of fans in both kits, with steps between the rows */
- const kc=[M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[1].body,M.kits[1].body,M.kits[1].trim,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];
+ const kc=[M.kits[0].body,M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[0].trim,M.kits[1].body,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];
  const ST=M.st||ST_DEF;if(ST.fans==='club')kc.splice(0,kc.length,...[M.kits[0].body,M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[0].trim,M.kits[0].sl||M.kits[0].body,M.kits[1].body,'#d9dde8','#2b3350']);
  const tile=rot=>{const t=document.createElement('canvas');t.width=t.height=120;const g=t.getContext('2d');g.fillStyle=ST.seat;g.fillRect(0,0,120,120);if(rot){g.translate(120,0);g.rotate(Math.PI/2)}
   for(let yy=0;yy<120;yy+=8){g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,yy+7,120,1.2);for(let xx=0;xx<120;xx+=5.5){if(rnd()<.07)continue;const ox=xx+2.75+(rnd()-.5)*1.4,oy=yy+3.8;g.fillStyle=kc[Math.floor(rnd()*kc.length)];g.beginPath();g.ellipse(ox,oy+1.7,2.3,2,0,0,7);g.fill();g.fillStyle=['#f3cfb0','#c98e63','#7a4a2c','#e3b08a','#5a3a22'][Math.floor(rnd()*5)];g.beginPath();g.arc(ox,oy-1.1,1.3,0,7);g.fill()}}return t};
