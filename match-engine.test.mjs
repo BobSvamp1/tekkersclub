@@ -978,3 +978,8 @@ test('living faces: every portrait has a face recipe and every hairstyle can gro
   const n=b.readUInt32LE(0),j=JSON.parse(b.subarray(4,4+n).toString());assert.equal(j.ex,16);assert.ok(j.m.length>40);
   assert.equal(readFileSync(new URL('public/models/facemap.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
 });
+
+test('the distant face is looked up before it is drawn, never painted every frame',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8'),f=h.slice(h.indexOf('function g3Face('));
+  assert.ok(f.indexOf('M2.has(key)')<f.indexOf('hdFar(L)'));
+});
