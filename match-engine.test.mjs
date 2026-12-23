@@ -675,7 +675,7 @@ if(!count){
     e2Act(E,p,{...action,tx:p.e.x,ty:p.e.y+8});
     const style=p.kickTo.style,hit=p.kickTo.hit;
     for(const side of [1,-1]){
-     Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,x:p.x,y:p.y+.1}});
+     Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,ft:null,x:p.x,y:p.y+.1}});
      const frames=[0,50,hit,196,300].map(pt=>{
       p.pt=pt;
       const J=g3Pose(p,pt,16),O=g3Rig(p,J);
@@ -785,7 +785,7 @@ if(!count){
      p.x+=x*step/6800;p.y+=z*step/10500;
      p.vx=x*5/68000;p.vy=z*5/105000;p.ph=(.5+i/100)*Math.PI*2;
      const J=g3Pose(p,500+i*5,5),b=g3Rig(p,J).ftL;
-     if(Math.abs(i/100)>J.stance)continue;
+     /* the drawn stride: with the ball it runs a touch ahead of the simulation's count */if(Math.abs(J.cycle-Math.floor(J.cycle+.5))>J.stance||i<-6)continue;
      anchor??=[b[12],b[14]];
      slide=Math.max(slide,Math.hypot(b[12]-anchor[0],b[14]-anchor[1]));
     }
@@ -829,7 +829,7 @@ if(!count){
      p.ph=(.5+i/100)*Math.PI*2;p.y=.5+i*distance/10500;
      const J=g3Pose(p,1000+i*16,16),O=g3Rig(p,J),b=O.ftL;
      min=Math.min(min,b[13]);max=Math.max(max,b[13]);
-     if(Math.abs(i/100)<J.stance){
+     if(Math.abs(J.cycle)<J.stance){
       steps++;start??=b[14];slide=Math.max(slide,Math.abs(b[14]-start))
      }
     }
