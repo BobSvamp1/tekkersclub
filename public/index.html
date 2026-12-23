@@ -5737,7 +5737,9 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  /* who is on screen */
  const vis=p=>{/* nobody blocks the lens */if(M.shot&&!(M.shot==='cu'&&p===M.e2.dead.scorer)&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<(M.intro?1.3:3.8))return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
  const list=M.pl.filter(p=>!p.gone);if(M.ref)list.push(M.ref);
- const rigs=[];for(const p of list){const J=g3Pose(p,now,dt),on=vis(p);rigs.push({p,J,O:g3Rig(p,J),on})}
+ const rigs=[],turn=g.frame&3;for(let i=0;i<list.length;i++){const p=list[i],on=vis(p),o=p._rg,off=o&&o.g===g&&!o.on;/* well outside the picture a body is worked out every fourth frame, with the time that has passed; the one on the ball always */
+  if(off&&!on&&!M.shot&&(i&3)!==turn&&p!==M.carrier&&p!==M.held&&p.pose!=='throwin'){o.dt+=dt;rigs.push(o);continue}
+  const J=g3Pose(p,now,off?o.dt+dt:dt);rigs.push(p._rg={p,J,O:g3Rig(p,J),on,g,dt:0})}
  /* ball: rolls with its movement; sits in the keeper's hands when he holds it */
  const tin=rigs.find(r=>r.p.pose==='throwin'&&(r.p.pt||0)/(r.p.pd||1)<.53),hold=tin?tin.p:M.held||(M.carrier&&M.carrier._hb?M.carrier:null);let bx=b.x*68,by=b.z*3.2+G3C.BR,bz=b.y*105;
  g.hk=(g.hk||0)+((hold?1:0)-(g.hk||0))*Math.min(1,dt*(tin?.02:.014));if(hold){const r=rigs.find(r=>r.p===hold);if(r){const a=g3Pt(r.O.hnL,0,-.02,.02),c2=g3Pt(r.O.hnR,0,-.02,.02),fw=tin?.03:G3C.BR*(r.J.grip?.26:.9),hx=(a[0]+c2[0])/2+Math.sin(r.J.yaw)*fw,hy=(a[1]+c2[1])/2,hz=(a[2]+c2[2])/2+Math.cos(r.J.yaw)*fw;g.hp=[hx,hy,hz]}}if(g.hk>.002&&g.hp){const k=g.hk*g.hk*(3-2*g.hk);bx+=(g.hp[0]-bx)*k;by+=(g.hp[1]-by)*k;bz+=(g.hp[2]-bz)*k}
