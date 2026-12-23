@@ -3525,7 +3525,7 @@ function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].flatMap(
 /* the referee wears black unless a team is dark, then yellow, pink or light blue */
 function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),gs=(M.kits||[]).map(k=>k.gk).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c)),/* nor may he be taken for a keeper */...gs.map(t=>kitD(t,c)+12)),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
  M.refK=c==='#1d2026'?{body:c,trim:'#e9c443',shorts:c,sock:c,gk:c}:{body:c,trim:'#1d2026',shorts:'#1d2026',sock:'#1d2026',gk:c}}return M.refK}
-const g3Walk=()=>{M.introE=5000;M.pl.forEach(p=>{p.x=(-7.6-(10-p.slot)*1.35)/68;p.y=.5+(p.side?-.0115:.0115);p.force=[p.x,p.y]});M.ref.x=-7/68;M.ref.force=[M.ref.x,.5]};
+const g3Walk=()=>{M.introE=5000;M.pl.forEach(p=>{p.x=(-3.7-(10-p.slot)*1.4)/68;p.y=.5+(p.side?-.0115:.0115);p.force=[p.x,p.y]});M.ref.x=-1.6/68;M.ref.force=[M.ref.x,.5]};
 function startMatch(A,B,opt,cb){
  A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1,opt),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
  const[ka,kbk]=kitPair(A,B),kb=kbk.body;
@@ -3624,7 +3624,7 @@ function spApply(T,now){const S=M.sp,s=S.s,d=1-s,Y=u=>yOf(s,u),att=M.pl.filter(p
    for(const [p,spt] of S.opts){let best=null,bd=.3;for(const o of def){if(used.has(o))continue;const q=Math.hypot(o.x-spt[0],o.y-spt[1]);if(q<bd){bd=q;best=o}}if(best){used.add(best);S.mark.set(best,p)}}}
   for(const [p,spt] of S.opts){if(p.gone)continue;T.set(p,{x:clamp(spt[0]+sw(p,.02),.03,.97),y:clamp(spt[1]+sw(p,.012),.02,.98)})}
   for(const [m,a] of S.mark){if(m.gone||a.gone)continue;T.set(m,{x:a.x+(.5-a.x)*.08,y:a.y+(gy>a.y?1:-1)*(.014+(m.k%1)*.02)})}}}
-function stepRef(dt){const r=M.ref,b=M.ball;if(!r)return;if(r.pose){r.pt+=dt;if(r.pt>=r.pd)r.pose=null}const tx=r.force?r.force[0]:clamp(b.x+(b.x<.5?.13:-.13),.05,.95),ty=r.force?r.force[1]:clamp(b.y+.06,.06,.94),dx=tx-r.x,dy=ty-r.y,d=Math.hypot(dx,dy),v=Math.min(.00016,d*.004);r.vx+=((d?dx/d*v:0)-r.vx)*Math.min(1,dt*.01);r.vy+=((d?dy/d*v:0)-r.vy)*Math.min(1,dt*.01);r.x+=r.vx*dt;r.y+=r.vy*dt;r.ph+=Math.hypot(r.vx,r.vy)*dt*230}
+function stepRef(dt){const r=M.ref,b=M.ball;if(!r)return;if(r.pose){r.pt+=dt;if(r.pt>=r.pd)r.pose=null}const tx=r.force?r.force[0]:clamp(b.x+(b.x<.5?.13:-.13),.05,.95),ty=r.force?r.force[1]:clamp(b.y+.06,.06,.94),dx=tx-r.x,dy=ty-r.y,d=Math.hypot(dx,dy),v=Math.min(M.introE&&(M.intro||M.preIntro)?.00226/68:.00016,d*.004);/* he walks out at the same pace as the teams */r.vx+=((d?dx/d*v:0)-r.vx)*Math.min(1,dt*.01);r.vy+=((d?dy/d*v:0)-r.vy)*Math.min(1,dt*.01);r.x+=r.vx*dt;r.y+=r.vy*dt;r.ph+=Math.hypot(r.vx,r.vy)*dt*230}
 
 function refCard(M,d,p,red){if(!M.ref||!M.pl)return;const q=pl(d,p);if(!q)return;M.ref.force=[q.x+.04,q.y+.03];M.ref.cardc=red?'#e5383b':'#f5c542';setPose(M.ref,'card',1700);setTimeout(()=>{if(M&&M.ref)M.ref.force=null},1800)}
 function wall(d){const b=M.ball,gx=.5,gy=d?0:1,dx=gx-b.x,dy=gy-b.y,L=Math.hypot(dx*68,dy*105)||1,ux=dx*68/L,uy=dy*105/L,wx=b.x+ux*9.15/68,wy=b.y+uy*9.15/105,px=-uy,py=ux;
@@ -3891,7 +3891,7 @@ function tick(dt,now){const b=M.ball;let a=M.act;
   else{let sx=0,sy=0;if(p!==M.carrier&&p!==M.recv&&!p.force)for(const o of M.pl){if(o===p||o.gone)continue;const ox=p.x-o.x,oy=p.y-o.y,od=Math.hypot(ox,oy);if(od<.045&&od>1e-6){const f=(.045-od)/.045;sx+=ox/od*f;sy+=oy/od*f}}
    /* speeds in metres per second, the same in every direction: top speed from pace, a jog for shape-keeping, a sprint only when it matters */
    const dxm=(t.x-p.x+sx*.04)*68,dym=(t.y-p.y+sy*.04)*105,dm=Math.hypot(dxm,dym),pf=(p.spd/.00017-.55)/.8,vmax=(6.3+4.4*pf)/1000*(p.slot===0&&!p.ref?.85:1),urg=p.force||p===M.recv||p===M.carrier||p.sprint||(M.act&&M.act.k==='kow');
-   let vt;if(M.introE&&M.intro&&p.walk)vt=Math.min(.0027,dm*.0032);else if(p.walk)vt=Math.min(M.intro&&M.g3?.00235:vmax*(p.walk<.9?p.walk:.6),dm*.0032);else if(urg)vt=Math.min(vmax*(p.sprint?1.12:1),dm*.004);else vt=Math.min(vmax,(1.6+dm*.62)/1000,dm*.0032);
+   let vt;if(M.introE&&M.intro&&p.walk)vt=Math.min(.00226,dm*.0032);else if(p.walk)vt=Math.min(M.intro&&M.g3?.00235:vmax*(p.walk<.9?p.walk:.6),dm*.0032);else if(urg)vt=Math.min(vmax*(p.sprint?1.12:1),dm*.004);else vt=Math.min(vmax,(1.6+dm*.62)/1000,dm*.0032);
    /* close enough: stand still instead of hunting back and forth around the spot */
    if(dm<(urg?.06:.14))vt=0;
    const tx=dm>1e-6?dxm/dm*vt/68:0,ty=dm>1e-6?dym/dm*vt/105:0,k=Math.min(1,gdt*.0056);p.vx+=(tx-p.vx)*k;p.vy+=(ty-p.vy)*k}

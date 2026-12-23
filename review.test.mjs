@@ -81,7 +81,7 @@ test('while the page is in the background no attempt to start 3D is used up',()=
 
 test('the walk-out is the same when 3D needs a second try',()=>{
   const {run,timers}=client();run(stage);
-  const look="[M.introE,M.pl.every(p=>p.x<-7/68),M.q.find(q=>q.k==='intro').d]";
+  const look="[M.introE,M.pl.every(p=>p.x<-3/68),M.q.find(q=>q.k==='intro').d]";
   run(`window.go3=0;g3New=cv=>{if(!window.go3)return null;const g={cv,gl:{isContextLost:()=>false,getExtension:()=>null}};M.g3=g;return g};startMatch(aiTeam(CLUBS[0],70),aiTeam(CLUBS[1],70),{title:'t'},()=>({}))`);
   const again=timers.findLast(t=>t.ms===250);run('window.go3=1');again.f();
   assert.deepEqual([...run(look)],[5000,true,14000]);
