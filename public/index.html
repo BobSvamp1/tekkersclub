@@ -7351,6 +7351,8 @@ function lvGuest(dt,now){const L=LV,E=M.e2;if(!L||!E)return;lvPadStep(now);
   if(!E.dead&&C.mode==='att'&&C.tgp&&C.tgp!==w)C.tgp.tag={t:C.tgo?'Offside':P[C.tgp.id].last,c:C.tgo?'#ff7b7b':'#ffd24a',life:200};
   const ko=E.dead&&E.dead.k==='ko'&&E.dead.s===0&&C.tgp;if(ko&&w)w.tag=null}
  const cr=E.dead&&E.dead.k==='corner'&&E.dead.s===0;M.corA=cr&&E.dead.rdy&&C?e2CorAim(C,0,E.dead.x):null;if(!!M.corG!==!!cr){M.corG=cr;e2CorTip(cr)}
+ /* the same names as the host sees: the man who comes short and the one the ball is meant for */
+ if(M.corA&&E.dead.taker){const tk=E.dead.taker,q=e2Team(0).filter(p=>p!==tk&&p.slot>0&&p.e.role==='MID').sort((p,r)=>P[p.id].st[5]-P[r.id].st[5])[0],t=e2SwingTo(0,tk,M.corA.x,M.corA.y);if(q)q.tag={t:'Short',c:'#7fd3ff',life:260};if(t&&t!==q)t.tag={t:P[t.id].last,c:'#ffd24a',life:260}}
  const pk=E.dead&&E.dead.k==='pen'?E.dead.s?'d':'a':'';if(M.pk!==pk){M.pk=pk;M.el.classList.toggle('pkd',pk==='d');M.el.classList.toggle('pka',pk==='a');const o=M.el.querySelector('.penh');if(o)o.remove();if(pk&&tipOnce(pk==='d'?'save':'pen')){const h=document.createElement('div');h.className='penh';h.innerHTML=pk==='d'?'<b>Save it</b>Hold left or right to dive, let go to stay':'<b>Your penalty</b>Aim with the stick, hold Shoot to lift it';M.el.querySelector('.stage').append(h)}}
  M.aimP=pk==='a'&&C?e2PenAim(C,C.charge!=null?Math.max(.3,Math.min(1,(now-C.charge)/900)):.3):null;
  e2Sync(E);e2Anim(dt)}
