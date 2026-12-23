@@ -536,7 +536,7 @@ if(!count){
   assert.deepEqual(run('[M.fo[1],M.co[0],M.cards[1],M.sh[0]]'),[1,1,1,3]);
  });
  test('fast mode avoids recording unusable replay frames and resumes at 2x',()=>{
-  run('window.setup(10,75,75,8);M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
+  run('window.setup(10,75,75,8);M.g3={};M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
   assert.deepEqual(run('M.rec.map(f=>f.t)'),[140]);
  });
 }
@@ -989,22 +989,29 @@ test('3D is tried again when it cannot start or is lost',()=>{
   assert.match(h,/webglcontextlost/);assert.match(h,/g3Start\(stg,n\+1\)/);
 });
 
-test('Pixel 10: no program may read a shadow map there',()=>{
+test('no program may read a shadow map (Pixel 10 loses its graphics)',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(h,/PowerVR\|Imagination/);
+  assert.match(h,/const g3Shadowless=\(\)=>1;/);assert.match(h,/g\.pvr=1;/);
   // every sampler and every lookup sits in the branch that NOSH leaves out
   const off=h.replace(/#ifdef NOSH\n([\s\S]*?)\n#else\n[\s\S]*?\n#endif/g,'$1').replace(/#ifndef NOSH\n[\s\S]*?\n#endif/g,'');
   assert.ok(!/uniform sampler2DShadow/.test(off));assert.ok(!/texture\(uSh/.test(off));
 });
-test('PowerVR phones: heads on the body shader, no head shader, no noise lookup, a plain set to fall back on',()=>{
+test('every device: heads on the body shader, no head shader, no noise lookup, a plain set to fall back on',()=>{
   const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.match(html,/G3PVSET=\(\)=>\[\{h:1,b:1,s:1\},\{h:1,b:1\},\{\}\]/);assert.match(html,/g\.plain=G3PVR=g\.pvr&&!G3SET\.h\?1:0;if\(g\.pvr\)G3PLAIN=1/);
   assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.plain\)\{hdFar\.x=1/);assert.match(html,/f:g\.plain\|\|G3SET&&G3SET\.b\?null:g3Prog/);assert.match(html,/if\(!g\.nz&&!g\.pvr\)/);
 });
 
-test('the painted face has its eyes where the head has them, and PowerVR heads use the body shader',()=>{
+test('the painted face has its eyes where the head has them, and the living heads use the body shader',()=>{
   const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.match(html,/HDEU=\.1133,HDEW=\.4046/);
   const f=html.slice(html.indexOf('function hdDrawB('),html.indexOf('\n',html.indexOf('function hdDrawB(')));
   assert.match(f,/K\.m\.U/);assert.doesNotMatch(f,/useProgram|K\.f/);
+});
+
+test('there is no 2D match: without a 3D picture the match stands still and says why',()=>{
+  const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/function (draw|drawPl|drawBg|scenery)\(/);
+  assert.match(html,/if\(!M\.g3&&!M\.on\)\{requestAnimationFrame\(loop\);return\}/);
+  assert.match(html,/data-a="g3try"/);
 });
