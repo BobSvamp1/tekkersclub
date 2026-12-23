@@ -1355,7 +1355,7 @@ kbd{padding:3px 9px;border-radius:5px;font:600 14px/1.2 var(--bd)}.btn kbd{displ
 /* surfaces */
 :is(.tl,.sbc,.prow,.cup,.ptile,.daily,.dly,.sqbar,.mt,.motm,.recr>div,.tacp,.wq,.instr,.lgpl,.hq,.seas,.hm-obj,.hm-t,.tprof div,.cuphead,.pnl){background:var(--p1)!important;box-shadow:none!important;border-radius:10px;border-color:transparent}
 :is(.tl,.cup,.sbc,.ptile,.daily,.sqbar,.hero,.pnl)::after{display:none!important}
-.prow{border-radius:12px}.tag{border-radius:7px}
+.prow{border-radius:12px}.plist>.prow{content-visibility:auto;contain-intrinsic-size:auto 56px}.tag{border-radius:7px}
 h2.h,#view h2.h,.shp h3{font:600 23px/1.15 var(--hd)}h4.rd{font:600 16px/1.2 var(--bd)!important;color:var(--mute)}
 .shp{border-radius:14px 14px 0 0;background:#0e1424!important}.shp::before{display:none}
 .tsty2{border-radius:8px;background:var(--p2)!important}.tsty2.on{background:#fff!important}
@@ -2150,7 +2150,8 @@ function trow(c,ti,res,side){const t=tm(c,ti),w=res&&res.w===ti;return`<div clas
 /* ---------- actions ---------- */
 ACT.nav=v=>go(v);
 ACT.snd=()=>{SND.on=!SND.on;S.snd=SND.on?1:0;save();if(!SND.on)ambStop();else{ac();SFX.tap();if(M&&!M.over)ambStart()}if(document.querySelector('#ov .sets'))setOpen()};
-ACT.close=()=>{const l=[...document.querySelectorAll('#ov .sh')].pop();if(!l)return;l.classList.remove('in');setTimeout(()=>l.remove(),320)};
+/* .bye: a dialog on its way out; it takes no more taps and no longer counts as open */
+ACT.close=()=>{const l=[...document.querySelectorAll('#ov .sh:not(.bye)')].pop();if(!l)return;l.classList.remove('in');l.classList.add('bye');setTimeout(()=>l.remove(),320)};
 const EMB_COLS=['#0c9b5f','#14532d','#f5c542','#ffffff','#111827','#1d4ed8','#0ea5e9','#c8102e','#7c3aed','#f97316','#ec4899','#64748b'];
 let ED=null;
 const edC=()=>Object.assign({},ED,{ab:(ED.ab||'').trim().toUpperCase()||abbr(ED.name||'XI')});
@@ -2565,7 +2566,7 @@ document.addEventListener('touchmove',e=>{if(!SD)return;const t=e.touches[0],dy=
  if(!SD.drag){if(SD.top&&SD.p.scrollTop<=0&&dy>0){SD.drag=true;SD.p.style.transition='none'}else{SD=null;return}}
  if(e.cancelable)e.preventDefault();SD.dy=Math.max(0,dy);SD.p.style.transform=`translateY(${SD.dy}px)`;const b=SD.p.parentNode.querySelector('.shb');if(b)b.style.opacity=Math.max(0,1-SD.dy/420)},{passive:false});
 const sdEnd=()=>{if(!SD)return;const s=SD;SD=null;if(!s.drag)return;const v=s.dy/Math.max(1,performance.now()-s.t0),b=s.p.parentNode.querySelector('.shb');s.p.style.transition='';
- if(s.dy>110||(v>.5&&s.dy>30)){s.p.style.transform='translateY(100%)';if(b)b.style.opacity=0;const sh=s.p.parentNode;setTimeout(()=>sh.remove(),320)}else{s.p.style.transform='';if(b)b.style.opacity=''}};
+ if(s.dy>110||(v>.5&&s.dy>30)){s.p.style.transform='translateY(100%)';if(b)b.style.opacity=0;const sh=s.p.parentNode;sh.classList.add('bye');setTimeout(()=>sh.remove(),320)}else{s.p.style.transform='';if(b)b.style.opacity=''}};
 document.addEventListener('touchend',sdEnd);document.addEventListener('touchcancel',sdEnd);
 
 /* ---------- PlayStyles and player instructions ---------- */
@@ -2896,7 +2897,7 @@ ACT.lgStart=async()=>{const l=lgCur();if(!l||l.owner!==myUid()||l.status!=='lobb
   for(const u of ids)if(x.members[u].bot)lgBotBuild(x,u)});if(!r)return;LGV.tab='team';go('league');toast('The league has started. Build your squad before the first kick-off')};
 ACT.lgTab=v=>{LGV.tab=v;go('league')};
 ACT.lgBack=()=>ACT.lgHub();
-ACT.lgCopy=()=>{const l=lgCur();try{navigator.clipboard.writeText(l.code);toast('Code copied')}catch(e){toast('Code: '+l.code)}};
+ACT.lgCopy=async()=>{const l=lgCur();try{await navigator.clipboard.writeText(l.code);toast('Code copied')}catch(e){toast('Code: '+l.code)}};
 ACT.lgF=async f=>{await lgMut(l=>{lgMe(l).team.f=f;lgSnap(l)});lgRe()};
 ACT.lgTm=async v=>{await lgMut(l=>{lgMe(l).team.tac.m=v;lgSnap(l)});lgRe()};
 ACT.lgTs=async v=>{await lgMut(l=>{lgMe(l).team.tac.s=v;lgSnap(l)});lgRe()};
@@ -3083,7 +3084,7 @@ ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,
  const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
  const html=`${trainingLink(P[xi[i]])}${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
  <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
- <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
+ <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
  if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
  sheet(html)};
 /* FIFA-style comparison: the player in the spot against the one you're thinking of bringing in */
@@ -3245,7 +3246,7 @@ function aiTeam(k,t){const f=pick(Object.keys(FORM)),used=new Set();
  const xi=FORM[f].map(sl=>{let b=null,bv=1e9;for(const p of P){if(used.has(p.id)||p.tw!=null)continue;const v=Math.abs(p.ovr-t)+(p.pos===sl.p?0:NEAR[sl.p].includes(p.pos)?6:40)+R()*4;if(v<bv){bv=v;b=p}}used.add(b.id);return b.id});
  return{name:k.n,ab:k.ab,c1:k.c1,c2:k.c2,f,xi,rating:team(xi,f,1).rating,tac:{m:'bal',s:'bal'}}}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(performance.now()-suppress<450&&!b.closest('.peek'))return;if(b.dataset.a!=='snd')SFX.tap();const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(performance.now()-suppress<450&&!b.closest('.peek')||b.closest('.sh.bye'))return;if(b.dataset.a!=='snd')SFX.tap();const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b)});
 
 /* ---------- packs ---------- */
 function roll(k){const d=PACKS[k],out=[],used=new Set();
@@ -6553,7 +6554,7 @@ function inPause(){if(!M||M.over)return;if(inPlay()){ACT.mpause();setTimeout(()=
 const IN_DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},IN_BT={KeyJ:'a',KeyK:'b',KeyL:'c'};
 function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.jx=x/m;C.jy=y/m}
 const inType=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable=true]'));
-function inKeyDown(e){if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;
+function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur();return}if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;
  if(c==='KeyF'&&M&&!e.repeat&&fsCan()){e.preventDefault();ACT.fs();return}
  if(c==='Escape'){if(e.repeat)return;if(M){if(inPlay()||M.paused&&M.pmode==='pause'){e.preventDefault();inPause()}}else inBack();return}
  if(inPlay()){const mv=IN_DIR[c],b=IN_BT[c];if(!mv&&!b){if(c==='Space'||c==='Enter'){e.preventDefault();if(!e.repeat&&M.e2&&(M.e2.rep||M.shot))ACT.rskip()}return}
@@ -6582,7 +6583,7 @@ function inNavMove(dx,dy){const cur=IN.nav&&IN.nav.isConnected?inSeen(IN.nav):nu
  const find=()=>{const c=inSeen(IN.nav)||cur;let best=null,bs=1e9;for(const o of inList()){if(o.el===IN.nav||IN.nav.contains(o.el)||o.el.contains(IN.nav))continue;const vx=o.x-c.x,vy=o.y-c.y,al=vx*dx+vy*dy;if(al<6)continue;const off=dx?Math.max(0,o.r.top-c.r.bottom,c.r.top-o.r.bottom):Math.max(0,o.r.left-c.r.right,c.r.left-o.r.right),sc=al+off*3+Math.abs(dx?vy:vx)*.35;if(sc<bs){bs=sc;best=o}}return best};
  let b=find();if(dy){/* nothing further on screen, or a long jump: let the list scroll first */let p=IN.nav.parentElement;while(p&&!(p.scrollHeight>p.clientHeight+4&&/auto|scroll/.test(getComputedStyle(p).overflowY)))p=p.parentElement;if(p&&(!b||!p.contains(b.el))){const t=p.scrollTop;p.scrollTop+=dy*Math.min(240,p.clientHeight*.5);if(p.scrollTop!==t){b=find()||b}}}
  if(b)inFocus(b.el);return true}
-function inBack(){const L=inList(),b=L.find(o=>/^(close|hqBack|back|mclose)$/i.test(o.el.dataset.a||'')||/^(back|close)$/i.test(o.el.getAttribute('aria-label')||''));if(b){b.el.click();return true}return false}
+function inBack(){const L=inList(),b=L.find(o=>/^(close|hqBack|lgBack|back|mclose)$/i.test(o.el.dataset.a||'')||/^(back|close)$/i.test(o.el.getAttribute('aria-label')||''));if(b){b.el.click();return true}/* most dialogs have no close button: the backdrop closes them */if(document.querySelector('#ov .sh:not(.bye)')){ACT.close();return true}return false}
 /* gamepad: left stick or d-pad, A pass / tackle, B shoot / switch, X skill / slide, shoulder buttons switch, Start pauses */
 function inPad(){let L=[];try{L=[...navigator.getGamepads()].filter(g=>g&&g.connected)}catch(e){return null}if(!L.length)return null;const act=L.find(g=>g.buttons.some(b=>b.pressed)||Math.hypot(g.axes[0]||0,g.axes[1]||0)>.5);if(act)IN.gpi=act.index;return L.find(g=>g.index===IN.gpi)||L[0]}
 function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];if(IN.dev==='gp'){inRelease();inDev('touch');if(inPlay())inPause()}}return}
@@ -7016,7 +7017,7 @@ function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
  <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
  <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst===2?'Starting over…':S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your players, coins, packs and season are deleted for good':'Start over from a fresh bronze squad'+(AC.token?'. Your club name, friends and leagues stay':'')}</small></span><i class="chev"></i></button></div>`}
-function setOpen(){const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
+function setOpen(){const l=[...document.querySelectorAll('#ov .sh:not(.bye)')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
 ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
@@ -7138,7 +7139,7 @@ async function clAfterLogin(d){
  }
  clearTimeout(clT);AC=session;if(acSave())location.reload()
 }
-function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');setTimeout(()=>l.remove(),320)})}
+function closeAll(){document.querySelectorAll('#ov .sh').forEach(l=>{l.classList.remove('in');l.classList.add('bye');setTimeout(()=>l.remove(),320)})}
 async function clBoot(){
  const bootVersion=ECV||0;const q=new URLSearchParams(location.search),rt=q.get('reset');if(rt){history.replaceState(null,'','/');acSheet('new',rt)}
  const wantN=q.get('notes');if(wantN)history.replaceState(null,'','/');
