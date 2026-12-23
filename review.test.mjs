@@ -32,3 +32,12 @@ test('a substitute wears his own face, not that of the man he replaces',()=>{
   const [was,want,got]=run(`(()=>{window.setup(5);const p=pl(0,5),was=g3LookOf(p).id,q=P.find(q=>q&&!M.sq[0].xi.includes(q.id)&&g3LookOf({id:q.id,lk:q.look}).id!==was);doSub(M,0,5,q.id);return[was,g3LookOf({id:q.id,lk:q.look}).id,g3LookOf(p).id]})()`);
   assert.notEqual(want,was);assert.equal(got,want);
 });
+
+test('a cross nobody met is chased like any other loose ball',()=>{
+  const {run}=client();
+  const [n,far]=run(`(()=>{window.setup(568);M.ctl=window.pad();const E=M.e2;E.dead=null;const tk=pl(0,7);
+   for(const p of M.pl)if(p!==tk){p.e.x=8+p.slot*2;p.e.y=70;p.pose=null}tk.e.x=2;tk.e.y=30;Object.assign(E.ball,{x:2,y:30,z:0,vx:0,vy:0,vz:0});E.lt=tk;E.lts=0;
+   E.pass={s:0,by:tk,to:pl(0,9),t:E.t-6,live:1,mode:'l',off:[],air:{x:34,y:8,t:E.t-3}};Object.assign(E.ball,{x:60,y:40,vx:0,vy:0});E.own=null;e2Targets(E);
+   const ch=M.pl.filter(p=>p.e.role2==='chase');return[ch.length,Math.min(...ch.map(p=>Math.hypot(p.e.tx-60,p.e.ty-40)))]})()`);
+  assert.ok(n>=2);assert.ok(far<4,'they run to a spot '+far.toFixed(0)+' m from the ball');
+});
