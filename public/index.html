@@ -6337,12 +6337,12 @@ function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px==null?b.x:E.px
    if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');
    const att=s;if(E.lts===att)e2Restart('gk',1-att,b.x<34?28:40,gy===0?5.5:99.5);else{M.co[att]++;feed(M,`Corner to ${esc(M.sq[att].ab)}.`,'fl');e2Restart('corner',att,b.x<34?.6:67.4,gy===0?.6:104.4)}return}}
  if(b.x<-.12||b.x>68.12){if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');const s=1-E.lts;e2Restart('throw',s,b.x<0?.1:67.9,e2cl(b.y,1,104))}}
-function e2Goal(E,s,x){const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,power:clamp(Math.abs(E.ball.vy)/26,.32,1),hit:false};
+function e2Goal(E,s,x){let cr=null;const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,power:clamp(Math.abs(E.ball.vy)/26,.32,1),hit:false};
  if(E.so){if(sh)sh.done=1;M.net=null;M.goalT=performance.now();const b=E.ball;b.vx*=.35;b.vy*=.35;b.vz=Math.min(b.vz,.5);e2SoRes(E,1,s);return}
  if(sh&&!sh.done&&sh.s===s)e2ShotEnd(E,'goal');
- else{/* an own goal or a scramble: credit the last attacker who touched it */const sc=E.lt&&E.lt.side===s?E.lt.slot:(E.chain.length?E.chain[E.chain.length-1].slot:9);applyEv(M,{k:'chance',side:s,sh:sc,as:null,res:'goal',xg:.05})}
+ else{/* an own goal or a scramble: credit the last attacker who touched it */const q=E.lt&&E.lt.side===s?E.lt:sh&&sh.s===s&&E.t-sh.t<3?pl(s,sh.sh):E.chain.length&&E.chain[E.chain.length-1].side===s?E.chain[E.chain.length-1]:null;cr=q&&!q.gone?q:pl(s,9)&&!pl(s,9).gone?pl(s,9):e2Team(s).at(-1);applyEv(M,{k:'chance',side:s,sh:cr.slot,as:null,res:'goal',xg:.05})}
  $('#g'+s).textContent=M.g[s];const gb=$('#g'+s);gb.classList.remove('pop');void gb.offsetWidth;gb.classList.add('pop');M.net=null;M.goalT=performance.now();SFX.roar();ambLevel(.08);
- const scP=M.pl.find(p=>p.side===s&&p.slot===(sh&&sh.s===s?sh.sh:-1))||E.lt;celebrate(s,scP?P[scP.id].last:'');
+ const scP=cr||M.pl.find(p=>p.side===s&&p.slot===(sh&&sh.s===s?sh.sh:-1))||E.lt;celebrate(s,scP?P[scP.id].last:'');
  M.pl.filter(p=>p.side!==s&&p.slot>0&&!p.gone&&Math.random()<.6).forEach(p=>setPose(p,'dejected',1800+Math.random()*900));
  const b=E.ball;b.vx*=.35;b.vy*=.35;b.vz=Math.min(b.vz,.5);E.dead={k:'goal',s:1-s,t:0,free:1,scorer:scP,cx:scP&&scP.e.x<34?3:65,cy:s?101:4,cu:s===0&&scP&&scP.side===0&&M.g3&&!M.script&&!(M.speed>=4)&&!LV?1:0};E.own=null;E.pass=null}
 /* ---------- restarts ---------- */
