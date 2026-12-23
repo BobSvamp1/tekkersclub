@@ -959,3 +959,10 @@ test('live: the friend plays side 1 with his controls turned round, and the pict
   const i=M.pl.indexOf(o),a=f0.p[i];M.on=null;LV=null;M.ctl2=null;return [down,me2,pw,safe,a[0],a[1],f0.o===i]})()`);
  assert.deepEqual([...r],[true,true,1,true,2000,5000,true]);
 });
+
+test('the crowd atlas ships and the intro can be skipped',()=>{
+  const f=readFileSync(new URL('public/models/fans.webp',import.meta.url));
+  assert.equal(f.subarray(8,12).toString(),'WEBP');assert.ok(f.length<220*1024);
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.ok(h.includes("'/models/fans.webp'"));assert.match(h,/\.mx\.intr \.rpl\{opacity:1\}/);
+});
