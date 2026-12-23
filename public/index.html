@@ -6369,17 +6369,23 @@ function e2HuRisk(E,q,o,behind){const C=e2CtlOf(o.side),long=e2cl((E.t-(o.e.got|
  /* a midfielder or forward can still get a foot in: count his overall as well as his defending, and flatten the gap */
  const ed=Math.max(qa.def,(qa.def+qa.ovr)/2),even=(ed-oa.dri)/100-(qa.def-oa.dri)/100*1.5;if(C.cutT!=null&&E.t-C.cutT<.55)return even-.1+long*.5+.07*e2Hard(q.side);
  const dx=q.e.x-o.e.x,dy=q.e.y-o.e.y,d=e2h(dx,dy)||1,sp=e2h(o.e.vx,o.e.vy),cl=(dx*o.e.vx+dy*o.e.vy)/d;return even+.13*e2Hard(q.side)+(behind?.09:.22)+(cl>2?e2cl((cl-2)/5,0,1)*.24:0)+(sp<2.5?e2Still(E,o)-.06:0)+long}
+/* through on goal: nobody but this man left between him and the keeper */
+const e2Thru=(q,o)=>{const gy=e2oy(q.side),m=Math.abs(o.e.y-gy);return m<38&&Math.abs(o.e.x-34)<21&&!e2Team(q.side).some(p=>p!==q&&p.slot&&Math.abs(p.e.y-gy)<m-.5&&Math.abs(p.e.x-o.e.x)<16)};
+/* the rules for cards, with no luck in them. Off his feet from straight behind without the ball: always a foul, always yellow, red if the man was through on goal.
+   Any other foul on a man who is through: yellow. A player's third foul: yellow */
+function e2Card(M,q,ugly,thru,slide,behind){const k=q.side+'-'+q.id,n=(M.pf=M.pf||{})[k]=(M.pf[k]||0)+1;
+ if(ugly)return[thru?2:1,thru?'Slide tackle from behind, last man':'Slide tackle from behind'];if(thru)return[1,'Fouled the man through on goal'];if(n===3)return[1,'Third foul'];
+ return[0,slide?'Late slide tackle':behind?'Tackle from behind':'Late tackle']}
 function e2TackleRes(E,q,o,oa,kt,hu){
-  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,slide=kt?kt==='slide':Math.random()<(behind?.45:.2),still=hu?e2Still(E,o):0,shield=e2h(o.e.vx,o.e.vy)<2&&!still?.08:0,bru=hasPS(P[q.id],'bru');
+  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,vv=e2h(o.e.vx,o.e.vy),bk=vv>1&&((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<-.6*vv*(e2h(q.e.x-o.e.x,q.e.y-o.e.y)||1),slide=kt?kt==='slide':Math.random()<(bk?M.yc[q.side+'-'+q.id]?0:.1:.2),ugly=slide&&bk,still=hu?e2Still(E,o):0,shield=e2h(o.e.vx,o.e.vy)<2&&!still?.08:0,bru=hasPS(P[q.id],'bru');
   const win=e2cl(.28+(qa.def-oa.dri)/100*1.5+(qa.phy-oa.phy)/100*.25-shield+(bru?.06:0)-(behind?.08:0)+(kt==='slide'?.1:0)+(hu?e2HuRisk(E,q,o,behind):0)-.16*e2Hard(o.side),.08,.85);const dd=e2TackleSide(q,o);
   if(Math.random()<win){setPose(q,slide?'slide':bru?'barge':'lunge',slide?920:400,dd);dust(o.x,o.y,slide?7:3);SFX.tackle();if(M.ctl&&q===M.ctl.me)vib(28);else if(M.ctl&&o===M.ctl.me)vib(12);E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];if(hu)o.e.rob=E.t+(still?1.5:.8);rt(M,q.side,q.slot,.08);rt(M,o.side,o.slot,-.04);
    if(!slide&&Math.random()<(still?.92:.55)){E.own=q;e2Gain(E,q,0)}else{const b=E.ball;b.vx=(o.e.vx*.3+(Math.random()-.5)*6);b.vy=(o.e.vy*.3+(Math.random()-.5)*6);b.vz=Math.random()*1.2}
    if(slide&&Math.random()<.35)setPose(o,'fall',900,-dd);else setPose(o,'stagger',420,-dd);bru?psTag(q,'bru'):Math.random()<.5&&psTag(q,'int');if(Math.random()<.18)feed(M,`${nm(M,q.side,q.slot)} ${slide?'slides in and':'steps across and'} wins it.`,'fl');SFX.kick(.4);return}
   q.e.beat=hu?(.35+Math.random()*.25)*(1-.35*e2Hard(q.side)):.9+Math.random()*.5;setPose(q,slide?'slide':'lunge',slide?920:420,dd);if(o.side===0&&(!hu||e2h(o.e.vx,o.e.vy)>2.4)&&Math.random()<.3)psTag(o,'tech')||tagP(o,'Skinned him');rt(M,o.side,o.slot,.05);
-  /* a foul depends on how he went in: from behind and off his feet is the worst, from the front and standing hardly ever one */
-  const foul=Math.random()<((slide?behind?.31:.15:behind?.12:.045)+(oa.dri>82?.04:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.35:1)*(hu?still?.2:.55:1);if(kt==='slide'&&!foul)q.e.beat+=.6;
+  const foul=ugly||Math.random()<((slide?.19:behind?.13:.06)+(oa.dri>82?.04:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.35:1)*(hu?still?.2:.55:1);if(kt==='slide'&&!foul)q.e.beat+=.6;
   if(foul){setPose(o,'fall',1100,-dd);if(Math.random()<.7)e2Later(E,.55,()=>{if(!e2Locked(q))setPose(q,'appeal',1600)});dust(o.x,o.y,8);SFX.whistle(1);const pen=Math.abs(o.e.y-e2oy(q.side))<16.5&&Math.abs(o.e.x-34)<20.16;M.fo[q.side]++;
-   const r=Math.random(),[cr,cy]=slide?behind?[.035,.45]:[.01,.15]:behind?[0,.07]:[0,0],card=r<cr?2:r<cr+cy?1:0,why=slide?behind?'Slide tackle from behind':'Late slide tackle':behind?'Tackle from behind':'Late tackle';if(card)cardEv(M,q.side,q.slot,card===2);
+   const [card,why]=e2Card(M,q,ugly,e2Thru(q,o),slide,behind);if(card)cardEv(M,q.side,q.slot,card===2);
    {const off=M.mods[q.side][q.slot]===0,wn=P[q.id].last,go=pen?`Penalty to ${o.side?M.B.ab:'you'}`:fkTo(o.side);note(card?off?'r':'y':'f',o.side,card?card===2?'Red card':off?'Second yellow: sent off':'Yellow card':pen?'Penalty':fkTo(o.side),card?`${wn}: ${why.toLowerCase()}. ${go}`:`${wn}: ${why.toLowerCase()}`,card?M.pl.indexOf(q):-1)}
    if(pen){feed(M,`PENALTY! ${nm(M,q.side,q.slot)} brings down ${nm(M,o.side,o.slot)}.`,'fl');e2Restart('pen',o.side,34,e2gy(o.side)-e2dir(o.side)*11)}
    else{feed(M,`Free kick to ${esc(M.sq[o.side].ab)}. ${nm(M,q.side,q.slot)} brings him down.`,'fl');e2Restart('fk',o.side,o.e.x,o.e.y)}}

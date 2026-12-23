@@ -1123,13 +1123,18 @@ test('standing still on the ball: even a weak defender takes it, while a moment 
  const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9);M.ctl.me=o;E.own=o;E.stO=o;E.stT=.2;const a=e2Still(E,o);E.stT=1.4;const b=e2Still(E,o);E.stT=9;const c=e2Still(E,o),d=e2Still(E,pl(0,8));return [a,b,c,d]})()`);
  assert.equal(r[0],0);assert.ok(r[1]>.5);assert.equal(r[2],.6);assert.equal(r[3],0);
 });
- test('a tackle from behind is punished harder than one from the front, and the player is told why',()=>{
-  const go=(kt,y)=>run(`(()=>{window.setup(9,75,75,1);const E=M.e2;let f=0,c=0;const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);
-   for(let i=0;i<2500;i++){M.yc={};M.mods[0][5]=1;q.gone=0;E.dead=null;E.stO=null;q.pose=o.pose=null;o.e.x=34;o.e.y=50;o.e.vx=0;o.e.vy=5;q.e.x=34;q.e.y=${y};E.own=o;const b=M.fo[0];
-    e2TackleRes(E,q,o,e2At(o),'${kt}',0);if(M.fo[0]>b){f++;if(q.gone||Object.keys(M.yc).length)c++}}return [f,c]})()`);
-  const back=go('slide',48.8),front=go('slide',51.2),stand=go('stand',51.2);
-  assert.ok(back[0]>front[0]*1.4&&front[0]>stand[0]*1.5,JSON.stringify([back,front,stand]));
-  assert.ok(back[1]/back[0]>2*front[1]/front[0],JSON.stringify([back,front]));assert.equal(stand[1],0);
+ test('cards follow fixed rules: a slide from behind without the ball is always booked, an ordinary foul never is',()=>{
+  const go=(kt,qy,n=1500)=>run(`(()=>{window.setup(9,75,75,1);const E=M.e2,R={n:0,won:0,foul:0,y:0,r:0};const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);
+   for(let i=0;i<${n};i++){M.yc={};M.pf={};M.mods[0][5]=1;q.gone=0;E.dead=null;E.stO=null;q.pose=o.pose=null;for(const p of M.pl)if(p.side===0&&p.slot&&p!==q){p.e.x=34;p.e.y=80}
+    o.e.x=34;o.e.y=50;o.e.vx=0;o.e.vy=5;q.e.x=34;q.e.y=${qy};E.own=o;const b=M.fo[0];e2TackleRes(E,q,o,e2At(o),'${kt}',0);
+    R.n++;if(M.fo[0]>b)R.foul++;else if(E.own!==o)R.won++;if(q.gone||M.mods[0][5]===0)R.r++;else if(Object.keys(M.yc).length)R.y++}return R})()`);
+  const back=go('slide',48.8),front=go('slide',51.2),stand=go('stand',48.8);
+  assert.ok(back.won>100&&back.foul>100);assert.equal(back.won+back.foul,back.n);assert.equal(back.y,back.foul);assert.equal(back.r,0);
+  assert.ok(front.foul>20&&stand.foul>20);assert.equal(front.y+front.r+stand.y+stand.r,0);
+  // last man: red for the slide from behind, yellow for any other foul; third foul: yellow
+  const last=run(`(()=>{const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);o.e.y=80;for(const p of M.pl)if(p.side===0&&p!==q)p.e.y=30;const a=e2Thru(q,o);M.pf={};
+   return [a,e2Card(M,q,1,1,1,1)[0],e2Card(M,q,0,1,0,0)[0],e2Card(M,q,0,0,0,0),e2Card(M,q,0,0,0,0)[0]]})()`);
+  assert.deepEqual(last,[true,2,1,[1,'Third foul'],0]);
  });
  test('a live guest sees the free kick and the card from his own side',()=>{
   const r=run(`(()=>{window.setup(9,75,75,1);const out=[],old=note;note=(...a)=>out.push(a);try{
