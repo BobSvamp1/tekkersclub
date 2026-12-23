@@ -1097,3 +1097,11 @@ test('a lighter 3D mode is left again after five calm matches',()=>{
   const r=run(`(()=>{const m={},old=globalThis.localStorage;const f=new Function('localStorage',g3Lost.toString().replace(/^/,'const g3Lost=')+';const g3SetLost='+g3SetLost+';'+g3Calm+';g3SetLost(2);const o=[];for(let i=0;i<10;i++){g3Calm();o.push(g3Lost())}return o');return f({getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}})})()`);
   assert.deepEqual(r,[2,2,2,2,1,1,1,1,1,0]);
 });
+
+
+test('a living head is not kept under the name tick() uses for the way a player is heading',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  const t=h.slice(h.indexOf('function tick(dt,now)'),h.indexOf('function tickFx('));
+  const f=h.slice(h.indexOf('function hdMake('),h.indexOf('function hdFill('));
+  assert.match(t,/p\.hd=null/);assert.match(f,/p\.hdH=hdMake\(/);assert.doesNotMatch(f.replace(/\/\*[\s\S]*?\*\//g,''),/\.hd=|p\.hd\b/);
+});
