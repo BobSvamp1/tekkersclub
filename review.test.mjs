@@ -86,3 +86,14 @@ test('the walk-out is the same when 3D needs a second try',()=>{
   const again=timers.findLast(t=>t.ms===250);run('window.go3=1');again.f();
   assert.deepEqual([...run(look)],[6000,true,15000]);
 });
+
+test('hair and heads: old styles are let go, and a player holds one head slot',async()=>{
+  const {run,ctx}=client(),b=readFileSync(new URL('./public/models/head.bin',import.meta.url));
+  ctx.window.ab=b.buffer.slice(b.byteOffset,b.byteOffset+b.length);
+  globalThis.Image=class{set src(v){queueMicrotask(()=>this.onload())}};
+  const r=await run(`fetch=async()=>({ok:true,arrayBuffer:async()=>window.ab});hdLoad().then(h=>{const gl=new Proxy({},{get:(_,k)=>/^[A-Z]/.test(k)?1:()=>({})}),g={gl,sk:{hd:h},hdMax:3};
+   for(let i=0;i<40;i++)hrMesh(g,'s'+i,0,{P:new Float32Array(3),N:new Float32Array(3),T:new Float32Array(3),U:new Float32Array(2),Q:new Float32Array(3),I:new Uint32Array(3)});
+   G3SET={h:1,b:1,s:1};const p={k:1},ids=[211,614,42];for(const id of ids){g.sk={hd:h};p.hd=hdMake(g,p,{id,sk:'#c99a83',hr:'#222222'},h)}
+   return[HRKEEP.size,HRKEEP.has('s390'),g.hdP.filter(s=>s.own===p).length,g.hdP.length]})`);
+  delete globalThis.Image;assert.deepEqual([...r],[28,true,1,1]);
+});
