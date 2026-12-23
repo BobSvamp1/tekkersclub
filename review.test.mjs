@@ -41,3 +41,11 @@ test('a cross nobody met is chased like any other loose ball',()=>{
    const ch=M.pl.filter(p=>p.e.role2==='chase');return[ch.length,Math.min(...ch.map(p=>Math.hypot(p.e.tx-60,p.e.ty-40)))]})()`);
   assert.ok(n>=2);assert.ok(far<4,'they run to a spot '+far.toFixed(0)+' m from the ball');
 });
+
+test('a button held when the game is paused does not fire when it goes on',()=>{
+  const {run}=client();
+  const r=run(`(()=>{window.setup(5);const el=M.el;M.el={querySelector:()=>null,append(){}};M.ctl=window.pad();M.ctl.charge=performance.now()-300;openPanel('pause');const paused=M.paused;inUp('b');const a=M.ctl.press;
+   /* the same when a live match waits for the other phone */
+   M.on='host';M.over=0;LV={with:'x'};M.ctl.charge=performance.now()-300;M.ctl2=window.pad();M.ctl2.press='b';M.paused=1;inUp('b');lvFree();const b=[M.paused,M.ctl.press,M.ctl2.press];LV=null;return[paused,a,...b]})()`);
+  assert.deepEqual([...r],[1,null,0,null,null]);
+});

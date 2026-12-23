@@ -2704,7 +2704,7 @@ function injEv(M,s,p){const q=M.sq[s];M.mods[s][p]=.8;rt(M,s,p,-.2);feed(M,`${nm
  if(M.live&&s===0&&!M.script&&!M.on){if(canSub(M,0)&&benchOf(M,0).length)openPanel('inj',p);else feed(M,`${nm(M,s,p)} has to play on, clearly hampered.`)}
  else if(!aiSubs(M,s,1,p))feed(M,`${nm(M,s,p)} plays on, clearly hampered.`)}
 /* team management panel: half time, pause, injury */
-function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.mv=null;M.htTab=null;M.injAsk=0;M.pwin=0;M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
+function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.mv=null;M.htTab=null;M.injAsk=0;M.pwin=0;e2CtlClr(M.ctl);/* a button still held when the panel opens must not fire when play goes on */M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
 function openHT(){openPanel('ht')}
 ACT.mpause=()=>{if(!M||M.over||M.paused||M.on)return;openPanel('pause')};
 const subOK=()=>M.subs[0]<3;
@@ -7290,7 +7290,7 @@ function lvGo(){const L=LV;if(!M||!M.on||M.e2)return;ACT.pmGo();M.live=1;M.setup
 /* --- waiting for each other --- */
 function lvHold(txt){const L=LV;if(!L||!M||!M.on||M.over||M.resultsShown)return;M.paused=1;let h=M.el.querySelector('.lvh');if(!h){h=document.createElement('div');h.className='lvh';M.el.append(h);L.hold=Date.now()}h.innerHTML=`<b>${esc(txt)}</b><span></span><button class="btn2" data-a="lvLeave" data-c="1">Leave match</button>`;
  clearInterval(L.hi);const tick=()=>{const e=M&&M.el&&M.el.querySelector('.lvh span');if(!e||LV!==L){clearInterval(L.hi);return}const n=LV_WAIT-Math.floor((Date.now()-L.hold)/1000);if(n<=0){clearInterval(L.hi);lvOver('The match was abandoned.')}else e.textContent=n+' s'};tick();L.hi=setInterval(tick,500)}
-function lvFree(){const L=LV;if(!L||!M||!M.on)return;clearInterval(L.hi);const h=M.el.querySelector('.lvh');if(h)h.remove();if(M.e2&&!L.ended){M.paused=0;M.last=null;L.fat=performance.now();L.buf=[]}}
+function lvFree(){const L=LV;if(!L||!M||!M.on)return;clearInterval(L.hi);const h=M.el.querySelector('.lvh');if(h)h.remove();if(M.e2&&!L.ended){if(M.paused){e2CtlClr(M.ctl);e2CtlClr(M.ctl2)}M.paused=0;M.last=null;L.fat=performance.now();L.buf=[]}}
 function lvOver(txt){const L=LV;if(!M||!M.on){lvClose(0);return}if(M.over||(L&&L.ended))return;M.paused=1;if(L){clearInterval(L.hi);clearInterval(L.ht)}let h=M.el.querySelector('.lvh');if(!h){h=document.createElement('div');h.className='lvh';M.el.append(h)}h.innerHTML=`<b>${esc(txt)}</b><span>No result was saved.</span><button class="btn w" data-a="lvBye">Back to friends</button>`;const g=LV;lvClose(1);if(g){}M.el.append(h)}
 ACT.lvBye=()=>{lvClose(1);ACT.mclose()};
 ACT.lvLeave=(v,b)=>{if(b&&!b.dataset.c){b.dataset.c=1;const o=b.textContent;b.textContent='Tap again to leave';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=o}},3000);return}ACT.lvBye()};
