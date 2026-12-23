@@ -6370,7 +6370,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  /* what you press while they take it, or in the moment your keeper catches it, is not saved up for later */
  {const C=e2CtlOf(1-D.s),G=D.gkh&&D.t<.4?e2CtlOf(D.s):null;if(C)C.press=null;if(G)G.press=null}
  /* positions for the restart */
- const ai=Math.atan2(34-D.x,e2gy(D.s)-D.y),ax=Math.sin(ai),ay=Math.cos(ai);
+ const ai=Math.atan2(34-D.x,e2gy(D.s)-D.y),ax=Math.sin(ai),ay=Math.cos(ai),fl=D.k==='fk'?e2OffLine(E,D.s):0;
  for(const p of M.pl){if(p.gone||p===tk)continue;e2Shape(E,p,p.side===D.s);const e=p.e;
   if(D.k==='ko'){const own=e2oy(p.side),sg=Math.sign(own-52.5);if((e.ty-52.5)*sg<1)e.ty=52.5+sg*1.5;if(p.side!==D.s&&e2h(e.tx-34,e.ty-52.5)<10){const a=Math.atan2(e.tx-34,e.ty-52.5);e.tx=34+Math.sin(a)*10.5;e.ty=52.5+Math.cos(a)*10.5}
    if(!D.mate){/* a second forward stands beside the taker, or a midfielder in a side with one striker */const T=e2Team(D.s).filter(q=>q!==tk&&q.slot>0);D.mate=T.find(q=>q.e.role==='ATT')||T.find(q=>q.e.role==='MID')||T[0]}if(p===D.mate){e.tx=34+2.8;e.ty=52.5+sg*.7}
@@ -6379,6 +6379,8 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
   if(D.k==='corner'||(D.k==='fk'&&!D.direct&&e2h(D.x-34,D.y-e2gy(D.s))<36)){const gy=e2gy(D.s),dir=e2dir(D.s);
    if(p.side===D.s&&p.slot>0&&e.role!=='DEF'){const spots=[[30,6],[38,7],[34,11],[27,12],[42,12]],i=p.slot%5;e.tx=spots[i][0];e.ty=gy-dir*spots[i][1]}
    if(p.side!==D.s&&p.slot>0&&e.role!=='ATT'){const spots=[[31,4],[37,4],[34,8],[29,10],[39,10],[34,13]],i=p.slot%6;e.tx=spots[i][0];e.ty=gy-dir*spots[i][1]}}
+  /* a free kick can be offside: nobody goes further in than the last defender until he has dropped */
+  if(D.k==='fk'&&p.side===D.s&&p.slot>0){const ly=e2gy(D.s)-e2dir(D.s)*(fl+.4);if((e.ty-ly)*e2dir(D.s)>0){e.ty=ly;if(e2IsOff(E,p,fl)){e.run=1;e.jog=0}}}
   if(D.k==='pen'){const gy=e2gy(D.s),dir=e2dir(D.s);if(p.slot>0&&Math.abs(e.ty-gy)<18){e.ty=gy-dir*19.5}}
   if((D.k==='fk'||D.k==='throw'||D.k==='corner'||D.k==='gk')&&p.side!==D.s&&e2h(e.tx-D.x,e.ty-D.y)<9.2){const a=Math.atan2(e.tx-D.x,e.ty-D.y);e.tx=D.x+Math.sin(a)*9.5;e.ty=D.y+Math.cos(a)*9.5}
   if(D.k==='gkh'&&p.side!==D.s&&Math.abs(e.ty-e2oy(D.s))<18)e.ty=e2oy(D.s)-e2dir(D.s)*-0+e2dir(D.s)*20}
