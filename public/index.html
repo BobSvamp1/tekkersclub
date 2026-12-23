@@ -7044,8 +7044,8 @@ function acSave(){
  try{
    localStorage.setItem(AK,JSON.stringify(AC));
    if(AC.user?.id){
-     const {rev,at,dirty}=AC;
-     localStorage.setItem(clubKey(AC.user.id)+':sync',JSON.stringify({rev,at,dirty}));
+     const {rev,at,dirty,up}=AC;
+     localStorage.setItem(clubKey(AC.user.id)+':sync',JSON.stringify({rev,at,dirty,up}));
    }
    return true
  }catch{toastStorage();return false}
@@ -7055,10 +7055,12 @@ async function api(p,m='GET',b,o={}){const session=AC;try{const r=await fetch('/
  let d={};try{d=await r.json()}catch(e){return{ok:false,st:502,d:{error:"server"}}}if(session!==AC)return{ok:false,st:401,d:{error:"signed_out"}};if(r.status===401&&AC.token&&p!=='login'&&p!=='delete'){clSignedOut()}return{ok:r.ok,st:r.status,d}}catch(e){return{ok:false,st:0,d:{error:'offline'}}}}
 const clData=()=>{const o={};for(const k in S)if(k[0]!=='_'&&!['pq','mod','lgOff'].includes(k))o[k]=S[k];try{o.pr=myT().rating}catch(e){}return o};
 window.CLM=()=>{if(!AC.token)return;clVersion++;if(!AC.dirty){AC.dirty=1;acSave()}clearTimeout(clT);clT=setTimeout(clPush,4000)};
-async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy||clConf)return;clBusy=1;clState='saving';clPaint();const ev0=ECV,version=clVersion,session=AC;
- const r=await api('save','PUT',{base:AC.rev||0,data:clData(),dev:DEV},{ka});clBusy=0;if(AC!==session)return;
+async function clPush(force,ka){if(!AC.token||(!AC.dirty&&!force)||clBusy||clConf)return;clBusy=1;clState='saving';clPaint();const ev0=ECV,version=clVersion,session=AC,id=DEV+'.'+Math.random().toString(36).slice(2,10);
+ /* remember every upload until one is confirmed: if the answer is lost, the save on the server is still recognised as ours */
+ AC.up=[...(AC.up||[]).slice(-9),id];acSave();
+ const r=await api('save','PUT',{base:AC.rev||0,data:clData(),dev:id},{ka});clBusy=0;if(AC!==session)return;
  if(r.ok){
-   AC.rev=r.d.rev;AC.at=r.d.updated;AC.dirty=+(version!==clVersion);acSave();clState='ok';
+   AC.rev=r.d.rev;AC.at=r.d.updated;AC.up=[];AC.dirty=+(version!==clVersion);acSave();clState='ok';
    if(AC.dirty){clearTimeout(clT);clT=setTimeout(clPush,250)}
    else if(r.d.w&&ECV===ev0&&!S.pq?.length)applyW(r.d.w);
  }
@@ -7080,6 +7082,7 @@ function clLoad(data,rev,at){
  clearTimeout(clT);AC.rev=rev;AC.at=at;AC.dirty=0;if(acSave())location.reload()
 }
 async function clConflict(){if(clConf)return;clConf=1;const r=await api('save');clConf=0;if(!r.ok||!r.d.data){clState='err';clPaint();clearTimeout(clT);clT=setTimeout(clPush,30000);return}
+ if(AC.up?.includes(r.d.dev)){AC.rev=r.d.rev;AC.up=[];AC.dirty=1;acSave();clearTimeout(clT);clT=setTimeout(clPush,250);return}
  if(JSON.stringify(r.d.data)===JSON.stringify(clData())){AC.rev=r.d.rev;AC.dirty=0;acSave();clState='ok';clPaint();return}
  clChoose(r.d,'Your club was changed on another device','Pick the club to keep. The other one is replaced.')}
 function clChoose(cl,h,sub){window._clC=cl;const d=sheet(`<h3>${h}</h3><p class="sub">${sub}</p>
@@ -7093,10 +7096,10 @@ async function clAfterLogin(d){
  const session={token:d.token,user:d.user,rev:0,dirty:1};
  if(local&&d.save){
    const meta=localRead(key+':sync');
-   if(meta&&Number.isInteger(meta.rev))Object.assign(session,{rev:meta.rev,at:meta.at,dirty:meta.dirty});
+   if(meta&&Number.isInteger(meta.rev))Object.assign(session,{rev:meta.rev,at:meta.at,dirty:meta.dirty,up:meta.up});
  }
  if(d.save&&!local){
-   const r=await fetch('/api/save',{headers:{authorization:'Bearer '+d.token}}).then(x=>x.ok?x.json():null).catch(()=>null);
+   const r=await fetch('/api/save',{signal:globalThis.AbortSignal?.timeout?.(20000),headers:{authorization:'Bearer '+d.token}}).then(x=>x.ok?x.json():null).catch(()=>null);
    if(!r?.data)return toast('Could not load your club. Sign in again when online.');
    try{localStorage.setItem(key,JSON.stringify({...r.data,pq:[],_pack:null}))}catch{return toastStorage()}
    session.rev=r.rev;session.at=r.updated;session.dirty=0;
@@ -7113,7 +7116,7 @@ async function clBoot(){
  if(!sv){AC.dirty=1;acSave()}
  if(sv&&sv.rev>(AC.rev||0)){
    if(!AC.dirty)return clPull();
-   await clConflict();if(AC.dirty)return;
+   await clConflict();if(AC.dirty&&sv.rev>(AC.rev||0))return;
  }
  if(r.d.w&&bootVersion===ECV){applyW(r.d.w);if(!M&&cur==='home'&&!busy)go('home')}
  await pqFlush();
