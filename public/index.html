@@ -5366,7 +5366,7 @@ function g3Shot(now){if(M.intro&&!M.hq&&g3Intro(now))return;if(M.shot==='wk'||M.
  const S0=C.sm||(C.sm={e:e.slice(),a:a.slice(),t:now}),w=1-Math.exp(-Math.min(400,now-S0.t)*sm);S0.t=now;
  for(let i=0;i<3;i++){S0.e[i]+=(e[i]-S0.e[i])*w;S0.a[i]+=(a[i]-S0.a[i])*Math.min(1,w*1.6)}
  C.eye=S0.e;C.at=S0.a;C.fov=f}
-function g3Cam(g,now){g3Shot(now);if(M.cam.eye){const c=M.cam,fy=c.fov*Math.PI/180;g.eye=c.eye;g.dist=Math.hypot(...c.eye.map((v,i)=>v-c.at[i]));g.V=g3Look(c.eye,c.at,[0,1,0]);g.Pm=g3Persp(fy,M.geo.W/M.geo.H,.3,320);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;return}
+function g3Cam(g,now){/* fetch every face before anyone is close to the lens */if(M.pl&&M.fcP!==g){M.fcP=g;for(const p of[...M.pl,M.ref])if(p)g3Face(g,g3LookOf(p))}g3Shot(now);if(M.cam.eye){const c=M.cam,fy=c.fov*Math.PI/180;g.eye=c.eye;g.dist=Math.hypot(...c.eye.map((v,i)=>v-c.at[i]));g.V=g3Look(c.eye,c.at,[0,1,0]);g.Pm=g3Persp(fy,M.geo.W/M.geo.H,.3,320);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;return}
  const G=M.geo,C=M.cam,W=G.W,H=G.H,asp=W/H,fy=G3C.FOV*Math.PI/180,hx=Math.atan(Math.tan(fy/2)*asp),wm=W/C.k*(M.intro||M.preIntro?1:G3C.Z),dist=wm/2/Math.tan(hx),e=G3C.E*Math.PI/180;
  let tx=C.x,tz=C.y,ty=0;if(!matchMotion.matches&&M.shkT&&now<M.shkT){const u=clamp(1-(M.shkT-now)/320,0,1),a=(1-u)**2*M.shkA*.005;
   tx+=Math.sin(u*11)*a;ty+=Math.sin(u*16)*a;tz+=Math.sin(u*8)*a}
