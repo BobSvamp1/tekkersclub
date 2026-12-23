@@ -988,3 +988,11 @@ test('3D is tried again when it cannot start or is lost',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.match(h,/webglcontextlost/);assert.match(h,/g3Start\(stg,n\+1\)/);
 });
+
+test('Pixel 10: no program may read a shadow map there',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.match(h,/PowerVR\|Imagination/);
+  // every sampler and every lookup sits in the branch that NOSH leaves out
+  const off=h.replace(/#ifdef NOSH\n([\s\S]*?)\n#else\n[\s\S]*?\n#endif/g,'$1').replace(/#ifndef NOSH\n[\s\S]*?\n#endif/g,'');
+  assert.ok(!/uniform sampler2DShadow/.test(off));assert.ok(!/texture\(uSh/.test(off));
+});
