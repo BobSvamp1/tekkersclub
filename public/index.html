@@ -4751,7 +4751,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
    J.tw=dd*.36*k;J.ab=.17+.38*k;crouch(.10*k);break}
   case'stepover':{const q=(u*2)%1,side=u<.5?dd:-dd,k=Math.sin(Math.PI*q);if(side>0){J.tl=-.55*k;J.kl=.9*k;J.abL=.45*k}else{J.tr=-.55*k;J.kr=.9*k;J.abR=.45*k}J.roll=side*.14*k;J.ab=.45;crouch(.08);J.hp=.4;break}
   case'skill':{J.roll=dd*.22*Math.sin(Math.PI*u*2);J.tw=dd*.3*Math.sin(Math.PI*u);crouch(.07);J.ab=.4;J.tr=-.3*Math.sin(Math.PI*u);J.kr=.5*Math.sin(Math.PI*u);break}
-  case'spin':{J.yaw+=st.spn=dd*Math.PI*2*E(u);crouch(.1);J.ab=.5;J.hp=.4;break}
+  case'spin':{J.yaw+=st.spn=dd*Math.PI*2*(.5*u+.5*E(u));crouch(.1);J.ab=.5;J.hp=.4;break}
   case'jump':case'header':case'nod':g3Aerial(J,u,dd,pose,!p.ref&&hasPS(P[p.id],'aer')?1:0);break;
   case'chest':{const k=Math.sin(Math.PI*u);J.lean=-.38*k;J.ab=.9*k;J.al=J.ar=-.2*k;J.el=J.er=.6;J.hp=.6*k;crouch(.06*k);break}
   case'slide':case'fall':g3GroundAction(J,u,dd,pose==='slide');break;
@@ -6126,7 +6126,7 @@ const SHOT_MAX=.86,e2ShotZ=pw=>{const u=e2cl((pw-.3)/.7,0,1);return .2+2.05*Math
 function e2Act(E,o,c){const e=o.e;e.cd=(.2+Math.random()*.13)*(1-.4*e2Hard(o.side));
  if(c.k==='skill'){const a=e2At(o),pool=[['body',0],['step',60],['drag',68],['cro',70],['roul',76],['elas',82],['nut',80],['rain',87]].filter(([k,m])=>a.dri>=m),k=c.mv||pool[Math.floor(Math.random()*pool.length)][0],ok=Math.random()<c.ps;
   const heading=Math.atan2(34-e.x,e2gy(o.side)-e.y);
-  e.skill={k,t:E.t,D:c.D,ok,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?550:480,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
+  e.skill={k,t:E.t,D:c.D,ok,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?820:480,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
  if(c.k==='drib'){e.dd=[c.ux,c.uy];e.tx=e.x+c.ux*7;e.ty=e.y+c.uy*7;e.run=e2Press(o)<.4&&c.u>.05?1:0;e.jog=0;return}
  if(c.k==='hold'){const s=o.side,dir=e2dir(s);let bx=0,by=0;for(const r of e2Team(1-s)){const d=e2h(r.e.x-e.x,r.e.y-e.y);if(d<6){bx-=(r.e.x-e.x)/d;by-=(r.e.y-e.y)/d}}const l=e2h(bx,by);e.dd=l?[bx/l,by/l]:[0,dir];e.tx=e.x+e.dd[0]*3;e.ty=e.y+e.dd[1]*3;e.run=0;e.jog=1;e.cd=.22;return}
  const k={by:o,t:c.punt?.26:.11,...c};if(c.cross)k.cross=1;if(c.k==='shot'){const gk=e2GK(1-o.side),side=gk&&gk.e.x>34?-1:1,sd=c.aim!=null&&Math.abs(c.aim)>.3?Math.sign(c.aim):Math.random()<.78?side:-side;k.tx=34+sd*(E2C.GW-.5-Math.random()*1.0);k.tz=.25+Math.random()*Math.random()*1.9;k.ty=e2gy(o.side);if(c.pw!=null&&!c.pen)k.tz=e2ShotZ(c.pw)+Math.random()*.25}
@@ -6137,7 +6137,9 @@ function e2Act(E,o,c){const e=o.e;e.cd=(.2+Math.random()*.13)*(1-.4*e2Hard(o.sid
  o.kickTo={x:(k.tx??e.x)/68,y:(k.ty??e.y)/105,style,hit:(Math.ceil(k.t*60)-1)*1000/60};if(c.pw!=null)o.kickTo.pw=c.pw;
  setPose(o,o.slot===0&&c.throw?'throw':o.slot===0&&c.punt?'punt':'kick',o.slot===0?(c.punt?620:420):300,(k.tx||e.x)>e.x?1:-1)}
 const e2GK=s=>M.pl.find(p=>p.side===s&&p.slot===0&&!p.gone);
-function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(E.t-k.t<.42)return;e.skill=null;
+/* how long a trick keeps the ball: a full turn needs longer than a feint, or nobody sees it */
+const skTime=k=>k.k==='roul'?.64:.42;
+function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(E.t-k.t<skTime(k))return;e.skill=null;
  if(k.hu&&k.ok&&E.own===o)e2SkillOut(E,o,k);
  // The challenge may already have been settled during the feint.
  if(!D||D.gone||e2Committed(D)||E.own!==o)return;
@@ -6187,7 +6189,7 @@ function e2Carry(E,o,dt,sp,fx,fy,control){
  }
 }
 function e2SkillBall(E,o,dt){
- const b=E.ball,e=o.e,m=e.skill,u=e2cl((E.t-m.t)/.42,0,1);
+ const b=E.ball,e=o.e,m=e.skill,u=e2cl((E.t-m.t)/skTime(m),0,1);
  const wave=Math.sin(Math.PI*u),s=m.side;
  let front=.39,across=0;
  switch(m.k){
@@ -6729,9 +6731,9 @@ const skTag=o=>{if(o.tag){o.tag.mv=1;o.tag.life=1100}};
 const e2CanSpin=o=>e2At(o).dri>=SPIN_DRI-(hasPS(P[o.id],'tech')?6:0);
 function e2SpinNo(o){if(o.side){const C=e2CtlOf(1);if(C)C.msg=1;return}tagP(o,'Spin needs '+SPIN_DRI+' DRI');o.tag.c='#ff7b7b';skTag(o)}
 function e2SkillPs(o,D,g,n){if(!D)return 1;const a=e2At(o),da=e2At(D),tech=hasPS(P[o.id],'tech')?.08:0,cov=e2Team(1-o.side).filter(q=>q!==D&&q.slot&&!q.gone&&e2h(q.e.x-o.e.x,q.e.y-o.e.y)<4.5).length*.1;
- return e2cl(.43+(a.dri-da.def)/100*1.3+(a.dri-72)/100*.7+tech-cov-n*.2-.1*e2Hard(D.side)+(g==='spin'?-.08+(a.dri-SPIN_DRI)*.008:g==='turn'?.2:0),.06,g==='turn'?.9:.82)}
+ return e2cl(.43+(a.dri-da.def)/100*1.3+(a.dri-72)/100*.7+tech-cov-n*.2-.1*e2Hard(D.side)+(g==='spin'?-.03+(a.dri-SPIN_DRI)*.008:g==='turn'?.2:0),.06,g==='turn'?.9:.82)}
 /* the second tap: the feint he has started becomes a spin, judged once on the spin's own odds */
-function e2CtlSpin(E,o){const C=e2CtlOf(o.side),k=o.e.skill;if(!e2CanSpin(o)){e2SpinNo(o);return}k.k='roul';k.hu='spin';k.t=E.t;k.ok=Math.random()<e2SkillPs(o,k.D,'spin',Math.max(0,C.skN-1));setPose(o,'spin',550,k.side);tagP(o,SKN.roul,1);skTag(o)}
+function e2CtlSpin(E,o){const C=e2CtlOf(o.side),k=o.e.skill;if(!e2CanSpin(o)){e2SpinNo(o);return}k.k='roul';k.hu='spin';k.t=E.t;k.ok=Math.random()<e2SkillPs(o,k.D,'spin',Math.max(0,C.skN-1));setPose(o,'spin',820,k.side);tagP(o,SKN.roul,1);skTag(o)}
 /* where he comes out of it */
 function e2SkillOut(E,o,k){const C=e2CtlOf(o.side),e=o.e,m=e2h(C.jx,C.jy);let ux,uy;
  if(k.hu==='turn'){const jx=m>.25?C.jx/m:-k.bx,jy=m>.25?C.jy/m:-k.by,into=jx*k.bx+jy*k.by>.35;ux=into&&k.D?k.by*k.side:jx;uy=into&&k.D?-k.bx*k.side:jy}
@@ -7470,8 +7472,8 @@ function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  <footer class="ld-foot"><button data-a="privacy">Privacy policy</button><a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></footer>`}
 function gateShow(){let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g)}g.innerHTML=gateHTML();document.body.classList.add('gated');gateFilm(g)}
 /* the clip is fetched when it comes near the screen, plays only while it shows, and stays a still for anyone who prefers less motion */
-function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'-3.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
- new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'-3.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
+function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'-4.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+ new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'-4.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
 function gateHide(){const g=document.getElementById('gate');document.body.classList.remove('gated');if(g){g.classList.add('out');setTimeout(()=>g.remove(),450)}}
 ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');
 
