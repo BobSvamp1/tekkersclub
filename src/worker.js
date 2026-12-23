@@ -3,12 +3,24 @@
 // All data lives in one SQLite-backed Durable Object ("Store"), which keeps writes consistent.
 
 import { DurableObject } from "cloudflare:workers";
-import { act, newWallet, pubWallet, card, transferValue, receiveCard, recordSale, val, tierOf } from "./econ.js";
+import { act, newWallet, pubWallet, card, transferValue, receiveCard, recordSale, val, tierOf, FORMS, MENTS, STYLES } from "./econ.js";
 import { newVapid, sendPush } from "./push.js";
 import { badName, cleanName } from "./names.js";
 /* club shown to other managers: offensive names and abbreviations are replaced */
-const cleanClub = (c) => { c = c && typeof c === "object" ? { ...c } : {}; if (badName(c.ab)) c.ab = "FC"; if (c.st && typeof c.st === "object" && badName(c.st.tx)) c.st = { ...c.st, tx: "", tifo: "name" }; for (const k of ["c1", "c2"]) if (c[k] != null && !/^#[0-9a-f]{6}$/i.test(c[k])) delete c[k]; if (c.name != null) c.name = cleanName(String(c.name), "Club"); return c; };
-const cleanPub = (p) => (p ? { ...p, name: cleanName(String(p.name || "Club"), "Club"), club: cleanClub(p.club) } : p);
+const cleanClub = (c) => { c = c && typeof c === "object" ? { ...c } : {}; if (badName(c.ab)) c.ab = "FC"; if (c.st && typeof c.st === "object" && badName(c.st.tx)) c.st = { ...c.st, tx: "", tifo: "name" }; for (const k of ["c1", "c2"]) if (c[k] != null && !/^#[0-9a-f]{6}$/i.test(c[k])) delete c[k];
+  if (c.ab != null) c.ab = String(c.ab).slice(0, 4);
+  for (const k of Object.keys(c).slice(20)) delete c[k];
+  for (const k of Object.keys(c)) if ((JSON.stringify(c[k]) || "").length > 1500) delete c[k]; // kits and stadium are a few hundred characters
+  if (c.name != null) c.name = cleanName(String(c.name), "Club"); return c; };
+const cleanTac = (t) => ({ m: MENTS.includes(t?.m) ? t.m : "bal", s: STYLES.includes(t?.s) ? t.s : "bal" });
+/* a team another manager will load: only values the game can draw and play with */
+function cleanPub(p) {
+  if (!p) return p;
+  const boost = {}, foc = {}, ids = (a, n) => (Array.isArray(a) ? a.slice(0, n).map((x) => (card(x) ? Number(x) : null)) : []);
+  for (const [id, b] of Object.entries(p.boost || {})) if (card(id) && b && Number.isFinite(b.o) && Array.isArray(b.st) && b.st.length <= 6 && b.st.every(Number.isFinite)) boost[id] = { o: b.o, st: b.st, k: Number(b.k) || 0 };
+  for (const [id, k] of Object.entries(p.foc || {})) if (card(id) && typeof k === "string" && /^\w{1,16}$/.test(k)) foc[id] = k;
+  return { ...p, name: cleanName(String(p.name || "Club").slice(0, 40), "Club"), club: cleanClub(p.club), f: FORMS.includes(p.f) ? p.f : "433", xi: ids(p.xi, 11), bench: ids(p.bench, 12), tac: cleanTac(p.tac), boost, foc };
+}
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -179,10 +191,10 @@ function pubTeam(d) {
     if (d.focus && d.focus[id]) foc[id] = d.focus[id];
   }
   const r = d.rec || {};
-  return {
+  return cleanPub({
     name: cleanName(String(d.name || "Club").slice(0, 40), "Club"), club: cleanClub(d.club), f: sq.f || "433", xi: (sq.xi || []).slice(0, 11), bench: (sq.bench || []).slice(0, 12),
     tac: d.tac || { m: "bal", s: "bal" }, foc, boost, div: (d.season || {}).div || 10, rec: { w: r.w | 0, d: r.d | 0, l: r.l | 0 }, rating: Number(d.pr) || null,
-  };
+  });
 }
 const pub = (u) => ({ id: u.id, username: u.username, email: u.email });
 

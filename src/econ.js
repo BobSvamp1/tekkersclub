@@ -9,6 +9,9 @@ export const CAT = RAW.map(([id, o, sp, tw, pos, club, nat, lg]) => ({ id, o, sp
 const BY = new Map(CAT.map((p) => [p.id, p]));
 export const card = (id) => BY.get(Number(id));
 
+/* formations and tactics the game knows; keep in step with FORM, MENT and STY in public/index.html */
+export const FORMS = ["433", "442", "4231", "352"], MENTS = ["def", "bal", "att"], STYLES = ["bal", "counter", "wing", "poss", "long"];
+
 /* ---------- values ---------- */
 const DEM = { ST: 1.25, LW: 1.2, RW: 1.2, CAM: 1.15, CM: 1.05, CDM: 1, LM: 1, RM: 1, CB: 1, LB: 0.9, RB: 0.9, GK: 0.8 };
 const rnd = (v) => (v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 50) * 50 : v < 100000 ? Math.round(v / 250) * 250 : Math.round(v / 1000) * 1000);
