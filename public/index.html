@@ -6262,7 +6262,7 @@ function e2Loose(E,dt){const b=E.ball,bs=e2h(b.vx,b.vy);E.tid=E.tid||1;
   if(!p.gone&&p.slot&&!p.pose&&p!==E.lt&&p.e.hd!==E.tid&&!e2ThrowMate(E,p))e2PrepareHeader(E,p);
  }
  let cand=null,cd=9;for(const p of M.pl){if(p.gone||p===shp||p.pose==='header'&&p.pt<505||e2Locked(p)&&p.pose!=='dive')continue;const gk=p.slot===0,inBox=gk&&!e2BackPass(E,p)&&Math.abs(b.y-e2oy(p.side))<16.5&&Math.abs(b.x-34)<20.2,hz=inBox?2.6:p.pose==='jump'?2.9:e2ThrowMate(E,p)?1.75:bs<17?1.5:1.05;if(b.z>hz)continue;
-  if(p===E.lt&&E.t-(E.kickT||0)<.45)continue;
+  if(p===E.lt&&E.t-(E.kickT||0)<.45||p.e.rob>E.t)continue;
   const d=e2h(b.x-p.e.x,b.y-p.e.y),reach=inBox?1.1:e2Hu(p)?.95:.68;if(d<reach&&d<cd&&p.e.tried!==E.tid+'_'+Math.floor(E.t*4)){cd=d;cand=p}}
  /* volleys and overhead kicks: an attacker in or near the box can hit a dropping ball first time */
  if(b.z>.35&&b.z<2.1&&bs>5){for(const p of M.pl){if(p.gone||p.slot===0||p.pose==='header'||e2Locked(p)||(p===E.lt&&E.t-(E.kickT||0)<.45)||p.e.vo===E.tid||e2ThrowMate(E,p))continue;const s=p.side,gy=e2gy(s),dg=e2h(p.e.x-34,p.e.y-gy),d=e2h(b.x-p.e.x,b.y-p.e.y);
@@ -6327,9 +6327,12 @@ function e2TackleSide(q,o){
  const cross=(o.e.x-e.x)*(slow?e2dir(q.side):e.vy)-(o.e.y-e.y)*(slow?0:e.vx);
  return cross>0?-1:1;
 }
+/* e.rob: he has just been robbed and needs a moment before he can win it back by himself.
+   And the man you steer never tackles on his own while your thumb is off the stick */
+const e2Idle=q=>{const C=e2CtlOf(q.side);return!!C&&C.me===q&&e2h(C.jx,C.jy)<.15};
 function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const oa=e2At(o);
  const hu=e2Hu(o);/* how long you have stood still on the ball */{const v=e2h(o.e.vx,o.e.vy);if(E.stO!==o){E.stO=o;E.stT=0}if(o.e.skill||v>2.4)E.stT=0;else if(v<1.4)E.stT+=dt}
- for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
+ for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||e2Idle(q)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
 /* how a challenge comes out: won, beaten, or a foul */
 /* you on the ball: run straight at a man and he takes it off you; change direction or beat him with a trick at the right moment and he is wrong-footed.
    Long solo runs get steadily easier to stop */
@@ -6342,8 +6345,8 @@ function e2HuRisk(E,q,o,behind){const C=e2CtlOf(o.side),long=e2cl((E.t-(o.e.got|
 function e2TackleRes(E,q,o,oa,kt,hu){
   const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,slide=kt?kt==='slide':Math.random()<(behind?.45:.2),still=hu?e2Still(E,o):0,shield=e2h(o.e.vx,o.e.vy)<2&&!still?.08:0,bru=hasPS(P[q.id],'bru');
   const win=e2cl(.28+(qa.def-oa.dri)/100*1.5+(qa.phy-oa.phy)/100*.25-shield+(bru?.06:0)-(behind?.08:0)+(kt==='slide'?.1:0)+(hu?e2HuRisk(E,q,o,behind):0)-.16*e2Hard(o.side),.08,.85);const dd=e2TackleSide(q,o);
-  if(Math.random()<win){setPose(q,slide?'slide':bru?'barge':'lunge',slide?920:400,dd);dust(o.x,o.y,slide?7:3);SFX.tackle();if(M.ctl&&q===M.ctl.me)vib(28);else if(M.ctl&&o===M.ctl.me)vib(12);E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];rt(M,q.side,q.slot,.08);rt(M,o.side,o.slot,-.04);
-   if(!slide&&Math.random()<.55){E.own=q;e2Gain(E,q,0)}else{const b=E.ball;b.vx=(o.e.vx*.3+(Math.random()-.5)*6);b.vy=(o.e.vy*.3+(Math.random()-.5)*6);b.vz=Math.random()*1.2}
+  if(Math.random()<win){setPose(q,slide?'slide':bru?'barge':'lunge',slide?920:400,dd);dust(o.x,o.y,slide?7:3);SFX.tackle();if(M.ctl&&q===M.ctl.me)vib(28);else if(M.ctl&&o===M.ctl.me)vib(12);E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];if(hu)o.e.rob=E.t+(still?1.5:.8);rt(M,q.side,q.slot,.08);rt(M,o.side,o.slot,-.04);
+   if(!slide&&Math.random()<(still?.92:.55)){E.own=q;e2Gain(E,q,0)}else{const b=E.ball;b.vx=(o.e.vx*.3+(Math.random()-.5)*6);b.vy=(o.e.vy*.3+(Math.random()-.5)*6);b.vz=Math.random()*1.2}
    if(slide&&Math.random()<.35)setPose(o,'fall',900,-dd);else setPose(o,'stagger',420,-dd);bru?psTag(q,'bru'):Math.random()<.5&&psTag(q,'int');if(Math.random()<.18)feed(M,`${nm(M,q.side,q.slot)} ${slide?'slides in and':'steps across and'} wins it.`,'fl');SFX.kick(.4);return}
   q.e.beat=hu?(.35+Math.random()*.25)*(1-.35*e2Hard(q.side)):.9+Math.random()*.5;setPose(q,slide?'slide':'lunge',slide?920:420,dd);if(o.side===0&&(!hu||e2h(o.e.vx,o.e.vy)>2.4)&&Math.random()<.3)psTag(o,'tech')||tagP(o,'Skinned him');rt(M,o.side,o.slot,.05);
   const foul=Math.random()<(.1+(slide?.14:0)+(oa.dri>82?.05:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.6:1)*(hu?still?.2:.5:1);if(kt==='slide'&&!foul)q.e.beat+=.6;

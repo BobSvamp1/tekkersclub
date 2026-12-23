@@ -1122,3 +1122,9 @@ test('standing still on the ball: even a weak defender takes it, while a moment 
  const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9);M.ctl.me=o;E.own=o;E.stO=o;E.stT=.2;const a=e2Still(E,o);E.stT=1.4;const b=e2Still(E,o);E.stT=9;const c=e2Still(E,o),d=e2Still(E,pl(0,8));return [a,b,c,d]})()`);
  assert.equal(r[0],0);assert.ok(r[1]>.5);assert.equal(r[2],.6);assert.equal(r[3],0);
 });
+test('robbed: he cannot win it straight back by himself, and nobody tackles for you while the stick is at rest',()=>{
+ const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);const idle=(M.ctl.me=o,e2Idle(o));M.ctl.jx=.8;const act=e2Idle(o),mate=e2Idle(pl(0,8)),ai=e2Idle(q);M.ctl.jx=0;
+  const R=Math.random;let back=0;for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
+  o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;o.e.tk=0;o.e.beat=0;M.ctl.jx=1;o.e.rob=E.t+1;for(let i=0;i<40;i++){o.e.tk=0;e2Tackles(E,.016);if(E.own!==q)back++}return [idle,act,mate,ai,back]})()`);
+ assert.deepEqual([...r],[true,false,false,false,0]);
+});
