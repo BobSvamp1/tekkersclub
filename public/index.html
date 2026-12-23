@@ -5782,7 +5782,7 @@ function e2Step(E,dt){const b=E.ball;
  e2Move(E,dt);
  /* a player who has the ball keeps it close, or loses it */
  if(E.own)e2Dribble(E,dt);
- if(E.kick){E.kick.t-=dt;if(E.kick.t<=0){const k=E.kick;E.kick=null;e2Launch(E,k)}}
+ if(E.kick){E.kick.t-=dt;if(E.kick.t<=0){const k=E.kick;E.kick=null;/* an opponent has already won it: he does not kick it off his feet */if(!E.own||E.own.side===k.by.side)e2Launch(E,k)}}
  if(!E.dead||E.dead.free){e2Ball(E,dt);if(!E.own&&!E.kick&&!E.so)e2Loose(E,dt);e2Keeper(E,dt);e2Lines(E)}
  else if(E.dead.hold){const h=E.dead.hold;b.x+=(h[0]-b.x)*Math.min(1,dt*6);b.y+=(h[1]-b.y)*Math.min(1,dt*6);b.z+=((h[2]||0)-b.z)*Math.min(1,dt*6);b.vx=b.vy=b.vz=0}
  if(!E.dead||E.dead.gkh){const side=E.own?E.own.side:E.lts;E.poss[side]++;M.posC[side]++}
