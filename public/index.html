@@ -2234,6 +2234,8 @@ function h3Go(){const box=$('#view .ec-hs');if(!box||cur!=='hq'||!HQ||M)return;
  H3={cv,spin:0,vs:0,cam:null,m:{hq:1,wx:'day',A:{name:d.name},B:{name:''},kits:[kitM(d.kits.h),kitM(d.kits.a)],st:d.st,pl:[pl(a,7,33.15,.3),pl(b,7,34.85,Math.PI-.3),pl(gk,0,34.85,-.3)],ball:{x:34/68,y:31.1/105,z:0},carrier:null,cam:{x:34,y:30,k:8},geo:{W:300,H:200,dpr:1},ctx:{canvas:document.createElement('canvas')},over:0,paused:0,flash:[],conf:[],dust:[],tag:null}};
  try{const g=h3In(()=>g3New(cv));if(!g)throw 0;g.t0-=5000}catch(e){h3Off();H3=0;setTimeout(()=>{H3=null},0);box.classList.add('no3d');hqDraw();return}
  H3.key=h3Key();H3.gr=h3Gr();box.classList.add('on3d');
+ /* the phone took the picture away: show the flat drawings, and try the stage again a couple of times */
+ cv.addEventListener('webglcontextlost',()=>{if(!H3||H3.cv!==cv)return;if(!document.hidden)g3SetLost(Math.min(2,g3Lost()+1));h3Off();box.classList.remove('on3d');box.classList.add('no3d');hqDraw();if(HQ&&(HQ.l3=(HQ.l3||0)+1)<3)g3Soon(600,()=>{if(!H3&&HQ&&cur==='hq'&&box.isConnected){box.classList.remove('no3d');h3Go()}})});
  const drag={x:null};cv.addEventListener('pointerdown',e=>{if(HQ&&HQ.tab==='kits'){drag.x=e.clientX;cv.setPointerCapture(e.pointerId)}});
  cv.addEventListener('pointermove',e=>{if(drag.x==null||!H3)return;const dx=(e.clientX-drag.x)*.012;drag.x=e.clientX;H3.spin+=dx;H3.vs=dx;H3.hot=performance.now()+1500});
  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag.x=null});
@@ -5343,7 +5345,7 @@ function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;let w=g.hrw;if((!w||w
  if(w.done){if(g.frame%60===0)g.hrw=null;return}const t=Date.now();for(;;){const q=w.it.next();if(q.done){hrMesh(g,w.st,w.v,q.value);g.hrw=null;return}if(Date.now()-t>=4)return}}
 function hrDraw(g,rs){const K=g.sk,gl=g.gl;if(!K.hp){K.hp=g3Prog(gl,[],HRFS,HRVS);K.htx=hrTex(gl)}const L=rs.map(r=>[r,g3LookOf(r.p)]).filter(([r,F])=>F.st!=='x').map(([r,F])=>[r,F,hrMesh(g,F.st,hrVar(F))]).filter(q=>q[2]);if(!L.length)return;const U=K.hp.U;gl.useProgram(K.hp.p);skCommon(g,U);gl.uniform1i(U.uTx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.htx);
  for(const[r,F,m]of L){gl.uniformMatrix4fv(U.uB,false,skBones(K,r).subarray(48,64));gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtru'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
-function skInit(g){if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;M.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
+function skInit(g){if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;if(M)M.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
  const K={h,x:{},m:g3Prog(gl,[],SKFS,SKVS),r:g3Prog(gl,['HAIR'],SKFS,SKVS),s:g3Prog(gl,[],G3SFS,SKVS),f:g.plain||G3SET&&G3SET.b?null:g3Prog(gl,G3SET&&G3SET.e?['HEAD','EASY']:['HEAD'],SKFS,SKVS),str:skStrands(gl),pal:new Float32Array(48)};
  K.vao=gl.createVertexArray();gl.bindVertexArray(K.vao);gl.bindBuffer(gl.ARRAY_BUFFER,K.vb=gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,h.v,gl.STATIC_DRAW);
  skAttr(gl);

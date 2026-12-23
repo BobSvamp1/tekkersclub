@@ -16,7 +16,7 @@ function client(){
   const doc={hidden:false,documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,querySelectorAll:()=>[],getElementById:()=>null,
     addEventListener:listen,removeEventListener:(k,f)=>{on[k]=(on[k]||[]).filter(x=>x!==f)}};
   const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},
-    matchMedia:node,requestAnimationFrame:noop,addEventListener:listen,ResizeObserver:node,MutationObserver:node,URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    matchMedia:node,requestAnimationFrame:noop,cancelAnimationFrame:noop,addEventListener:listen,ResizeObserver:node,MutationObserver:node,URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
     setTimeout:(f,ms)=>timers.push({f,ms}),clearTimeout:noop,fetch:()=>new Promise(noop),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console:{...console,warn:noop},CLM:noop};
   ctx.window=ctx;ctx.Math=Object.create(Math);
   const end=script.lastIndexOf('ntLoad();');
@@ -96,4 +96,12 @@ test('hair and heads: old styles are let go, and a player holds one head slot',a
    G3SET={h:1,b:1,s:1};const p={k:1},ids=[211,614,42];for(const id of ids){g.sk={hd:h};p.hd=hdMake(g,p,{id,sk:'#c99a83',hr:'#222222'},h)}
    return[HRKEEP.size,HRKEEP.has('s390'),g.hdP.filter(s=>s.own===p).length,g.hdP.length]})`);
   delete globalThis.Image;assert.deepEqual([...r],[28,true,1,1]);
+});
+
+test('club editor: a lost 3D stage gives way to the drawings and is tried again',()=>{
+  const {run,timers}=client();run(stage);
+  const r=run(`(()=>{const st=window.fake(),set=new Set();const box={classList:{add:c=>set.add(c),remove:c=>set.delete(c)},prepend(e){box.cv=e},isConnected:true,getBoundingClientRect:()=>({width:300,height:200})};window.set=set;window.box=box;document.querySelector=s=>s==='#view .ec-hs'?box:null;hqInit();cur='hq';M=null;
+   window.n=0;g3New=cv=>{window.n++;return M.g3={gl:{getExtension:()=>null,deleteTexture(){}},shirt:new Map(),t0:0}};h3Go();const a=[...set].join();if(box.cv.L.webglcontextlost)box.cv.L.webglcontextlost({});return[a,[...set].join(),H3===null]})()`);
+  assert.deepEqual([...r],['on3d','no3d',true]);timers.filter(t=>t.ms===600).at(-1).f();
+  assert.equal(run('window.n'),2);assert.equal(run('[...window.set].join()'),'on3d');
 });
