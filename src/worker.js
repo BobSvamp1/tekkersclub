@@ -149,12 +149,22 @@ function validRounds(d, now) {
         Array.isArray(x.g) && x.g.length === 2 && x.g.every(score));
   }) && rounds.length <= d.fx.length;
 }
+/* league documents are drawn on the other managers' phones: only the shape the game writes is let in */
+const LG_KEYS = ["id", "code", "name", "owner", "created", "coins", "kick", "max", "status", "start", "order", "fx", "res", "claims", "members"];
+const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+const lineupOk = (t) => isObj(t) && Array.isArray(t.xi) && t.xi.length === 11 && FORMS.includes(t.f) && isObj(t.tac) && MENTS.includes(t.tac.m) && STYLES.includes(t.tac.s) && (t.bench == null || Array.isArray(t.bench));
+const memberOk = (m) => isObj(m) && typeof m.name === "string" && m.name.length <= 40 && isObj(m.club) && typeof m.club.name === "string" && m.club.name.length <= 60 &&
+  lineupOk(m.team) && Array.isArray(m.team.own) && m.team.own.every((x) => card(x)) && Number.isFinite(m.team.coins) &&
+  isObj(m.team.lu) && Object.values(m.team.lu).every(lineupOk) && JSON.stringify(m).length <= 20000;
+const settingsOk = (d) => typeof d.name === "string" && d.name.length <= 40 && Number.isInteger(d.kick) && d.kick >= 0 && d.kick <= 23 && Number.isInteger(d.max) && d.max >= 2 && d.max <= 10 && Number.isFinite(d.coins);
+const scorersOk = (x) => x.sc == null || (Array.isArray(x.sc) && x.sc.length === 2 && x.sc.every((l) => Array.isArray(l) && l.length <= 99 && l.every((s) => typeof s === "string" && s.length <= 60)));
 function lgCheck(o, n, uid, now) {
   if (!validRounds(n,now) || (o.status === "lobby" && n.status === "active" && n.start < now - 600000)) return "schedule";
   for (const k of ["id", "code", "owner", "created"]) if (!eq(o[k], n[k])) return k;
   if (!o.members[uid] && !(o.status === "lobby" && n.members[uid])) return "not_member";
   const own = uid === o.owner, lobby = o.status === "lobby";
   for (const k of ["name", "coins", "kick", "max", "order", "fx", "start"]) if (!eq(o[k], n[k]) && !(own && lobby)) return k;
+  if (own && lobby && !settingsOk(n) && ["name", "coins", "kick", "max"].some((k) => !eq(o[k], n[k]))) return "settings";
   if (o.status !== n.status) {
     const ok = (own && lobby && n.status === "active") || (o.status === "active" && n.status === "done" && Object.keys(n.res || {}).length >= (n.fx || []).length);
     if (!ok) return "status";
@@ -163,6 +173,7 @@ function lgCheck(o, n, uid, now) {
   for (const k of ids) {
     const a = o.members[k], c = n.members[k];
     if (eq(a, c)) continue;
+    if (c && (!memberOk(c) || (k !== uid && !a && !/^bot[a-z0-9]{1,12}$/.test(k)))) return "member";
     if (k === uid) {
       if (!a && (!lobby || Object.keys(n.members).filter((x) => !o.members[x]).length > 1 || Object.keys(n.members).length > (o.max || 10))) return "join";
       if (!c) return "leave";
@@ -180,6 +191,7 @@ function lgCheck(o, n, uid, now) {
     if (who !== uid && !String(who).startsWith("bot")) return "claim";
   }
   for (const r of Object.keys(o.res || {})) if (!eq(o.res[r], (n.res || {})[r])) return "result";
+  for (const r of Object.keys(n.res || {})) if (!(o.res || {})[r] && !n.res[r].every(scorersOk)) return "result";
   for (const r of Object.keys(n.res || {})) if (!(o.res || {})[r] && (n.start || 0) + Number(r) * 864e5 > now + 6e5) return "early";
   return null;
 }
@@ -621,22 +633,26 @@ export class Store extends DurableObject {
     if (route === "POST lg/put") {
       if (this.limited(u.id, "lgput", 240, 36e5)) return json({ error: "slow_down" }, 429);
       const d = b.doc, ver = Number(b.ver || 0);
-      if (!d || typeof d !== "object" || typeof d.id !== "string" || !d.members) return json({ error: "bad_league" }, 400);
+      if (!d || typeof d !== "object" || typeof d.id !== "string" || !isObj(d.members)) return json({ error: "bad_league" }, 400);
+      for (const k of Object.keys(d)) if (!LG_KEYS.includes(k)) delete d[k];
       if (badName(d.name)) d.name = "Friends League";
-      for (const m of Object.values(d.members)) if (m && typeof m === "object" && m.club) m.club = cleanClub(m.club);
+      if (isObj(d.members[u.id])) d.members[u.id].name = u.username; // nobody plays under someone else's name
+      const cur = this.one("SELECT doc,ver FROM leagues WHERE id=?", d.id), old = cur && JSON.parse(cur.doc);
+      // entries that did not change stay exactly as they are stored, or the comparison below would blame the sender
+      for (const [k, m] of Object.entries(d.members)) if (m && typeof m === "object" && m.club && !(old && eq(old.members[k], m))) m.club = cleanClub(m.club);
       const txt = JSON.stringify(d);
       if (txt.length > 600_000) return json({ error: "too_large" }, 413);
-      const cur = this.one("SELECT doc,ver FROM leagues WHERE id=?", d.id);
       if (!cur) {
+        if (!/^[A-Za-z0-9_-]{1,40}$/.test(d.id) || !settingsOk(d) || !memberOk(d.members[u.id])) return json({ error: "bad_league" }, 400);
         if (!validRounds(d, Date.now()) || ver !== 0 || d.owner !== u.id || !d.members[u.id] || Object.keys(d.members).length !== 1 || d.status !== "lobby") return json({ error: "bad_league" }, 400);
         if (!/^[A-Z2-9]{6}$/.test(d.code || "") || this.one("SELECT 1 AS x FROM leagues WHERE code=?", d.code)) return json({ error: "code_taken" }, 409);
-        if (this.one("SELECT COUNT(*) AS n FROM league_members WHERE uid=?", u.id).n >= 20) return json({ error: "too_many" }, 400);
+        if (this.one("SELECT COUNT(*) AS n FROM league_members m JOIN leagues l ON l.id=m.lid WHERE m.uid=? AND json_extract(l.doc,'$.status')!='done'", u.id).n >= 20) return json({ error: "too_many" }, 400);
         this.sql.exec("INSERT INTO leagues(id,code,doc,ver,updated) VALUES(?,?,?,1,?)", d.id, d.code, txt, Date.now());
         this.sql.exec("INSERT INTO league_members(lid,uid) VALUES(?,?)", d.id, u.id);
         return json({ ver: 1 });
       }
       if (ver !== cur.ver) return json({ error: "conflict", ver: cur.ver }, 409);
-      const old = JSON.parse(cur.doc), why = lgCheck(old, d, u.id, Date.now());
+      const why = lgCheck(old, d, u.id, Date.now());
       if (why) return json({ error: "not_allowed", why }, 403);
       const nv = cur.ver + 1;
       this.sql.exec("UPDATE leagues SET doc=?,ver=?,updated=? WHERE id=?", txt, nv, Date.now(), d.id);
@@ -732,6 +748,10 @@ export class Store extends DurableObject {
       if (!cur) return json({ ok: 1 });
       const d = JSON.parse(cur.doc);
       if (d.owner !== u.id || d.status === "active") return json({ error: "not_allowed" }, 403);
+      if (d.status === "done") { // the others may still have a prize to collect: it only goes when the last one has left
+        this.sql.exec("DELETE FROM league_members WHERE lid=? AND uid=?", d.id, u.id);
+        if (this.one("SELECT 1 AS x FROM league_members WHERE lid=?", d.id)) return json({ ok: 1 });
+      }
       this.sql.exec("DELETE FROM leagues WHERE id=?", d.id);
       this.sql.exec("DELETE FROM league_members WHERE lid=?", d.id);
       return json({ ok: 1 });
