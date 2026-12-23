@@ -105,3 +105,20 @@ test('club editor: a lost 3D stage gives way to the drawings and is tried again'
   assert.deepEqual([...r],['on3d','no3d',true]);timers.filter(t=>t.ms===600).at(-1).f();
   assert.equal(run('window.n'),2);assert.equal(run('[...window.set].join()'),'on3d');
 });
+
+test('the crowd falls silent when the game is put away, and sound comes back after a phone call',()=>{
+  const {run,doc,on}=client();const vis=()=>on.visibilitychange.forEach(f=>{try{f()}catch{}});
+  run(`window.AC2=class{constructor(){this.state='running'}createDynamicsCompressor(){return{connect(){}}}resume(){if(this.state!=='closed')this.state='running';return Promise.resolve()}suspend(){this.state='suspended';return Promise.resolve()}};window.AudioContext=window.AC2;SND.on=true;ac()`);
+  const st=()=>run('SND.ctx.state');assert.equal(st(),'running');
+  doc.hidden=true;vis();assert.equal(st(),'suspended');run('ac()');assert.equal(st(),'suspended','a sound in the background may not wake it');
+  doc.hidden=false;vis();assert.equal(st(),'running');
+  run(`SND.ctx.state='interrupted';ac()`);assert.equal(st(),'running');
+});
+
+test('the offline copy is only made of answers that worked',async()=>{
+  const sw=readFileSync(new URL('./public/sw.js',import.meta.url),'utf8'),h={},kept=[];
+  const caches={open:async()=>({put:async(r,x)=>kept.push([r.url,x.status])}),match:async()=>undefined};
+  let status=200;new Function('self','caches','fetch','location',sw)({addEventListener:(k,f)=>h[k]=f},caches,async()=>({ok:status<400,status,clone(){return this}}),{origin:'https://x.y'});
+  for(status of[200,503]){let p;h.fetch({request:{method:'GET',url:'https://x.y/'},respondWith:q=>p=q});assert.equal((await p).status,status)}
+  await new Promise(r=>setImmediate(r));assert.deepEqual(kept,[['https://x.y/',200]]);
+});
