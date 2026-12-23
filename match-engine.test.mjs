@@ -794,6 +794,19 @@ if(!count){
   })()`);
   for(const slide of slides)assert.ok(slide<.004,JSON.stringify(slides));
  });
+ test('pictures between two simulation steps move evenly and leave the simulation alone',()=>{
+  const r=run(`(()=>{
+   window.setup(714,75,75,1);
+   const E=M.e2,p=pl(0,7),out=[];E.on=1;E.rep=null;M.rep=null;M.over=0;M.on=null;E.rem=0;p.gone=0;
+   const e=p.e;let same=true;e.x=20;
+   for(let i=0;i<40;i++){
+    E.rem+=1.4;while(E.rem>=1-1e-9){E.rem-=1;e2Mark(E);e.x+=.1;p.ph+=.2}e2Sync(E);
+    const x=p.x,ph=p.ph,b=M.ball.x;e2Show(E,1);out.push(p.x*68);e2Show(E,0);same=same&&p.x===x&&p.ph===ph&&M.ball.x===b;
+   }
+   const d=out.slice(1).map((v,i)=>v-out[i]);return {same,min:Math.min(...d),max:Math.max(...d)}
+  })()`);
+  assert.ok(r.same);assert.ok(r.max-r.min<1e-6&&Math.abs(r.min-.14)<1e-6,JSON.stringify(r));
+ });
  test('unchanged canvas dimensions never clear a rendered frame',()=>{
   const writes=run(`(()=>{
    const calls=[],cv=new Proxy({width:780,height:1160},{set(o,k,v){calls.push([k,v]);o[k]=v;return true}});

@@ -5830,7 +5830,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;$('#clk').textContent=(M.min>(E.half===1?45:90)?(E.half===1?45:90)+'+'+(M.min-(E.half===1?45:90)):M.min)+"'";tire(M);aiTick(M);recalc(M);e2Minute(E)}
  const live=E.shot&&!E.shot.done;if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
-  if(!M.paused)e2Step(E,1/60);
+  if(!M.paused){e2Mark(E);e2Step(E,1/60)}
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
  }
  e2Sync(E);e2Anim(dt)}
@@ -5956,6 +5956,17 @@ function e2Move(E,dt){
 }
 /* how fast outfield players run, for both teams: 1 is the old speed */
 const E2SPD=.88;
+/* The simulation takes whole steps of 1/60 s but runs 1.4 times faster than the clock, so a picture falls between two steps:
+   one or two of them per picture, and everybody jerked. e2Mark remembers the step before, e2Show places players and ball between
+   the two for the picture (and for the replay's recording) and puts the true values back afterwards. */
+function e2Mark(E){for(const p of M.pl){const e=p.e,o=e.o||(e.o={});o.x=e.x;o.y=e.y;o.ph=p.ph;o.pose=p.pose;o.pt=p.pt;o.dr=p.drive;o.cu=p.cut}
+ const b=E.ball,o=b.o||(b.o={});o.x=b.x;o.y=b.y;o.z=b.z;const r=M.ref&&M.ref.e;if(r){const q=r.o||(r.o={});q.x=r.x;q.y=r.y}}
+function e2Show(E,on){const T=E.show||(E.show=[]);if(!on){if(!E.shown)return;E.shown=0;for(const f of T)f[0].x=f[1],f[0].y=f[2],f[0].ph=f[3],f[0].pt=f[4],f[0].drive=f[5],f[0].cut=f[6];const b=M.ball,s=E.sb;b.x=s[0];b.y=s[1];b.z=s[2];return}
+ if(E.shown||!E.on||E.rep||M.rep||M.on==='guest'||M.over||!E.ball.o)return;const w=e2cl(E.rem,0,1),v=1-w,b=E.ball,k=b.o;E.shown=1;T.length=0;
+ for(const p of M.pl){const e=p.e,o=e.o;if(p.gone||!o)continue;T.push([p,p.x,p.y,p.ph,p.pt,p.drive,p.cut]);if(Math.abs(e.x-o.x)+Math.abs(e.y-o.y)>.9)continue;
+  p.x-=(e.x-o.x)*v/68;p.y-=(e.y-o.y)*v/105;p.ph-=(p.ph-o.ph)*v;if(o.dr!=null){p.drive-=(p.drive-o.dr)*v;p.cut-=(p.cut-o.cu)*v}if(p.pose)p.pt=Math.max(o.pose===p.pose&&p.pt>=o.pt?o.pt:0,p.pt-v*1000/60)}
+ const r=M.ref,q=r&&r.e&&r.e.o;if(q){T.push([r,r.x,r.y,r.ph,r.pt,r.drive,r.cut]);if(Math.abs(r.e.x-q.x)+Math.abs(r.e.y-q.y)<.9){r.x-=(r.e.x-q.x)*v/68;r.y-=(r.e.y-q.y)*v/105}}
+ E.sb=[M.ball.x,M.ball.y,M.ball.z];if(Math.abs(b.x-k.x)+Math.abs(b.y-k.y)<1.5){M.ball.x-=(b.x-k.x)*v/68;M.ball.y-=(b.y-k.y)*v/105;M.ball.z-=(b.z-k.z)*v/3.2}}
 function e2Sync(E){const b=E.ball;M.ball.x=b.x/68;M.ball.y=b.y/105;M.ball.z=b.z/3.2;M.carrier=E.own||(E.dead&&E.dead.gkh?E.dead.taker:null);{const D=E.dead,tk=D&&D.k==='throw'&&D.taker;M.held=tk&&e2h(tk.e.x-D.x,tk.e.y-D.y)<1.6?tk:null}M.carSide=E.own?E.own.side:E.lts;
  for(const p of M.pl){const e=p.e;if(!e)continue;p.x=e.x/68;p.y=e.y/105;p.vx=e.vx/68000;p.vy=e.vy/105000}
  if(M.ref&&M.ref.e){const r=M.ref.e;M.ref.ph=(M.ref.ph||0)+Math.min(1,Math.hypot(r.x-M.ref.x*68,r.y-M.ref.y*105))*2;
@@ -6880,8 +6891,8 @@ function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being
  M.pauseDraw=M.paused?now:undefined;
  if(!M.g3&&!M.on){requestAnimationFrame(loop);return}
  const dt=Math.min(50,real);
- if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
- if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}requestAnimationFrame(loop)}
+ if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
+ if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 let KB=16;const KY=1,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}
