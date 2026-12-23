@@ -129,3 +129,10 @@ test('first-time guide: opening the club editor ticks off its step and leaves th
    document.createElement=()=>el;document.querySelector=s=>s==='#ov'?{children:[]}:s==='#edx'?null:tg;M=null;busy=false;S.tour=1;cur='home';tourTick();const a=[S.tour,el.style.display];cur='hq';tourTick();tourTick();const b=[S.tour,el.style.display];cur='home';tourTick();return[...a,...b,S.tour,el.style.display]})()`);
   assert.deepEqual([...r],[1,'',2,'none',2,'']);
 });
+
+test('a notification opened during a match pauses it, and Join says why it cannot',async()=>{
+  const {run}=client();
+  run(`window.said=[];toast=t=>window.said.push(t);ACT.notes=()=>{window.notes=1};AC={token:'t',user:{username:'u'}};window.setup(5);openPanel=()=>{M.paused=1};swMsg({data:{openNotes:1}})`);
+  assert.deepEqual([...run('[window.notes,M.paused]')],[1,1]);
+  await run(`ACT.lvJoin('r:bob')`);assert.deepEqual([...run('window.said')],['Finish your match first']);
+});

@@ -6982,7 +6982,8 @@ function pushPitch(){if(PUSH.on||S.pushAsk)return'';const ios=isIOS()&&!isApp();
 ACT.pushOn=async()=>{const ok=await pushOn();if(ok!==undefined&&$('.nts'))ntOpen()};
 ACT.pushNo=()=>{S.pushAsk=1;save();if($('.nts'))ntOpen()};
 ACT.pushT=async()=>{if(PUSH.on){await pushOff();toast('Notifications are off')}else await pushOn();const l=[...document.querySelectorAll('#ov .sh')].pop();if(l&&l.classList.contains('sets'))setOpen()};
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.push&&AC.token)ntLoad();if(d.openNotes&&AC.token)ACT.notes()});
+function swMsg(e){const d=e.data||{};if(d.push&&AC.token)ntLoad();if(d.openNotes&&AC.token){/* the list covers the pitch */if(M&&!M.on)ACT.mpause();ACT.notes()}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',swMsg);
 /* ---------- settings ---------- */
 function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
@@ -7249,7 +7250,7 @@ function lvClose(tell){const L=LV;if(!L)return;if(tell)lvSend({t:'bye'});L.done=
 function lvFail(t){const sh=document.querySelector('.lvs');lvClose(0);if(sh)closeAll();toast(t)}
 const lvBeta='<i class="beta">BETA</i>';
 /* --- before the match --- */
-async function lvReady(){if(!ONLINE()){toast('Sign in to play live');return false}if(M||LV)return false;if(typeof WebSocket==='undefined'){toast('This browser cannot play live');return false}try{if(AC.dirty)await clPush(1)}catch(e){}return true}
+async function lvReady(){if(!ONLINE()){toast('Sign in to play live');return false}if(M||LV){if(M)toast('Finish your match first');return false}if(typeof WebSocket==='undefined'){toast('This browser cannot play live');return false}try{if(AC.dirty)await clPush(1)}catch(e){}return true}
 function lvSheet(u,txt){const sh=sheet(`<h3>Live match ${lvBeta}</h3><p class="sub lvt">${txt}</p><div class="lvw"><i></i><i></i><i></i></div><button class="btn2" data-a="lvCancel" style="width:100%">Cancel</button>`);sh.classList.add('lvs');
  const L=LV,ob=new MutationObserver(()=>{if(!sh.isConnected){ob.disconnect();if(L&&LV===L&&!M&&!L.go)lvClose(1)}});ob.observe($('#ov'),{childList:true})}
 const lvText=t=>{const e=document.querySelector('.lvs .lvt');if(e)e.innerHTML=t};
