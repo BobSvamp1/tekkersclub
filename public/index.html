@@ -4317,7 +4317,7 @@ let G3FOLD=null;function g3Fold(){if(G3FOLD)return G3FOLD;const W=512,H=256,c=g3
  for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i++)h[i]+=.16*Math.sin(q*TP*9+2.2*Math.sin(y*.031))*Math.sin(y*.052+1.4*Math.sin(q*TP*4))+.10*Math.sin(q*TP*21+y*.06);
  /* lit from above and a little from one side */for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i++){const u=h[(y?y-1:0)*W+q]-h[(y<H-1?y+1:y)*W+q],v=h[y*W+(q+W-1)%W]-h[y*W+(q+1)%W],e=clamp((y-22)/26,0,1);im.data[i*4+3]=255*clamp(.84-(u*.62+v*.42)*e*.95+.030*h[i]*e,.58,1)}
  x.putImageData(im,0,0);return G3FOLD=c}
-function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?null:p.side?M.B:M.A,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''))+(big?'b':'');if(g.shirt.has(key))return g.shirt.get(key);
+function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?null:p.side?M.B:M.A,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''))+(big?'b':'');if(big&&g.shU)g.shU.set(key,g.frame);if(g.shirt.has(key))return g.shirt.get(key);
  const kit=p.ref?refKit():M.kits[p.side],gk=p.slot===0&&!p.ref,Q=big?4:2,c=g3Cv(256*Q,128*Q),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;x.scale(Q,Q);
  x.fillStyle=body;x.fillRect(0,0,256,128);
  if(!gk&&!p.ref&&kit.pat&&kit.pat!=='plain'){for(const ox of[0,128]){x.save();x.beginPath();x.rect(ox,0,128,128);kitPat(x,kit,ox-2,12,132,0,0,118);x.restore()}}
@@ -4349,6 +4349,7 @@ function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?
  else if(!sk){x.fillStyle='rgba(255,255,255,.3)';x.fillRect(164,61,56,6)}
  else{/* the referee: two chest pockets with flaps, no sponsor */x.strokeStyle=shd(body,lum(body)>.3?-.35:.22);x.lineWidth=1;for(const X of[160,202]){x.strokeRect(X,42,22,25);x.beginPath();x.moveTo(X,42);x.lineTo(X,47);x.lineTo(X+11,51);x.lineTo(X+22,47);x.lineTo(X+22,42);x.stroke()}}
  if(sk){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-in';x.drawImage(g3Fold(),0,0,c.width,c.height)}
+ if(big&&!M.hq){/* 2.7 MB each: beyond a dozen, one that has not been close to the lens for two seconds goes */const U=g.shU||(g.shU=new Map([[key,g.frame]]));if(U.size>12){let o=null;for(const e of U)if(!o||e[1]<o[1])o=e;if(o[1]<g.frame-120){const q=g.shirt.get(o[0]);if(q)g.gl.deleteTexture(q);g.shirt.delete(o[0]);U.delete(o[0])}}}
  const t=g3Tex(g.gl,c);g.shirt.set(key,t);return t}
 /* joint angles for one player this frame */
 const matchMotion=matchMedia('(prefers-reduced-motion: reduce)');
