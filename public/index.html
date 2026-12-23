@@ -4131,15 +4131,19 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
  n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
  float grass=smoothstep(.56,.8,base.g/(base.r+base.b+.05));
- {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.375,.60,.19);base=mix(base,mix(gc,base*vec3(.70,.60,.40),.3),grass);}
- /* blades at three sizes. The middle one is stretched away from the camera, so tufts read as standing grass; it is
-    sized to stay visible at the distance the match is watched from, where single blades have already blurred together */
- vec3 d1=texture(uDet,wp*.34).rgb/uDetM,d2=texture(uDet,mat2(.8,-.6,.6,.8)*wp*.085+.37).rgb/uDetM,d3=texture(uDet,wp*vec2(.19,.062)+vec2(.13,.71)).rgb/uDetM;
+ {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.292,.485,.178);base=mix(base,mix(gc,base*vec3(.70,.60,.40),.12),grass);}
+ /* real turf is cut to 2.5 cm: from the stand it is a fine, even grain, and single blades only show up close. So the
+    blades keep their true size and blur together with distance; what is left is soft, uneven tone over metres */
+ vec3 d1=texture(uDet,wp*.34).rgb/uDetM,d2=texture(uDet,mat2(.8,-.6,.6,.8)*wp*.085+.37).rgb/uDetM,d3=texture(uDet,mat2(.6,-.8,.8,.6)*wp*1.05+vec2(.13,.71)).rgb/uDetM;
  float bl=dot(d1,vec3(.33))-1.,b2=dot(d2,vec3(.33))-1.,b3=dot(d3,vec3(.33))-1.;
- float tuft=clamp(1.+bl*.75+b2*.55+b3*1.15,.35,1.75);
+ float tuft=clamp(1.+bl*.8+b2*.3+b3*.85,.4,1.7);
  vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35);
- float pv=vn(wp*.13)*.65+vn(wp*.37+9.)*.35;
- vec3 tint=mix(vec3(1.06,1.,.84),vec3(.90,1.,1.02),smoothstep(.2,.8,pv));
+ float pv=vn(wp*.13)*.6+vn(mat2(.8,-.6,.6,.8)*wp*.41+9.)*.4,pw=vn(mat2(.6,-.8,.8,.6)*wp*.07+4.)*.55+vn(wp*.23+17.)*.3+vn(wp*1.7+3.)*.15;
+ vec3 tint=mix(vec3(1.07,1.,.86),vec3(.93,1.,1.03),smoothstep(.2,.8,pv))*(.86+.28*smoothstep(.15,.85,pw));
+ /* the mower's rollers leave faint, broken lines along each pass */
+ tint*=1.+.05*(vn(vec2(wp.x*.10,wp.y*3.1))-.5)*smoothstep(.5,.1,footprint);
+ /* tired turf: drier and thinner where most of the running is done */
+ {vec2 q=(wp-vec2(34.,52.5))*vec2(.045,.02);float w=exp(-dot(q,q))*smoothstep(.42,.78,vn(wp*.55+31.)*.6+vn(wp*1.9)*.4);tint*=mix(vec3(1),vec3(1.13,1.,.86),w*.55);}
  base=mix(base,base*det*tint*(.95+.1*n2),grass);
  N=normalize(N+vec3(n4-.5+bl*.6,0.,n1-.5-bl*.4)*.12*grass*(1.-uWet*.6));spec*=1.-.7*grass;
  if(uSnow>0.){float f=vn(wp*.35)*.5+vn(wp*1.1+3.7)*.3+vn(wp*4.3)*.2;float cov=smoothstep(.32,.62,f)*.85+.1;
@@ -6622,6 +6626,11 @@ function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G|
  }
 }
 let CAMX0=13,CAMX1=44;
+function softCut(x,X0,Y0,W,H){const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
+ let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41),L=new Float32Array(4096).map(()=>r()-.5);
+ const n=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,p=f*f*(3-2*f),q=g*g*(3-2*g),t=(a,b)=>L[(a&63)+(b&63)*64];return(t(i,j)*(1-p)+t(i+1,j)*p)*(1-q)+(t(i,j+1)*(1-p)+t(i+1,j+1)*p)*q};
+ for(let y=0;y<h;y++)for(let X=0;X<w;X++){const dx=(n(X*.035,y*.09)*1.3+n(X*.21,y*.33)*1.3+(r()-.5)*2.4),dy=(n(X*.03+20,y*.05)*1.3+n(X*.19+9,y*.27)*1.3+(r()-.5)*2.4),sx=Math.max(0,Math.min(w-1,Math.round(X+dx))),sy=Math.max(0,Math.min(h-1,Math.round(y+dy))),i=(y*w+X)*4,j=(sy*w+sx)*4;D.data[i]=S.data[j];D.data[i+1]=S.data[j+1];D.data[i+2]=S.data[j+2];D.data[i+3]=255}
+ c.putImageData(D,0,0);x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='blur('+(KB*.07)+'px)';x.beginPath();x.rect(X0,Y0,W,H);x.clip();x.drawImage(a,X0,Y0,W,H);x.restore()}
 function drawStatic(){/* big windows get a sharper painted pitch, so the lines stay crisp */KB=16;if(M.g3&&innerWidth>=900&&innerHeight>=480&&M.g3.gl.getParameter(M.g3.gl.MAX_TEXTURE_SIZE)>=4096)KB=24;const c=document.createElement('canvas'),Wm=68+2*PMG,Hm=105+2*PMG;c.width=Wm*KB;c.height=Hm*KB;const x=c.getContext('2d'),X=m=>(m+PMG)*KB,Y=m=>(m+PMG)*KB,rnd=mulberry(77);
  /* crowd: one tile, rows of fans in both kits, with steps between the rows */
  const kc=[M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[1].body,M.kits[1].body,M.kits[1].trim,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];
@@ -6636,13 +6645,15 @@ function drawStatic(){/* big windows get a sharper painted pitch, so the lines s
  /* concrete apron and the grass around the pitch */
  x.fillStyle='#262c38';x.fillRect(X(-9),Y(-9),86*KB,123*KB);x.fillStyle='#1f2531';x.fillRect(X(-9),Y(-9),86*KB,.6*KB);
  x.fillStyle='#2e8a45';x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);
- let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=ST.gr;if(M.g3)gb=shd(gb,-.13);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
+ let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=ST.gr;if(M.g3)gb=shd(gb,-.07);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
  if(gr==='stripes'||gr==='wide'){const h=gr==='wide'?10.5:5.25;for(let i=-4;i<24;i++)if(i%2===0)x.fillRect(X(-6.5),Y(i*h),81*KB,h*KB+1)}
  else if(gr==='checks'){for(let i=-2;i<23;i++)for(let j=-1;j<9;j++)if((i+j)%2===0)x.fillRect(X(j*8.5),Y(i*5.25),8.5*KB+1,5.25*KB+1)}
  else if(gr==='diagonal'){x.translate(X(34),Y(52.5));x.rotate(Math.PI/4);for(let i=-16;i<16;i+=2)x.fillRect(-90*KB,i*5*KB,180*KB,5*KB)}
  else if(gr==='circles'){for(let r=70;r>0;r-=6){x.fillStyle=(r/6|0)%2?ga:gb;x.beginPath();x.arc(X(34),Y(52.5),r*KB,0,7);x.fill()}}
  x.restore()
- for(let i=0;i<8;i++){x.fillStyle=i%2?'rgba(255,255,255,.025)':'rgba(0,0,0,.025)';x.fillRect(X(i*8.5),Y(-6.5),8.5*KB,118*KB)}
+ /* 3D: grass bends over gradually and no mower drives perfectly straight, so the cut has soft, slightly wandering edges */
+ if(M.g3)softCut(x,X(-6.5),Y(-6.5),81*KB,118*KB);
+ else for(let i=0;i<8;i++){x.fillStyle=i%2?'rgba(255,255,255,.025)':'rgba(0,0,0,.025)';x.fillRect(X(i*8.5),Y(-6.5),8.5*KB,118*KB)}
  for(let i=0;i<(M.g3?0:16000);i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.04)':'rgba(0,0,0,.06)';x.fillRect(X(-6.5)+rnd()*81*KB,Y(-6.5)+rnd()*118*KB,1.6,1.6)}
  /* worn goalmouths and centre spot */
  for(const [gx,gy,rr] of[[34,3,7],[34,102,7],[34,52.5,5]]){const g=x.createRadialGradient(X(gx),Y(gy),0,X(gx),Y(gy),rr*KB);g.addColorStop(0,'rgba(128,112,70,.28)');g.addColorStop(1,'rgba(128,112,70,0)');x.fillStyle=g;x.fillRect(X(gx-rr),Y(gy-rr),rr*2*KB,rr*2*KB)}
