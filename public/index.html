@@ -6212,7 +6212,7 @@ function e2Gain(E,p,gk){if(e2OffCall(E,p))return;if(p.slot>0||E.bp!==p.side)E.bp
  p.e.cd=heavy?.55:.12+(1-a.dri/100)*.25;if(heavy&&p.side===0&&Math.random()<.5)tagP(p,'Heavy touch');
  if(z0<.45&&b.z<.1&&(bend>.5||sp<3||Math.random()<.5)){p.kickTo={x:(p.e.x+ux*3)/68,y:(p.e.y+uy*3)/105,style:'short',hit:70};setPose(p,'trap',bend>1.2?320:260,turn)}}
 /* you pressed Shoot just as the cross arrived */
-const e2Timed=(E,p)=>{const C=e2CtlOf(p.side);return!!(C&&C.buf&&C.buf.k==='b'&&E.t-C.buf.t<.55)};
+const e2Timed=(E,p)=>{const C=e2CtlOf(p.side);return!!(C&&(C.buf&&C.buf.k==='b'&&E.t-C.buf.t<.55||/* still holding it down counts too */C.charge!=null&&performance.now()-C.charge<400))};
 /* a cross into a crowd: strength, heading and who is closest decide who gets there first */
 function e2Aerial(E,p0){const b=E.ball,L=M.pl.filter(p=>!p.gone&&p.slot&&!e2Locked(p)&&p!==E.lt&&e2h(b.x-p.e.x,b.y-p.e.y)<1.6);if(L.length<2)return p0;const W=L.map(p=>Math.exp((e2At(p).phy-70)/13+(hasPS(P[p.id],'aer')?.7:0)-e2h(b.x-p.e.x,b.y-p.e.y)*.9+(E.pass&&p===E.pass.to?.45:0)+(e2Timed(E,p)?.9:0)));let r=Math.random()*W.reduce((a,v)=>a+v,0);for(let i=0;i<L.length;i++)if((r-=W[i])<=0)return L[i];return p0}
 function e2Header(E,p){if(e2OffCall(E,p))return;const b=E.ball,s=p.side,a=e2At(p),dg=e2h(p.e.x-34,p.e.y-e2gy(s)),aer=hasPS(P[p.id],'aer');
@@ -6221,7 +6221,7 @@ function e2Header(E,p){if(e2OffCall(E,p))return;const b=E.ball,s=p.side,a=e2At(p
  else p.pt=Math.max(p.pt,300);
  E.kickT=E.t;E.lt=p;E.lts=s;E.tid++;if(E.pass)E.pass.live=0;SFX.kick(.7);
  if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');
- if(dg<17&&(p.e.y-e2gy(s))*e2dir(s)<0){/* attacking header at goal */const gk=e2GK(1-s),hc=e2CtlOf(s),sd=hc&&Math.abs(hc.jx)>.35?Math.sign(hc.jx):gk&&gk.e.x>34?-1:1,k={by:p,k:'shot',ty:e2gy(s),tx:34+sd*(2+Math.random()*1.4),tz:.2+Math.random()*1.6,head:1,xg:e2Xg(s,p.e.x,p.e.y)*(.45+a.phy/300+(aer?.12:0)),t:0};/* a header with a man on your back rarely goes where you want it */if(E.pass&&E.pass.air){let n=0;for(const q of e2Team(1-s))if(q.slot&&!q.gone&&e2h(q.e.x-p.e.x,q.e.y-p.e.y)<2)n++;const tm=e2Timed(E,p),w=(.55+.5*Math.min(2,n))*(1.35-a.phy/200)*(tm?.5:1);if(tm){tagP(p,'Perfect timing',1);const C=e2CtlOf(s);C.buf=null}k.tx+=e2rn()*1.45*w;k.tz+=Math.abs(e2rn())*.9*w}
+ if(dg<17&&(p.e.y-e2gy(s))*e2dir(s)<0){/* attacking header at goal */const gk=e2GK(1-s),hc=e2CtlOf(s),sd=hc&&Math.abs(hc.jx)>.35?Math.sign(hc.jx):gk&&gk.e.x>34?-1:1,k={by:p,k:'shot',ty:e2gy(s),tx:34+sd*(2+Math.random()*1.4),tz:.2+Math.random()*1.6,head:1,xg:e2Xg(s,p.e.x,p.e.y)*(.45+a.phy/300+(aer?.12:0)),t:0};/* a header with a man on your back rarely goes where you want it */if(E.pass&&E.pass.air){let n=0;for(const q of e2Team(1-s))if(q.slot&&!q.gone&&e2h(q.e.x-p.e.x,q.e.y-p.e.y)<2)n++;const tm=e2Timed(E,p),w=(.55+.5*Math.min(2,n))*(1.35-a.phy/200)*(tm?.5:1);if(tm){tagP(p,'Perfect timing',1);const C=e2CtlOf(s);C.buf=C.charge=null}k.tx+=e2rn()*1.45*w;k.tz+=Math.abs(e2rn())*.9*w}
   E.kick=null;b.vz=0;e2Launch(E,k);return}
  /* defensive or midfield header: away from danger or to a team-mate */
  const c=e2Decide(E,p,'pass');let tx,ty;if(c.k==='pass'&&c.u>0){tx=c.tx;ty=c.ty}else{tx=e2cl(p.e.x+(Math.random()-.5)*20,4,64);ty=e2cl(p.e.y+e2dir(s)*(14+Math.random()*10),3,102)}
