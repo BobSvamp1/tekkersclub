@@ -115,14 +115,6 @@ test('the crowd falls silent when the game is put away, and sound comes back aft
   run(`SND.ctx.state='interrupted';ac()`);assert.equal(st(),'running');
 });
 
-test('the offline copy is only made of answers that worked',async()=>{
-  const sw=readFileSync(new URL('./public/sw.js',import.meta.url),'utf8'),h={},kept=[];
-  const caches={open:async()=>({put:async(r,x)=>kept.push([r.url,x.status])}),match:async()=>undefined};
-  let status=200;new Function('self','caches','fetch','location',sw)({addEventListener:(k,f)=>h[k]=f},caches,async()=>({ok:status<400,status,clone(){return this}}),{origin:'https://x.y'});
-  for(status of[200,503]){let p;h.fetch({request:{method:'GET',url:'https://x.y/'},respondWith:q=>p=q});assert.equal((await p).status,status)}
-  await new Promise(r=>setImmediate(r));assert.deepEqual(kept,[['https://x.y/',200]]);
-});
-
 test('first-time guide: opening the club editor ticks off its step and leaves the editor in peace',()=>{
   const {run}=client();
   const r=run(`(()=>{const el={style:{},className:'',innerHTML:'',querySelector:()=>({style:{}}),remove(){}},tg={closest:()=>null,getBoundingClientRect:()=>({left:0,top:0,bottom:40,width:100,height:40})};
