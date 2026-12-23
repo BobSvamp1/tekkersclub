@@ -7583,8 +7583,8 @@ function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  <footer class="ld-foot"><button data-a="privacy">Privacy policy</button><a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></footer>`}
 function gateShow(){let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g)}g.innerHTML=gateHTML();document.body.classList.add('gated');gateFilm(g)}
 /* the clip is fetched when it comes near the screen, plays only while it shows, and stays a still for anyone who prefers less motion */
-function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'-4.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
- new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'-4.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
+function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'-5.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+ new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'-5.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
 function gateHide(){const g=document.getElementById('gate');document.body.classList.remove('gated');if(g){g.classList.add('out');setTimeout(()=>g.remove(),450)}}
 ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');
 
