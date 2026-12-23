@@ -5531,10 +5531,10 @@ function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=
   /* real hair as soon as it has grown; until then the simple kind */if(K.hd&&F.id>=0&&all0.indexOf(r)>=0&&all0.indexOf(r)<(g.q?g.lkMax:Math.min(2,g.lkMax))){if(F.st==='x'||F.st==='b'||K.hrM&&K.hrM.has(F.st+hrVar(F))){r.cl=1;cls.push(r)}else g.hrWant=[F.st,hrVar(F)]}
   if(near.includes(r)&&K.hd&&HDON()&&(!K.nh||hdSkin(g,F))){r.hd=hdPose(g,r.p,r,F,K.hd);hs.push(r)}}
  gl.useProgram(K.m.p);skCommon(g,K.m.U);U=K.m.U;gl.bindVertexArray(K.vao);gl.uniform1i(U.uFace,0);gl.uniform1i(U.uKit,2);gl.disable(gl.CULL_FACE);
- for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p),pal=K.pal;
+ for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p);
   const C=p._k||(p._k=(()=>{const sk=H(F.sk),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim,sl=H(gk?kit.gk:kit.sl||kit.body),W=[.95,.95,.96],sh=H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c');
    return[sk,sk,H(body),sl,H(kit.co==='none'?body:trim),sh,H(gk?shd(kit.gk,-.15):kit.sock||kit.body),H(gk?body:kit.co==='none'?kit.sock||kit.body:trim),H(g.bootC[g3Build(p).boot]),[.93,.93,.93],W,gk?[.95,.96,.97]:sk,gk?sl:sk,[gk?1:0,gk?1:0,p.ref?0:1],H(trim),W]})());
-  C.forEach((c,i)=>pal.set(c,i*3));gl.uniform3fv(U.uPal,pal);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);gl.uniform1f(U.uNoF,r.hd&&!K.nh?1:0);
+  if(!C.f)C.f=Float32Array.from(C.flat());gl.uniform3fv(U.uPal,C.f);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);gl.uniform1f(U.uNoF,r.hd&&!K.nh?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g3Face(g,F));gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g3Shirt(g,p,r.lod===0));
   const l=K.lod[r.lod];if(r.hd&&K.nh){gl.bindVertexArray(K.nh.vao);gl.drawElements(gl.TRIANGLES,K.nh.n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(K.vao)}else gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
  if(hs.length)(K.nh?hdDrawB:hdDraw)(g,hs);
@@ -5642,7 +5642,9 @@ function scrTex(g,now){if(M.hq&&!M.A)return null;const gl=g.gl,S=M.g||[0,0],goal
  /* the lamps of the screen */
  x.fillStyle='rgba(0,0,0,.22)';for(let i=0;i<256;i+=4)x.fillRect(0,i,512,1);for(let i=0;i<512;i+=4)x.fillRect(i,0,1,256);
  g.scr=g3Tex(gl,c);T.set(key,g.scr);return g.scr}
-function skCommon(g,U){const gl=g.gl,W=g.W;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uNz,3);gl.uniform1f(U.uWet,W.wet||0);gl.uniform2f(U.uRes,g.cv.width,g.cv.height)}
+/* what every shader wants to know. A program keeps its values, so the weather is told once and the camera once a frame */
+function skCommon(g,U){const gl=g.gl,W=g.W;if(U._w!==W){U._w=W;gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uNz,3);gl.uniform1f(U.uWet,W.wet||0)}
+ if(U._f===g.frame)return;U._f=g.frame;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniform3fv(U.uEye,g.eye);gl.uniform1f(U.uFog0,g.dist);gl.uniform2f(U.uRes,g.cv.width,g.cv.height)}
 function skShadow(g,rigs){const K=g.sk,gl=g.gl,U=K.s.U,l=K.lod[2];gl.useProgram(K.s.p);gl.uniformMatrix4fv(U.uVP,false,g.LVP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.bindVertexArray(K.vao);for(const r of rigs){gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}gl.bindVertexArray(null)}
 function g3New(cv,safe){
  // Mobile compositors may present the HUD between pitch frames. Keep the
@@ -5761,10 +5763,10 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,g.shTex);
  if(!g.nz&&!g.pvr){g.nz=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.nz);const r=mulberry(3),d=new Uint8Array(4096).map(()=>r()*255);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,64,64,0,gl.RED,gl.UNSIGNED_BYTE,d);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.nz);
- const use=pp=>{gl.useProgram(pp.p);const U=pp.U;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uNz,3);gl.uniform1i(U.uTex,0);gl.uniform1f(U.uShK,M.wx==='rain'||M.wx==='snow'?2.2:1.15);gl.uniform1f(U.uQ,g.q?1:0);gl.uniform2f(U.uRes,g.cv.width,g.cv.height);pp.c={};return pp};
+ const use=pp=>{gl.useProgram(pp.p);const U=pp.U;skCommon(g,U);if(!pp.c){pp.c={};gl.uniform1i(U.uTex,0);gl.uniform1f(U.uShK,M.wx==='rain'||M.wx==='snow'?2.2:1.15)}pp.c.tex=undefined;const q=g.q?1:0;if(pp.c.uQ!==q){pp.c.uQ=q;gl.uniform1f(U.uQ,q)}return pp};
  let cur=null;const set=(k,v,f)=>{if(cur.c[k]===v)return;cur.c[k]=v;const L=cur.U[k];if(L==null)return;f(L,v)},f1=(L,v)=>gl.uniform1f(L,v),f3=(L,v)=>gl.uniform3fv(L,v);
  const dr=(m,mt,o)=>{o=o||{};gl.uniformMatrix4fv(cur.U.uM,false,mt||I);set('uCol',o.col||WH,f3);set('uCol2',o.col2||o.col||WH,f3);set('uSplit',o.split==null?-1:o.split,f1);set('uSpec',o.spec==null?.25:o.spec,f1);set('uGloss',o.gloss||24,f1);set('uRim',o.rim||0,f1);set('uEm',o.em||0,f1);set('uA',o.a==null?1:o.a,f1);
-  const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);gl.uniform1f(cur.U.uTexOn,tx?1:0)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
+  const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);set('uTexOn',tx?1:0,f1)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
   gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)},WH=[1,1,1],UV1=[1,1,0,0];
  skyDraw(g,t);
  /* ground with contact shadows and the carrier ring */
