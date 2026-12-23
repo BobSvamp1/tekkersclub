@@ -4,3 +4,15 @@
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
+# pictures change rarely: no question to the server for each of them on every visit
+# (models/*.bin must always match the page and keep the default: checked every time)
+/portraits/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/models/fans2.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/*.woff
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/arena.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/match-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
