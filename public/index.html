@@ -1510,6 +1510,12 @@ body.nu small:not(:is(.pack,.card,.sb) *),.plg span,.season-steps span,.instr>*:
 .mx.cine :is(.pad,.mctl,.khint,.skhint){opacity:0!important;pointer-events:none!important}
 .mx.cine .rpl{box-shadow:none}.mx.intr .rpl{opacity:1}.mx.intr .rpl b{display:none}.mx:not(.intr) .rpl:not(.on){transition:none}.mx.cine .rpl b{left:16px;top:10px;padding:8px 12px;border-radius:7px;background:rgba(8,12,24,.82);letter-spacing:0;text-transform:none;font:700 16px/1 var(--hd)}.mx.cine .rpl span{right:16px;bottom:14px;padding:7px 10px;border-radius:7px;background:rgba(8,12,24,.7);font:500 14px/1 var(--bd);color:#fff}
 .mx.cu .gol{justify-content:flex-end;padding-bottom:max(26px,7%)}.mx.cu .gol.on{background:linear-gradient(180deg,transparent 58%,rgba(5,8,18,.72))}
+/* small repairs: things that were cut, crowded or hard to hit */
+.lgh{padding:10px 12px}.lgbk{display:grid;place-items:center;padding:0 0 4px;border-radius:8px}.lgcode{min-height:40px;border-radius:8px}
+.lgtc em,.lgtc em small{display:block;overflow:hidden;text-overflow:ellipsis}
+.pi b{padding-bottom:3px;margin-bottom:-3px}.pi .stb{width:34px}.btn2.mvb,.btn.mvb{margin:0}
+.frg span,.ntt p,.srow2 small{min-width:0;overflow-wrap:anywhere}.fradd input{font-family:var(--bd)}
+.aclink:not(.in){padding:12px 16px;margin-top:4px}.frx{padding:13px 12px;margin:0 -12px -10px auto}
 </style>
 </head><body class="nu">
 
@@ -2086,8 +2092,8 @@ VIEWS.home=()=>{const T=myT(),top=T.ps.filter(Boolean).slice().sort((a,b)=>b.sp-
  <div class="ntg">${tl('This week',oc?'Rewards are ready':`${od} of 5 objectives done`,'hubWk',{dot:oc})}${tl('Challenges',avail?`${avail} open now`:'All done for now','hubSbc')}${tl('Evolutions',evR?`${evR} ready to claim`:evA.length?`${evA.length} in progress`:'Upgrade your own players','hubEvo',{dot:evR})}${tl('Quick game','Someone your level','friendly')}</div>
  <p class="nrec"><b>${S.rec.w}</b> wins <b>${S.rec.d}</b> draws <b>${S.rec.l}</b> losses <b>${S.trophies}</b> ${S.trophies===1?'trophy':'trophies'}</p>`};
 function sqbarHTML(T){const L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.def],['Keeper',T.gk]];return`<div class="sqbar"><div><small>Rating</small><b>${T.rating}</b></div><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b><span class="meter"><s style="width:${(T.chem/33*100).toFixed(1)}%"></s></span></div></div>
- <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.round(v)}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>`}
-function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,s.y/100),id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
+ <div class="tprof">${L.map(([n,v])=>`<div><span>${n}</span><b>${Math.min(99,Math.round(v))}</b><i><s style="width:${clamp((v-40)/55*100,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>`}
+function pitchHTML(f,xi,T,act){return`<div class="pitch">${PITCH_SVG}${FORM[f].map((s,i)=>{const q=proj(s.x/100,(s.p==='GK'?s.y+5:s.y)/100),/* the keeper a step back, off the centre backs' numbers */id=xi[i],st=`left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--k:${q.s.toFixed(3)};z-index:${s.y}`;
  if(id==null)return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="Draft ${s.p}" style="${st}"><div class="mini empty"><b>+</b><span>${s.p}</span></div></button>`;
  const p=T.ps?.[i]||P[id],ok=fit(p,s.p)===1,stats=miniStats(p);return`<button class="slot" data-a="${act}" data-v="${i}" aria-label="${s.p}: ${esc(p.last)}, ${stats.map(pair=>pair.join(' ')).join(', ')}" style="${st}">${mini(p,T.ch[i],stats)}${ok?'':`<em>${s.p}</em>`}${(act==='slot'||act==='pickS')&&(S.focus||{})[p.id]?'<i class="fcb"></i>':''}</button>`}).join('')}</div>`}
 const POSN={GK:'Goalkeeper',CB:'Centre back',LB:'Left back',RB:'Right back',CDM:'Defensive midfielder',CM:'Centre midfielder',CAM:'Attacking midfielder',LM:'Left midfielder',RM:'Right midfielder',LW:'Left winger',RW:'Right winger',ST:'Striker'};
@@ -2104,7 +2110,7 @@ ACT.formS=()=>{sheet(`<div id="nform">${formHTML()}</div>`)};
 ACT.tacS=()=>{sheet(`<div id="ntac">${tacHTML()}</div><button class="btn w" data-a="close" style="margin-top:16px">Done</button>`)};
 VIEWS.squad=()=>{const f=S.squad.f,T=myT(),i=selOk(),L=[['Attack',T.att],['Midfield',T.mid],['Defence',T.def],['Keeper',T.gk]];
  return`<div class="sqd"><section class="sq-l"><h1>Your team</h1><div class="sq-n"><div><b>${T.rating}</b><span>Rating</span></div><div><b>${T.chem}<i>/33</i></b><span>Chemistry</span></div></div>
- <div class="sq-p">${L.map(([n,v])=>`<div><p><span>${n}</span><b>${Math.round(v)}</b></p><i><s style="width:${clamp(v,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>
+ <div class="sq-p">${L.map(([n,v])=>`<div><p><span>${n}</span><b>${Math.min(99,Math.round(v))}</b></p><i><s style="width:${clamp(v,4,100).toFixed(0)}%"></s></i></div>`).join('')}</div>
  <div class="sq-a"><button class="btn2" data-a="formS"><span>Formation</span><em>${FN[f]}</em></button><button class="btn2" data-a="tacS"><span>Tactics</span><em>${STY[S.tac.s].n}</em></button></div></section>
  <div class="sq-c">${pitchHTML(f,S.squad.xi,T,'pickS').replace(`class="slot" data-a="pickS" data-v="${i}"`,`class="slot sel" data-a="pickS" data-v="${i}"`)}</div>
  <aside class="sel-p">${selHTML(T)}</aside></div>${benchHTML()}${trainingLink()}
@@ -2731,7 +2737,7 @@ const subOK=()=>M.subs[0]<3;
 const staBar=v=>`<i class="stb"><s style="width:${Math.round(v)}%;background:${v>=60?'#3ee08f':v>=40?'#f5c542':'#ff6b6b'}"></s></i>`;
 function htRender(){const el=M.el.querySelector('.htp');if(!el)return;const A=M.sq[0],bench=benchOf(M,0),rt2=id=>(M.rat['0-'+id]??6.4).toFixed(1),ok=subOK(),md=M.pmode;
  const bdg=(id,i)=>(M.mods[0][i]===0?'<i class="bdg r"></i>':M.yc['0-'+id]?'<i class="bdg y"></i>':'')+(M.mods[0][i]>0&&M.mods[0][i]<1?'<i class="bdg i">INJ</i>':'');
- const pk=M.selOut!=null?`<p class="sub">Bring on a player for <b>${esc(P[A.xi[M.selOut]].last)}</b> (${slotPos(A,M.selOut)})</p><div class="plist">${bench.slice().sort((x,y)=>{const ps=slotPos(A,M.selOut);return fit(P[y],ps)*100+P[y].ovr-fit(P[x],ps)*100-P[x].ovr}).map(id=>{const p=P[id],ft=fit(p,slotPos(A,M.selOut));return`<button class="prow" data-a="htIn" data-v="${id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${p.pos} · PAC ${p.st[0]} · SHO ${p.st[1]} · PHY ${p.st[5]}</small></span><span></span><span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div>`:'';
+ const pk=M.selOut!=null?`<p class="sub">Bring on a player for <b>${esc(P[A.xi[M.selOut]].last)}</b> (${slotPos(A,M.selOut)})</p><div class="plist">${bench.slice().sort((x,y)=>{const ps=slotPos(A,M.selOut);return fit(P[y],ps)*100+P[y].ovr-fit(P[x],ps)*100-P[x].ovr}).map(id=>{const p=P[id],ft=fit(p,slotPos(A,M.selOut));return`<button class="prow" data-a="htIn" data-v="${id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.last)}</b><small>${p.pos} · PAC ${p.st[0]} SHO ${p.st[1]} PHY ${p.st[5]}</small></span><span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural':ft>=.9?'Similar':'Off pos'}</span></button>`}).join('')}</div>`:'';
  const injI=M.injP,tab=M.htTab||(md==='ht'?'stats':'team'),tabs=`<div class="seg htab"><button class="${tab==='stats'?'on':''}" data-a="htTab" data-v="stats">Match stats</button><button class="${tab==='team'?'on':''}" data-a="htTab" data-v="team">Team</button></div>`,head=hsbHTML(M,md==='ht'?'HT':M.min+"'"),info=`Substitutions ${M.subs[0]}/3`;
  if(md==='inj'&&M.selOut!=null&&!M.injAsk){M.injAsk=1}
  const mvB=(i,gone)=>M.mv==null?(gone?'<span></span>':`<button class="btn2 sm mvb" data-a="htMv" data-v="${i}" aria-label="Move">⇅</button>`):i===M.mv?'<button class="btn2 sm mvb" data-a="htMvX" aria-label="Cancel">✕</button>':`<button class="btn sm mvb" data-a="htMvTo" data-v="${i}">Here</button>`;
@@ -2873,7 +2879,7 @@ function lgSnap(l){const me=lgMe(l),r=lgNextRound(l);if(r<0)return;me.team.lu[r]
 const lgRe=()=>keepScroll(()=>go('league'));
 ACT.lgHub=async()=>{LGV.id=null;go('league');if(await lgRefreshMine()||cur==='league')go('league')};
 ACT.lgNew=()=>{sheet(`<h3>Create a league</h3><p class="sub">Everyone starts with the same budget and builds a squad from scratch. A season lasts one week: 7 rounds, one every day at kick-off. With an odd number of managers a computer team joins so nobody sits out.</p>
- <label class="lgf"><span>League name</span><input id="lgn" maxlength="24" value="${esc(S.name)} League"></label>
+ <label class="lgf"><span>League name</span><input id="lgn" maxlength="24" value="${esc(S.name.length>17?S.name:S.name+' League')}"></label>
  <h4 class="rd">Starting budget</h4><div class="chips wrap" id="lgb">${LG_BUD.map((b,i)=>`<button class="chip${i===1?' on':''}" data-a="lgPickB" data-v="${b}">${fmt(b)}</button>`).join('')}</div>
  <h4 class="rd">Daily kick-off</h4><div class="chips wrap" id="lgk">${LG_HOURS.map(h=>`<button class="chip${h===20?' on':''}" data-a="lgPickK" data-v="${h}">${h}:00</button>`).join('')}</div>
  <h4 class="rd">Managers</h4><div class="chips wrap" id="lgm">${LG_MAX.map(n=>`<button class="chip${n===6?' on':''}" data-a="lgPickM" data-v="${n}">Up to ${n}</button>`).join('')}</div>
@@ -2902,7 +2908,7 @@ ACT.lgF=async f=>{await lgMut(l=>{lgMe(l).team.f=f;lgSnap(l)});lgRe()};
 ACT.lgTm=async v=>{await lgMut(l=>{lgMe(l).team.tac.m=v;lgSnap(l)});lgRe()};
 ACT.lgTs=async v=>{await lgMut(l=>{lgMe(l).team.tac.s=v;lgSnap(l)});lgRe()};
 ACT.lgSlot=i=>{i=+i;const l=lgCur(),t=lgMe(l).team,pos=FORM[t.f][i].p,ls=t.own.map(id=>P[id]).sort((a,b)=>fit(b,pos)-fit(a,pos)||b.b0-a.b0);
- sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Out of pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
+ sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Off pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
 ACT.lgAssign=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team,j=t.xi.indexOf(id);if(j>=0)[t.xi[i],t.xi[j]]=[t.xi[j],t.xi[i]];else t.xi[i]=id;lgSnap(l)});lgRe()};
 ACT.lgMg=v=>{LGV.mk.g=v;lgRe()};ACT.lgMs=v=>{LGV.mk.sort=v;lgRe()};
 /* what it would cost, at the cheapest, to get to eleven players after signing someone */
@@ -2929,7 +2935,7 @@ VIEWS.league=()=>{const l=LGV.id&&LGC[LGV.id];if(!l)return lgHubHTML();if(!l._sy
  if(l.status==='lobby'){const ms=Object.values(l.members),own=l.owner===myUid();
   return head+`<div class="lgbox"><p>Share the code <b>${esc(l.code)}</b> with your friends. When everyone is in, the creator starts the league and the first round is played the next day at ${esc(l.kick)}:00.</p></div>
   <h2 class="h">Managers <small>${ms.length}/${esc(l.max)}</small></h2><div class="plist">${ms.map(m=>`<div class="prow lgmr"><span class="lgcr">${lgCrest(m)}</span><span class="pi"><b>${esc(m.club.name)}</b><small>${esc(m.name)}${m.bot?' · AI manager':''}</small></span></div>`).join('')}</div>
-  <div class="lgrules"><span>Budget <b>${fmt(l.coins)}</b></span><span>Kick-off <b>${esc(l.kick)}:00 daily</b></span><span>Rounds <b>${Math.max(2,(ms.length+ms.length%2-1)*2)}</b></span></div>
+  <div class="lgrules"><span>Budget <b>${fmt(l.coins)}</b></span><span>Kick-off <b>${esc(l.kick)}:00 daily</b></span><span>Rounds <b>${LG_ROUNDS}</b></span></div>
   <button class="btn w" data-a="lgInv" style="margin-top:12px">Invite friends</button>
   ${own?`<button class="btn2 w" data-a="lgBot" style="margin-top:10px">Add an AI manager</button><button class="btn w" data-a="lgStart" style="margin-top:10px">Start the league</button><button class="btn2 w" data-a="lgLeave" style="margin-top:10px">Delete league</button>`:'<p class="note">Waiting for the creator to start the league.</p>'}`}
  const tabs=`<div class="seg lgtabs">${[['table','Table'],['matches','Matches'],['team','My team'],['market','Market']].map(([k,n])=>`<button class="${LGV.tab===k?'on':''}" data-a="lgTab" data-v="${k}">${n}</button>`).join('')}</div>`;
@@ -3411,7 +3417,7 @@ function hsbHTML(M,lab){const sc=s=>(M.scor[s]||[]).map(t=>`<p>${esc(t)}</p>`).j
 function pmRender(){const el=M&&M.el.querySelector('.pmx');if(!el)return;const me=M.pmTab==='me',s=me?0:1,t=M.sq[s],T=M.T[s],star=t.xi.map(id=>P[id]).sort((a,b)=>b.ovr-a.ovr)[0];
  el.innerHTML=`<div class="pmc"><small class="pmt">${esc(M.opt.title||'Match')}</small>
  <div class="pmh">${crest(t)}<div><small>${me?'Your team':'Your opponent'}</small><b>${esc(t.name)}</b><span>${FN[t.f]||t.f} · ${tacName(M.tc[s])}</span></div><div class="pmr"><b>${T.rating}</b><small>Rating</small></div></div>
- <div class="pmstat"><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b></div><div><small>Attack</small><b>${Math.round(T.att)}</b></div><div><small>Midfield</small><b>${Math.round(T.mid)}</b></div><div><small>Defence</small><b>${Math.round(T.def)}</b></div></div>
+ <div class="pmstat"><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b></div><div><small>Attack</small><b>${Math.min(99,Math.round(T.att))}</b></div><div><small>Midfield</small><b>${Math.min(99,Math.round(T.mid))}</b></div><div><small>Defence</small><b>${Math.min(99,Math.round(T.def))}</b></div></div>
  <div class="seg htab"><button class="${me?'':'on'}" data-a="pmTab" data-v="op">Opponent</button><button class="${me?'on':''}" data-a="pmTab" data-v="me">Your XI</button></div>
  ${pitchHTML(t.f,t.xi,T,me?'pmMe':'oppSlot')}
  <p class="pmk">${me?'Your best player':'Danger man'}: <b>${esc(star.first)} ${esc(star.last)}</b> · ${star.ovr} ${star.pos}</p><p class="pmhint">Hold a card to inspect it</p>
@@ -7051,7 +7057,7 @@ ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><
  <p class="lgsig">Tekkers Club is run by Emil Hogsnes, Sweden, who is responsible for the data described here (the data controller). Questions about privacy or your data: support@tekkersclub.com</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
  <p>All players, clubs, leagues and sponsors in Tekkers Club are fictional. Any resemblance to real people or teams is a coincidence.</p>
- <p>Fonts: Kanit, Archivo, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p>
+ <p>Fonts: Big Shoulders, Barlow, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p>
  <p>Sound is generated live in the app.</p></div>`);
 /* ---------- boot ---------- */
 P.forEach(p=>{if(p&&p.look)p.look.hs=HCAT[hairOf(p)]});
