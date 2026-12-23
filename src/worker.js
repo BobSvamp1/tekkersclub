@@ -277,6 +277,9 @@ export class Store extends DurableObject {
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN pub TEXT"); } catch {}
     try { this.sql.exec("ALTER TABLE users ADD COLUMN seen INTEGER"); } catch {}
     try { this.sql.exec("ALTER TABLE saves ADD COLUMN dev TEXT"); } catch {}
+    // when a receipt was written, so old ones can go; NULL is one from before this column
+    if (!this.sql.exec("PRAGMA table_info(receipts)").toArray().some(c => c.name === "at"))
+      this.sql.exec("ALTER TABLE receipts ADD COLUMN at INTEGER");
     // a daily clean-up removes accounts nobody has used for two years (see the privacy policy)
     ctx.blockConcurrencyWhile(async () => { if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + 36e5); });
   }
@@ -407,7 +410,7 @@ export class Store extends DurableObject {
     if (route === "POST econ") {
       // A receipt and its wallet change commit together, including after a lost response.
       const op = String(b.op || ""), tx = b.tx;
-      const tracked = ["match","open","buy"].includes(op);
+      const tracked = ["match","open","buy"].includes(op) || (op === "evo" && tx !== undefined); // games loaded before this send no id for evo
       if (tracked && (typeof tx !== "string" || !/^[a-f0-9-]{32,40}$/i.test(tx)))
         return json({ error: "update_required" }, 400);
       if (op === "match" && (![-1,0,1].includes(b.w) || !["season","friendly","cup","draft"].includes(b.mode)))
@@ -417,6 +420,7 @@ export class Store extends DurableObject {
         if (JSON.stringify(b.minutes).length > 512) return json({error:"bad_match"},400);
         fields.push(b.minutes);
       }
+      if (op === "evo") fields.push(b.e, b.id);
       const action = JSON.stringify(fields);
       return this.ctx.storage.transactionSync(() => {
         if (tracked) {
@@ -436,7 +440,7 @@ export class Store extends DurableObject {
         const res = act(w, op, b, ctx);
         if (res.err) return json({ error: res.err, w: pubWallet(w) }, res.err === "slow_down" ? 429 : 400);
         this.putWallet(u.id, w);
-        if (tracked) this.sql.exec("INSERT INTO receipts(uid,tx,action,result) VALUES(?,?,?,?)",u.id,tx,action,JSON.stringify(res));
+        if (tracked) this.sql.exec("INSERT INTO receipts(uid,tx,action,result,at) VALUES(?,?,?,?,?)",u.id,tx,action,JSON.stringify(res),Date.now());
         return json({ r: res, w: pubWallet(w) });
       });
     }
@@ -806,6 +810,9 @@ export class Store extends DurableObject {
     this.sql.exec("DELETE FROM resets WHERE exp<?", now);
     this.sql.exec("DELETE FROM notes WHERE at<?", now - 60 * DAY);
     this.sql.exec("DELETE FROM lives WHERE at<?", now - 36e5);
+    // a phone only asks again while its result is still queued; undated receipts start counting today
+    this.sql.exec("DELETE FROM receipts WHERE at<?", now - SESSION_DAYS * DAY);
+    this.sql.exec("UPDATE receipts SET at=? WHERE at IS NULL", now);
     this.mkSweep(true);
     this.sql.exec("DELETE FROM market WHERE st!='open' AND done<?", now - 30 * DAY);
     await this.ctx.storage.setAlarm(now + DAY);
