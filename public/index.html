@@ -4214,7 +4214,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   addCyl(P,34-3.72,GH,gz,34+3.72,GH,gz,.062,white);addCyl(P,34-3.66,GH*.86,b,34+3.66,GH*.86,b,.03,grey);addCyl(P,34-3.66,.02,b,34+3.66,.02,b,.025,grey)}
  /* corner flag poles */
  for(const[x,z]of[[0,0],[68,0],[0,105],[68,105]])addCyl(P,x,0,z,x,1.62,z,.022,H('#f0f0f0'));
- g.mS=g3Mesh(gl,S);g.mR=g3Mesh(gl,R);g.mP=g3Mesh(gl,P);
+ g.mS=g3Mesh(gl,S);g.mR=g3Mesh(gl,R);g.mP=g3Mesh(gl,P);arenaBuild(g,{TOP,DEP,ROOF,K0});
  /* light rails: a glowing strip per stand */
  {const Lg=g3G();for(const l of g.lights){const m=g3M();g3T(m,l.x,l.y,l.z);g3RY(m,l.ang);g3Add(Lg,g3Box(.5,.18,l.L*.96,[1,1,1],[1,1,1]),m)}g.mL=g3Mesh(gl,Lg)}
  /* grass: a tileable texture of clumps and short blades in many greens */
@@ -4254,7 +4254,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   const tf=g.tifo;rows(-9,-9,77,-9,0,-1,tf?(x,z,i)=>x>5.4&&x<62.6&&i>=tf.r0&&i<=tf.r1:null);rows(-9,114,77,114,0,1);rows(-9,-9,-9,114,-1,0,(x,z,i)=>i<5&&z>48&&z<57);rows(77,-9,77,114,1,0);
   const P=g3G(),bx=(w,h,d,y,f,tp)=>{const b=g3Box(w,h,d);for(let k=0;k<b.u.length;k+=2){b.u[k]=f;b.u[k+1]=0}if(tp)for(let k=0;k<b.p.length;k+=3)if(b.p[k+1]<0){b.p[k]*=tp;b.p[k+2]*=.85}const m=g3M();g3T(m,0,y,0);g3Add(P,b,m)};
   bx(.42,.6,.22,.64,0,.72);bx(.16,.21,.18,1.09,1,.8);bx(.5,.36,.09,1.36,2);
-  g.crowd=g3Mesh(gl,P,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(SK)});g.seats=A}
+  g.crowd=g3Mesh(gl,P,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(SK)});g.seats=A;fanInit(g,A,C,SK)}
  /* ball */
  g.mBall=g3Mesh(gl,g3Sph(1,24));
 }
@@ -5214,6 +5214,73 @@ const SKXY=.055;function skExtra(st){if(!'dlLurt'.includes(st))return null;const
  if(st==='u'){const m=g3M();g3T(m,0,.062-SKXY,-.058);g3Add(G,g3Sph(.034,14),m,[.9,.9,.9])}
  if(st==='r')for(let i=0;i<9;i++){const a=3.1416+(i-4)*.2,P=[],L=.07+.02*(i%2);for(let j=0;j<5;j++){const v=j/4,q=root(a,-.055,.006+.012*v);q[1]=-.055-L*v-SKXY;P.push(q)}P.len=L;tube(P,.0075,.6,6,.6)}
  return G}
+/* ---- the crowd: every supporter is one small picture that faces the camera, drawn from real bodies in six poses
+   (public/models/fans.webp: red = light, green = shirt, blue = skin). Two triangles each instead of thirty-six. */
+const FANVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP;layout(location=3) in vec4 aI;layout(location=4) in vec3 aC;layout(location=5) in vec3 aS;
+uniform mat4 uVP,uLVP;uniform vec3 uEye;uniform float uT,uCheer,uBuzz;out vec2 vU;out vec3 vC,vS,vW;out vec4 vL;out float vD;out vec3 vN;
+float h(float x){return fract(sin(x*91.7)*4375.5);}
+void main(){float r=aI.w,a=h(r+.13),b=h(r+.57),c=h(r+.91),ch=smoothstep(.12,.5,uCheer*(.6+.5*a)),bz=step(b,uBuzz*.55);
+ float pose=0.,beat=uT*(5.4+2.*a)+r*40.;
+ if(c<.05)pose=5.;else if(c<.12&&fract(uT*.07+a)<.4)pose=1.+step(.0,sin(beat));
+ if(bz>.5&&pose<.5)pose=b<.18?4.:1.+step(0.,sin(beat));
+ if(ch>.5){pose=b<.44?3.:b<.62?4.:b<.78?5.:1.+step(0.,sin(beat*1.3));if(pose>2.5&&pose<4.5&&fract(uT*.55+a*3.)<.22)pose=pose>3.5?3.:4.;}
+ float who=floor(a*7.999),col=pose+(who>3.5?6.:0.),row=mod(who,4.);float flip=c>.5?1.:0.;
+ vec3 q=aI.xyz,f=uEye-q;f.y=0.;float L=length(f);f/=max(L,.01);vec3 rt=vec3(f.z,0.,-f.x),up=normalize(vec3(0.,1.,0.)+f*-.18*clamp((uEye.y-q.y)/max(L,1.),0.,1.2));
+ float hop=ch*max(0.,sin(uT*8.6+r*40.))*.24+sin(uT*1.5+r*31.)*.010,lean=sin(uT*(1.1+b)+r*20.)*(.02+.05*ch),s=(1.94+.22*c);
+ q+=rt*(aP.x*s*.6364+lean*aP.y)+up*(aP.y*s+.04+hop);
+ vU=vec2((col+mix(aP.x+.5,.5-aP.x,flip))/12.,(row+1.-aP.y)/4.);vC=aC;vS=aS;vD=b;vW=q;vN=normalize(f*.75+vec3(0.,.65,0.));vL=uLVP*vec4(q+f*.5,1.);gl_Position=uVP*vec4(q,1.);}`;
+const FANFS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;in vec2 vU;in vec3 vC,vS,vW;in vec4 vL;in float vD;in vec3 vN;out vec4 o;
+uniform sampler2D uTex;uniform sampler2DShadow uSh;uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC;uniform float uFogD,uFog0,uExp;uniform vec2 uRes;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec4 t=texture(uTex,vU);float a=clamp((t.a-.45)/max(fwidth(t.a),.04)+.5,0.,1.);if(a<.1)discard;
+ float d=clamp(1.-t.g-t.b,0.,1.);vec3 dark=mix(vec3(.17,.18,.23),vec3(.34,.30,.27),vD);vec3 b=vC*t.g+vS*t.b+dark*d;b=pow(b,vec3(2.2))*t.r*t.r*1.75;
+ vec3 c=vL.xyz/vL.w*.5+.5;float s=c.z>.999||c.x<0.||c.x>1.||c.y<0.||c.y>1.?1.:texture(uSh,vec3(c.xy,c.z-.004));
+ vec3 col=b*(mix(uGnd,uSky,.72)*1.25+uSunC*max(dot(vN,uSun),.12)*mix(.16,.85,s));
+ col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.42*dot(q,q);o=vec4(pow(col,vec3(1./2.2)),a);}`;
+function fanInit(g,A,C,S){if(typeof Image==='undefined')return;const im=new Image();im.decoding='async';im.onload=()=>{const gl=g.gl;if(gl.isContextLost()||g.fan)return;try{const G=g3G();G.p.push(-.5,0,0,.5,0,0,.5,1,0,-.5,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.c.push(1,1,1)}G.u.push(0,1,1,1,1,0,0,0);G.i.push(0,1,2,0,2,3);
+  const m=g3Mesh(gl,G,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(S)});g.fan={m,p:g3Prog(gl,[],FANFS,FANVS),t:g3Tex(gl,im)}}catch(e){g.fanErr=String(e)}};im.src='/models/fans.webp'}
+function fanDraw(g,t,dt){const gl=g.gl,F=g.fan,U=F.p.U;gl.useProgram(F.p.p);skCommon(g,U);const b=M.ball,near=M.hq||M.intro?0:Math.max(0,1-Math.min(b.y,1-b.y)/.24);g.buzz=(g.buzz||0)+((near>.1?.35+.65*near:0)-(g.buzz||0))*Math.min(1,dt*.0011);
+ gl.uniform1f(U.uT,t);gl.uniform1f(U.uCheer,g.cheer||0);gl.uniform1f(U.uBuzz,g.buzz);gl.uniform1i(U.uTex,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,F.t);gl.disable(gl.CULL_FACE);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.bindVertexArray(F.m.vao);gl.drawElementsInstanced(gl.TRIANGLES,F.m.n,gl.UNSIGNED_INT,0,F.m.inst);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.enable(gl.CULL_FACE)}
+/* ---- sky, roof steel, boxes with lit windows and the big screens in the corners */
+const SKYVS=`#version 300 es
+layout(location=0) in vec3 aP;out vec2 vP;void main(){vP=aP.xy;gl_Position=vec4(aP.xy,.99999,1.);}`;
+const SKYFS=`#version 300 es
+precision highp float;in vec2 vP;out vec4 o;uniform vec3 uR,uUp,uF,uZen,uHor,uSun,uGlow;uniform vec2 uTn;uniform float uCl,uStar,uT;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+void main(){vec3 d=normalize(uF+uR*vP.x*uTn.x+uUp*vP.y*uTn.y);float y=max(d.y,0.);vec3 c=mix(uHor,uZen,pow(y,.55));float s=max(dot(d,uSun),0.);c+=uGlow*(pow(s,6.)*.16+pow(s,90.)*.5);
+ if(uCl>0.&&y>.01){vec2 p=d.xz/(y+.16)*1.15+uT*.006;float a=fb(p),b=fb(p+uSun.xz*.22),k=smoothstep(.62-.28*uCl,.92-.28*uCl,a),l=clamp(.62+(a-b)*2.6,.25,1.15);c=mix(c,mix(uHor*.78,vec3(1.)*max(uHor.b,.2)*1.08,l),k*smoothstep(.01,.18,y)*.92);}
+ if(uStar>0.){vec2 q=d.xz/(y+.2)*90.,i=floor(q);float r=h(i);c+=step(.985,r)*smoothstep(.45,.0,length(fract(q)-.5))*uStar*y*(.5+.5*h(i+3.));}
+ o=vec4(c+(h(gl_FragCoord.xy)-.5)/255.,1.);}`;
+function skyDraw(g,t){const V=g.V,W=g.W,ty=Math.tan(g.fy/2),up=-V[6]+ty*1.05*Math.max(.2,V[5]);if(up<-.02)return;const gl=g.gl,K=g.sky||(g.sky=(()=>{const G=g3G();G.p.push(-1,-1,0,3,-1,0,-1,3,0);for(let i=0;i<3;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SKYFS,SKYVS)}})()),U=K.p.U;
+ const S={night:[[.012,.02,.055],[.05,.075,.15],.35,.9,[.16,.2,.34]],rain:[[.30,.34,.40],[.46,.50,.55],1.25,0,[.1,.1,.1]],snow:[[.60,.65,.72],[.78,.81,.86],1.05,0,[.2,.2,.2]]}[M.wx]||[[.20,.42,.74],[.66,.79,.92],.78,0,[1,.86,.6]];
+ gl.useProgram(K.p.p);gl.uniform3f(U.uR,V[0],V[4],V[8]);gl.uniform3f(U.uUp,V[1],V[5],V[9]);gl.uniform3f(U.uF,-V[2],-V[6],-V[10]);gl.uniform2f(U.uTn,ty*M.geo.W/M.geo.H,ty);gl.uniform3fv(U.uZen,S[0]);gl.uniform3fv(U.uHor,S[1]);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uGlow,S[4]);gl.uniform1f(U.uCl,S[2]);gl.uniform1f(U.uStar,S[3]);gl.uniform1f(U.uT,t);
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.bindVertexArray(K.m.vao);gl.drawElements(gl.TRIANGLES,3,gl.UNSIGNED_INT,0);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.enable(gl.DEPTH_TEST)}
+/* steel under the roofs, a coloured edge, a row of boxes at the back of each stand, screens in the corners */
+function arenaBuild(g,o){const gl=g.gl,H=g3Hex,X=g3G(),Wn=g3G(),{TOP,DEP,ROOF,K0}=o,steel=H('#6b7482'),dk=H('#39414e');
+ const box=(G,w,h,d,x,y,z,ang,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,ang);g3Add(G,g3Box(w,h,d,c,c),m)};
+ for(const[ax,az,bx,bz,ox,oz]of[[-9,-9,77,-9,0,-1],[-9,-9,-9,114,-1,0],[77,-9,77,114,1,0]]){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ang=Math.atan2(bx-ax,bz-az),at=(s,d)=>[ax+ux*s+ox*d,az+uz*s+oz*d],n=Math.round(L/7.2);
+  for(let i=0;i<=n;i++){const s=L*i/n,[x,z]=at(s,.5+DEP/2-1.2);box(X,DEP+3.6,.34,.2,x,ROOF-.3,z,ang,steel);const[x2,z2]=at(s,DEP+.35);box(X,.3,ROOF-TOP,.3,x2,(ROOF+TOP)/2,z2,ang,steel);const[x3,z3]=at(s,DEP-2.2),m=g3M();g3T(m,x3,ROOF-1.75,z3);g3RY(m,ang);g3RZ(m,(ox+oz<0?1:-1)*(ax===bx?1:1)*.62);g3Add(X,g3Box(6,.16,.16,steel,steel),m)}
+  for(const d of[2.5,DEP*.55]){const[x,z]=at(L/2,d);box(X,.2,.26,L,x,ROOF-.62,z,ang,steel)}
+  {const[x,z]=at(L/2,-1.72);box(X,.22,1.15,L+.4,x,ROOF+.12,z,ang,H(K0.body));box(X,.24,.14,L+.4,x,ROOF-.5,z,ang,H(K0.trim))}
+  /* boxes: a dark front with a floor line and lit panes */
+  {const[x,z]=at(L/2,DEP+.42);box(X,.36,2.5,L,x,TOP+2.15,z,ang,dk);box(X,.5,.16,L,x,TOP+.86,z,ang,steel);box(X,.5,.30,L,x,TOP+3.55,z,ang,H(K0.body))}
+  const k=Math.floor(L/3.1);for(let i=0;i<k;i++){const[x,z]=at((i+.5)*L/k,DEP+.2),b=.55+.45*((hsh(i*7+ax*3+bz)%10)/10);box(Wn,.06,1.7,L/k*.86,x,TOP+2.1,z,ang,[b,b*.93,b*.8])}}
+ /* corner screens */
+ const T=g3G(),ctr=[34,TOP+1,52.5];g.scr=null;for(const[x,z]of[[-14.6,-14.6],[82.6,-14.6],[-14.6,119.6],[82.6,119.6]]){const a=Math.atan2(ctr[0]-x,ctr[2]*(1)-z)*.55+Math.atan2(34-x>0?1:-1,z<52?1:-1)*.45,y=TOP+2.9,m=g3M();g3T(m,x,y,z);g3RY(m,a);g3RX(m,.10);g3Add(X,g3Box(12.4,6.5,.6,dk,dk),m);for(const q of[-5.2,5.2]){const p=g3Cp(m);g3T(p,q,-4,-.4);g3Add(X,g3Box(.4,4,.4,steel,steel),p)}
+  const n=T.p.length/3,w=5.95,h=3.0;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=g3Pt(m,u*w,v*h,.34);T.p.push(p[0],p[1],p[2]);T.n.push(Math.sin(a),0,Math.cos(a));T.u.push((u+1)/2,(1-v)/2);T.c.push(1,1,1)}T.i.push(n,n+1,n+2,n,n+2,n+3)}
+ g.mX=g3Mesh(gl,X);g.mW=g3Mesh(gl,Wn);g.mScr=g3Mesh(gl,T)}
+function scrTex(g,now){if(M.hq&&!M.A)return null;const gl=g.gl,S=M.g||[0,0],goal=M.flashT&&now<M.flashT&&(!M.e2||!M.e2.dead||M.e2.dead.k==='goal'),mn=M.e2?Math.floor(M.e2.min||M.e2.t/60*0)||0:0,key=S.join('-')+(goal?'g'+Math.floor(now/260)%2:'');if(g.scrK===key)return g.scr;const c=g.scrC||(g.scrC=g3Cv(512,256)),x=c.getContext('2d'),A=M.kits[0],B=M.kits[1],F="'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif";
+ const gr=x.createLinearGradient(0,0,512,256);gr.addColorStop(0,'#0c1638');gr.addColorStop(1,'#060a1c');x.fillStyle=gr;x.fillRect(0,0,512,256);x.textAlign='center';x.textBaseline='middle';
+ if(goal){x.fillStyle=key.endsWith('0')?A.body:A.trim;x.fillRect(0,0,512,256);x.fillStyle=key.endsWith('0')?A.trim:A.body;x.font='900 200px '+F;x.fillText('GOAL!',256,138)}
+ else{x.fillStyle=A.body;x.fillRect(0,0,14,256);x.fillStyle=B.body;x.fillRect(498,0,14,256);const cr=(m,k,X)=>{if(m&&m.sh&&m.c1){crestCv(x,m,X,44,100);return}x.fillStyle=k.trim;x.beginPath();x.moveTo(X,48);x.lineTo(X+100,48);x.lineTo(X+100,112);x.lineTo(X+50,156);x.lineTo(X,112);x.fill();x.fillStyle=k.body;x.beginPath();x.moveTo(X+7,55);x.lineTo(X+93,55);x.lineTo(X+93,109);x.lineTo(X+50,147);x.lineTo(X+7,109);x.fill();x.fillStyle=k.num||k.trim;x.font='900 42px '+F;x.fillText(String(m&&m.name||'').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,3),X+50,92)};cr(M.A,A,60);cr(M.B,B,352);x.fillStyle='#fff';x.font='900 132px '+F;x.fillText(S[0]+'–'+S[1],256,100);x.font='800 40px '+F;x.fillStyle='#c8d2ee';x.fillText(String(M.A&&M.A.name||'').toUpperCase().slice(0,11),112,204,190);x.fillText(String(M.B&&M.B.name||'').toUpperCase().slice(0,11),400,204,190)}
+ /* the lamps of the screen */
+ x.fillStyle='rgba(0,0,0,.22)';for(let i=0;i<256;i+=4)x.fillRect(0,i,512,1);for(let i=0;i<512;i+=4)x.fillRect(i,0,1,256);
+ if(g.scr)gl.deleteTexture(g.scr);g.scr=g3Tex(gl,c);g.scrK=key;return g.scr}
 function skCommon(g,U){const gl=g.gl,W=g.W;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1f(U.uWet,W.wet||0);gl.uniform2f(U.uRes,g.cv.width,g.cv.height)}
 function skShadow(g,rigs){const K=g.sk,gl=g.gl,U=K.s.U,l=K.lod[2];gl.useProgram(K.s.p);gl.uniformMatrix4fv(U.uVP,false,g.LVP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.bindVertexArray(K.vao);for(const r of rigs){gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}gl.bindVertexArray(null)}
 function g3New(cv){
@@ -5328,19 +5395,20 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  const dr=(m,mt,o)=>{o=o||{};gl.uniformMatrix4fv(cur.U.uM,false,mt||I);set('uCol',o.col||WH,f3);set('uCol2',o.col2||o.col||WH,f3);set('uSplit',o.split==null?-1:o.split,f1);set('uSpec',o.spec==null?.25:o.spec,f1);set('uGloss',o.gloss||24,f1);set('uRim',o.rim||0,f1);set('uEm',o.em||0,f1);set('uA',o.a==null?1:o.a,f1);
   const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);gl.uniform1f(cur.U.uTexOn,tx?1:0)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
   gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)},WH=[1,1,1],UV1=[1,1,0,0];
+ skyDraw(g,t);
  /* ground with contact shadows and the carrier ring */
  cur=use(pr.g);{const U=cur.U,A=[],mk=M.ctl&&!M.rep&&!M.intro&&!M.over&&!M.shot,you=mk?M.ctl.me:null;let n=0;for(const r of rigs){if(n>=24)break;const q=r.p,tm=mk&&!q.ref&&q.side===0&&q!==you?-1:1,air=1-.5*g3Ramp(r.J.lift,.05,.38);A.push(q.x*68,q.y*105,.55*G3C.PS*tm,.42*air);n++}if(showBall){A.push(bx,bz,.32,.5*Math.max(0,1-(by-G3C.BR)*.7));n++}
   gl.uniform4fv(U.uPl,new Float32Array(Math.max(4,A.length)).map((v,i)=>A[i]||0));gl.uniform1i(U.uNP,n);const ca=mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;gl.uniform4fv(U.uRing,ca?[ca.x*68,ca.y*105,.78*G3C.PS,.85]:[0,0,0,0]);gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps&&g.q?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  /* stands, roofs, posts, boards */
- cur=use(pr.m);dr(g.mS,null,{spec:.08,gloss:10});dr(g.mR,null,{spec:.05});dr(g.mP,null,{spec:.6,gloss:60});dr(g.mBd,null,{spec:.2});dr(g.mL,null,{col:[1,.97,.9],em:W.em});
+ cur=use(pr.m);dr(g.mS,null,{spec:.08,gloss:10});dr(g.mR,null,{spec:.05});dr(g.mX,null,{spec:.25,gloss:30});dr(g.mW,null,{col:[1,.9,.72],em:W.lamps?.9:.10,spec:.5,gloss:60});{const st=scrTex(g,now);if(st)dr(g.mScr,null,{tex:st,em:W.lamps?.55:.42,spec:0})}dr(g.mP,null,{spec:.6,gloss:60});dr(g.mBd,null,{spec:.2});dr(g.mL,null,{col:[1,.97,.9],em:W.em});
  for(const bd of g.boards)dr(bd.mesh,null,{tex:bd.t,em:.22+W.em*.15,spec:.3,gloss:30});
  if(g.tifo){gl.disable(gl.CULL_FACE);dr(g.tifo.m,null,{tex:g.tifo.t,spec:.1});gl.enable(gl.CULL_FACE)}
  /* corner flags wave a little */
  {const fc=g3Hex((M.st||ST_DEF).fl||'#ffd24a');gl.disable(gl.CULL_FACE);for(const[x,z]of[[0,0],[68,0],[0,105],[68,105]]){const m=g3M();g3T(m,x,1.47,z);g3RY(m,Math.sin(t*2.4+x)*.5+(x?Math.PI:0)*.25);g3T(m,.2,0,0);g3RY(m,Math.sin(t*5+z)*.25);dr(g.P.card,g3S(m,1,2.1,4.4),{col:fc})}gl.enable(gl.CULL_FACE)}
  /* crowd */
- cur=use(pr.i);g.cheer=Math.max((g.cheer||0)*Math.exp(-dt*.0012),M.flashT&&now<M.flashT?1:0);gl.uniform1f(cur.U.uT,t);gl.uniform1f(cur.U.uCheer,g.cheer);set('uCol',WH,f3);set('uCol2',WH,f3);set('uSplit',-1,f1);set('uSpec',.05,f1);set('uGloss',8,f1);set('uRim',0,f1);set('uEm',0,f1);set('uA',1,f1);gl.uniform1f(cur.U.uTexOn,0);gl.uniform4fv(cur.U.uUVT,[1,1,0,0]);
- gl.bindVertexArray(g.crowd.vao);gl.drawElementsInstanced(gl.TRIANGLES,g.crowd.n,gl.UNSIGNED_INT,0,g.crowd.inst);
+ g.cheer=Math.max((g.cheer||0)*Math.exp(-dt*.0012),M.flashT&&now<M.flashT?1:0);if(g.fan)fanDraw(g,t,dt);else{cur=use(pr.i);gl.uniform1f(cur.U.uT,t);gl.uniform1f(cur.U.uCheer,g.cheer);set('uCol',WH,f3);set('uCol2',WH,f3);set('uSplit',-1,f1);set('uSpec',.05,f1);set('uGloss',8,f1);set('uRim',0,f1);set('uEm',0,f1);set('uA',1,f1);gl.uniform1f(cur.U.uTexOn,0);gl.uniform4fv(cur.U.uUVT,[1,1,0,0]);
+ gl.bindVertexArray(g.crowd.vao);gl.drawElementsInstanced(gl.TRIANGLES,g.crowd.n,gl.UNSIGNED_INT,0,g.crowd.inst)}
  /* players */
  if(g.sk)skDraw(g,rigs,()=>{cur=use(pr.m)},dr);else{cur=use(pr.m);for(const r of rigs)if(r.on)g3DrawPl(g,r,dr)}
  /* ball */
