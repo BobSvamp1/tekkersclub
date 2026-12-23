@@ -915,6 +915,12 @@ test('kits: every rival is clearly different from your home kit, whatever you we
   return bad})()`);
  assert.equal(bad.length,0,bad.length+' '+[...bad].slice(0,12).join(' | '));
 });
+test('kits: two equally dark hues are a clash, and the referee is never dressed like a keeper',()=>{
+ const r=run(`(()=>{const def=c=>({c1:c,c2:'#f5c542'}),[a,b]=kitPair(def('#0c9b5f'),def('#0e7490')),keep=M;let low=999;
+  for(const c1 of ['#0c9b5f','#c8102e','#ffffff','#111827','#1d4ed8','#facc15','#f97316','#38bdf8','#7c3aed','#ec4899'])for(const k of CLUBS){M={kits:kitPair(def(c1),aiTeam(k,65))};const R=refKit();for(const q of M.kits)low=Math.min(low,kitD(R.body,q.gk))}
+  M=keep;return [b.body,low]})()`);
+ assert.notEqual(r[0],'#0e7490');assert.ok(r[1]>=28,'referee against keeper '+r[1]);
+});
 test('your matches run at normal speed, 2 x 2 minutes',()=>{
  const r=run(`(()=>{window.setup(3,75,75,1);M.ctl={jx:0,jy:0};return [M.speed,E2C.PLAY/E2C.SPD,!!ACT.mspd]})()`);
  assert.equal(r[0],1);assert.ok(r[1]>220&&r[1]<240);assert.equal(r[2],false);

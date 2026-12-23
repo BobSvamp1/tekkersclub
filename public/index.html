@@ -3454,7 +3454,7 @@ const labD=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),kitD=(a,b)=>labD(kit
 const KIT_MIX={stripes:.5,hoops:.5,halves:.5,quarters:.5,checks:.5,fade:.45,pinstripes:.2,sash:.25,chevron:.2,band:.25,panels:.3};
 function kitShirt(k){const m=KIT_MIX[k.pat]||0,a=kitLab(k.body),b=kitLab(k.pc||k.body),c=kitLab(k.sl||k.body);return a.map((v,i)=>(v*(1-m)+b[i]*m)*.8+c[i]*.2)}
 /* contrast between two teams from the match camera: the shirt as a whole, and any big area in the same colour counts against it */
-function kitGap(a,b){const cs=k=>[k.body,...((KIT_MIX[k.pat]||0)>=.3?[k.pc]:[])];let mn=999;for(const x of cs(a))for(const y of cs(b))mn=Math.min(mn,kitD(x,y));return Math.min(labD(kitShirt(a),kitShirt(b)),mn+15)}
+function kitGap(a,b){const cs=k=>[k.body,...((KIT_MIX[k.pat]||0)>=.3?[k.pc]:[])];let mn=999;for(const x of cs(a))for(const y of cs(b))mn=Math.min(mn,kitD(x,y));const p=kitShirt(a),q=kitShirt(b);/* two hues that are equally dark run together on small players, teal on green for example */return Math.min(labD(p,q)-clamp((24-Math.abs(p[0]-q[0]))*.45,0,10),mn+15)}
 /* the whole outfit: black shirt and green shorts against green shirt and black shorts is the same two colours from the match camera.
    So their shirt also has to differ from your shorts, their shorts from your shirt, and neither may vanish into the grass */
 function kitGapAll(a,b){return Math.min(kitGap(a,b),kitD(a.body,b.shorts)+8,kitD(a.shorts,b.body)+14,kitD(b.body,'#6fa04a')+10)}
@@ -3467,7 +3467,7 @@ function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].flatMap(
  /* keepers stand out from both teams and from each other */
  const gk=(k,o)=>{const no=[ka.body,kb.body,o].filter(Boolean),d=c=>Math.min(...no.map(n=>kitD(n,c)));return d(k.gk)>=40?k.gk:['#b9f23d','#ff8a1f','#ec4899','#22d3ee','#a78bfa','#facc15'].reduce((m,c)=>d(c)>d(m)?c:m,k.gk)};ka.gk=gk(ka,null);kb.gk=gk(kb,ka.gk);return[ka,kb]}
 /* the referee wears black unless a team is dark, then yellow, pink or light blue */
-function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c))),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
+function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),gs=(M.kits||[]).map(k=>k.gk).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c)),/* nor may he be taken for a keeper */...gs.map(t=>kitD(t,c)+12)),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
  M.refK=c==='#1d2026'?{body:c,trim:'#e9c443',shorts:c,sock:c,gk:c}:{body:c,trim:'#1d2026',shorts:'#1d2026',sock:'#1d2026',gk:c}}return M.refK}
 const g3Walk=()=>{M.introE=6000;M.pl.forEach(p=>{p.x=(-7.6-(10-p.slot)*1.35)/68;p.y=.5+(p.side?.0115:-.0115);p.force=[p.x,p.y]});M.ref.x=-7/68;M.ref.force=[M.ref.x,.5]};
 function startMatch(A,B,opt,cb){
