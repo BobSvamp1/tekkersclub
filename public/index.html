@@ -2268,7 +2268,7 @@ function h3Go(){const box=$('#view .ec-hs');if(!box||cur!=='hq'||!HQ||M)return;
 /* after a change: new shirts at once, a new pitch or new stands only when something there changed */
 function h3Sync(){if(!H3||!HQ)return;const d=HQ.d,m=H3.m,g=m.g3,pt=hqSub()==='col'?HQ.part:null;m.st=d.st;m.A.name=d.name;
  m.kits[0]=kitM(d.kits[HQ.kw]);m.pl[1].gone=pt==='gk'?1:0;m.pl[2].gone=pt==='gk'?0:1;m.crest=hqClub();m.bhide=HQ.tab!=='kits';
- for(const t of g.shirt.values())g.gl.deleteTexture(t);g.shirt.clear();for(const p of m.pl)p._c=null;H3.hot=performance.now()+1500;
+ for(const t of g.shirt.values())g.gl.deleteTexture(t);g.shirt.clear();for(const p of m.pl)p._c=p._k=null;H3.hot=performance.now()+1500;
  const k=h3Key(),gr=h3Gr();if(k===H3.key&&gr===H3.gr)return;clearTimeout(H3.tm);
  H3.tm=setTimeout(()=>{if(!H3||!HQ)return;const all=k!==H3.key;H3.key=k;H3.gr=gr;const kw=m.kits[0];m.kits[0]=kitM(HQ.d.kits.h);h3In(()=>{drawStatic();if(all)h3Scene(g);else{g.gl.deleteTexture(g.tGround);g.tGround=g3Tex(g.gl,m.bg,{aniso:16})}});m.kits[0]=kw;m.bg=null},all0(k)?90:0)}
 const all0=k=>H3&&k!==H3.key;
@@ -2692,7 +2692,7 @@ function tire(M){for(const s of[0,1]){const q=M.sq[s],t=M.tc[s],k=(t.m==='att'?1
  q.xi.forEach((id,i)=>{if(!M.mods[s][i])return;M.sta[s][i]=Math.max(0,M.sta[s][i]-(i===0?.12:.62*(1.3-P[id].st[5]/200)*k))})}if(M.min%5===0)recalc(M)}
 const canSub=(M,s)=>M.subs[s]<3;
 const benchOf=(M,s)=>{const q=M.sq[s];return(q.bench||[]).filter(id=>id!=null&&!q.xi.includes(id)&&!M.out[s].includes(id))};
-function doSub(M,s,i,id,ai){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id]);p._c=null;p.g3=null;p.look3=null}}
+function doSub(M,s,i,id,ai){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id]);p._c=null;p._k=null;p.g3=null;p.look3=null}}
  feed(M,`${s?esc(q.ab)+' substitution':'Substitution'}: ${esc(P[id].last)} replaces ${esc(P[out].last)}.`,'sub');
  let bj=-1,bf=fit(P[id],slotPos(q,i))+.05;if(ai)M.mods[s].forEach((m,j)=>{if(m!==0)return;const f=fit(P[id],slotPos(q,j));if(f>bf){bf=f;bj=j}});
  if(bj>=0){const ps=slotPos(q,bj);swapSlots(M,s,i,bj);feed(M,`${esc(P[id].last)} fills the gap at ${ps}.`,'sub')}recalc(M)}
@@ -4290,7 +4290,7 @@ let G3FOLD=null;function g3Fold(){if(G3FOLD)return G3FOLD;const W=512,H=256,c=g3
  for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i++)h[i]+=.16*Math.sin(q*TP*9+2.2*Math.sin(y*.031))*Math.sin(y*.052+1.4*Math.sin(q*TP*4))+.10*Math.sin(q*TP*21+y*.06);
  /* lit from above and a little from one side */for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i++){const u=h[(y?y-1:0)*W+q]-h[(y<H-1?y+1:y)*W+q],v=h[y*W+(q+W-1)%W]-h[y*W+(q+1)%W],e=clamp((y-22)/26,0,1);im.data[i*4+3]=255*clamp(.84-(u*.62+v*.42)*e*.95+.030*h[i]*e,.58,1)}
  x.putImageData(im,0,0);return G3FOLD=c}
-function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?null:p.side?M.B:M.A,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':''))+(big?'b':'');if(big&&g.shU)g.shU.set(key,g.frame);if(g.shirt.has(key))return g.shirt.get(key);
+function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?null:p.side?M.B:M.A,key=(p.ref?'ref':p.side+'-'+p.slot+(p.slot===0?'g':'')+'-'+p.id)+(big?'b':'');if(big&&g.shU)g.shU.set(key,g.frame);if(g.shirt.has(key))return g.shirt.get(key);
  const kit=p.ref?refKit():M.kits[p.side],gk=p.slot===0&&!p.ref,Q=big?4:2,c=g3Cv(256*Q,128*Q),x=c.getContext('2d'),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim;x.scale(Q,Q);
  x.fillStyle=body;x.fillRect(0,0,256,128);
  if(!gk&&!p.ref&&kit.pat&&kit.pat!=='plain'){for(const ox of[0,128]){x.save();x.beginPath();x.rect(ox,0,128,128);kitPat(x,kit,ox-2,12,132,0,0,118);x.restore()}}
@@ -6445,7 +6445,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
   if(D.k==='ko'){const own=e2oy(p.side),sg=Math.sign(own-52.5);if((e.ty-52.5)*sg<1)e.ty=52.5+sg*1.5;if(p.side!==D.s&&e2h(e.tx-34,e.ty-52.5)<10){const a=Math.atan2(e.tx-34,e.ty-52.5);e.tx=34+Math.sin(a)*10.5;e.ty=52.5+Math.cos(a)*10.5}
    if(!D.mate){/* a second forward stands beside the taker, or a midfielder in a side with one striker */const T=e2Team(D.s).filter(q=>q!==tk&&q.slot>0);D.mate=T.find(q=>q.e.role==='ATT')||T.find(q=>q.e.role==='MID')||T[0]}if(p===D.mate){e.tx=34+2.8;e.ty=52.5+sg*.7}
    else if(p.side===D.s&&e2h(e.tx-34,e.ty-52.5)<9.6){/* everyone else waits outside the circle, as at a real kick-off */let a=Math.atan2(e.tx-34,e.ty-52.5);if(Math.cos(a)*sg<.15)a=Math.atan2(Math.sin(a)||(p.slot%2?1:-1),sg*.15);e.tx=34+Math.sin(a)*9.8;e.ty=52.5+Math.cos(a)*9.8}}
-  if((D.k==='corner'||D.k==='fk')&&p.slot===0&&p.side!==D.s&&!D.gkPt&&e2h(D.x-34,D.y-e2oy(p.side))<36){D.gkPt=1;setPose(p,'point',1400,D.x>34?1:-1)}
+  if((D.k==='corner'||D.k==='fk')&&p.slot===0&&p.side!==D.s&&!D.gkPt&&(!p.pose||p.pose==='ready')&&e2h(D.x-34,D.y-e2oy(p.side))<36){D.gkPt=1;setPose(p,'point',1400,D.x>34?1:-1)}
   if(D.k==='corner'||(D.k==='fk'&&!D.direct&&e2h(D.x-34,D.y-e2gy(D.s))<36)){const gy=e2gy(D.s),dir=e2dir(D.s);
    if(p.side===D.s&&p.slot>0&&e.role!=='DEF'){const spots=[[30,6],[38,7],[34,11],[27,12],[42,12]],i=p.slot%5;e.tx=spots[i][0];e.ty=gy-dir*spots[i][1]}
    if(p.side!==D.s&&p.slot>0&&e.role!=='ATT'){const spots=[[31,4],[37,4],[34,8],[29,10],[39,10],[34,13]],i=p.slot%6;e.tx=spots[i][0];e.ty=gy-dir*spots[i][1]}}

@@ -1105,3 +1105,11 @@ test('a living head is not kept under the name tick() uses for the way a player 
   const f=h.slice(h.indexOf('function hdMake('),h.indexOf('function hdFill('));
   assert.match(t,/p\.hd=null/);assert.match(f,/p\.hdH=hdMake\(/);assert.doesNotMatch(f.replace(/\/\*[\s\S]*?\*\//g,''),/\.hd=|p\.hd\b/);
 });
+test('a substitute gets his own skin and his own name on the shirt, and Edit club repaints shorts, sleeves and socks',()=>{
+  assert.equal(run(`(()=>{window.setup(5,75,75,1);const p=pl(0,9);p._k=[1];doSub(M,0,9,P.find(q=>!M.sq[0].xi.includes(q.id)&&q.pos==='ST').id);return p._k})()`),null);
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.match(h,/function g3Shirt\([^\n]*key=[^;]*p\.id/);assert.match(h,/for\(const p of m\.pl\)p\._c=p\._k=null;H3\.hot/);
+});
+test('a keeper who tips the ball behind gets up before he points at the corner',()=>{
+  assert.deepEqual(run(`(()=>{window.setup(5,75,75,1);const E=M.e2,k=pl(1,0),o=[];E.dead=null;setPose(k,'dive',1200,1);e2Restart('corner',0,.6,.6);for(let i=0;i<150;i++){e2Tick(16,0);if(o[o.length-1]!==k.pose)o.push(k.pose)}return o.filter(Boolean).slice(0,2)})()`),['dive','point']);
+});
