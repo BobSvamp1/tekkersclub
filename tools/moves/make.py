@@ -13,6 +13,7 @@ def clips():
   for k,a in dict(walk=('35_01',),jog=('16_36',),run=('35_24',),fast=('104_48',),back=('141_31','back',.5,2.3),side=('78_29','face',.45,1.42)).items():C[k]=loop(*a)
   C['drive']=shot('10_05',2.02,3.2,2.50,60,face=np.radians(-6));C['power']=shot('10_03',.66,1.85,1.13,60,face=np.radians(-4));C['pass']=shot('11_01',2.95,4.0,3.38,60,face=np.radians(-11));C['loft']=shot('10_02',2.44,3.6,2.92,60,face=np.radians(-8))
   C['jump']=shot('13_39',.95,2.5,1.3,40);C['fall']=shot('127_23',.28,2.35,None,40,ground=False) if False else shot('127_23',.28,2.35,None,40)
+  C['open']=shot('113_23',1.0,7.0,None,24,s=3);C['face']=shot('79_57',.85,3.3,None,20,s=3);C['hips']=shot('120_05',.0,1.75,None,20,s=3);C['what']=shot('143_33',.3,2.5,None,20,s=3);C['urge']=shot('79_93',1.75,8.95,None,24,s=3)
   a=shot('90_18',.55,1.22,None,40);b=shot('127_23',1.12,2.35,None,40);F=9;q=np.concatenate([a['q'][:-F],a['q'][-F:],b['q'][F:]]);n=len(a['q'])
   for i in range(F):
     w=(i+1)/(F+1);u,v=a['q'][n-F+i],b['q'][i];g=np.where(((u*v).sum(-1)<0)[:,None],-1,1);z=u*(1-w)+v*g*w;q[n-F+i]=z/np.linalg.norm(z,axis=-1,keepdims=True)
