@@ -1,0 +1,1 @@
+How public/models/moves.bin was made: motion capture from mocap.cs.cmu.edu (free for commercial use, created with funding from NSF EIA-0196217), BVH conversion by B. Hahne, retargeted to the game skeleton.

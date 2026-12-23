@@ -484,6 +484,18 @@ if(!count){
   const O=JSON.parse(run("(()=>{window.setup(716,75,75,1);const p=pl(1,7);return JSON.stringify(Object.keys(g3Rig(p,g3Pose(p,500,16))))})()"));
   for(const k of h.bones)assert.ok(O.includes(k),k);
  });
+ test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<160*1024);
+  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
+   for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
+   window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
+   for(const [pose,v] of [[null,0],[null,1.5],[null,4],[null,8],['kick',4],['fall',3],['header',2],['slide',6],['dive',0],['cheer',5]]){const p=pl(1,7);p.g3=null;p.pose=pose;p.pt=0;p.pd=pose==='kick'?300:900;p.dd=1;let last=null;
+    for(let i=0;i<60;i++){const t=1000+i*16;p.vx=v/68000;p.vy=0;p.x+=p.vx*16;p.pt+=16;if(p.pt>=p.pd)p.pose=null;const J=g3Pose(p,t,16),O=g3Rig(p,J);for(const k in O)for(const q of O[k])if(!Number.isFinite(q))out.nan++;
+     const y=Math.min(O.ftL[13],O.ftR[13]);if(i>20&&!pose)out.low=Math.min(out.low,y);const H=[O.head[12]-p.x*68,O.head[13],O.head[14]-p.y*105];if(last&&i>2)out.jump=Math.max(out.jump,Math.hypot(H[0]-last[0],H[1]-last[1],H[2]-last[2]));last=H}}
+   MVLIB=null;return JSON.stringify(out)})()`));
+  assert.equal(r.bad,0);assert.equal(r.nan,0);for(const k of['idle','alert','walk','jog','run','fast','back','side','drive','power','pass','loft','jump','fall','back2'])assert.ok(r.names.includes(k),k);
+  assert.ok(r.low>.03&&r.low<.12,'feet '+r.low);assert.ok(r.jump<.45,'head jump '+r.jump);
+ });
  test('hips oppose the shoulders and recovery blending never leaks across replay cuts',()=>{
   const [hip,tw,first,finished,replayed]=run(`(()=>{
    window.setup(715,75,75,1);
