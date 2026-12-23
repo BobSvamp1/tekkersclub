@@ -334,6 +334,9 @@ export class Store extends DurableObject {
       if (this.one("SELECT 1 AS x FROM users WHERE ulow=?", username.toLowerCase())) return json({ error: "username_taken" }, 409);
       if (this.one("SELECT 1 AS x FROM users WHERE email=?", email)) return json({ error: "email_taken" }, 409);
       const id = "u" + rand(8), salt = rand(16), hash = await pbkdf2(pw, salt);
+      // the same name may have been taken while the password was hashed
+      if (this.one("SELECT 1 AS x FROM users WHERE ulow=?", username.toLowerCase())) return json({ error: "username_taken" }, 409);
+      if (this.one("SELECT 1 AS x FROM users WHERE email=?", email)) return json({ error: "email_taken" }, 409);
       this.sql.exec("INSERT INTO users(id,username,ulow,email,salt,hash,created) VALUES(?,?,?,?,?,?,?)", id, username, username.toLowerCase(), email, salt, hash, Date.now());
       return json({ token: await this.session(id), user: { id, username, email }, save: null });
     }
@@ -367,10 +370,12 @@ export class Store extends DurableObject {
       if (pw.length < 8 || pw.length > 200) return json({ error: "bad_password" }, 400);
       const r = this.one("SELECT * FROM resets WHERE th=?", th);
       if (!r || r.exp < Date.now()) return json({ error: "reset_expired" }, 400);
-      const salt = rand(16);
-      this.sql.exec("UPDATE users SET salt=?,hash=? WHERE id=?", salt, await pbkdf2(pw, salt), r.uid);
+      const salt = rand(16), hash = await pbkdf2(pw, salt);
+      if (!this.one("SELECT 1 AS x FROM resets WHERE th=?", th)) return json({ error: "reset_expired" }, 400); // used while hashing
+      this.sql.exec("UPDATE users SET salt=?,hash=? WHERE id=?", salt, hash, r.uid);
       this.sql.exec("DELETE FROM resets WHERE uid=?", r.uid);
       this.sql.exec("DELETE FROM sessions WHERE uid=?", r.uid); // sign out everywhere
+      this.sql.exec("DELETE FROM push WHERE uid=?", r.uid); // a device links itself again when it signs in
       const u = this.one("SELECT * FROM users WHERE id=?", r.uid);
       return json({ token: await this.session(u.id), user: pub(u), save: this.saveMeta(u.id) });
     }
@@ -523,6 +528,7 @@ export class Store extends DurableObject {
     }
 
     if (route === "POST delete") {
+      if (this.limited(u.id, "del", 10, 36e5)) return json({ error: "slow_down" }, 429);
       const pw = String(b.password || "");
       if (!same(await pbkdf2(pw, u.salt), u.hash)) return json({ error: "wrong_login" }, 401);
       for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, u.id);
