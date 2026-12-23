@@ -1108,6 +1108,12 @@ test('nobody can hold up a set piece for ever, live or not',()=>{
    e2Restart(k,1-(on?0:1),k==='pen'?34:.6,k==='pen'?e2gy(on?1:0)+(e2gy(on?1:0)?-11:11):k==='throw'?50:e2gy(on?1:0)?104.4:.6);let t=null;for(let i=0;i<60*30;i++){e2Tick(1000/60,i*16.7);if(t==null&&!(E.dead&&E.dead.k===k))t=E.t}out.push(t==null?0:t>14&&t<27?1:t)}M.on=null;M.ctl=M.ctl2=null;return out})()`);
   assert.deepEqual(r,[1,1,1,1,1,1]);
 });
+test('after a goal the scorer slides or leaps, his team-mates gather round him, and all of it is over at the kick-off',()=>{
+  const r=run(`(()=>{const out=[];for(const cel of[1,2])for(const s of[0,1])for(const[x,y]of[[30,9],[63,6],[34,24]]){window.setup(50+s,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);const q=pl(s,9);E.dead=null;E.kick=null;E.pass=null;E.shot=null;q.pose=null;q.e.x=x;q.e.y=s?105-y:y;E.lt=q;E.lts=s;E.chain=[];E.ball.y=e2gy(s);e2Goal(E,s,35);const D=E.dead;D.cel=cel;D.cu=1;
+   let slid=0,ring=0,sep=99,ko=0;for(let i=0;i<60*20;i++){e2Tick(1000/60,i*16.7);const sc=D.scorer;if(sc.pose==='kneeslide')slid=1;if(E.dead===D){const L=M.pl.filter(p=>p.pose==='huddle'&&p!==sc);if(L.length>ring)ring=L.length;if(D.t>6&&L.length)sep=Math.min(sep,...L.map(p=>e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)))}else{ko=E.dead?E.dead.k==='ko':1;break}}
+   out.push([slid===(cel===1?1:0),ring>=2,sep>.5&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
+  assert.deepEqual(r,Array(12).fill([true,true,true,true,true]));
+});
 test('the keeper cannot keep the ball: after six seconds he sends it long, from his hands and from his feet',()=>{
   const r=run(`(()=>{const out=[];for(const hand of[1,0])for(let z=0;z<4;z++){window.setup(40+z,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);E.dead=null;E.own=null;E.shot=null;E.kick=null;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};
    const g=pl(0,0);g.pose=null;g.e.x=34;g.e.y=99;for(const q of M.pl)if(q.side)q.e.y=Math.min(q.e.y,60);E.ball.x=34;E.ball.y=99;E.ball.z=0;if(hand)e2Restart('gkh',0,34,99,g);else{E.own=g;g.e.got=E.t}
