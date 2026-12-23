@@ -4074,7 +4074,7 @@ function g3Mesh(gl,G,inst){const vao=gl.createVertexArray();gl.bindVertexArray(v
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(G.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return m}
 function g3Tex(gl,cv,o){o=o||{};const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const w=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);
- const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(o.aniso||8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t}
+ /* the driver is asked for its limit once: every question makes the page wait for the graphics thread */let an=gl._an;if(an===undefined){const e=gl.getExtension('EXT_texture_filter_anisotropic');an=gl._an=e?[e.TEXTURE_MAX_ANISOTROPY_EXT,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)]:null}if(an)gl.texParameterf(gl.TEXTURE_2D,an[0],Math.min(o.aniso||8,an[1]));return t}
 const g3Cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 
 /* ---------- the stadium: stands with a crowd, roofs with light rails, goals with nets, boards, flags, dugouts ---------- */
