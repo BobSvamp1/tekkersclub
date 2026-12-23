@@ -5857,7 +5857,7 @@ function e2Move(E,dt){
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);
   e2Balance(p,prevX,prevZ,e.vx,e.vy,speed,dt,locked,balanceGain);
   if(!locked)p.ph+=speed*dt/strideLength(speed,p.drive,p.cut)*Math.PI*2;
-  e.x=e2cl(e.x+e.vx*dt,-12,80);e.y=e2cl(e.y+e.vy*dt,-4,109)}
+  e.x=e2cl(e.x+e.vx*dt,-3.7,71.7);e.y=e2cl(e.y+e.vy*dt,-3.7,108.7);/* the boards stop him */if(e.x===-3.7||e.x===71.7)e.vx=0;if(e.y===-3.7||e.y===108.7)e.vy=0}
  e2Contacts(E,dt);
 }
 /* how fast outfield players run, for both teams: 1 is the old speed */
