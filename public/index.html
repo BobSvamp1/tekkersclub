@@ -4182,7 +4182,7 @@ function g3FaceMesh(){
  for(const d of[-1,1]){/* ears, in the plain skin at the foot of the picture */const E=g3Sph(.02,10,0,Math.PI,1.6,1);for(let i=0;i<E.p.length;i+=3){E.p[i]*=.42;E.p[i]+=.006*g3Gs(E.p[i+2],.01)*-d}E.u=E.u.map((v,i)=>i%2?.985:.2);const m=g3M();g3T(m,d*.0935,-.016,-.008);g3RY(m,d*.35);g3RZ(m,-d*.12);g3Add(G,E,m,[.97,.97,.97])}
  return G}
 /* hair grows out of the same skull. top, side: thickness; n: how curly; low: how far down the neck; fr: fringe */
-const G3HS={a:{t:.019,s:.005,n:.0045},c:{t:.034,s:.009,n:.0115},C:{t:.036,s:.027,n:.0125,low:.02,ear:1},s:{t:.028,s:.012,n:.004,sw:1},w:{t:.03,s:.021,n:.006,low:.03,ear:1,sw:.6},q:{t:.025,s:.008,n:.004,q:.024},k:{t:.014,s:.01,n:.0025,low:.012},f:{t:.026,s:.005,n:.003},o:{t:.058,s:.05,n:.009,low:.012,ear:1},h:{t:.058,s:.005,n:.004},m:{t:.027,s:.014,n:.005,fr:.036,low:.012},r:{t:.011,s:.009,n:0,rd:.0055,low:.01},t:{t:.03,s:.01,n:.017},d:{t:.016,s:.012,n:.006,fr:.004,ear:1},l:{t:.026,s:.022,n:.004,ear:1,low:.02},L:{t:.034,s:.034,n:.012,ear:1,low:.02},u:{t:.013,s:.01,n:.0025,low:.01},z:{t:.003,s:.002,n:0,mo:.055}};
+const G3HS={a:{t:.019,s:.005,n:.0045},c:{t:.034,s:.009,n:.0115},C:{t:.036,s:.027,n:.0125,low:.02,ear:1},s:{t:.028,s:.012,n:.004,sw:1},w:{t:.03,s:.021,n:.006,low:.03,ear:1,sw:.6},q:{t:.025,s:.008,n:.004,q:.024},k:{t:.014,s:.01,n:.0025,low:.012},f:{t:.022,s:.005,n:.0090},o:{t:.058,s:.05,n:.009,low:.012,ear:1},h:{t:.040,s:.006,n:.0095},m:{t:.027,s:.014,n:.005,fr:.036,low:.012},r:{t:.011,s:.009,n:0,rd:.0055,low:.01},t:{t:.03,s:.01,n:.017},d:{t:.016,s:.012,n:.006,fr:.004,ear:1},l:{t:.026,s:.022,n:.004,ear:1,low:.02},L:{t:.034,s:.034,n:.012,ear:1,low:.02},u:{t:.013,s:.01,n:.0025,low:.01},z:{t:.003,s:.002,n:0,mo:.055}};
 function g3HairMesh(st){const h=G3HS[st];if(!h)return null;
  const n=47,rows=17,line=a=>{const b=Math.abs(a);return g3Ip(b,[0,.7,1.1,1.45,1.75,2.2,Math.PI],[.094-(h.fr||0)*.9,.082-(h.fr||0)*.75,.044,h.ear?-.02:-.004,h.ear?-.038:.012,-.066-(h.low||0),-.084-(h.low||0)])};
  const G=g3Grid(rows,n,(j,k)=>{const a=g3Az(k,n),t=j/(rows-1),lo=line(a)+(.0045*Math.sin(a*23)+.003*Math.sin(a*41+1))*g3Gs(a,1.1),y=.1349+(lo-.1349)*Math.pow(t,1.15),q=g3Skull(a,Math.max(-.128,y)),c=Math.cos(a),sn=Math.sin(a);
@@ -5099,7 +5099,7 @@ void main(){vec3 p=aP.xyz*2.,n=aN.xyz;
  /* uT: thickness top, side, curl, sweep. uK: quiff, mohawk, rows, flat top. uF: comb back, lean, , */
  float y=p.y-uHead.x;y*=y>0.?uHead.y:.92;vec2 q=vec2(p.x,p.z-uHead.z);float a=atan(q.x,q.y),d=y-line(abs(a)),up=clamp((y-.028)/.075,0.,1.);up=up*up*(3.-2.*up);
  float c=cos(a),T=mix(uT.y,uT.x,up)+uK.x*max(0.,c)*up*(.55+.45*gs(y-.1,.03))+uT.w*.008*sin(a)*up;
- float f=uT.z>.008?92.:58.,w=sin(p.x*f+1.7*sin(p.z*47.))*sin(p.z*f*.93+y*31.+1.2*sin(p.x*51.))+.6*sin(p.x*39.-p.z*33.+y*44.);T+=uT.z*w*.75;
+ float f=uT.z>.008?92.:58.,w=sin(p.x*f+1.7*sin(p.z*47.))*sin(p.z*f*.93+y*31.+1.2*sin(p.x*51.))+.6*sin(p.x*39.-p.z*33.+y*44.);T+=min(uT.z*.75,max(T,0.)*.42)*w;
  T+=uK.y*gs(p.x,.017)*clamp((y-.02)/.06,0.,1.)+uK.w*up*min(1.,length(q)/.05);
  if(uK.z>0.)T*=.45+.55*abs(sin(p.x*105.));
  float ed=clamp(d/(c>.2?.058:.026),0.,1.);T*=.05+.95*pow(ed,.8);
