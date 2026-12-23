@@ -2281,7 +2281,7 @@ function h3Cam(asp){const t=HQ.tab,q=hqSub(),w=asp<1.500;
  if(t==='kits'){const z=w?1:.92;return q==='co'?[[34,2.250,30+4.300*z],[34,2.020,30],24]:[[34,1.750,30+(w?8:7)],[34,w?1.330:1.300,30],26]}
  if(t==='badge')return[[34,7,76],[34,9,0],38];
  return{gr:w?[[34,74,132],[34,0,50],38]:[[34,50,116],[34,0,52],40],tifo:[[34,8,33],[34,6.500,-10],w?52:40],ad:[[27,2.600,16],[42,1.100,-5],44],fans:[[52,9,50],[2,6,8],46],goal:HQ.last==='fl'?[[62.500,2.300,6.200],[67.600,1.350,0],36]:[[43.500,3.200,12],[33.600,1.250,-.5],w?48:42]}[q]}
-function h3Draw(now){const m=H3.m,cv=H3.cv,r=cv.getBoundingClientRect(),dt=Math.min(60,now-(H3.last||now));H3.last=now;if(!r.width)return;m.geo.W=r.width;m.geo.H=r.height;m.geo.dpr=1;
+function h3Draw(now){const m=H3.m,cv=H3.cv,r=cv.getBoundingClientRect(),dt=Math.min(60,now-(H3.last||now));H3.last=now;if(!r.width)return;m.geo.W=r.width;m.geo.H=r.height;m.geo.dpr=Math.min(2,window.devicePixelRatio||1);/* a small picture, but sharp */
  const T=h3Cam(r.width/r.height),C=H3.cam||(H3.cam={e:T[0].slice(),a:T[1].slice(),f:T[2]}),still=matchMotion.matches,f=still?1:1-Math.exp(-dt*.005);
  for(let i=0;i<3;i++){C.e[i]+=(T[0][i]-C.e[i])*f;C.a[i]+=(T[1][i]-C.a[i])*f}C.f+=(T[2]-C.f)*f;
  if(Math.abs(T[0][2]-C.e[2])+Math.abs(T[0][1]-C.e[1])>.05)H3.hot=now+200;
