@@ -5823,7 +5823,7 @@ function meMark(c,x,y,w){const h=w*1.1,tri=()=>{c.beginPath();c.moveTo(x-w,y-h);
 /*E2>*/
 /* ================= Engine 2: real-time football. Players read the game and decide; the score is what happens on the pitch ================= */
 /* metres and seconds; side 0 attacks towards y=0, side 1 towards y=105 */
-const E2C={SPD:1.4,LEN:420,PLAY:320,/* your matches: 2 x 2 minutes with stoppage time (320 / 1.4 = 229 s for 90') */GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
+const E2C={SPD:1.4,HOLD:8.4,/* six seconds of real time */LEN:420,PLAY:320,/* your matches: 2 x 2 minutes with stoppage time (320 / 1.4 = 229 s for 90') */GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
 const e2gy=s=>s?105:0,e2oy=s=>s?0:105,e2dir=s=>s?1:-1;
 const e2h=(x,y)=>Math.sqrt(x*x+y*y),e2cl=(v,a,b)=>v<a?a:v>b?b:v,e2rn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return(u-2)*1.73};
 function e2Role(s,i){const r=slotPos(M.sq[s],i)||'CM';return r==='GK'?'GK':/B$|CB|WB/.test(r)?'DEF':/ST|CF|LW|RW/.test(r)?'ATT':'MID'}
@@ -5871,7 +5871,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E)}
  const live=E.shot&&!E.shot.done;if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
-  if(!M.paused){e2Mark(E);e2Step(E,1/60)}
+  if(!M.paused){e2Mark(E);e2KeeperWait(E);e2Step(E,1/60)}
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
  }
  e2Sync(E);e2Anim(dt)}
@@ -6874,6 +6874,13 @@ function e2SwingTo(s,tk,x,y){const v=p=>e2h(p.e.x-x,p.e.y-y)-(P[p.id].st[5]-70)*
 function e2Swing(E,tk,x,y){const s=tk.side,g=e2gy(s),dx=x-tk.e.x,dy=y-tk.e.y;/* which way is goalwards, seen along the flight */const bend=Math.sign(dx*(g-y)-dy*(34-x))||1;
  e2Act(E,tk,{k:'pass',mode:'l',cross:1,air:1,bend,to:e2SwingTo(s,tk,x,y),tx:x,ty:y,d:e2h(dx,dy)})}
 function e2CtlLabels(att,C=M.ctl){if(!C)return;const mode=att==='cor'?'cor':att?'att':'def';if(C.mode===mode)return;C.mode=mode;C.charge=null;C.skD=null;if(C!==M.ctl)return;const bs=M.el.querySelectorAll('.pad .pbt button');if(bs.length){bs[0].firstChild.textContent=mode==='cor'?'Cross':att?'Shoot':'Switch';bs[1].textContent=att?'Skill':'Slide';bs[2].textContent=mode==='cor'?'Short':att?'Pass':'Tackle'}}
+/* the last three seconds are counted down over his head */
+function e2Count(p,lf){const n=Math.ceil(lf/E2C.SPD);if(n>0&&n<4&&p.side===0)p.tag={t:String(n),c:'#ffd24a',life:600,mv:1}}
+/* waited too long: he hits it long towards the man furthest up who is onside */
+function e2Hoof(E,p,hand){p.tag=null;const s=p.side,dir=e2dir(s),ln=e2OffLine(E,s),up=q=>(q.e.y-p.e.y)*dir,L=e2Team(s).filter(q=>q!==p&&q.slot&&!e2Locked(q)&&!e2IsOff(E,q,ln)&&up(q)>18).sort((a,b)=>Math.abs(up(a)-46)-Math.abs(up(b)-46)),q=L[0],x=q?q.e.x:34,y=q?q.e.y:p.e.y+dir*45;
+ e2Act(E,p,{k:'pass',mode:'l',...(hand?{punt:1}:{}),to:q||null,tx:x,ty:y,d:e2h(x-p.e.x,y-p.e.y)})}
+/* the same six seconds with the ball at his feet */
+function e2KeeperWait(E){const p=E.own;if(!p||p.slot||E.dead||E.kick||E.so||!e2CtlOf(p.side)||p.e.got==null)return;const lf=E2C.HOLD-(E.t-p.e.got);e2Count(p,lf);if(lf<=0&&!e2Locked(p)){const C=e2CtlOf(p.side);C.press=C.charge=null;p.e.got=E.t;e2Hoof(E,p,0)}}
 function e2CtlSet(E,D,tk){const sd=D.s,C=e2CtlOf(sd);if(!sd&&C.tagd&&C.tagd!==tk&&C.tagd.tag&&C.tagd.tag.t==='You')C.tagd.tag=null;C.tagd=tk;C.me=tk;e2CtlLabels(D.k==='corner'?'cor':1,C);if(!sd)tk.tag={t:'You',c:'#7fd3ff',life:400};
  if(D.ctlThrow){if(E.t-D.ctlThrow.t<.48)return true;const c=D.ctlThrow.c;D.ctlDone=1;D.go=1;E.dead=null;E.own=tk;E.kick={by:tk,t:0,k:'pass',mode:'l',throw:1,to:c.to,tx:c.tx,ty:c.ty};return true}
  /* penalties, free kicks and corners wait for a fresh press once the taker is ready */
@@ -6883,8 +6890,9 @@ function e2CtlSet(E,D,tk){const sd=D.s,C=e2CtlOf(sd);if(!sd&&C.tagd&&C.tagd!==tk
  const km=D.k==='ko'&&D.mate&&!D.mate.gone&&C.jy*-e2dir(sd)<.5?D.mate:null;if(km&&!sd){km.tag={t:P[km.id].last,c:'#ffd24a',life:260};tk.tag=null/* the names would overlap; the yellow ring shows who you are */}
  if(D.k==='pen'&&!sd)M.aimP=e2PenAim(C,C.charge!=null?Math.max(.3,Math.min(1,(performance.now()-C.charge)/900)):.3);if(D.k==='pen'&&C.press&&C.press!=='b')C.press=null;
  if(D.k==='corner'){if(!sd){M.corA=e2CorAim(C,sd,D.x);if(!D.hint){D.hint=1;e2CorTip(1)}const q=D.short;if(q&&!q.gone)q.tag={t:'Short',c:'#7fd3ff',life:260};const t=e2SwingTo(sd,tk,M.corA.x,M.corA.y);if(t&&t!==q)t.tag={t:P[t.id].last,c:'#ffd24a',life:260}}if(C.press!=='a'&&C.press!=='b')C.press=null}
- /* a live match cannot be held up: after 15 seconds the kick is taken as he stands */
- if(M.on==='host'&&!D.ctlThrow&&E.t-D.armT>15&&D.t>=D.wait){C.charge=null;C.press=D.k==='pen'||D.k==='corner'?'b':'a'}
+ /* no time-wasting: the keeper has six seconds with the ball in his hands, any other set piece about eleven. Then it is taken as he stands. The clock is stopped at a kick-off, so that one may wait, unless there is an opponent at the other end */
+ {const lim=D.gkh?E2C.HOLD:15,lf=lim-(E.t-D.armT);if(!E.so&&!D.ctlThrow&&(D.k!=='ko'||M.on==='host'))e2Count(tk,lf);if(D.gkh&&lf<=0&&D.t>=D.wait){C.press=C.charge=null;D.ctlDone=1;D.go=1;E.dead=null;E.own=tk;e2Hoof(E,tk,1);return true}}
+ if((M.on==='host'||D.k!=='ko'&&!E.so)&&!D.ctlThrow&&E.t-D.armT>15&&D.t>=D.wait){C.charge=null;C.press=D.k==='pen'||D.k==='corner'?'b':'a'}
  if(!C.press||C.charge!=null){D.t=Math.min(D.t,D.wait);return true}
  if(D.k==='corner'){const k=C.press,A=e2CorAim(C,sd,D.x),q=D.short&&!D.short.gone&&!e2Locked(D.short)?D.short:null;C.press=null;C.pw=null;D.ctlDone=1;D.go=1;E.dead=null;E.own=tk;if(!sd){M.corA=null;e2CorTip(0)}
   if(k==='a'&&q)e2Act(E,tk,{k:'pass',mode:'g',to:q,tx:q.e.x,ty:q.e.y,d:e2h(q.e.x-tk.e.x,q.e.y-tk.e.y)});else{e2Swing(E,tk,A.x,A.y);feed(M,`${nm(M,sd,tk.slot)} swings in the corner.`,'fl')}return true}
