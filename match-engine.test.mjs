@@ -1071,3 +1071,13 @@ test('a charge does not survive a pause, and a touch the phone takes away is not
 test('a header is timed by pressing Shoot as the ball arrives, also while the button is still down',()=>{
   assert.deepEqual(run(`(()=>{window.setup(5,75,75,1);M.ctl=${newC};const E=M.e2,p=pl(0,9),n=performance.now(),out=[];for(const [b,c] of [[null,null],[{k:'b',t:E.t},null],[null,n-100],[null,n-2000]]){M.ctl.buf=b;M.ctl.charge=c;out.push(e2Timed(E,p))}M.ctl=null;return out})()`),[false,true,true,false]);
 });
+
+test('live: nobody can hold up a set piece for ever; in other matches it waits',()=>{
+  const r=run(`(()=>{const out=[];for(const on of['host',null])for(const k of['corner','pen','throw']){window.setup(31,78,78,1);const E=M.e2;M.min=20;E.dead=null;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.ctl2=on?{jx:0,jy:0,me:null,press:null,mode:''}:null;M.on=on;LV={ev:[],seq:0};
+   e2Restart(k,1-(on?0:1),k==='pen'?34:.6,k==='pen'?e2gy(on?1:0)+(e2gy(on?1:0)?-11:11):k==='throw'?50:e2gy(on?1:0)?104.4:.6);let t=null;for(let i=0;i<60*30;i++){e2Tick(1000/60,i*16.7);if(t==null&&!(E.dead&&E.dead.k===k))t=E.t}out.push(t==null?0:t>14&&t<27?1:t)}M.on=null;M.ctl=M.ctl2=null;return out})()`);
+  assert.deepEqual(r,[1,1,1,0,0,0]);
+});
+test('a lighter 3D mode is left again after five calm matches',()=>{
+  const r=run(`(()=>{const m={},old=globalThis.localStorage;const f=new Function('localStorage',g3Lost.toString().replace(/^/,'const g3Lost=')+';const g3SetLost='+g3SetLost+';'+g3Calm+';g3SetLost(2);const o=[];for(let i=0;i<10;i++){g3Calm();o.push(g3Lost())}return o');return f({getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}})})()`);
+  assert.deepEqual(r,[2,2,2,2,1,1,1,1,1,0]);
+});
