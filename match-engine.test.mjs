@@ -1118,3 +1118,7 @@ test('the scorer\'s card: shown for the right player, counted per match, and mir
  assert.deepEqual([...r],[true,true,true]);
  assert.match(script,/lvEv\('g',s,name,ix\)/);assert.match(script,/a\[3\]>=0&&a\[3\]<22\?M\.pl\[\(a\[3\]\+11\)%22\]:null/);
 });
+test('standing still on the ball: even a weak defender takes it, while a moment to look up stays free',()=>{
+ const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9);M.ctl.me=o;E.own=o;E.stO=o;E.stT=.2;const a=e2Still(E,o);E.stT=1.4;const b=e2Still(E,o);E.stT=9;const c=e2Still(E,o),d=e2Still(E,pl(0,8));return [a,b,c,d]})()`);
+ assert.equal(r[0],0);assert.ok(r[1]>.5);assert.equal(r[2],.6);assert.equal(r[3],0);
+});
