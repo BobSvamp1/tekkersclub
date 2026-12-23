@@ -388,3 +388,8 @@ test('service worker: a picture that is missing offline is an error, not the web
   ctx.fetch=async()=>new Response('<!doctype html>',{headers:{'content-type':'text/html'}});await get('/portraits/2.webp');
   assert.ok(!store.has('https://test.invalid/portraits/2.webp'));
 });
+test('a player on the bench who goes straight into the eleven after an evolution changes places, he is not in the team twice',()=>{
+  const {run}=client();
+  const r=JSON.parse(run("(()=>{const pos=FORM[S.squad.f].map(s=>s.p),q=P.find(p=>!S.owned[p.id]&&pos.includes(p.pos));S.owned[q.id]=1;const old=S.squad.xi.slice();S.squad.bench=[q.id];ACT.evXI(q.id);const out=old.find(x=>!S.squad.xi.includes(x));return JSON.stringify({q:q.id,xi:S.squad.xi,bench:S.squad.bench,out})})()"));
+  assert.ok(r.xi.includes(r.q));assert.deepEqual(r.bench,[r.out]);
+});
