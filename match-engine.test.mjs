@@ -1041,11 +1041,20 @@ test('there is no 2D match: without a 3D picture the match stands still and says
 test('your corner: the ring decides where the ball comes down, from both flags and at both ends',()=>{
   const r=run(`(()=>{const out=[];for(const s of[0,1])for(const left of[1,0]){window.setup(90+s+left*2,78,78,1);const E=M.e2;M.min=20;E.dead=null;const C={jx:0,jy:0,me:null,press:null,mode:''};M.ctl=s?{jx:0,jy:0,me:null,press:null,mode:''}:C;M.ctl2=s?C:null;
    const f=s?-1:1,lx=left?.6:67.4;e2Restart('corner',s,lx,e2gy(s)?104.4:.6);C.w=0;let z=null,A=null;
-   for(let i=0;i<900;i++){/* up on the stick: the far post */C.jy=-f;if(!A&&E.dead&&E.dead.k==='corner'&&E.dead.arm&&i>200){A=e2CorAim(C,s,lx);C.press='b'}e2Tick(1000/60,i*16.7);if(E.pass&&E.pass.air){z=E.pass.air;break}}
-   out.push([!!z&&(z.x-34)*(lx<34?1:-1)>4,!!z&&Math.hypot(z.x-A.x,z.y-A.y)<4.5,Math.abs(A.y-e2gy(s))===8])}M.ctl=M.ctl2=null;return out})()`);
+   for(let i=0;i<900;i++){/* sideways on the stick: the far post */C.jx=lx<34?1:-1;if(!A&&E.dead&&E.dead.k==='corner'&&E.dead.arm&&i>200){A=e2CorAim(C,s,lx);C.press='b'}e2Tick(1000/60,i*16.7);if(E.pass&&E.pass.air){z=E.pass.air;break}}
+   out.push([!!z&&(z.x-34)*(lx<34?1:-1)>4,!!z&&Math.hypot(z.x-A.x,z.y-A.y)<4.5,Math.abs(Math.abs(A.y-e2gy(s))-8)<1e-9&&Math.abs(A.x-34)===9])}M.ctl=M.ctl2=null;return out})()`);
   assert.deepEqual(r,Array(4).fill([true,true,true]));
   const L=run('[20,34,45].map(d=>{const V=e2Lob(d,.1),F={ball:{x:0,y:0,z:.1,vx:V[0],vy:0,vz:V[1]}};while(F.ball.x<d)e2Ball(F,1/60);return F.ball.z})');
   for(const z of L)assert.ok(z>1.3&&z<2.7,String(z));
+});
+
+test('a corner is ready at once, with one job each and nobody on top of anyone else',()=>{
+  const r=run(`(()=>{const out=[];for(const ctl of[0,1])for(const s of[0,1])for(const lx of[.6,67.4])for(const gone of[0,2]){window.setup(70+s,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);E.dead=null;E.own=null;E.shot=null;
+   if(gone){pl(0,4).gone=1;pl(1,9).gone=1}M.ctl=ctl&&!s?{jx:0,jy:0,me:null,press:null,mode:''}:null;e2Restart('corner',s,lx,e2gy(s)?104.4:.6);const t0=E.t;let i=0;while(E.dead&&!E.dead.set&&i++<300)e2Tick(1000/60,0);e2Tick(1000/60,0);
+   const L=M.pl.filter(p=>!p.gone);let near=99;for(const p of L)for(const q of L)if(p!==q)near=Math.min(near,e2h(p.e.x-q.e.x,p.e.y-q.e.y));
+   const jobs=E.dead.plan.map(o=>o.p),out2=L.filter(p=>p.slot&&p!==E.dead.taker);
+   out.push([(E.t-t0)/E2C.SPD<.6,near>.7,new Set(jobs).size===jobs.length&&out2.every(p=>jobs.includes(p)),out2.every(p=>p.side!==s||Math.abs(p.e.y-e2gy(s))>4)])}M.ctl=null;return out})()`);
+  assert.deepEqual(r,Array(16).fill([true,true,true,true]));
 });
 
 test('a held shot goes harder and higher, and over the bar only in the red',()=>{
