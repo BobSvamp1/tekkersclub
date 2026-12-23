@@ -5305,14 +5305,14 @@ function hdMake(g,p,F,h){const c=hdCfg(F.id),gl=g.gl,n=h.n,H={g,id:F.id,c,B:h.P.
  /* the parts that never change are shared by every head; positions and normals (12 bytes a point) go through three small buffers in turn,
     so the phone never has to keep copies of one that is still being drawn */
  H.dyn=new Uint8Array(n*12);for(let i=0;i<n;i++)H.dyn.set(H.buf.subarray(i*28,i*28+12),i*12);H.buf=null;H.dv=new DataView(H.dyn.buffer);
- if(!g.hdS){g.hdS=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.hdS);gl.bufferData(gl.ARRAY_BUFFER,h.V,gl.STATIC_DRAW);gl.bindVertexArray(null);g.hdI=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,h.I,gl.STATIC_DRAW)}
+ const bd=G3SET&&G3SET.b;if(bd){if(!g.hdI){g.hdI=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,hdOrder(h),gl.STATIC_DRAW)}}else if(!g.hdS){g.hdS=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.hdS);gl.bufferData(gl.ARRAY_BUFFER,h.V,gl.STATIC_DRAW);gl.bindVertexArray(null);g.hdI=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,h.I,gl.STATIC_DRAW)}
  const pool=g.hdP||(g.hdP=[]);/* a fixed number of slots: the one unused longest is taken over */let sl=pool.length<(g.hdMax||3)+1?null:pool.slice().sort((a,b)=>a.use-b.use)[0];
- if(sl){if(sl.own)sl.own.hd=null;sl.own=p}else{sl={own:p,use:0,b:[]};for(let k=0;k<3;k++){const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,n*12,gl.DYNAMIC_DRAW);
+ if(sl){if(sl.own)sl.own.hd=null;sl.own=p}else{sl={own:p,use:0,b:[]};for(let k=0;k<3;k++){const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(bd){gl.bufferData(gl.ARRAY_BUFFER,n*28,gl.DYNAMIC_DRAW);skAttr(gl);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);sl.b.push({vao,vb});continue}gl.bufferData(gl.ARRAY_BUFFER,n*12,gl.DYNAMIC_DRAW);
    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.SHORT,true,12,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,12,8);
    gl.bindBuffer(gl.ARRAY_BUFFER,g.hdS);for(const[l,c,t,o]of[[2,2,gl.UNSIGNED_SHORT,12],[4,4,gl.UNSIGNED_BYTE,20],[5,4,gl.UNSIGNED_BYTE,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,true,28,o)}gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,28,16);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);sl.b.push({vao,vb})}gl.bindVertexArray(null);pool.push(sl)}
  H.sl=sl;H.bi=0;H.vao=sl.b[0].vao;
- /* where the eyeballs ended up */H.eye=[[0,0,0],[0,0,0]];const ct=[0,0];for(let i=0;i<n;i++)if(h.M[i]===10){const s=h.P[i*3]>0?1:0;ct[s]++;for(let k=0;k<3;k++)H.eye[s][k]+=H.B[i*3+k]-h.P[i*3+k]}for(const s of[0,1])for(let k=0;k<3;k++)H.eye[s][k]=h.eye[s][k]+H.eye[s][k]/ct[s];
+ /* where the eyeballs ended up */H.eye=[[0,0,0],[0,0,0]];const ct=[0,0];for(let i=0;i<n;i++)if(h.M[i]===10){const s=h.P[i*3]>0?1:0;ct[s]++;for(let k=0;k<3;k++)H.eye[s][k]+=H.B[i*3+k]-h.P[i*3+k]}for(const s of[0,1])for(let k=0;k<3;k++)H.eye[s][k]=h.eye[s][k]+H.eye[s][k]/ct[s];if(bd)hdBody(H,F,h);
  return H}
 /* what the face is doing: chosen from what the player is doing, eased in and out, plus blinks and a wandering glance */
 function hdMood(p,H,r,now){const W={},sp=Math.hypot((p.vx||0)*68000,(p.vy||0)*105000),u=clamp((p.pt||0)/(p.pd||1),0,1),q=p.mood||p.pose,s=Math.sin(now*.0011+p.k*7),run=clamp((sp-3.2)/4,0,1);let look=1,down=0;
@@ -5332,11 +5332,11 @@ function hdMood(p,H,r,now){const W={},sp=Math.hypot((p.vx||0)*68000,(p.vy||0)*10
 function hdPose(g,p,r,F,h){let H=p.hd;if(!H||H.g!==g||H.id!==F.id||H.sl.own!==p)H=p.hd=hdMake(g,p,F,h);const now=performance.now(),dt=Math.min(120,now-(H.t||now)),[W,bl,gx,gy]=hdMood(p,H,r,now),n=h.n,X=H.X,k=1-Math.exp(-dt/90),kg=1-Math.exp(-dt/35);
  H.gz[0]+=(gx-H.gz[0])*kg;H.gz[1]+=(gy-H.gz[1])*kg;let ch=!H.lw;for(let i=0;i<HDEX.length;i++){H.w[i]+=((W[HDEX[i]]||0)-H.w[i])*(H.lw?k:1)}
  const w=Float32Array.from(H.w);w[0]=Math.min(1,Math.max(w[0]-.5*H.gz[1]*0,bl));w[0]=Math.min(1,w[0]+clamp(-H.gz[1]*.55,0,.3)*(1-w[0]));w[2]*=1-w[0];w[1]*=1-w[0];
- if(H.lw)for(let i=0;i<w.length;i++)if(Math.abs(w[i]-H.lw[i])>.010){ch=true;break}
- H.sl.use=now;if(H.lw&&G3SET&&G3SET.still)return H;/* at most every other frame, taking turns */if(!ch||H.lw&&H.fr!=null&&g.frame-H.fr<2)return H;H.fr=g.frame+(p.slot&1&&!H.lw?1:0);H.lw=w;X.set(H.B);for(let i=0;i<w.length;i++)if(w[i]>.002)hdAdd(X,h.S[HDEX[i]],w[i]);
+ if(H.lw)for(let i=0;i<w.length;i++)if(Math.abs(w[i]-H.lw[i])>.010){ch=true;break}if(H.gu&&Math.hypot(H.gz[0]-H.gu[0],H.gz[1]-H.gu[1])>.02)ch=true;
+ H.sl.use=now;if(H.lw&&G3SET&&G3SET.still)return H;/* at most every other frame, taking turns */if(!ch||H.lw&&H.fr!=null&&g.frame-H.fr<2)return H;if(H.f28){/* one head a frame */if(H.lw&&g.hdUp===g.frame)return H;g.hdUp=g.frame}H.fr=g.frame+(p.slot&1&&!H.lw?1:0);H.lw=w;X.set(H.B);for(let i=0;i<w.length;i++)if(w[i]>.002)hdAdd(X,h.S[HDEX[i]],w[i]);
  const N=H.N,I=h.I,Wd=h.W;N.fill(0);for(let i=0;i<h.t;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=X[c]-X[a],vy=X[c+1]-X[a+1],vz=X[c+2]-X[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const q of[Wd[I[i]]*3,Wd[I[i+1]]*3,Wd[I[i+2]]*3]){N[q]+=x;N[q+1]+=y;N[q+2]+=z}}
  const D=H.dv;for(let i=0,o=0;i<n;i++,o+=12){const j=i*3;D.setInt16(o,X[j]*16383.5,true);D.setInt16(o+2,X[j+1]*16383.5,true);D.setInt16(o+4,X[j+2]*16383.5,true);if(h.K[i]||h.M[i]===10)continue;const q=Wd[i]*3,l=127/(Math.hypot(N[q],N[q+1],N[q+2])||1);D.setInt8(o+8,N[q]*l);D.setInt8(o+9,N[q+1]*l);D.setInt8(o+10,N[q+2]*l)}
- H.bi=(H.bi+1)%3;const q=H.sl.b[H.bi];H.vao=q.vao;g.gl.bindBuffer(g.gl.ARRAY_BUFFER,q.vb);g.gl.bufferSubData(g.gl.ARRAY_BUFFER,0,H.dyn);return H}
+ H.bi=(H.bi+1)%3;const q=H.sl.b[H.bi];H.vao=q.vao;g.gl.bindBuffer(g.gl.ARRAY_BUFFER,q.vb);if(H.f28)hdFill(H,h);g.gl.bufferSubData(g.gl.ARRAY_BUFFER,0,H.f28||H.dyn);return H}
 /* what a PowerVR phone may use on top of the plain set: h moving heads, s grown hair, e easier head shader, still = heads that keep one expression */
 let G3PVR=0,G3SET=null;const G3PVSET={};const HDON=()=>!G3PVR&&!(typeof window!=='undefined'&&window.__photo);
 function hdDraw(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.f.U;gl.useProgram(K.f.p);skCommon(g,U);gl.uniform1i(U.uFace,0);gl.uniform1f(U.uNear,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.map);
@@ -5344,13 +5344,51 @@ function hdDraw(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.f.U;gl.useProgram(K.f.p);s
   gl.uniform3fv(U.uE0,H.eye[0]);gl.uniform3fv(U.uE1,H.eye[1]);gl.uniform3f(U.uGz,Math.sin(gz[0]),Math.sin(gz[1]),Math.cos(gz[0]));gl.uniform1f(U.uAp,H.lw?H.lw[6]:0);gl.drawElements(gl.TRIANGLES,h.t,gl.UNSIGNED_SHORT,0)}
  gl.bindVertexArray(null)}
 /* from further away: the same face as a small flat picture, so nobody changes when the camera comes closer */
-let HDPX=null,HDHL=null,HDK=0;function hdFar(L,S=1){const h=HDBIN&&hdFar.h;if(!h||L.id<0)return null;const W=256*S,Hh=160*S,HM=Math.floor(153.6*S);if(!HDPX||HDK!==S){HDK=S;const c=g3Cv(W,HM*2),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(h.map,0,0,W,HM*2);HDPX=x.getImageData(0,0,W,HM*2).data;HDHL=new Uint8Array(W*Hh);for(let y=0;y<Hh;y++)for(let X=0;X<W;X++)HDHL[y*W+X]=(.135-y/S/153.6*.265)>g3Ip(Math.abs((X/S-128)/40.7),[0,.7,1.1,1.45,1.75,2.2,3.15],[.084,.072,.036,-.01,-.025,-.07,-.088])?1:0}
- const c=hdCfg(L.id),cv=g3Cv(W,Hh),x=cv.getContext('2d'),im=x.createImageData(W,Hh),D=im.data,rg=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),sk=rg(L.sk).map(v=>v*1.05),hr=rg(c.hr||L.hr).map(v=>v*.62),lp=rg(c.l),n=W*HM*4,bald=L.st==='x';
- for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const j=Math.min(i,n-4),a=HDPX,b=j+n,li=y<HM?a[j]/255*.7:0,br=y<HM?Math.min(1,a[j+1]/255*c.b*1.1)*.85:0,bd=y<HM?Math.min(1,(a[b]*c.bd[0]+a[b+1]*c.bd[1]+a[b+2]*c.bd[2])/255*1.5)*.72:0,tn=y<HM?1+(a[j+2]/255-.502)*.6:1;
-  /* hair starts at the line; the shell covers the rest */const hh=bald?0:HDHL[y*W+X];
-  for(let k=0;k<3;k++){let v=sk[k]*tn;v+=(lp[k]-v)*li;v+=(hr[k]*.6+sk[k]*.18-v)*bd;v+=(hr[k]*.8-v)*br;if(hh)v=hr[k]*1.4;D[i+k]=v}D[i+3]=255}
- x.putImageData(im,0,0);x.scale(S,S);for(const d of[-1,1]){const X=128+d*14.5,Y=y=>(.135-y)/.265*.96*160;x.fillStyle='rgba(235,228,222,.9)';x.beginPath();x.ellipse(X,Y(0),4.4,2,0,0,7);x.fill();x.fillStyle=c.e;x.beginPath();x.arc(X,Y(0),1.95,0,7);x.fill();x.fillStyle='#0c0908';x.beginPath();x.arc(X,Y(0),1.0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(X-.6,Y(0)-.6,.35,0,7);x.fill();x.strokeStyle='rgba(20,12,10,.75)';x.lineWidth=1;x.beginPath();x.ellipse(X,Y(0),4.6,2.3,0,3.3,6.1);x.stroke()}
+let HDPX=null,HDHL=null;const HDEU=.1133,HDEW=.4046;/* where the eyes are on the map: that far to each side of the middle, that far down */
+function hdPaint(id,sk0,st,hr0,W,Hh,px,near){const c=hdCfg(id),cv=g3Cv(W,Hh),x=cv.getContext('2d'),im=x.createImageData(W,Hh),D=im.data,rg=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),n=W*Hh*4,bald=st==='x',r=mulberry(id*31+5);
+ if(!near){const sk=rg(sk0).map(v=>v*1.05),hr=rg(c.hr||hr0).map(v=>v*.62),lp=rg(c.l);
+  for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.7,br=Math.min(1,px[i+1]/255*c.b*1.1)*.85,bd=Math.min(1,(px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.5)*.72,tn=1+(px[i+2]/255-.502)*.6,hh=bald?0:HDHL[y*W+X];
+   for(let k=0;k<3;k++){let v=sk[k]*tn;v+=(lp[k]-v)*li;v+=(hr[k]*.6+sk[k]*.18-v)*bd;v+=(hr[k]*.8-v)*br;if(hh)v=hr[k]*1.4;D[i+k]=v}D[i+3]=255}
+  x.putImageData(im,0,0);return cv}
+ /* near: skin, lips, brows and every hair of the beard, as the head shader mixes them */
+ const S=rg(sk0).map(v=>v/255),lu=(S[0]+S[1]+S[2])/3,dk=1-clamp((lu-.25)/.37,0,1),sk=S.map(v=>(lu*.1+v*.9)*(1.06+.08*dk)),h0=rg(c.hr||hr0).map(v=>v/255*.82),hc=h0.map(v=>(v*v*1.2+.03)*.6+v*.8*.4),lp=rg(c.l).map((v,k)=>v/255*.75+S[k]*[.82,.55,.55][k]*.25),q=near;
+ for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.78,br=clamp(px[i+1]/255*c.b,0,1)*.86,tn=1+(px[i+2]/255-.502)*.55,hs=clamp((q[i]*c.bd[0]+q[i+1]*c.bd[1]+q[i+2]*c.bd[2])/255*1.1,0,1)*.78,ht=clamp((px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.1,0,1)*.72,z=r(),g=.97+.06*z;
+  for(let k=0;k<3;k++){let v=sk[k]*tn*g;v+=(lp[k]*(.9+.2*z)-v)*li;v+=((v*.6)*.55+hc[k]*.45-v)*hs;v+=(hc[k]*(.8+1.5*z)-v)*ht;v+=(hc[k]*.7+v*.45*.3-v)*br;D[i+k]=v*255}D[i+3]=255}
+ x.putImageData(im,0,0);return cv}
+function hdPx(h,W,Hh){const c=g3Cv(W,Hh*2),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(h.map,0,0,W,Hh*2);return x.getImageData(0,0,W,Hh*2).data}
+function hdFar(L){const h=HDBIN&&hdFar.h;if(!h||L.id<0)return null;const W=256,Hh=160;if(!HDPX){HDPX=hdPx(h,W,Hh);HDHL=new Uint8Array(W*Hh);for(let y=0;y<Hh;y++)for(let X=0;X<W;X++){let v=.1141-(y+.5)/Hh*.2813;v*=v>0?1.181:.92;HDHL[y*W+X]=v>g3Ip(Math.abs((X-128)/40.7),[0,.7,1.1,1.45,1.75,2.2,3.15],[.084,.072,.036,-.01,-.025,-.07,-.088])?1:0}}
+ const c=hdCfg(L.id),cv=hdPaint(L.id,L.sk,L.st,L.hr,W,Hh,HDPX,null),x=cv.getContext('2d');for(const d of[-1,1]){const X=128+d*HDEU*256,Y=HDEW*160;x.fillStyle='rgba(235,228,222,.92)';x.beginPath();x.ellipse(X,Y,6.4,2.3,0,0,7);x.fill();x.fillStyle=c.e;x.beginPath();x.arc(X,Y,2.5,0,7);x.fill();x.fillStyle='#0c0908';x.beginPath();x.arc(X,Y,1.25,0,7);x.fill();x.strokeStyle='rgba(20,12,10,.8)';x.lineWidth=1.2;x.beginPath();x.ellipse(X,Y,6.7,2.7,0,3.3,6.1);x.stroke()}
  x.fillStyle=L.sk;x.fillRect(0,155,128,5);x.fillStyle=L.hr;x.fillRect(128,155,128,5);return cv}
+/* ---- the same living heads for PowerVR phones, drawn with the body's own shader: everything the head shader works out per pixel is painted
+   once into a picture per player, or worked out per point here */
+let HDPN=null,HDPB=null;function hdNear(h,L){const W=512,Hh=384;if(!HDPN){HDPN=hdPx(h,W,Hh);/* where the beard is dense: the same map, softened */const a=g3Cv(W/12|0,Hh/12|0),x=a.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(h.map,0,768,1024,768,0,0,a.width,a.height);const b=g3Cv(W,Hh),y=b.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(a,0,0,W,Hh);HDPB=y.getImageData(0,0,W,Hh).data}return hdPaint(L.id,L.sk,L.st,L.hr,W,Hh,HDPN,HDPB)}
+/* eye, teeth and the inside of the mouth: 256 x 128 */
+function hdEyeTex(gl,e){const c=g3Cv(256,128),x=c.getContext('2d'),r=mulberry(4),R0=60/1.2;x.fillStyle='#dbd4cc';x.fillRect(0,0,128,128);const g=x.createRadialGradient(64,64,20,64,64,62);g.addColorStop(0,'rgba(199,153,140,0)');g.addColorStop(1,'rgba(199,153,140,.6)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ const q=[1,3,5].map(i=>parseInt(e.slice(i,i+2),16)),cl=f=>`rgb(${q.map(v=>Math.min(255,v*f)|0)})`,Ri=.375*R0;x.fillStyle=cl(.35);x.beginPath();x.arc(64,64,Ri,0,7);x.fill();x.lineWidth=.9;for(let i=0;i<150;i++){const a=r()*6.283,f=.7+.9*r();x.strokeStyle=cl(f);x.beginPath();x.moveTo(64+Math.cos(a)*.13*R0,64+Math.sin(a)*.13*R0);x.lineTo(64+Math.cos(a)*Ri*(.8+.12*r()),64+Math.sin(a)*Ri*(.8+.12*r()));x.stroke()}x.fillStyle='#030303';x.beginPath();x.arc(64,64,.15*R0,0,7);x.fill();
+ x.fillStyle='#e6decc';x.fillRect(128,0,128,64);for(let i=0;i<=8;i++){const X=128+i*16,g=x.createLinearGradient(X-4,0,X+4,0);g.addColorStop(0,'rgba(90,70,55,0)');g.addColorStop(.5,'rgba(90,70,55,.6)');g.addColorStop(1,'rgba(90,70,55,0)');x.fillStyle=g;x.fillRect(X-4,0,8,64)}
+ x.fillStyle='#662626';x.fillRect(128,64,128,64);return g3Tex(gl,c)}
+const hdSm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+/* one complete set of points: what stays the same is filled in here, positions, normals and the glance in hdFill */
+function hdBody(H,F,h){const n=h.n,b=H.f28=h.V.slice(),D=H.d28=new DataView(b.buffer),sk=g3Hex(F.sk),lu=(sk[0]+sk[1]+sk[2])/3,dk=1-hdSm(.25,.62,lu),G=(v,s)=>Math.exp(-v*v/(s*s));H.ey=[];
+ for(let i=0,o=0;i<n;i++,o+=28){const m=h.M[i],x=H.B[i*3],y=H.B[i*3+1],z=H.B[i*3+2],ec=H.eye[x>0?1:0],r=b[o+24]/255,g=b[o+25]/255;let c=[1,1,1],ao=1,t=1;
+  if(m===1){const rd=(G(Math.abs(x)-.041,.019)*G(y-ec[1]+.040,.016)*.55+G(x,.014)*G(y-ec[1]+.043,.012)*.6+hdSm(.074,.084,Math.abs(x))*.7)*(1-.55*dk),es=hdSm(.012,.036,Math.hypot((x-ec[0])*.8,(y-ec[1])*1.15,(z-ec[2])*.6)),k=1-hdSm(.5,1,r)*.75,w=hdSm(.3,.9,g);
+   c=[1.03,.90,.885].map((v,j)=>(1+(v-1)*rd)*([.87,.81,.82][j]*(1-es)+es)*k*(1-w)+[.13,.05,.05][j]*w);ao=Math.max(0,((b[o+11]<<24>>24)/127))*(1-.93*w)}
+  else if(m===10){H.ey.push(i);const v=y-ec[1];t=10;const d=Math.abs(x-ec[0])/Math.max(.001,Math.hypot(x-ec[0],v,z-ec[2]));ao=(.38+.62*(1-hdSm(.0045,.0115,v)))*(.55+.45*hdSm(-.012,-.004,v))*(.6+.4*(1-hdSm(.45,.95,d)))}
+  else if(m===13){const a=Math.atan2(x,z-.075);ao=.10+.72*hdSm(.104,.128,z)*(1-hdSm(.0100,.0175,Math.abs(x)));c=[ao,ao,ao];D.setUint16(o+12,(.5+((a*7.6+4)%8+8)%8/8*.5)*32767,true);D.setUint16(o+14,.25*32767,true)}
+  else{ao=.45;D.setUint16(o+12,.75*32767,true);D.setUint16(o+14,.75*32767,true)}
+  D.setInt8(o+11,clamp(ao,0,1)*127);for(let j=0;j<3;j++)b[o+24+j]=clamp(c[j],0,1)*255;b[o+27]=t<<4}}
+function hdFill(H,h){const b=H.f28,D=H.d28,s=H.dyn,n=h.n;for(let i=0,o=0,q=0;i<n;i++,o+=28,q+=12){b[o]=s[q];b[o+1]=s[q+1];b[o+2]=s[q+2];b[o+3]=s[q+3];b[o+4]=s[q+4];b[o+5]=s[q+5];b[o+8]=s[q+8];b[o+9]=s[q+9];b[o+10]=s[q+10]}
+ const gz=hrN([Math.sin(H.gz[0]),Math.sin(H.gz[1]),Math.cos(H.gz[0])]),t1=hrN(hrX([0,1,0],gz)),t2=hrX(gz,t1),X=H.X;H.gu=[H.gz[0],H.gz[1]];
+ for(const i of H.ey){const e=H.eye[X[i*3]>0?1:0],d=hrN([X[i*3]-e[0],X[i*3+1]-e[1],X[i*3+2]-e[2]]),dt=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],an=Math.min(1.2,Math.acos(clamp(dt(d,gz),-1,1)))*50,u=dt(d,t1),v=dt(d,t2),l=Math.hypot(u,v)||1;D.setUint16(i*28+12,(64+u/l*an)/256*32767,true);D.setUint16(i*28+14,(64-v/l*an)/128*32767,true)}}
+/* triangles: the skin of the face first, then eyes and mouth, then the scalp (as in the file) */
+function hdOrder(h){if(h.O)return h.O;const I=h.I,a=[],b=[];for(let i=0;i<h.t;i+=3)(h.M[I[i]]===1?a:b).push(I[i],I[i+1],I[i+2]);h.f=a.length;return h.O=new Uint16Array([...a,...b,...I.subarray(h.t)])}
+/* the body without its own head */
+function skNoHead(gl,K){const h=K.h,I=new Uint16Array(h.i.slice(0,K.lod[0][1]*2).buffer),D=new DataView(h.v.buffer,h.v.byteOffset),up=i=>{const m=h.v[i*28+27]>>4;return(m===1||m===10)&&D.getInt16(i*28+2,true)/32767*2>1.5441},o=[];for(let i=0;i<I.length;i+=3)if(!(up(I[i])&&up(I[i+1])&&up(I[i+2])))o.push(I[i],I[i+1],I[i+2]);
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,K.vb);skAttr(gl);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(o),gl.STATIC_DRAW);gl.bindVertexArray(null);return{vao,n:o.length}}
+/* the painted face of this player, at most one new one per frame */
+function hdSkin(g,F){const T=g.hdT||(g.hdT=new Map());let t=T.get(F.id);if(t){t.use=g.frame;return t}if(g.hdTf===g.frame)return null;g.hdTf=g.frame;if(T.size>=8){let o=null;for(const[k,v]of T)if(!o||v.use<o[1].use)o=[k,v];g.gl.deleteTexture(o[1].t);T.delete(o[0])}
+ const e=hdCfg(F.id).e,E=g.hdE||(g.hdE={});t={t:g3Tex(g.gl,hdNear(g.sk.hd,F),{rep:1}),e:E[e]||(E[e]=hdEyeTex(g.gl,e)),use:g.frame};T.set(F.id,t);return t}
+function hdDrawB(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.m.U;gl.uniform1f(U.uNoF,0);gl.uniform1f(U.uNear,1);gl.activeTexture(gl.TEXTURE0);for(const r of rs){const T=hdSkin(g,g3LookOf(r.p));if(!T)continue;gl.bindVertexArray(r.hd.vao);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.bindTexture(gl.TEXTURE_2D,T.t);gl.drawElements(gl.TRIANGLES,h.f,gl.UNSIGNED_SHORT,0);gl.bindTexture(gl.TEXTURE_2D,T.e);gl.drawElements(gl.TRIANGLES,h.t-h.f,gl.UNSIGNED_SHORT,h.f*2)}gl.bindVertexArray(null)}
 /* ---- hair for close-ups: locks that grow from the scalp. Every style is a recipe (where it parts, which way it lies, how long, how curly);
    the locks are grown once per style and variant, kept off the skull, and drawn as thin ribbons of strands over a short undercoat */
 const HRN=3,HRZ=.0552,HREY=1.6911;
@@ -5480,8 +5518,8 @@ function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;let w=g.hrw;if((!w||w
 function hrDraw(g,rs){const K=g.sk,gl=g.gl;if(!K.hp){K.hp=g3Prog(gl,[],HRFS,HRVS);K.htx=hrTex(gl)}const L=rs.map(r=>[r,g3LookOf(r.p)]).filter(([r,F])=>F.st!=='x').map(([r,F])=>[r,F,hrMesh(g,F.st,hrVar(F))]).filter(q=>q[2]);if(!L.length)return;const U=K.hp.U;gl.useProgram(K.hp.p);skCommon(g,U);gl.uniform1i(U.uTx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.htx);
  for(const[r,F,m]of L){gl.uniformMatrix4fv(U.uB,false,skBones(K,r).subarray(48,64));gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtru'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
 function skInit(g){if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;M.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
- const K={h,x:{},m:g3Prog(gl,[],SKFS,SKVS),r:g3Prog(gl,['HAIR'],SKFS,SKVS),s:g3Prog(gl,[],G3SFS,SKVS),f:g.plain?null:g3Prog(gl,G3SET&&G3SET.e?['HEAD','EASY']:['HEAD'],SKFS,SKVS),str:skStrands(gl),pal:new Float32Array(48)};
- K.vao=gl.createVertexArray();gl.bindVertexArray(K.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,h.v,gl.STATIC_DRAW);
+ const K={h,x:{},m:g3Prog(gl,[],SKFS,SKVS),r:g3Prog(gl,['HAIR'],SKFS,SKVS),s:g3Prog(gl,[],G3SFS,SKVS),f:g.plain||G3SET&&G3SET.b?null:g3Prog(gl,G3SET&&G3SET.e?['HEAD','EASY']:['HEAD'],SKFS,SKVS),str:skStrands(gl),pal:new Float32Array(48)};
+ K.vao=gl.createVertexArray();gl.bindVertexArray(K.vao);gl.bindBuffer(gl.ARRAY_BUFFER,K.vb=gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,h.v,gl.STATIC_DRAW);
  skAttr(gl);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,h.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
  let o=0;K.lod=[...h.lod,...h.hair].map(n=>{const r=[o*2,n];o+=n;return r});g.shirt.forEach(t=>gl.deleteTexture(t));g.shirt.clear();g.sk=K}catch(e){g.skErr=String(e)}})}
@@ -5492,18 +5530,18 @@ function skHair(K,U,gl,st,h,cl){gl.uniform1f(U.uFd,cl?h.fd||.03:0);const T=(k,a)
 /* everyone on the pitch: bodies first, then hair in thin shells */
 function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=rigs.filter(r=>r.on);
  for(const r of on){const q=g3W(r.p.x*68,1.2,r.p.y*105),px=q.s*2.4*(g.dpr||1);r.hpx=px;r.lod=px>(g.q?330:520)?0:px>(g.q?120:220)?1:2}
- if(g.hdH&&!K.hd){K.hd=g.hdH;K.map=g3Tex(gl,g.hdH.map,{aniso:8})}if(g.hdMax==null){const ph=matchMedia('(pointer:coarse)').matches,sf=g.pvr?g.plain?2:0:G3SAFE||g3Lost();g.hdMax=sf>1?0:sf?2:ph?3:8;g.lkMax=sf>1||G3SET&&!G3SET.s?0:sf?3:ph?6:14}
+ if(g.hdH&&!K.hd){K.hd=g.hdH;if(G3SET&&G3SET.b)K.nh=skNoHead(gl,K);else K.map=g3Tex(gl,g.hdH.map,{aniso:8})}if(g.hdMax==null){const ph=matchMedia('(pointer:coarse)').matches,sf=g.pvr?g.plain?2:0:G3SAFE||g3Lost();g.hdMax=sf>1?0:sf?2:ph?3:8;g.lkMax=sf>1||G3SET&&!G3SET.s?0:sf?3:ph?6:14}
  const hs=[],cls=[],all0=on.filter(r=>r.lod===0).sort((a,b)=>b.hpx-a.hpx),near=all0.slice(0,g.q?g.hdMax:Math.min(1,g.hdMax));for(const r of on){r.hd=null;r.cl=0;const F=g3LookOf(r.p);
   /* real hair as soon as it has grown; until then the simple kind */if(K.hd&&F.id>=0&&all0.indexOf(r)>=0&&all0.indexOf(r)<(g.q?g.lkMax:Math.min(2,g.lkMax))){if(F.st==='x'||F.st==='b'||K.hrM&&K.hrM.has(F.st+hrVar(F))){r.cl=1;cls.push(r)}else g.hrWant=[F.st,hrVar(F)]}
-  if(near.includes(r)&&K.hd&&HDON()){r.hd=hdPose(g,r.p,r,F,K.hd);hs.push(r)}}
+  if(near.includes(r)&&K.hd&&HDON()&&(!K.nh||hdSkin(g,F))){r.hd=hdPose(g,r.p,r,F,K.hd);hs.push(r)}}
  gl.useProgram(K.m.p);skCommon(g,K.m.U);U=K.m.U;gl.bindVertexArray(K.vao);gl.uniform1i(U.uFace,0);gl.uniform1i(U.uKit,2);gl.disable(gl.CULL_FACE);
  for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p),pal=K.pal;
   const C=p._k||(p._k=(()=>{const sk=H(F.sk),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim,sl=H(gk?kit.gk:kit.sl||kit.body),W=[.95,.95,.96],sh=H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c');
    return[sk,sk,H(body),sl,H(kit.co==='none'?body:trim),sh,H(gk?shd(kit.gk,-.15):kit.sock||kit.body),H(gk?body:kit.co==='none'?kit.sock||kit.body:trim),H(g.bootC[g3Build(p).boot]),[.93,.93,.93],W,gk?[.95,.96,.97]:sk,gk?sl:sk,[gk?1:0,gk?1:0,p.ref?0:1],H(trim),W]})());
-  C.forEach((c,i)=>pal.set(c,i*3));gl.uniform3fv(U.uPal,pal);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);gl.uniform1f(U.uNoF,r.hd?1:0);
+  C.forEach((c,i)=>pal.set(c,i*3));gl.uniform3fv(U.uPal,pal);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);gl.uniform1f(U.uNoF,r.hd&&!K.nh?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g3Face(g,F));gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g3Shirt(g,p,r.lod===0));
-  const l=K.lod[r.lod];gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
- if(hs.length)hdDraw(g,hs);
+  const l=K.lod[r.lod];if(r.hd&&K.nh){gl.bindVertexArray(K.nh.vao);gl.drawElements(gl.TRIANGLES,K.nh.n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(K.vao)}else gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
+ if(hs.length)(K.nh?hdDrawB:hdDraw)(g,hs);
  gl.useProgram(K.r.p);U=K.r.U;skCommon(g,U);gl.uniform1i(U.uHr,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.str);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
  for(const r of on){const F=g3LookOf(r.p),h=G3HS[F.st]||(r.cl&&HRB[F.st]);if(!h)continue;skHair(K,U,gl,F.st,r.cl&&HRB[F.st]||h,!!r.cl);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform3fv(U.uHc,g3Hex(r.cl&&hdCfg(F.id).hr||F.hr));
   const n=r.cl?(HRS[F.st]||'dtr'.includes(F.st)?7:10):r.lod===0?(g.q?18:12):r.lod===1?8:4;gl.uniform1f(U.uN,n);gl.uniform1f(U.uH0,r.lod===2?.55:.0);const l=r.hd?[K.hd.t*2,K.hd.s]:K.lod[3+r.lod];gl.bindVertexArray(r.hd?r.hd.vao:K.vao);gl.drawElementsInstanced(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0],n)}
