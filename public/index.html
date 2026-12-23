@@ -7231,7 +7231,10 @@ const LV_FLIP=new Set(['dive','tip','point','header','nod','volley','bicycle','k
 async function lvConnect(){const L=LV;if(!L||L.done)return;const r=await api('live/ticket','POST',{room:L.room});if(LV!==L||L.done)return;
  if(!r.ok){if(r.d.error==='live_gone'||r.st===403||r.st===404)return lvFail('This invite is no longer open');return lvRetry()}
  L.role=r.d.role;L.with=r.d.with||L.with;let ws;try{ws=new WebSocket((location.protocol==='http:'?'ws://':'wss://')+location.host+'/api/live/ws?t='+r.d.ticket)}catch(e){return lvRetry()}
- L.ws=ws;ws.onopen=()=>{L.up=1;L.tries=0};ws.onmessage=e=>{if(L===LV&&L.ws===ws&&e.data!=='pong')lvMsg(e.data)};ws.onclose=()=>{if(L===LV&&L.ws===ws&&!L.done){L.up=0;L.peer=0;lvHold('Connection lost. Reconnecting');lvRetry()}}}
+ L.ws=ws;L.pw=0;ws.onopen=()=>{L.up=1;L.tries=0};ws.onmessage=e=>{if(L===LV&&L.ws===ws){L.pw=0;if(e.data!=='pong')lvMsg(e.data)}};ws.onclose=()=>lvDown(ws)}
+function lvDown(ws){const L=LV;if(L&&L.ws===ws&&!L.done){L.ws=null;L.up=0;L.peer=0;lvHold('Connection lost. Reconnecting');lvRetry()}}
+/* a dead connection can look open for minutes (Wi-Fi to mobile data): a ping without any answer in 10 s means a new one is needed */
+function lvBeat(){const L=LV,ws=L&&L.ws;if(!ws||ws.readyState!==1)return;if(L.pw&&Date.now()-L.pw>=10000){lvDown(ws);try{ws.close()}catch(e){}return}if(!L.pw)L.pw=Date.now();ws.send('ping')}
 function lvRetry(){const L=LV;if(!L||L.done)return;L.tries=(L.tries||0)+1;if(!M&&L.tries>6)return lvFail('Could not connect');clearTimeout(L.rt);L.rt=setTimeout(lvConnect,Math.min(5000,600*L.tries))}
 function lvSend(o){const L=LV;if(L&&L.ws&&L.ws.readyState===1){try{L.ws.send(typeof o==='string'?o:JSON.stringify(o))}catch(e){}}}
 function lvClose(tell){const L=LV;if(!L)return;if(tell)lvSend({t:'bye'});L.done=1;clearTimeout(L.rt);clearInterval(L.pt);clearInterval(L.ht);const ws=L.ws;setTimeout(()=>{try{ws&&ws.close(1000)}catch(e){}},tell?150:0);if(tell)api('live/end','POST',{room:L.room});LV=null;const h=document.querySelector('.lvh');if(h)h.remove();frUnset()}
@@ -7242,7 +7245,7 @@ async function lvReady(){if(!ONLINE()){toast('Sign in to play live');return fals
 function lvSheet(u,txt){const sh=sheet(`<h3>Live match ${lvBeta}</h3><p class="sub lvt">${txt}</p><div class="lvw"><i></i><i></i><i></i></div><button class="btn2" data-a="lvCancel" style="width:100%">Cancel</button>`);sh.classList.add('lvs');
  const L=LV,ob=new MutationObserver(()=>{if(!sh.isConnected){ob.disconnect();if(L&&LV===L&&!M&&!L.go)lvClose(1)}});ob.observe($('#ov'),{childList:true})}
 const lvText=t=>{const e=document.querySelector('.lvs .lvt');if(e)e.innerHTML=t};
-function lvOpen(room,u){LV={room,with:u,role:null,ev:[],buf:[],seq:0};LV.pt=setInterval(()=>{if(LV&&LV.ws&&LV.ws.readyState===1)LV.ws.send('ping')},15000);lvConnect()}
+function lvOpen(room,u){LV={room,with:u,role:null,ev:[],buf:[],seq:0};LV.pt=setInterval(lvBeat,5000);lvConnect()}
 ACT.lvInvite=async(u,b)=>{if(b&&b.classList.contains('dis'))return;if(!await lvReady())return;if(b)b.classList.add('dis');const r=await api('live/invite','POST',{username:u});if(b)b.classList.remove('dis');if(!r.ok)return toast(r.d.error==='no_team'?`${u} has no saved team yet`:errT(r));
  closeAll();lvOpen(r.d.room,u);lvSheet(u,`Waiting for <b>${esc(u)}</b> to join. They got a notification. Keep the game open.`)};
 ACT.lvJoin=async v=>{const[room,u]=v.split(':');if(!await lvReady())return;closeAll();NT.items=NT.items.filter(n=>n.room!==room);lvOpen(room,u);lvSheet(u,`Connecting to <b>${esc(u)}</b>…`)};
