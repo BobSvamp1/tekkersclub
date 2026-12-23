@@ -5345,18 +5345,20 @@ function hdDraw(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.f.U;gl.useProgram(K.f.p);s
  gl.bindVertexArray(null)}
 /* from further away: the same face as a small flat picture, so nobody changes when the camera comes closer */
 let HDPX=null,HDHL=null;const HDEU=.1133,HDEW=.4046;/* where the eyes are on the map: that far to each side of the middle, that far down */
+/* how much hair a point of the map carries: soft along the hairline, none on the ears */
+function hdLine(W,Hh){const o=new Float32Array(W*Hh);for(let X=0;X<W;X++){const a=Math.abs((X+.5)/W-.5)/.2666,l=g3Ip(a,[0,.7,1.1,1.45,1.75,2.2,3.15],[.084,.072,.036,-.01,-.025,-.07,-.088]),ear=a>1.50;for(let y=0;y<Hh;y++){let v=.1141-(y+.5)/Hh*.2813;v*=v>0?1.181:.92;o[y*W+X]=clamp((v-l)/.016+.3,0,1)*(ear?clamp((v-.004)/.012,0,1):1)}}return o}
 function hdPaint(id,sk0,st,hr0,W,Hh,px,near){const c=hdCfg(id),cv=g3Cv(W,Hh),x=cv.getContext('2d'),im=x.createImageData(W,Hh),D=im.data,rg=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),n=W*Hh*4,bald=st==='x',r=mulberry(id*31+5);
  if(!near){const sk=rg(sk0).map(v=>v*1.05),hr=rg(c.hr||hr0).map(v=>v*.62),lp=rg(c.l);
-  for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.7,br=Math.min(1,px[i+1]/255*c.b*1.1)*.85,bd=Math.min(1,(px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.5)*.72,tn=1+(px[i+2]/255-.502)*.6,hh=bald?0:HDHL[y*W+X];
-   for(let k=0;k<3;k++){let v=sk[k]*tn;v+=(lp[k]-v)*li;v+=(hr[k]*.6+sk[k]*.18-v)*bd;v+=(hr[k]*.8-v)*br;if(hh)v=hr[k]*1.4;D[i+k]=v}D[i+3]=255}
+  for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.7,br=Math.min(1,px[i+1]/255*c.b*1.1)*.85,bd=Math.min(1,(px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.5)*.72,tn=1+(px[i+2]/255-.502)*.6,hh=bald?0:HDHL[y*W+X]*(st==='b'?.62:1);
+   for(let k=0;k<3;k++){let v=sk[k]*tn;v+=(lp[k]-v)*li;v+=(hr[k]*.6+sk[k]*.18-v)*bd;v+=(hr[k]*.8-v)*br;v+=(hr[k]*1.4-v)*hh;D[i+k]=v}D[i+3]=255}
   x.putImageData(im,0,0);return cv}
  /* near: skin, lips, brows and every hair of the beard, as the head shader mixes them */
- const S=rg(sk0).map(v=>v/255),lu=(S[0]+S[1]+S[2])/3,dk=1-clamp((lu-.25)/.37,0,1),sk=S.map(v=>(lu*.1+v*.9)*(1.06+.08*dk)),h0=rg(c.hr||hr0).map(v=>v/255*.82),hc=h0.map(v=>(v*v*1.2+.03)*.6+v*.8*.4),lp=rg(c.l).map((v,k)=>v/255*.75+S[k]*[.82,.55,.55][k]*.25),q=near;
- for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.78,br=clamp(px[i+1]/255*c.b,0,1)*.86,tn=1+(px[i+2]/255-.502)*.55,hs=clamp((q[i]*c.bd[0]+q[i+1]*c.bd[1]+q[i+2]*c.bd[2])/255*1.1,0,1)*.78,ht=clamp((px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.1,0,1)*.72,z=r(),g=.97+.06*z;
-  for(let k=0;k<3;k++){let v=sk[k]*tn*g;v+=(lp[k]*(.9+.2*z)-v)*li;v+=((v*.6)*.55+hc[k]*.45-v)*hs;v+=(hc[k]*(.8+1.5*z)-v)*ht;v+=(hc[k]*.7+v*.45*.3-v)*br;D[i+k]=v*255}D[i+3]=255}
+ const S=rg(sk0).map(v=>v/255),lu=(S[0]+S[1]+S[2])/3,dk=1-clamp((lu-.25)/.37,0,1),sk=S.map(v=>(lu*.1+v*.9)*(1.06+.08*dk)),h0=rg(c.hr||hr0).map(v=>v/255*.82),hc=h0.map(v=>(v*v*1.2+.03)*.6+v*.8*.4),lp=rg(c.l).map((v,k)=>v/255*.75+S[k]*[.82,.55,.55][k]*.25),q=near,bz=st==='b'&&!(G3SET&&G3SET.s)?hdLine(W,Hh):null;
+ for(let y=0,i=0;y<Hh;y++)for(let X=0;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.78,br=clamp(px[i+1]/255*c.b,0,1)*.86,tn=1+(px[i+2]/255-.502)*.55,hs=clamp((q[i]*c.bd[0]+q[i+1]*c.bd[1]+q[i+2]*c.bd[2])/255*1.1,0,1)*.78,ht=clamp((px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*1.1,0,1)*.72,z=r(),g=.97+.06*z,hh=bz?bz[y*W+X]*(.45+.4*z):0;
+  for(let k=0;k<3;k++){let v=sk[k]*tn*g;v+=(lp[k]*(.9+.2*z)-v)*li;v+=((v*.6)*.55+hc[k]*.45-v)*hs;v+=(hc[k]*(.8+1.5*z)-v)*ht;v+=(hc[k]*.7+v*.45*.3-v)*br;if(hh)v+=(hc[k]*.8+.02-v)*hh;D[i+k]=v*255}D[i+3]=255}
  x.putImageData(im,0,0);return cv}
 function hdPx(h,W,Hh){const c=g3Cv(W,Hh*2),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(h.map,0,0,W,Hh*2);return x.getImageData(0,0,W,Hh*2).data}
-function hdFar(L){const h=HDBIN&&hdFar.h;if(!h||L.id<0)return null;const W=256,Hh=160;if(!HDPX){HDPX=hdPx(h,W,Hh);HDHL=new Uint8Array(W*Hh);for(let y=0;y<Hh;y++)for(let X=0;X<W;X++){let v=.1141-(y+.5)/Hh*.2813;v*=v>0?1.181:.92;HDHL[y*W+X]=v>g3Ip(Math.abs((X-128)/40.7),[0,.7,1.1,1.45,1.75,2.2,3.15],[.084,.072,.036,-.01,-.025,-.07,-.088])?1:0}}
+function hdFar(L){const h=HDBIN&&hdFar.h;if(!h||L.id<0)return null;const W=256,Hh=160;if(!HDPX){HDPX=hdPx(h,W,Hh);HDHL=hdLine(W,Hh)}
  const c=hdCfg(L.id),cv=hdPaint(L.id,L.sk,L.st,L.hr,W,Hh,HDPX,null),x=cv.getContext('2d');for(const d of[-1,1]){const X=128+d*HDEU*256,Y=HDEW*160;x.fillStyle='rgba(235,228,222,.92)';x.beginPath();x.ellipse(X,Y,6.4,2.3,0,0,7);x.fill();x.fillStyle=c.e;x.beginPath();x.arc(X,Y,2.5,0,7);x.fill();x.fillStyle='#0c0908';x.beginPath();x.arc(X,Y,1.25,0,7);x.fill();x.strokeStyle='rgba(20,12,10,.8)';x.lineWidth=1.2;x.beginPath();x.ellipse(X,Y,6.7,2.7,0,3.3,6.1);x.stroke()}
  x.fillStyle=L.sk;x.fillRect(0,155,128,5);x.fillStyle=L.hr;x.fillRect(128,155,128,5);return cv}
 /* ---- the same living heads for PowerVR phones, drawn with the body's own shader: everything the head shader works out per pixel is painted
