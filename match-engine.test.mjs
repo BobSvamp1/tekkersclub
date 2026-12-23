@@ -966,3 +966,15 @@ test('the crowd atlas ships and the intro can be skipped',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.ok(h.includes("'/models/fans.webp'"));assert.match(h,/\.mx\.intr \.rpl\{opacity:1\}/);
 });
+
+test('living faces: every portrait has a face recipe and every hairstyle can grow',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  const look=h.match(/G3LOOK='([^']+)'/)[1],hdt=h.match(/const HDT='([^']+)'/)[1],hrb=h.match(/const HRB=\{([^\n]+)\};/)[1];
+  assert.equal(hdt.length%9,0);
+  for(let i=0;i*13<look.length;i++){const q=look.substr(i*13,13).trim();if(!q)continue;
+    assert.match(hdt.substr(i*9,9),/^[0-6][csfm][0-6][0-9a-f]{6}$/,'portrait '+i);
+    if(q[0]!=='x')assert.ok(hrb.startsWith(q[0]+':')||hrb.includes(','+q[0]+':'),'style '+q[0])}
+  const b=readFileSync(new URL('public/models/head.bin',import.meta.url));assert.ok(b.length<520*1024);
+  const n=b.readUInt32LE(0),j=JSON.parse(b.subarray(4,4+n).toString());assert.equal(j.ex,16);assert.ok(j.m.length>40);
+  assert.equal(readFileSync(new URL('public/models/facemap.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
+});
