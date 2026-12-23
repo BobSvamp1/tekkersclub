@@ -15,7 +15,7 @@ CH=[('male','young',.45,.4,(0,.2,.8),'short'),('male','young',.55,.2,(.9,0,.1),'
 # arm directions (left arm; the right is mirrored): upper arm, forearm
 P0=dict(stand=((.28,-.95,.05),(.05,-.95,.30)),clapA=((.35,-.80,.45),(-.62,.45,.62)),clapB=((.62,-.70,.35),(-.05,.62,.78)),up=((.62,.76,.12),(.28,.95,.05)),fist=((.28,-.95,.05),(-.2,-.4,.9)),scarf=((.72,.66,.15),(.35,.93,.05)))
 RF=dict(fist=((-.42,.86,.25),(-.05,.98,.2)))
-W0,H0=112,176;SP=1.86;YB=.44 # one sprite: metres tall
+VS=-1;W0,H0=112,176;SP=1.86;YB=.44 # one sprite: metres tall
 def build(c):
   sex,age,wt,mu,mx,hair=c;old=mh.person;mh.person=lambda **k:person2(sex,age,wt,mu,mx);BD.person=mh.person
   P,VT,F,W,bind,V=BD.build();mh.person=old;P=P.astype(float);tall=.93 if sex=='female' else 1.0
@@ -86,8 +86,11 @@ def sprite(Q,T,c,yaw,pitch=.22):
 if __name__=='__main__':
   names=['stand','clapA','clapB','up','fist','scarf'];rows=[]
   for ci,c in enumerate(CH):
-    B=build(c);rows.append(np.hstack([sprite(*pose(B,n),yaw=(-.25,.2,-.1,.3,.1,-.3,.25,-.15)[ci]) for n in names]));print(ci,c[5])
-  A=np.vstack(rows[:4]);A2=np.vstack(rows[4:]);A=np.hstack([A,A2]);print(A.shape)
+    # three views: from the front, from his side (looking to the right of the picture) and from behind
+    B=build(c);y0=(-.25,.2,-.1,.3,.1,-.3,.25,-.15)[ci]
+    for v,y in enumerate((y0,VS*(1.25+y0*.6),np.pi+y0)):rows.append((v,ci,np.hstack([sprite(*pose(B,n),yaw=y) for n in names])))
+    print(ci,c[5])
+  G={(v,c):r for v,c,r in rows};A=np.vstack([np.hstack([np.vstack([G[v,c] for c in range(4)]),np.vstack([G[v,c] for c in range(4,8)])]) for v in range(3)]);print(A.shape)
   # bleed colours outwards so filtering never picks up black
   rgb=A[...,:3].astype(np.float32);al=A[...,3];known=(al>.4).astype(np.float32);x=rgb*known[...,None];k=known.copy()
   for _ in range(6):
@@ -96,7 +99,7 @@ if __name__=='__main__':
   from PIL import Image;Image.fromarray(im,'RGBA').save('fans.webp',quality=86,method=6,exact=True,alpha_quality=80);import os;print(os.path.getsize('fans.webp')//1024,'KB')
   # preview with colours
   R=np.random.default_rng(5);f=im.astype(float)/255;pv=np.zeros(f.shape[:2]+(3,));sc=[(.95,.75,.62),(.36,.22,.16),(.93,.76,.66),(.9,.7,.6),(.42,.27,.2),(.8,.58,.44),(.92,.74,.64),(.88,.68,.52)];cl=[(.05,.6,.35),(.9,.75,.15),(.85,.87,.9),(.05,.6,.35),(.16,.2,.32),(.05,.6,.35),(.6,.2,.25),(.3,.35,.42)]
-  for r in range(4):
+  for r in range(12):
     for h in range(2):
-      s=np.s_[r*H0:(r+1)*H0,h*6*W0:(h+1)*6*W0];q=f[s];i=r+h*4;d=1-np.clip(q[...,1]+q[...,2],0,1);pv[s]=(q[...,:1]*(q[...,1:2]*np.array(cl[i])+q[...,2:3]*np.array(sc[i])+d[...,None]*np.array([.62,.58,.6])))*q[...,3:]+.13*(1-q[...,3:])
+      s=np.s_[r*H0:(r+1)*H0,h*6*W0:(h+1)*6*W0];q=f[s];i=r%4+h*4;d=1-np.clip(q[...,1]+q[...,2],0,1);pv[s]=(q[...,:1]*(q[...,1:2]*np.array(cl[i])+q[...,2:3]*np.array(sc[i])+d[...,None]*np.array([.62,.58,.6])))*q[...,3:]+.13*(1-q[...,3:])
   cv2.imwrite('pv.png',(np.clip(pv,0,1)**.8*255).astype(np.uint8)[...,::-1])

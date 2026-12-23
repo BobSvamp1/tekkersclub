@@ -961,10 +961,10 @@ test('live: the friend plays side 1 with his controls turned round, and the pict
 });
 
 test('the crowd atlas ships and the intro can be skipped',()=>{
-  const f=readFileSync(new URL('public/models/fans.webp',import.meta.url));
-  assert.equal(f.subarray(8,12).toString(),'WEBP');assert.ok(f.length<220*1024);
+  const f=readFileSync(new URL('public/models/fans2.webp',import.meta.url));
+  assert.equal(f.subarray(8,12).toString(),'WEBP');assert.ok(f.length<480*1024);
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.ok(h.includes("'/models/fans.webp'"));assert.match(h,/\.mx\.intr \.rpl\{opacity:1\}/);
+  assert.ok(h.includes("'/models/fans2.webp'"));assert.match(h,/\.mx\.intr \.rpl\{opacity:1\}/);
 });
 
 test('living faces: every portrait has a face recipe and every hairstyle can grow',()=>{
@@ -1024,4 +1024,13 @@ test('your corner: the ring decides where the ball comes down, from both flags a
   assert.deepEqual(r,Array(4).fill([true,true,true]));
   const L=run('[20,34,45].map(d=>{const V=e2Lob(d,.1),F={ball:{x:0,y:0,z:.1,vx:V[0],vy:0,vz:V[1]}};while(F.ball.x<d)e2Ball(F,1/60);return F.ball.z})');
   for(const z of L)assert.ok(z>1.3&&z<2.7,String(z));
+});
+
+test('a held shot goes harder and higher, and over the bar only in the red',()=>{
+  const z=run('[.3,.45,.6,.75,.88,1].map(e2ShotZ)');for(let i=1;i<z.length;i++)assert.ok(z[i]>z[i-1]);
+  assert.ok(z[0]<.4&&z[4]<2.4&&z[5]>2.9,JSON.stringify(z));
+});
+test('nobody runs sideways and the crowd faces the pitch',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.match(h,/&&sp<\(pm===1\?3\.5:2\.8\)/);assert.match(h,/view=ca>\.62\?0\.:ca>-\.62\?1\.:2\./);
 });
