@@ -3442,6 +3442,7 @@ function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].flatMap(
 /* the referee wears black unless a team is dark, then yellow, pink or light blue */
 function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c))),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
  M.refK=c==='#1d2026'?{body:c,trim:'#e9c443',shorts:c,sock:c,gk:c}:{body:c,trim:'#1d2026',shorts:'#1d2026',sock:'#1d2026',gk:c}}return M.refK}
+const g3Walk=()=>{M.introE=6000;M.pl.forEach(p=>{p.x=(-7.6-(10-p.slot)*1.35)/68;p.y=.5+(p.side?.0115:-.0115);p.force=[p.x,p.y]});M.ref.x=-7/68;M.ref.force=[M.ref.x,.5]};
 function startMatch(A,B,opt,cb){
  A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1,opt),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
  const[ka,kbk]=kitPair(A,B),kb=kbk.body;
@@ -3459,7 +3460,7 @@ function startMatch(A,B,opt,cb){
  $('#ov').append(el);pmRender();
  const stg=el.querySelector('#stg'),cv=stg.querySelector('canvas');M.ctx=cv.getContext('2d');M.g3=null;try{g3Start(stg)}catch(e){console.warn(e);M.g3=null}M.introE=0;
  /* 3D walk-out: two files come out of the tunnel, last in the line-up first, at a walking pace */
- if(M.g3){M.introE=6000;M.pl.forEach(p=>{p.x=(-7.6-(10-p.slot)*1.35)/68;p.y=.5+(p.side?.0115:-.0115);p.force=[p.x,p.y]});M.ref.x=-7/68;M.ref.force=[M.ref.x,.5]}
+ if(M.g3)g3Walk();
  M.ro=new ResizeObserver(()=>{const W=stg.clientWidth,H=stg.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;if(!M.g3)sizeMatchCanvas(cv,W,H,dpr);M.geo={W,H,dpr,w:W,h:H,ox:0,oy:0};if(!M.cam)M.cam={x:30,y:56,k:Math.min(W/88,H/118)};});M.ro.observe(stg);
  ambStart();M.q.push({k:'wait',d:1800,hl:1},{k:'call',fn:()=>{el.querySelector('.vs').classList.add('off');feed(M,`The teams walk out at ${esc(A.name)}'s ground.`,'fl')}},{k:'intro',d:9000+(M.introE||0),hl:1},{k:'call',fn:()=>{e2Start(0);if((M.sq[0].me||M.sq[0].draft)&&!M.ctl)ACT.mctl()}});
  requestAnimationFrame(loop)}
@@ -4949,6 +4950,7 @@ function g3Start(stg,n=0){const m=M,cv=document.createElement('canvas');cv.class
  if(!g){try{const e=M.g3&&M.g3.gl.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(e){}cv.remove();M.g3=null;M.bg=null;
   if(n<5)g3Soon([250,700,1500,3000,6000][n],()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected){try{g3Start(stg,n+1)}catch(e){G3WHY=String(e);M.g3=null}}});else{g3Note(stg,2);if(M.paused)toast('The match picture could not start. Close the app completely and open it again')}if(n<5)g3Note(stg,1);return null}
  cv.addEventListener('webglcontextlost',e=>{if(M!==m||!m.g3||m.g3.cv!==cv)return;e.preventDefault();if(typeof window!=='undefined'&&window.__g3lost&&!document.hidden)window.__g3lost(m.g3);if(!document.hidden){G3SAFE=Math.min(2,G3SAFE+1);g3SetLost(Math.min(2,g3Lost()+1))}G3WHY='context lost';cv.remove();m.g3=null;m.bg=null;if(m.cam)m.cam.eye=null;stg.classList.remove('g3v');/* no size yet: lost before the first picture */if(m.geo)sizeMatchCanvas(m.ctx.canvas,m.geo.W,m.geo.H,m.geo.dpr);g3Note(stg,1);g3Soon(600,()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected)g3Start(stg,1)})});
+ /* the second try worked and nobody has walked out yet: give them the whole walk-out */if(n&&M.preIntro&&!M.introE){const q=M.q.find(q=>q.k==='intro');if(q){q.d+=6000;g3Walk()}}
  g3Note(stg,0);stg.classList.add('g3v');if(M.wx==='night')stg.classList.add('night');return g}
 /* ---- the players: one skinned body (MakeHuman base mesh, CC0) in a kit draped by a cloth simulation, three levels of detail.
    public/models/player.bin: a JSON header (counts, inverse bind matrices, head measures), 28-byte points, 16-bit triangles. */
