@@ -84,7 +84,7 @@ test('the walk-out is the same when 3D needs a second try',()=>{
   const look="[M.introE,M.pl.every(p=>p.x<-7/68),M.q.find(q=>q.k==='intro').d]";
   run(`window.go3=0;g3New=cv=>{if(!window.go3)return null;const g={cv,gl:{isContextLost:()=>false,getExtension:()=>null}};M.g3=g;return g};startMatch(aiTeam(CLUBS[0],70),aiTeam(CLUBS[1],70),{title:'t'},()=>({}))`);
   const again=timers.findLast(t=>t.ms===250);run('window.go3=1');again.f();
-  assert.deepEqual([...run(look)],[6000,true,15000]);
+  assert.deepEqual([...run(look)],[5000,true,14000]);
 });
 
 test('hair and heads: old styles are let go, and a player holds one head slot',async()=>{

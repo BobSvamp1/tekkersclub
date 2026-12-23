@@ -1071,7 +1071,7 @@ test('pausing right after the half-time whistle opens the half-time panel, so th
 });
 test('a Switch or Slide pressed before your restart never plays the ball for you',()=>{
   const r=run(`(()=>{const out=[];for(const [k,key] of [['gkh','b'],['gkh','s'],['gk','b'],['fk','s'],['gk','a']]){window.setup(5,75,75,1);M.ctl=${newC};const E=M.e2;E.dead=null;E.kick=null;E.own=null;const g=e2GK(0);
-   if(k==='gkh'){g.e.x=34;g.e.y=101;e2Restart(k,0,34,101,g)}else e2Restart(k,0,30,k==='gk'?99.5:60);const D=E.dead;for(let i=0;i<30;i++)e2Tick(16,0);M.ctl.press=key;for(let i=0;i<(k==='gkh'?250:400)&&E.dead===D;i++)e2Tick(16,0);out.push(E.dead===D);M.ctl=null}return out})()`);
+   if(k==='gkh'){g.e.x=34;g.e.y=101;e2Restart(k,0,34,101,g)}else e2Restart(k,0,30,k==='gk'?99.5:60);const D=E.dead;for(let i=0;i<30;i++)e2Tick(16,0);M.ctl.press=key;for(let i=0;i<(k==='gkh'?250:560)&&E.dead===D;i++)e2Tick(16,0);out.push(E.dead===D);M.ctl=null}return out})()`);
   assert.deepEqual(r,[true,true,true,true,false]);
 });
 test('a goal kick is taken even when the place in goal is empty after a red card',()=>{
@@ -1113,6 +1113,12 @@ test('after a goal the scorer slides or leaps, his team-mates gather round him, 
    let slid=0,ring=0,sep=99,ko=0;for(let i=0;i<60*20;i++){e2Tick(1000/60,i*16.7);const sc=D.scorer;if(sc.pose==='kneeslide')slid=1;if(E.dead===D){const L=M.pl.filter(p=>p.pose==='huddle'&&p!==sc);if(L.length>ring)ring=L.length;if(D.t>6&&L.length)sep=Math.min(sep,...L.map(p=>e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)))}else{ko=E.dead?E.dead.k==='ko':1;break}}
    out.push([slid===(cel===1?1:0),ring>=2,sep>.5&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
   assert.deepEqual(r,Array(12).fill([true,true,true,true,true]));
+});
+test('penalties, free kicks, corners and goal kicks are taken with a run-up',()=>{
+  const r=run(`(()=>{const out=[];for(const ctl of[0,1])for(const[k,x,y]of[['pen',34,11],['fk',26,24],['fk',30,60],['corner',.6,.6],['gk',28,99.5]]){window.setup(61,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<100;i++)e2Tick(1000/60,0);E.dead=null;E.own=null;E.shot=null;E.kick=null;M.ctl=ctl?{jx:0,jy:0,me:null,press:null,mode:''}:null;e2Restart(k,0,x,y);const D=E.dead;let far=0,v=0,t0=null,ball=1;
+   for(let i=0;i<60*20;i++){const tk=D.taker;if(ctl&&D.t>=D.wait&&D.arm&&D.ru==null&&!D.go)M.ctl.press=k==='gk'?'a':'b';if(D.ru!=null&&t0==null){t0=E.t;far=e2h(tk.e.x-x,tk.e.y-y)}if(D.ru!=null&&E.dead===D){v=e2h(tk.e.vx,tk.e.vy);if(e2h(E.ball.x-x,E.ball.y-y)>.1)ball=0}e2Tick(1000/60,i*16.7);if(E.dead!==D)break}
+   out.push([far>1.8,v>2.4,ball,E.dead!==D&&E.t-t0<2.6,D.taker.yw==null])}M.ctl=null;return out})()`);
+  assert.deepEqual(r,Array(10).fill([true,true,1,true,true]));
 });
 test('the keeper cannot keep the ball: after six seconds he sends it long, from his hands and from his feet',()=>{
   const r=run(`(()=>{const out=[];for(const hand of[1,0])for(let z=0;z<4;z++){window.setup(40+z,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);E.dead=null;E.own=null;E.shot=null;E.kick=null;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};
