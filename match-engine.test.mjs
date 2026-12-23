@@ -69,7 +69,7 @@ if(!count){
     return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
    assert.ok(Math.abs(state[0]-11.2)<1e-8);
-   assert.ok(state[1]>1.2&&state[1]<2.2,String(state[1])); // 2.4 minus the wait for the kick-off
+   assert.ok(state[1]>2&&state[1]<2.4,String(state[1])); // 2.4 minus the wait for the kick-off
    first??=state;
    assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
   }
