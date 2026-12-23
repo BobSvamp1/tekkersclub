@@ -1010,15 +1010,12 @@ test('3D is tried again when it cannot start or is lost',()=>{
 
 test('no program may read a shadow map (Pixel 10 loses its graphics)',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(h,/const g3Shadowless=\(\)=>1;/);assert.match(h,/g\.pvr=1;/);
-  // every sampler and every lookup sits in the branch that NOSH leaves out
-  const off=h.replace(/#ifdef NOSH\n([\s\S]*?)\n#else\n[\s\S]*?\n#endif/g,'$1').replace(/#ifndef NOSH\n[\s\S]*?\n#endif/g,'');
-  assert.ok(!/uniform sampler2DShadow/.test(off));assert.ok(!/texture\(uSh/.test(off));
+  assert.doesNotMatch(h,/uniform sampler2DShadow|texture\(uSh|TEXTURE_COMPARE_MODE|createFramebuffer/);
 });
 test('every device: heads on the body shader, no head shader, no noise lookup, a plain set to fall back on',()=>{
   const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(html,/G3PVSET=\(\)=>\[\{h:1,b:1,s:1\},\{h:1,b:1\},\{\}\]/);assert.match(html,/g\.plain=G3PVR=g\.pvr&&!G3SET\.h\?1:0;if\(g\.pvr\)G3PLAIN=1/);
-  assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.plain\)\{hdFar\.x=1/);assert.match(html,/f:g\.plain\|\|G3SET&&G3SET\.b\?null:g3Prog/);assert.match(html,/if\(!g\.nz&&!g\.pvr\)/);
+  assert.match(html,/G3PVSET=\(\)=>\[\{h:1,b:1,s:1\},\{h:1,b:1\},\{\}\]/);assert.match(html,/g\.plain=G3PVR=G3SET\.h\?0:1;/);
+  assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.plain\)\{hdFar\.x=1/);assert.doesNotMatch(html,/#ifdef HEAD|textureLod\(|textureGrad\(/);
 });
 
 test('the painted face has its eyes where the head has them, and the living heads use the body shader',()=>{
