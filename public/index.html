@@ -5119,7 +5119,7 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
 /* ---------- set-up, camera and one frame ---------- */
 /* 3D may fail to start (the phone's graphics just restarted, too many pages use it) or be taken away mid-match.
    Never settle for 2D at once: try again a few times, from the second try on in a lighter mode */
-const g3Lost=()=>{try{return+localStorage.getItem('tk_lost3')||0}catch(e){return 0}},g3SetLost=v=>{try{localStorage.setItem('tk_lost3',v)}catch(e){}};
+const g3Lost=()=>{try{return+localStorage.getItem('tk_lost4')||0}catch(e){return 0}},g3SetLost=v=>{try{localStorage.setItem('tk_lost4',v)}catch(e){}};
 let G3SAFE=0,G3WHY='',G3PLAIN=0;/* 1: noise worked out in the shader, for drivers that dislike the lookup */
 function g3Start(stg,n=0){const m=M,cv=document.createElement('canvas');cv.className='g3c';stg.insertBefore(cv,stg.querySelector('canvas').nextSibling);
  if(n>=2)G3PLAIN=n%2?0:1;let g=null;try{g=g3New(cv,n>0||G3SAFE);if(!g)G3WHY='no context'}catch(e){G3WHY=String(e&&e.message||e).slice(0,90);console.warn('3D off',e);g=null}
@@ -5338,7 +5338,7 @@ function hdPose(g,p,r,F,h){let H=p.hd;if(!H||H.g!==g||H.id!==F.id||H.sl.own!==p)
  const D=H.dv;for(let i=0,o=0;i<n;i++,o+=12){const j=i*3;D.setInt16(o,X[j]*16383.5,true);D.setInt16(o+2,X[j+1]*16383.5,true);D.setInt16(o+4,X[j+2]*16383.5,true);if(h.K[i]||h.M[i]===10)continue;const q=Wd[i]*3,l=127/(Math.hypot(N[q],N[q+1],N[q+2])||1);D.setInt8(o+8,N[q]*l);D.setInt8(o+9,N[q+1]*l);D.setInt8(o+10,N[q+2]*l)}
  H.bi=(H.bi+1)%3;const q=H.sl.b[H.bi];H.vao=q.vao;g.gl.bindBuffer(g.gl.ARRAY_BUFFER,q.vb);if(H.f28)hdFill(H,h);g.gl.bufferSubData(g.gl.ARRAY_BUFFER,0,H.f28||H.dyn);return H}
 /* what a PowerVR phone may use on top of the plain set: h moving heads, s grown hair, e easier head shader, still = heads that keep one expression */
-let G3PVR=0,G3SET=null;const G3PVSET={};const HDON=()=>!G3PVR&&!(typeof window!=='undefined'&&window.__photo);
+let G3PVR=0,G3SET=null;/* everything on, checked on a Pixel 10 Pro XL; after a crash the hair goes first, then the heads. b: heads drawn with the body's shader */const G3PVSET=()=>[{h:1,b:1,s:1},{h:1,b:1},{}][Math.min(2,g3Lost())];const HDON=()=>!G3PVR&&!(typeof window!=='undefined'&&window.__photo);
 function hdDraw(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.f.U;gl.useProgram(K.f.p);skCommon(g,U);gl.uniform1i(U.uFace,0);gl.uniform1f(U.uNear,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.map);
  for(const r of rs){const p=r.p,F=g3LookOf(p),H=r.hd,c=H.c,sk=g3Hex(F.sk),hr=g3Hex(c.hr||F.hr),gz=H.gz;gl.bindVertexArray(H.vao);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform3fv(U.uSk,sk);gl.uniform3fv(U.uHc,hr.map(v=>v*.82));gl.uniform3fv(U.uLp,g3Hex(c.l));gl.uniform3fv(U.uEc,g3Hex(c.e));gl.uniform4f(U.uBd,...c.bd,c.b);
   gl.uniform3fv(U.uE0,H.eye[0]);gl.uniform3fv(U.uE1,H.eye[1]);gl.uniform3f(U.uGz,Math.sin(gz[0]),Math.sin(gz[1]),Math.cos(gz[0]));gl.uniform1f(U.uAp,H.lw?H.lw[6]:0);gl.drawElements(gl.TRIANGLES,h.t,gl.UNSIGNED_SHORT,0)}
@@ -5648,7 +5648,7 @@ function g3New(cv,safe){
  // Mobile compositors may present the HUD between pitch frames. Keep the
  // previous colour buffer available until the next complete draw.
  const gl=cv.getContext('webgl2',{antialias:!safe,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'});if(!gl||gl.isContextLost()===true)return null;
- const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=1.5}gl.vertexAttrib3f(4,1,1,1);g.nosh=G3NOSH=g3Shadowless(gl);/* that driver also gives up under many different programs and buffers that change every frame: it gets the plain set that is known to hold */g.pvr=g3IsPvr(gl)?1:0;G3SET=g.pvr?(typeof window!=='undefined'&&window.__g3set?window.__g3set():G3PVSET):null;g.plain=G3PVR=g.pvr&&!G3SET.h?1:0;if(g.pvr)G3PLAIN=1;
+ const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=1.5}gl.vertexAttrib3f(4,1,1,1);g.nosh=G3NOSH=g3Shadowless(gl);/* that driver also gives up under many different programs and buffers that change every frame: it gets the plain set that is known to hold */g.pvr=g3IsPvr(gl)?1:0;G3SET=g.pvr?(typeof window!=='undefined'&&window.__g3set?window.__g3set():G3PVSET()):null;g.plain=G3PVR=g.pvr&&!G3SET.h?1:0;if(g.pvr)G3PLAIN=1;
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST']),s:g3Prog(gl,[],G3SFS)};
  /* shadow map with hardware comparison */
  const SZ=safe?1024:2048;let dt=null,fb=null;if(!g.nosh){dt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dt);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
