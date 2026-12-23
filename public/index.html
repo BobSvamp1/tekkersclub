@@ -6917,9 +6917,9 @@ function tourTick(){if(S.tour==null||S.tour>=TOUR.length){if(tourEl){tourEl.remo
  const st=TOUR[S.tour];
  if((st.w==='store'||st.w==='squad'||st.w==='play')&&cur===st.w)return tourNext();
  if(st.w==='match'&&M)return tourNext();
- if(st.w==='club'&&$('#edx'))return tourNext();
+ if(st.w==='club'&&cur==='hq')return tourNext();
  if(st.skip&&st.skip())return tourNext();
- const blocked=busy||M||$('#ov').children.length>0,tg=st.s&&document.querySelector(st.s);
+ const blocked=busy||M||cur==='hq'||$('#ov').children.length>0,tg=st.s&&document.querySelector(st.s);
  if(!tourEl){tourEl=document.createElement('div');tourEl.id='tour';document.body.append(tourEl)}
  if(blocked||(st.s&&!tg)){tourEl.style.display='none';return}
  tourEl.style.display='';

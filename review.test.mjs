@@ -122,3 +122,10 @@ test('the offline copy is only made of answers that worked',async()=>{
   for(status of[200,503]){let p;h.fetch({request:{method:'GET',url:'https://x.y/'},respondWith:q=>p=q});assert.equal((await p).status,status)}
   await new Promise(r=>setImmediate(r));assert.deepEqual(kept,[['https://x.y/',200]]);
 });
+
+test('first-time guide: opening the club editor ticks off its step and leaves the editor in peace',()=>{
+  const {run}=client();
+  const r=run(`(()=>{const el={style:{},className:'',innerHTML:'',querySelector:()=>({style:{}}),remove(){}},tg={closest:()=>null,getBoundingClientRect:()=>({left:0,top:0,bottom:40,width:100,height:40})};
+   document.createElement=()=>el;document.querySelector=s=>s==='#ov'?{children:[]}:s==='#edx'?null:tg;M=null;busy=false;S.tour=1;cur='home';tourTick();const a=[S.tour,el.style.display];cur='hq';tourTick();tourTick();const b=[S.tour,el.style.display];cur='home';tourTick();return[...a,...b,S.tour,el.style.display]})()`);
+  assert.deepEqual([...r],[1,'',2,'none',2,'']);
+});
