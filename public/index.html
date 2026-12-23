@@ -7377,6 +7377,8 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.acdel');
  if(!r.ok){f.querySelector('.acerr').textContent=errT(r);return}clSignedOut()});
 function acRow(){if(!AC.token)return`<div class="sgrp"><button class="srow2" data-a="account"><span><b>Sign in or create account</b><small>Save your club online and play on any device</small></span><i class="chev"></i></button></div>`;
  return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="dlData"><span><b>Download my data</b><small>Everything stored about your account, as a file</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
+/* the match is 1.6 MB of bodies, faces and moves: fetched while you look around in the menus, so the first team sheet does not wait for it */
+setTimeout(function pre(){if(M||SKBIN)return;const c=navigator.connection;if(c&&c.saveData)return;if(document.hidden||document.getElementById('gate')){setTimeout(pre,4000);return}skLoad();mvLoad();hdLoad();(new Image).src='/models/fans2.webp'},5000);
 clBoot();
 
 /* ---------- friends: add each other, look at each other's teams, play friendlies ----------
