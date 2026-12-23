@@ -815,9 +815,8 @@ export class Store extends DurableObject {
   wallet(u, saveData) {
     const r = this.one("SELECT w FROM wallets WHERE uid=?", u.id);
     if (r) return JSON.parse(r.w);
-    let sd = saveData || null;
-    if (!sd) { const s = this.one("SELECT data FROM saves WHERE uid=?", u.id); sd = s ? JSON.parse(s.data) : null; }
-    const w = newWallet(sd, u.created);
+    // an old club is only taken over from the save stored here; what the phone sends counts as a new club
+    const s = this.one("SELECT data FROM saves WHERE uid=?", u.id), w = s ? newWallet(JSON.parse(s.data), u.created) : newWallet(saveData || null, Date.now());
     this.putWallet(u.id, w);
     return w;
   }
