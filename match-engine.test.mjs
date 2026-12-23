@@ -272,8 +272,8 @@ if(!count){
   const results=run(`(()=>{
    window.setup(714,75,75,1);
    const out=[];
-   for(const team of [0,1])for(const dd of [-1,1]){
-    const p=pl(team,0);
+   for(const z of [.62,.05])for(const team of [0,1])for(const dd of [-1,1]){/* a high ball, then one along the ground */
+    const p=pl(team,0);M.ball.x=.5;M.ball.y=.52;M.ball.z=z;
     Object.assign(p,{vx:0,vy:0,walk:0,ph:0,x:.5,y:.5,g3:null});
     setPose(p,'dive',800,dd);
     let prev=0,jump=0,low=9,air=0,reach=0;
@@ -290,8 +290,9 @@ if(!count){
    }
    return out
   })()`);
-  for(const [low,end,jump,air,reach] of results){
-   assert.ok(low<.9&&end>2&&jump<.19&&air>.4&&reach>1.5,JSON.stringify(results));
+  assert.equal(results.length,8);
+  for(const [i,[low,end,jump,air,reach]] of results.entries()){
+   assert.ok(low<.9&&end>2&&jump<(i<4?.19:.24)&&(i<4?air>.4:air<.3)&&reach>1.5,JSON.stringify(results));
   }
  });
  test('the net reacts at impact, scales with shot speed, pins seams and resets',()=>{
