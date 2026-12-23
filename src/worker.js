@@ -37,17 +37,21 @@ export default {
     const ip = req.headers.get("cf-connecting-ip") || "local";
     if (url.pathname === "/api/live/ws") return liveSocket(req, env, stub, url);
     try {
-      return await stub.handle(url.pathname.slice(5), req.method, req.headers.get("authorization") || "", await body(req), ip, url.origin);
+      const b = await body(req);
+      if (b === TOO_LARGE) return json({ error: "too_large" }, 413);
+      return await stub.handle(url.pathname.slice(5), req.method, req.headers.get("authorization") || "", b, ip, url.origin);
     } catch (e) {
       return json({ error: "server" }, 500);
     }
   },
 };
 
+const TOO_LARGE = Symbol("too large");
 async function body(req) {
   if (req.method === "GET" || req.method === "HEAD") return null;
+  if (Number(req.headers.get("content-length")) > 6_000_000) return TOO_LARGE; // up to four bytes a character
   const t = await req.text();
-  if (t.length > 1_500_000) throw new Error("too_large");
+  if (t.length > 1_500_000) return TOO_LARGE;
   try { return t ? JSON.parse(t) : {}; } catch { return {}; }
 }
 
