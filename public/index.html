@@ -1723,7 +1723,7 @@ if(!Array.isArray(S.squad.xi)||S.squad.xi.length!==11||new Set(S.squad.xi).size<
 applyBoosts();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toastStorage()}if(window.CLM)CLM()};
 const myT=()=>team(S.squad.xi,S.squad.f,0,S.tac,null,S.focus,S.training);
-const abbr=n=>{const w=n.trim().split(/\s+/);return(w.length>1?w.map(x=>x[0]).join(''):n).slice(0,3).toUpperCase()};
+const abbr=n=>{/* letters and digits only: half an emoji is drawn as a broken character on the badge */const w=n.trim().split(/\s+/).map(x=>x.match(/[\p{L}\p{N}]/gu)||[]).filter(x=>x.length);return(w.length>1?w.map(x=>x[0]):w[0]||['F','C']).slice(0,3).join('').toUpperCase()};
 const myClub=()=>Object.assign({},S.club,{ab:S.club.ab||abbr(S.name)});
 const me=()=>Object.assign(myClub(),{me:1,name:S.name,f:S.squad.f,xi:S.squad.xi.slice(),rating:myT().rating,tac:{...S.tac},bench:(benchClean(),S.squad.bench.slice())});
 

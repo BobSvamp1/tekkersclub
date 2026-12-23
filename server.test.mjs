@@ -393,3 +393,7 @@ test('a player on the bench who goes straight into the eleven after an evolution
   const r=JSON.parse(run("(()=>{const pos=FORM[S.squad.f].map(s=>s.p),q=P.find(p=>!S.owned[p.id]&&pos.includes(p.pos));S.owned[q.id]=1;const old=S.squad.xi.slice();S.squad.bench=[q.id];ACT.evXI(q.id);const out=old.find(x=>!S.squad.xi.includes(x));return JSON.stringify({q:q.id,xi:S.squad.xi,bench:S.squad.bench,out})})()"));
   assert.ok(r.xi.includes(r.q));assert.deepEqual(r.bench,[r.out]);
 });
+test('the letters on the badge come from the letters of the name, also with emoji in it',()=>{
+  const {run}=client(),f=n=>run('abbr('+JSON.stringify(n)+')');
+  assert.deepEqual(['Åre Älvsborg 🏔️','Tekkers FC','Ravens',"O'Brien XI",'⚽🔥','东京 FC'].map(f),['ÅÄ','TF','RAV','OX','FC','东F']);
+});
