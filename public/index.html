@@ -5093,13 +5093,14 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
 /* ---------- set-up, camera and one frame ---------- */
 /* 3D may fail to start (the phone's graphics just restarted, too many pages use it) or be taken away mid-match.
    Never settle for 2D at once: try again a few times, from the second try on in a lighter mode */
+const g3Lost=()=>{try{return+localStorage.getItem('tk_lost')||0}catch(e){return 0}},g3SetLost=v=>{try{localStorage.setItem('tk_lost',v)}catch(e){}};
 let G3SAFE=0,G3WHY='',G3PLAIN=0;/* 1: noise worked out in the shader, for drivers that dislike the lookup */
 function g3Start(stg,n=0){const m=M,cv=document.createElement('canvas');cv.className='g3c';stg.insertBefore(cv,stg.querySelector('canvas').nextSibling);
  if(n>=2)G3PLAIN=n%2?0:1;let g=null;try{g=g3New(cv,n>0||G3SAFE);if(!g)G3WHY='no context'}catch(e){G3WHY=String(e&&e.message||e).slice(0,90);console.warn('3D off',e);g=null}
  if(g&&g.gl.isContextLost()){G3WHY='context lost';g=null}
  if(!g){try{const e=M.g3&&M.g3.gl.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(e){}cv.remove();M.g3=null;M.bg=null;if(M.geo)drawStatic();
-  if(n<5)setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected){try{g3Start(stg,n+1)}catch(e){G3WHY=String(e);M.g3=null}}},[250,700,1500,3000,6000][n]);else toast('3D could not start on this phone. '+G3WHY);return null}
- cv.addEventListener('webglcontextlost',e=>{if(M!==m||!m.g3||m.g3.cv!==cv)return;e.preventDefault();G3SAFE=1;G3WHY='context lost';cv.remove();m.g3=null;m.bg=null;m.cam.eye=null;stg.classList.remove('g3v');sizeMatchCanvas(m.ctx.canvas,m.geo.W,m.geo.H,m.geo.dpr);drawStatic();setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected)g3Start(stg,1)},600)});
+  if(n<5)setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected){try{g3Start(stg,n+1)}catch(e){G3WHY=String(e);M.g3=null}}},[250,700,1500,3000,6000][n]);else toast(G3WHY==='no context'?'The browser has switched 3D off. Close the app completely and open it again':'3D could not start on this phone. '+G3WHY);return null}
+ cv.addEventListener('webglcontextlost',e=>{if(M!==m||!m.g3||m.g3.cv!==cv)return;e.preventDefault();if(!document.hidden){G3SAFE=Math.min(2,G3SAFE+1);g3SetLost(Math.min(2,g3Lost()+1))}G3WHY='context lost';cv.remove();m.g3=null;m.bg=null;m.cam.eye=null;stg.classList.remove('g3v');sizeMatchCanvas(m.ctx.canvas,m.geo.W,m.geo.H,m.geo.dpr);drawStatic();setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected)g3Start(stg,1)},600)});
  stg.classList.add('g3v');if(M.wx==='night')stg.classList.add('night');return g}
 /* ---- the players: one skinned body (MakeHuman base mesh, CC0) in a kit draped by a cloth simulation, three levels of detail.
    public/models/player.bin: a JSON header (counts, inverse bind matrices, head measures), 28-byte points, 16-bit triangles. */
@@ -5250,8 +5251,16 @@ const HDCF=new Map();function hdCfg(id){if(HDCF.has(id))return HDCF.get(id);cons
  const o={s,e:HDEY[+q[2]||0],b:n(.92,.35),bd:HDBD[+q[0]||0].map(v=>v*n(1,.15)),hr:q?'#'+q.slice(3):null,l:e==='f'?'#7c4a43':e==='m'?'#955850':'#b3685f'};HDCF.set(id,o);return o}
 function hdMake(g,p,F,h){const c=hdCfg(F.id),gl=g.gl,n=h.n,H={g,id:F.id,c,B:h.P.slice(),X:new Float32Array(n*3),N:new Float32Array(n*3),buf:h.V.slice(),w:new Float32Array(HDEX.length),t:0,bk:1+Math.random()*3,gz:[0,0],sa:[0,0],st:0,lw:null};
  for(const k in c.s)if(h.S[k])hdAdd(H.B,h.S[k],c.s[k]);
- H.dv=new DataView(H.buf.buffer);H.vb=gl.createBuffer();H.vao=gl.createVertexArray();gl.bindVertexArray(H.vao);gl.bindBuffer(gl.ARRAY_BUFFER,H.vb);gl.bufferData(gl.ARRAY_BUFFER,H.buf,gl.DYNAMIC_DRAW);skAttr(gl);
- if(!g.hdI){g.hdI=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,h.I,gl.STATIC_DRAW)}else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bindVertexArray(null);
+ /* the parts that never change are shared by every head; positions and normals (12 bytes a point) go through three small buffers in turn,
+    so the phone never has to keep copies of one that is still being drawn */
+ H.dyn=new Uint8Array(n*12);for(let i=0;i<n;i++)H.dyn.set(H.buf.subarray(i*28,i*28+12),i*12);H.buf=null;H.dv=new DataView(H.dyn.buffer);
+ if(!g.hdS){g.hdS=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.hdS);gl.bufferData(gl.ARRAY_BUFFER,h.V,gl.STATIC_DRAW);gl.bindVertexArray(null);g.hdI=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,h.I,gl.STATIC_DRAW)}
+ const pool=g.hdP||(g.hdP=[]);/* a fixed number of slots: the one unused longest is taken over */let sl=pool.length<(g.hdMax||3)+1?null:pool.slice().sort((a,b)=>a.use-b.use)[0];
+ if(sl){if(sl.own)sl.own.hd=null;sl.own=p}else{sl={own:p,use:0,b:[]};for(let k=0;k<3;k++){const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,n*12,gl.DYNAMIC_DRAW);
+   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.SHORT,true,12,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,12,8);
+   gl.bindBuffer(gl.ARRAY_BUFFER,g.hdS);for(const[l,c,t,o]of[[2,2,gl.UNSIGNED_SHORT,12],[4,4,gl.UNSIGNED_BYTE,20],[5,4,gl.UNSIGNED_BYTE,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,true,28,o)}gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,28,16);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.hdI);sl.b.push({vao,vb})}gl.bindVertexArray(null);pool.push(sl)}
+ H.sl=sl;H.bi=0;H.vao=sl.b[0].vao;
  /* where the eyeballs ended up */H.eye=[[0,0,0],[0,0,0]];const ct=[0,0];for(let i=0;i<n;i++)if(h.M[i]===10){const s=h.P[i*3]>0?1:0;ct[s]++;for(let k=0;k<3;k++)H.eye[s][k]+=H.B[i*3+k]-h.P[i*3+k]}for(const s of[0,1])for(let k=0;k<3;k++)H.eye[s][k]=h.eye[s][k]+H.eye[s][k]/ct[s];
  return H}
 /* what the face is doing: chosen from what the player is doing, eased in and out, plus blinks and a wandering glance */
@@ -5269,14 +5278,14 @@ function hdMood(p,H,r,now){const W={},sp=Math.hypot((p.vx||0)*68000,(p.vy||0)*10
  if(now>H.st){H.st=now+500+Math.random()*1700;H.sa=[(Math.random()-.5)*(look?.10:.30),(Math.random()-.5)*(look?.05:.12)]}
  let gx=H.sa[0],gy=H.sa[1]-down;if(look){const O=r.O.head,bx=M.ball.x*68-O[12],by=(M.ball.z||0)*3.2+.11-O[13],bz=M.ball.y*105-O[14],d=[0,1,2].map(k=>bx*O[k*4]+by*O[k*4+1]+bz*O[k*4+2]),l=Math.hypot(...d)||1;if(d[2]>0){gx+=clamp(Math.atan2(d[0],d[2]),-.5,.5);gy+=clamp(d[1]/l,-.34,.25)}}
  return[W,bl,gx,gy]}
-function hdPose(g,p,r,F,h){let H=p.hd;if(!H||H.g!==g||H.id!==F.id)H=p.hd=hdMake(g,p,F,h);const now=performance.now(),dt=Math.min(120,now-(H.t||now)),[W,bl,gx,gy]=hdMood(p,H,r,now),n=h.n,X=H.X,k=1-Math.exp(-dt/90),kg=1-Math.exp(-dt/35);
+function hdPose(g,p,r,F,h){let H=p.hd;if(!H||H.g!==g||H.id!==F.id||H.sl.own!==p)H=p.hd=hdMake(g,p,F,h);const now=performance.now(),dt=Math.min(120,now-(H.t||now)),[W,bl,gx,gy]=hdMood(p,H,r,now),n=h.n,X=H.X,k=1-Math.exp(-dt/90),kg=1-Math.exp(-dt/35);
  H.gz[0]+=(gx-H.gz[0])*kg;H.gz[1]+=(gy-H.gz[1])*kg;let ch=!H.lw;for(let i=0;i<HDEX.length;i++){H.w[i]+=((W[HDEX[i]]||0)-H.w[i])*(H.lw?k:1)}
  const w=Float32Array.from(H.w);w[0]=Math.min(1,Math.max(w[0]-.5*H.gz[1]*0,bl));w[0]=Math.min(1,w[0]+clamp(-H.gz[1]*.55,0,.3)*(1-w[0]));w[2]*=1-w[0];w[1]*=1-w[0];
- if(H.lw)for(let i=0;i<w.length;i++)if(Math.abs(w[i]-H.lw[i])>.004){ch=true;break}
- if(!ch)return H;H.lw=w;X.set(H.B);for(let i=0;i<w.length;i++)if(w[i]>.002)hdAdd(X,h.S[HDEX[i]],w[i]);
+ if(H.lw)for(let i=0;i<w.length;i++)if(Math.abs(w[i]-H.lw[i])>.010){ch=true;break}
+ H.sl.use=now;/* at most every other frame, taking turns */if(!ch||H.lw&&H.fr!=null&&g.frame-H.fr<2)return H;H.fr=g.frame+(p.slot&1&&!H.lw?1:0);H.lw=w;X.set(H.B);for(let i=0;i<w.length;i++)if(w[i]>.002)hdAdd(X,h.S[HDEX[i]],w[i]);
  const N=H.N,I=h.I,Wd=h.W;N.fill(0);for(let i=0;i<h.t;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=X[c]-X[a],vy=X[c+1]-X[a+1],vz=X[c+2]-X[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const q of[Wd[I[i]]*3,Wd[I[i+1]]*3,Wd[I[i+2]]*3]){N[q]+=x;N[q+1]+=y;N[q+2]+=z}}
- const D=H.dv;for(let i=0,o=0;i<n;i++,o+=28){const j=i*3;D.setInt16(o,X[j]*16383.5,true);D.setInt16(o+2,X[j+1]*16383.5,true);D.setInt16(o+4,X[j+2]*16383.5,true);if(h.K[i]||h.M[i]===10)continue;const q=Wd[i]*3,l=127/(Math.hypot(N[q],N[q+1],N[q+2])||1);D.setInt8(o+8,N[q]*l);D.setInt8(o+9,N[q+1]*l);D.setInt8(o+10,N[q+2]*l)}
- g.gl.bindBuffer(g.gl.ARRAY_BUFFER,H.vb);g.gl.bufferSubData(g.gl.ARRAY_BUFFER,0,H.buf);return H}
+ const D=H.dv;for(let i=0,o=0;i<n;i++,o+=12){const j=i*3;D.setInt16(o,X[j]*16383.5,true);D.setInt16(o+2,X[j+1]*16383.5,true);D.setInt16(o+4,X[j+2]*16383.5,true);if(h.K[i]||h.M[i]===10)continue;const q=Wd[i]*3,l=127/(Math.hypot(N[q],N[q+1],N[q+2])||1);D.setInt8(o+8,N[q]*l);D.setInt8(o+9,N[q+1]*l);D.setInt8(o+10,N[q+2]*l)}
+ H.bi=(H.bi+1)%3;const q=H.sl.b[H.bi];H.vao=q.vao;g.gl.bindBuffer(g.gl.ARRAY_BUFFER,q.vb);g.gl.bufferSubData(g.gl.ARRAY_BUFFER,0,H.dyn);return H}
 const HDON=()=>!(typeof window!=='undefined'&&window.__photo);
 function hdDraw(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.f.U;gl.useProgram(K.f.p);skCommon(g,U);gl.uniform1i(U.uFace,0);gl.uniform1f(U.uNear,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.map);
  for(const r of rs){const p=r.p,F=g3LookOf(p),H=r.hd,c=H.c,sk=g3Hex(F.sk),hr=g3Hex(c.hr||F.hr),gz=H.gz;gl.bindVertexArray(H.vao);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform3fv(U.uSk,sk);gl.uniform3fv(U.uHc,hr.map(v=>v*.82));gl.uniform3fv(U.uLp,g3Hex(c.l));gl.uniform3fv(U.uEc,g3Hex(c.e));gl.uniform4f(U.uBd,...c.bd,c.b);
@@ -5307,7 +5316,7 @@ const HRS={
  m:{n:1100,L:[.080,.054,.040],w:.011,up:.34,g:.65,cr:.0013,cf:.7,fl:'crop',fr:1},
  f:{n:1500,L:[.018,.0,.0],w:.0046,up:.9,g:0,cr:.0026,cf:2,fl:'crop',min:.045},
  h:{n:1700,L:[.034,0,0],w:.0048,up:1,g:0,cr:.0028,cf:3,fl:'up',min:.04},
- o:{n:2100,L:[.062,.056,.056],w:.0058,up:1,g:.12,cr:.0052,cf:3.6,fl:'up'},
+ o:{n:1500,L:[.062,.056,.056],w:.0070,up:1,g:.12,cr:.0052,cf:3.6,fl:'up'},
  l:{n:1150,L:[.225,.195,.20],w:.013,up:.36,g:1.0,cr:.0088,cf:2.9,fl:'part'},
  L:{n:1100,L:[.215,.20,.205],w:.0095,up:.40,g:1.15,cr:.0085,cf:4.2,fl:'part'},
  u:{n:900,L:[.12,.10,.075],w:.013,up:.06,g:0,cr:.0006,cf:.8,fl:'bun'},
@@ -5372,7 +5381,7 @@ const HRVS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aT;layout(location=3) in vec2 aU;layout(location=4) in vec3 aQ;
 uniform mat4 uB,uVP,uLVP;uniform vec3 uSway;out vec3 vW,vN,vT,vQ,vP;out vec2 vU;out vec4 vL;
-void main(){vec3 p=aP;float free=clamp((1.66-p.y)*7.,0.,1.);p+=uSway*free*(1.-.6*step(p.y,1.4));vec4 w=uB*vec4(p,1.);vW=w.xyz;vP=aP;vN=mat3(uB)*aN;vT=mat3(uB)*aT;vQ=aQ;vU=aU;vL=uLVP*w;gl_Position=uVP*w;}`;
+void main(){vec3 p=aP*2.;float free=clamp((1.66-p.y)*7.,0.,1.);p+=uSway*free*(1.-.6*step(p.y,1.4));vec4 w=uB*vec4(p,1.);vW=w.xyz;vP=p;vN=mat3(uB)*aN;vT=mat3(uB)*aT;vQ=aQ*2.;vU=aU;vL=uLVP*w;gl_Position=uVP*w;}`;
 const HRFS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN,vT,vQ,vP;in vec2 vU;in vec4 vL;uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC,uHc;uniform float uFogD,uExp,uFog0,uWet;uniform vec2 uRes;uniform sampler2D uTx;uniform sampler2DShadow uSh;out vec4 o;
@@ -5398,12 +5407,13 @@ function hrTex(gl){const W=512,Hh=512,c=g3Cv(W,Hh),x=c.getContext('2d'),r=mulber
  for(let k=0;k<4;k++){const X0=k*128+64;for(let i=0;i<86;i++){const u=(r()-.5)*2,e=1-Math.abs(u)**2.2*.55-r()*.30,x0=X0+u*50,x1=X0+u*(16+20*r())+(r()-.5)*24,bw=(r()-.5)*18,z=i/86,t=60+150*r(),w=1.5+2.0*r();x.save();x.beginPath();x.rect(k*128+2,0,124,Hh);x.clip();
    const M=14;for(let j=0;j<M;j++){const p=q=>{const v=q*e;return[x0+(x1-x0)*v*v+bw*Math.sin(v*3.1),v*Hh]},[ax,ay]=p(j/M),[bx,by]=p((j+1)/M);x.strokeStyle=`rgb(${t|0},255,${(90+165*z)|0})`;x.lineWidth=w*(1-.65*(j/M)**2);x.beginPath();x.moveTo(ax,ay-1);x.lineTo(bx,by);x.stroke()}x.restore()}}
  return g3Tex(gl,c,{aniso:4})}
-function hrMesh(g,st,va,G){const K=g.sk,key=st+va,m=K.hrM||(K.hrM=new Map());if(m.has(key))return m.get(key);const gl=g.gl;G=G||HRKEEP.get(key)||hrGrow(K.hd,st,va);HRKEEP.set(key,G);let o=null;if(G.I.length){const vao=gl.createVertexArray();gl.bindVertexArray(vao);[[G.P,3],[G.N,3],[G.T,3],[G.U,2],[G.Q,3]].forEach(([d,n],i)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,G.I,gl.STATIC_DRAW);gl.bindVertexArray(null);o={vao,n:G.I.length}}m.set(key,o);return o}
+function hrMesh(g,st,va,G){const K=g.sk,key=st+va,m=K.hrM||(K.hrM=new Map());if(m.has(key))return m.get(key);const gl=g.gl;G=G||HRKEEP.get(key)||hrGrow(K.hd,st,va);HRKEEP.set(key,G);let o=null;if(G.I.length){const n=G.P.length/3,B=new ArrayBuffer(n*28),D=new DataView(B);for(let i=0;i<n;i++){const o=i*28,a=i*3;for(let k=0;k<3;k++){D.setInt16(o+k*2,clamp(G.P[a+k]/2,-1,1)*32767,true);D.setInt8(o+8+k,G.N[a+k]*127);D.setInt8(o+12+k,G.T[a+k]*127);D.setUint8(o+24+k,clamp(G.Q[a+k]/2,0,1)*255)}D.setFloat32(o+16,G.U[i*2],true);D.setFloat32(o+20,G.U[i*2+1],true)}
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,B,gl.STATIC_DRAW);[[4,gl.SHORT,true,0],[4,gl.BYTE,true,8],[4,gl.BYTE,true,12],[2,gl.FLOAT,false,16],[4,gl.UNSIGNED_BYTE,true,24]].forEach(([c,t,nm,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,c,t,nm,28,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,G.I,gl.STATIC_DRAW);gl.bindVertexArray(null);o={vao,n:G.I.length}}m.set(key,o);return o}
 const HRLG=[62,71,95,445,467,565,411,58],hrVar=F=>F.st==='d'?(HRLG.includes(F.id)?2:F.id%2):((F.id*7+3)>>1)%HRN;
 /* grow the hair of everyone on the pitch ahead of the close-ups, one style per frame */
 const HRKEEP=new Map();/* grown styles are kept between matches */
-function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;let w=g.hrw;if(!w){for(const p of[...M.pl,M.ref])if(p){const F=g3LookOf(p),v=hrVar(F);if(F.st!=='x'&&!(K.hrM&&K.hrM.has(F.st+v))){if(HRKEEP.has(F.st+v)){hrMesh(g,F.st,v);return}w=g.hrw={st:F.st,v,it:hrGrowing(K.hd,F.st,v)};break}}if(!w){g.hrw={done:1};return}}
- if(w.done){if(g.frame%60===0)g.hrw=null;return}const t=Date.now();for(;;){const q=w.it.next();if(q.done){hrMesh(g,w.st,w.v,q.value);g.hrw=null;return}if(Date.now()-t>=3)return}}
+function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;let w=g.hrw;if((!w||w.done)&&g.hrWant){const[st,v]=g.hrWant;g.hrWant=null;if(!(K.hrM&&K.hrM.has(st+v))){if(HRKEEP.has(st+v)){hrMesh(g,st,v);return}w=g.hrw={st,v,it:hrGrowing(K.hd,st,v)}}}if(!w){for(const p of[...M.pl,M.ref])if(p){const F=g3LookOf(p),v=hrVar(F);if(F.st!=='x'&&!(K.hrM&&K.hrM.has(F.st+v))){if(HRKEEP.has(F.st+v)){hrMesh(g,F.st,v);return}w=g.hrw={st:F.st,v,it:hrGrowing(K.hd,F.st,v)};break}}if(!w){g.hrw={done:1};return}}
+ if(w.done){if(g.frame%60===0)g.hrw=null;return}const t=Date.now();for(;;){const q=w.it.next();if(q.done){hrMesh(g,w.st,w.v,q.value);g.hrw=null;return}if(Date.now()-t>=4)return}}
 function hrDraw(g,rs){const K=g.sk,gl=g.gl;if(!K.hp){K.hp=g3Prog(gl,[],HRFS,HRVS);K.htx=hrTex(gl)}const L=rs.map(r=>[r,g3LookOf(r.p)]).filter(([r,F])=>F.st!=='x').map(([r,F])=>[r,F,hrMesh(g,F.st,hrVar(F))]).filter(q=>q[2]);if(!L.length)return;const U=K.hp.U;gl.useProgram(K.hp.p);skCommon(g,U);gl.uniform1i(U.uTx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.htx);
  for(const[r,F,m]of L){gl.uniformMatrix4fv(U.uB,false,skBones(K,r).subarray(48,64));gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtru'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
 function skInit(g){hdLoad().then(h=>{g.hdH=hdFar.h=h;M.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
@@ -5419,7 +5429,10 @@ function skHair(K,U,gl,st,h,cl){gl.uniform1f(U.uFd,cl?h.fd||.03:0);const T=(k,a)
 /* everyone on the pitch: bodies first, then hair in thin shells */
 function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=rigs.filter(r=>r.on);
  for(const r of on){const q=g3W(r.p.x*68,1.2,r.p.y*105),px=q.s*2.4*(g.dpr||1);r.hpx=px;r.lod=px>(g.q?330:520)?0:px>(g.q?120:220)?1:2}
- if(g.hdH&&!K.hd){K.hd=g.hdH;K.map=g3Tex(gl,g.hdH.map,{aniso:8})}const hs=[],near=on.filter(r=>r.lod===0).sort((a,b)=>b.hpx-a.hpx).slice(0,g.q?14:4);for(const r of on){r.hd=null;const F=g3LookOf(r.p);if(near.includes(r)&&K.hd&&HDON()){r.hd=hdPose(g,r.p,r,F,K.hd);hs.push(r)}}
+ if(g.hdH&&!K.hd){K.hd=g.hdH;K.map=g3Tex(gl,g.hdH.map,{aniso:8})}if(g.hdMax==null){const ph=matchMedia('(pointer:coarse)').matches,sf=G3SAFE||g3Lost();g.hdMax=sf>1?0:sf?1:ph?3:8;g.lkMax=sf>1?0:sf?2:ph?6:14}
+ const hs=[],cls=[],all0=on.filter(r=>r.lod===0).sort((a,b)=>b.hpx-a.hpx),near=all0.slice(0,g.q?g.hdMax:Math.min(1,g.hdMax));for(const r of on){r.hd=null;r.cl=0;const F=g3LookOf(r.p);
+  /* real hair as soon as it has grown; until then the simple kind */if(K.hd&&F.id>=0&&all0.indexOf(r)>=0&&all0.indexOf(r)<(g.q?g.lkMax:Math.min(2,g.lkMax))){if(F.st==='x'||F.st==='b'||K.hrM&&K.hrM.has(F.st+hrVar(F))){r.cl=1;cls.push(r)}else g.hrWant=[F.st,hrVar(F)]}
+  if(near.includes(r)&&K.hd&&HDON()){r.hd=hdPose(g,r.p,r,F,K.hd);hs.push(r)}}
  gl.useProgram(K.m.p);skCommon(g,K.m.U);U=K.m.U;gl.bindVertexArray(K.vao);gl.uniform1i(U.uFace,0);gl.uniform1i(U.uKit,2);gl.disable(gl.CULL_FACE);
  for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p),pal=K.pal;
   const C=p._k||(p._k=(()=>{const sk=H(F.sk),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim,sl=H(gk?kit.gk:kit.sl||kit.body),W=[.95,.95,.96],sh=H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c');
@@ -5429,11 +5442,11 @@ function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=
   const l=K.lod[r.lod];gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
  if(hs.length)hdDraw(g,hs);
  gl.useProgram(K.r.p);U=K.r.U;skCommon(g,U);gl.uniform1i(U.uHr,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.str);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
- for(const r of on){const F=g3LookOf(r.p),h=G3HS[F.st]||(r.hd&&HRB[F.st]);if(!h)continue;skHair(K,U,gl,F.st,r.hd&&HRB[F.st]||h,!!r.hd);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform3fv(U.uHc,g3Hex(r.hd&&r.hd.c.hr||F.hr));
-  const n=r.hd?(HRS[F.st]||'dtr'.includes(F.st)?7:10):r.lod===0?(g.q?18:12):r.lod===1?8:4;gl.uniform1f(U.uN,n);gl.uniform1f(U.uH0,r.lod===2?.55:.0);const l=r.hd?[K.hd.t*2,K.hd.s]:K.lod[3+r.lod];gl.bindVertexArray(r.hd?r.hd.vao:K.vao);gl.drawElementsInstanced(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0],n)}
- if(hs.length)hrDraw(g,hs);
+ for(const r of on){const F=g3LookOf(r.p),h=G3HS[F.st]||(r.cl&&HRB[F.st]);if(!h)continue;skHair(K,U,gl,F.st,r.cl&&HRB[F.st]||h,!!r.cl);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform3fv(U.uHc,g3Hex(r.cl&&hdCfg(F.id).hr||F.hr));
+  const n=r.cl?(HRS[F.st]||'dtr'.includes(F.st)?7:10):r.lod===0?(g.q?18:12):r.lod===1?8:4;gl.uniform1f(U.uN,n);gl.uniform1f(U.uH0,r.lod===2?.55:.0);const l=r.hd?[K.hd.t*2,K.hd.s]:K.lod[3+r.lod];gl.bindVertexArray(r.hd?r.hd.vao:K.vao);gl.drawElementsInstanced(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0],n)}
+ if(cls.length)hrDraw(g,cls);
  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
- use();for(const r of on){if(r.hd)continue;const F=g3LookOf(r.p);if(!(F.st in K.x)){const G=skExtra(F.st);K.x[F.st]=G?g3Mesh(gl,G):null}if(K.x[F.st])dr(K.x[F.st],r.O.head,{col:g3Hex(F.hr).map((v,i,A)=>Math.pow(v,A[0]>.4?1.42:1.1)*1.25),tex:g3HairTex(g,F.st==='t'?'d':F.st),spec:.10,gloss:16,rim:.03})}gl.enable(gl.CULL_FACE)}
+ use();for(const r of on){if(r.cl)continue;const F=g3LookOf(r.p);if(!(F.st in K.x)){const G=skExtra(F.st);K.x[F.st]=G?g3Mesh(gl,G):null}if(K.x[F.st])dr(K.x[F.st],r.O.head,{col:g3Hex(F.hr).map((v,i,A)=>Math.pow(v,A[0]>.4?1.42:1.1)*1.25),tex:g3HairTex(g,F.st==='t'?'d':F.st),spec:.10,gloss:16,rim:.03})}gl.enable(gl.CULL_FACE)}
 /* what hangs: locs, long locks, a bun, braided tails. Built once per style around the head bone */
 const SKXY=.055;function skExtra(st){if(!'dlLurt'.includes(st))return null;const G={p:[],n:[],u:[],c:[],i:[]},r=mulberry(77),RX=.078,RZ=.092,CZ=.052;
  const tube=(P,rad,tip,seg,sh,flat)=>{const b=G.p.length/3,K=seg+1;for(let j=0;j<P.length;j++){const q=P[j],e=P[Math.min(j+1,P.length-1)],f=P[Math.max(j-1,0)],d=[e[0]-f[0],e[1]-f[1],e[2]-f[2]],o=q[3]||[1,0,0],l=Math.hypot(...d)||1,t=d.map(v=>v/l);let s=[t[1]*o[2]-t[2]*o[1],t[2]*o[0]-t[0]*o[2],t[0]*o[1]-t[1]*o[0]],m=Math.hypot(...s)||1;s=s.map(v=>v/m);const v=j/(P.length-1),R=rad*(1-(1-tip)*Math.pow(v,flat?2.2:1.5))*(flat&&j===0?.6:1);
@@ -5557,7 +5570,7 @@ function sizeMatchCanvas(cv,W,H,dpr){
 }
 /* graphics: auto, high or smooth, remembered on this device */
 const GFX={v:(()=>{try{return localStorage.getItem('tk_gfx')||'auto'}catch(e){return'auto'}})()};
-ACT.gfx=()=>{const o=['auto','high','smooth'];GFX.v=o[(o.indexOf(GFX.v)+1)%3];try{localStorage.setItem('tk_gfx',GFX.v)}catch(e){}setOpen()};
+ACT.gfx=()=>{const o=['auto','high','smooth'];GFX.v=o[(o.indexOf(GFX.v)+1)%3];g3SetLost(0);G3SAFE=0;try{localStorage.setItem('tk_gfx',GFX.v)}catch(e){}setOpen()};
 function g3Size(W,H){
  const g=M.g3;if(g.q===undefined){g.q=GFX.v!=='smooth';if(GFX.v==='smooth')g.cap=1}if(!g.cap&&W*H>7e5)g.cap=Math.max(1,Math.min(2,Math.sqrt(3.2e6/(W*H))));/* big windows: about 3 million pixels at most */const d=Math.min(devicePixelRatio||1,g.cap||2);
  sizeMatchCanvas(g.cv,W,H,d);
