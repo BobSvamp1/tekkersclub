@@ -4037,6 +4037,8 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  float sp=pow(max(dot(N,H),0.),gl)*spec*(gl+8.)/30.;
  vec3 amb=mix(uGnd,uSky,N.y*.5+.5);
 #ifdef GROUND
+ /* light bounces around in the shade of a stand: dim, never black */
+ sh=mix(.13,1.,sh);
  amb*=mix(.80,1.,uSnow);
 #endif
  vec3 col=base*(amb+uSunC*nd*sh)+uSunC*sp*sh*step(0.,nd);
@@ -5402,7 +5404,7 @@ function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;let w=g.hrw;if((!w||w
  if(w.done){if(g.frame%60===0)g.hrw=null;return}const t=Date.now();for(;;){const q=w.it.next();if(q.done){hrMesh(g,w.st,w.v,q.value);g.hrw=null;return}if(Date.now()-t>=4)return}}
 function hrDraw(g,rs){const K=g.sk,gl=g.gl;if(!K.hp){K.hp=g3Prog(gl,[],HRFS,HRVS);K.htx=hrTex(gl)}const L=rs.map(r=>[r,g3LookOf(r.p)]).filter(([r,F])=>F.st!=='x').map(([r,F])=>[r,F,hrMesh(g,F.st,hrVar(F))]).filter(q=>q[2]);if(!L.length)return;const U=K.hp.U;gl.useProgram(K.hp.p);skCommon(g,U);gl.uniform1i(U.uTx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.htx);
  for(const[r,F,m]of L){gl.uniformMatrix4fv(U.uB,false,skBones(K,r).subarray(48,64));gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtru'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
-function skInit(g){if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;if(M)M.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
+function skInit(g){const m=M;/* the match may be left, or be the one Edit club borrows, before the files arrive */if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;m.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
  const K={h,x:{},m:g3Prog(gl,[],SKFS,SKVS),r:g3Prog(gl,['HAIR'],SKFS,SKVS),s:g3Prog(gl,[],G3SFS,SKVS),f:g.plain||G3SET&&G3SET.b?null:g3Prog(gl,G3SET&&G3SET.e?['HEAD','EASY']:['HEAD'],SKFS,SKVS),str:skStrands(gl),pal:new Float32Array(48)};
  K.vao=gl.createVertexArray();gl.bindVertexArray(K.vao);gl.bindBuffer(gl.ARRAY_BUFFER,K.vb=gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,h.v,gl.STATIC_DRAW);
  skAttr(gl);
@@ -5739,7 +5741,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);const{W,H,dpr}=M.g
  if(M.corA&&M.ctl&&M.e2&&M.e2.dead&&M.e2.dead.k==='corner'){const A=M.corA,q=g3W(A.x,0,A.y),r=q.s*1.5;c.save();for(const[w,k]of[[5,'rgba(4,8,26,.6)'],[2.5,'#ffd24a']]){c.lineWidth=w;c.strokeStyle=k;c.beginPath();c.ellipse(q.X,q.Y,r,r*.62,0,0,7);c.stroke()}c.fillStyle='#ffd24a';c.beginPath();c.ellipse(q.X,q.Y,r*.2,r*.13,0,0,7);c.fill();c.restore()}
  if(M.aimP&&M.ctl){const A=M.aimP,q=g3W(A.x,A.z,0),r=Math.max(7,q.s*.3),over=A.z>E2C.GH-.1;c.save();c.lineWidth=5;c.strokeStyle='rgba(4,8,26,.65)';c.beginPath();c.arc(q.X,q.Y,r,0,7);c.stroke();c.lineWidth=2.5;c.strokeStyle=over?'#ff7b7b':'#ffd24a';c.beginPath();c.arc(q.X,q.Y,r,0,7);c.moveTo(q.X-r*.45,q.Y);c.lineTo(q.X+r*.45,q.Y);c.moveTo(q.X,q.Y-r*.45);c.lineTo(q.X,q.Y+r*.45);c.stroke();c.restore()}
  /* the player on the ball */
- const ca=M.shot?null:M.carrier;if(ca&&!ca.tag&&!ca.ref){const r=rigs.find(r=>r.p===ca);if(r){const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),pp=P[ca.id],fs=Math.max(11,Math.min(15,q.s*.62));c.font=`700 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';const tt=pp.last,tw=c.measureText(tt).width,rw=fs*1.5,x0=q.X-(tw+rw+10)/2,y0=q.Y-fs*1.4;
+ const ca=M.shot?null:M.carrier;if(ca&&!ca.tag&&!ca.ref){const r=rigs.find(r=>r.p===ca);if(r){const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),pp=P[ca.id],fs=Math.max(11,Math.min(15,q.s*.62));c.font=`700 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';const tt=pp.last,tw=c.measureText(tt).width,rw=fs*1.5,bw=tw+rw+10,bh=fs*1.25,/* a name never covers the ball or the player you steer: then it goes under his feet or beside him instead */over=(y,x0)=>{const box=(X,Y,w,h)=>X+w>x0&&X-w<x0+bw&&Y>y&&Y-h<y+bh,lb=g.lb&&g3W(g.lb[0],g.lb[1],g.lb[2]),me=M.ctl&&M.ctl.me,m=me&&me!==ca&&g3W(me.x*68,0,me.y*105);return lb&&box(lb.X,lb.Y+3,4,7)||m&&box(m.X,m.Y,m.s*.6,m.s*2.5)},ft=g3W(ca.x*68,0,ca.y*105),ym=(q.Y+ft.Y)/2-bh/2,sx=q.s*.75+5,[x0,y0]=[[q.X-bw/2,q.Y-fs*1.4],[q.X-bw/2,ft.Y+fs*.55],[q.X+sx,ym],[q.X-sx-bw,ym]].find(a=>!over(a[1],a[0]))||[q.X-bw/2,q.Y-fs*1.4];
   c.fillStyle='rgba(4,8,26,.78)';c.fillRect(x0,y0,tw+rw+10,fs*1.25);c.fillStyle=GLOW[tier(pp)]||'#ffd24a';c.fillRect(x0,y0,rw,fs*1.25);c.fillStyle='#0b0f1e';c.fillText(pp.ovr,x0+rw/2,y0+fs*.98);c.fillStyle='#fff';c.fillText(tt,x0+rw+5+tw/2,y0+fs*.98)}}
  /* tags for PlayStyle moments float over the head */
  for(const r of rigs){const p=r.p;if(!p.tag||!r.on||M.shot)continue;const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),a=Math.min(1,p.tag.life/300),fs=Math.max(11,Math.min(14,q.s*.6)),tt=p.tag.t.toUpperCase();c.globalAlpha=a;c.font=`800 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='middle';const tw=c.measureText(tt).width,y=q.Y-fs*.9-(1-a)*6;
