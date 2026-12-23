@@ -2665,7 +2665,7 @@ function tire(M){for(const s of[0,1]){const q=M.sq[s],t=M.tc[s],k=(t.m==='att'?1
  q.xi.forEach((id,i)=>{if(!M.mods[s][i])return;M.sta[s][i]=Math.max(0,M.sta[s][i]-(i===0?.12:.62*(1.3-P[id].st[5]/200)*k))})}if(M.min%5===0)recalc(M)}
 const canSub=(M,s)=>M.subs[s]<3;
 const benchOf=(M,s)=>{const q=M.sq[s];return(q.bench||[]).filter(id=>id!=null&&!q.xi.includes(id)&&!M.out[s].includes(id))};
-function doSub(M,s,i,id,ai){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id]);p._c=null;p.g3=null}}
+function doSub(M,s,i,id,ai){const q=M.sq[s],out=q.xi[i];q.xi[i]=id;M.out[s].push(out);M.subs[s]++;M.mods[s][i]=1;M.sta[s][i]=100;if(M.pl){const p=pl(s,i);if(p){p.id=id;p.lk=P[id].look;p.spd=spdOf(P[id]);p._c=null;p.g3=null;p.look3=null}}
  feed(M,`${s?esc(q.ab)+' substitution':'Substitution'}: ${esc(P[id].last)} replaces ${esc(P[out].last)}.`,'sub');
  let bj=-1,bf=fit(P[id],slotPos(q,i))+.05;if(ai)M.mods[s].forEach((m,j)=>{if(m!==0)return;const f=fit(P[id],slotPos(q,j));if(f>bf){bf=f;bj=j}});
  if(bj>=0){const ps=slotPos(q,bj);swapSlots(M,s,i,bj);feed(M,`${esc(P[id].last)} fills the gap at ${ps}.`,'sub')}recalc(M)}

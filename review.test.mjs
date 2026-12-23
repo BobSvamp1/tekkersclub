@@ -1,0 +1,34 @@
+// State that must not leak: between players, between play and set pieces, between a lost picture and the next one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+const script=readFileSync(new URL('./public/index.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0];
+function client(){
+  const timers=[],on={},noop=()=>{};
+  const node=new Proxy(function(){},{get(_,k){
+    if(k===Symbol.toPrimitive)return ()=>0;
+    if(k==='getContext')return t=>t==='webgl2'?null:node;
+    if(k==='querySelectorAll')return ()=>[];
+    if(k==='contains'||k==='matches')return ()=>false;
+    return node},apply(){return node},construct(){return node}});
+  const listen=(k,f)=>(on[k]=on[k]||[]).push(f);
+  const doc={hidden:false,documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,querySelectorAll:()=>[],getElementById:()=>null,
+    addEventListener:listen,removeEventListener:(k,f)=>{on[k]=(on[k]||[]).filter(x=>x!==f)}};
+  const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},
+    matchMedia:node,requestAnimationFrame:noop,addEventListener:listen,ResizeObserver:node,MutationObserver:node,URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    setTimeout:(f,ms)=>timers.push({f,ms}),clearTimeout:noop,fetch:()=>new Promise(noop),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console:{...console,warn:noop},CLM:noop};
+  ctx.window=ctx;ctx.Math=Object.create(Math);
+  const end=script.lastIndexOf('ntLoad();');
+  new Function(...Object.keys(ctx),script.slice(0,end)+'\nwindow.runTest=s=>eval(s);\n'+script.slice(end))(...Object.values(ctx));
+  const run=ctx.runTest;
+  run(`S.snd=0;endMatch=()=>{M.over=1};window.setup=(seed,l=72,r=72)=>{Math.random=_rng=mulberry(seed);startMatch(aiTeam(CLUBS[0],l),aiTeam(CLUBS[1],r),{title:'test'},()=>({mode:'none',c:0,n:''}));M.paused=0;M.noKM=1;M.speed=1;M.q.at(-1).fn();M.min=20};
+   window.pad=()=>({jx:0,jy:0,me:null,press:null,mode:'att'})`);
+  return {run,timers,doc,ctx,on};
+}
+
+test('a substitute wears his own face, not that of the man he replaces',()=>{
+  const {run}=client();
+  const [was,want,got]=run(`(()=>{window.setup(5);const p=pl(0,5),was=g3LookOf(p).id,q=P.find(q=>q&&!M.sq[0].xi.includes(q.id)&&g3LookOf({id:q.id,lk:q.look}).id!==was);doSub(M,0,5,q.id);return[was,g3LookOf({id:q.id,lk:q.look}).id,g3LookOf(p).id]})()`);
+  assert.notEqual(want,was);assert.equal(got,want);
+});
