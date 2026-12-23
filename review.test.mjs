@@ -49,3 +49,14 @@ test('a button held when the game is paused does not fire when it goes on',()=>{
    M.on='host';M.over=0;LV={with:'x'};M.ctl.charge=performance.now()-300;M.ctl2=window.pad();M.ctl2.press='b';M.paused=1;inUp('b');lvFree();const b=[M.paused,M.ctl.press,M.ctl2.press];LV=null;return[paused,a,...b]})()`);
   assert.deepEqual([...r],[1,null,0,null,null]);
 });
+
+test('live, on the guest: a shot held when the whistle goes is dropped, as it is for the host',()=>{
+  const {run}=client();
+  const r=run(`(()=>{window.setup(5);M.on='host';M.ctl=window.pad();M.ctl2=window.pad();LV={ev:[],buf:[],seq:0,peer:1,role:0,with:'x'};const E=M.e2;E.dead=null;const play=lvSnap(E);e2Restart('fk',1,30,40);const set=lvSnap(E);
+   M.on='guest';M.ctl2=null;M.ctl=window.pad();LV={role:1,with:'x',buf:[],ev:[],off:0,fat:1000,ws:{readyState:1,send(){}}};const C=M.ctl;
+   play.h=1000;LV.buf=[play];lvGuest(16,1100);C.charge=performance.now()-200;C.mode='att';const held=C.charge!=null;
+   set.h=1040;LV.buf=[set];lvGuest(16,1140);const mode=C.mode,cleared=C.charge;inUp('b');const sent=C.press;
+   /* pressed after the whistle it counts */
+   C.charge=performance.now()-200;set.h=1080;LV.buf=[set];lvGuest(16,1180);const kept=C.charge!=null;LV=null;return[held,mode,cleared,sent,kept]})()`);
+  assert.deepEqual([...r],[true,'att',null,null,true]);
+});
