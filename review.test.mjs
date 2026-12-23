@@ -60,3 +60,21 @@ test('live, on the guest: a shot held when the whistle goes is dropped, as it is
    C.charge=performance.now()-200;set.h=1080;LV.buf=[set];lvGuest(16,1180);const kept=C.charge!=null;LV=null;return[held,mode,cleared,sent,kept]})()`);
   assert.deepEqual([...r],[true,'att',null,null,true]);
 });
+
+/* a stage and a canvas that remember what is put on them */
+const stage=`window.fake=()=>{const mk=()=>{const L={},c={L,style:{},className:'',classList:{add(){},remove(){},toggle(){}},addEventListener:(k,f)=>L[k]=f,remove(){c.gone=1},getContext:()=>null,querySelector:()=>null,insertBefore(){},append(){}};return c};
+ const st=mk();st.isConnected=true;st.kids=[];st.append=e=>{st.note=e};st.insertBefore=e=>{st.cv=e};st.querySelector=s=>s==='canvas'?{nextSibling:null}:s==='.g3off'?st.note||null:null;document.createElement=mk;return st};`;
+test('3D lost before the first picture was drawn is still started again',()=>{
+  const {run,timers}=client();run(stage);
+  const threw=run(`(()=>{window.setup(5);const st=window.st=window.fake(),mk=()=>({gl:{isContextLost:()=>false,getExtension:()=>null}});M.geo=M.cam=undefined;M.ctx={canvas:{}};window.n=0;g3New=cv=>{n=++window.n;const g=mk();g.cv=cv;M.g3=g;return g};var n;g3Start(st);
+   try{st.cv.L.webglcontextlost({preventDefault(){}});return''}catch(e){return String(e)}})()`);
+  assert.equal(threw,'');timers.at(-1).f();assert.equal(run('window.n'),2);assert.ok(run('!!M.g3'));
+});
+test('while the page is in the background no attempt to start 3D is used up',()=>{
+  const {run,timers,doc,on}=client();run(stage);
+  run(`window.setup(5);window.st=window.fake();window.n=0;g3New=()=>{window.n++;return null};g3Start(window.st)`);
+  doc.hidden=true;for(let i=0;i<8;i++)timers.at(-1).f();
+  assert.equal(run('window.n'),1);
+  doc.hidden=false;for(const f of [...on.visibilitychange])try{f()}catch{}
+  timers.filter(t=>t.ms===200).at(-1).f();assert.equal(run('window.n'),2);
+});
