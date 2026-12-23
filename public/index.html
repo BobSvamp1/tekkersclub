@@ -5517,7 +5517,7 @@ function skShadow(g,rigs){const K=g.sk,gl=g.gl,U=K.s.U,l=K.lod[2];gl.useProgram(
 function g3New(cv,safe){
  // Mobile compositors may present the HUD between pitch frames. Keep the
  // previous colour buffer available until the next complete draw.
- const gl=cv.getContext('webgl2',{antialias:!safe,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'});if(!gl||gl.isContextLost&&gl.isContextLost())return null;
+ const gl=cv.getContext('webgl2',{antialias:!safe,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'});if(!gl||gl.isContextLost()===true)return null;
  const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=1.5}gl.vertexAttrib3f(4,1,1,1);
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST']),s:g3Prog(gl,[],G3SFS)};
  /* shadow map with hardware comparison */
