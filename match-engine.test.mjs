@@ -998,6 +998,6 @@ test('Pixel 10: no program may read a shadow map there',()=>{
 });
 test('PowerVR phones get the plain 3D set: no moving heads, no grown hair, no noise lookup',()=>{
   const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(html,/g\.pvr=G3PVR=g3IsPvr\(gl\)\?1:0;if\(g\.pvr\)G3PLAIN=1/);
-  assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.pvr\)\{hdFar\.x=1/);assert.match(html,/f:g\.pvr\?null:g3Prog/);assert.match(html,/if\(!g\.nz&&!g\.pvr\)/);
+  assert.match(html,/G3PVSET=\{\}/);assert.match(html,/g\.plain=G3PVR=g\.pvr&&!G3SET\.h\?1:0;if\(g\.pvr\)G3PLAIN=1/);
+  assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.plain\)\{hdFar\.x=1/);assert.match(html,/f:g\.plain\?null:g3Prog/);assert.match(html,/if\(!g\.nz&&!g\.pvr\)/);
 });
