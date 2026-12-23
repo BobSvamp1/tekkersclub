@@ -37,6 +37,15 @@ function client(storage=new Map(),initial='') {
   return {run:ctx.runTest,storage,timers};
 }
 const login="AC={token:'mock',user:{id:'u1'},rev:0};";
+test('a damaged save still starts the game, and a good save is left alone',()=>{
+  const good=JSON.parse(client(new Map()).run('JSON.stringify(S)')),K='primexi-v2:guest';
+  const boot=v=>{const m=new Map([['tekkers-migrated','true'],[K,JSON.stringify(v)]]);const c=client(m);
+    c.run("for(const v of['home','squad','play','store','club'])VIEWS[v]();ctab='sbc';VIEWS.club();ctab='evo';VIEWS.club();stab='buy';VIEWS.store();ctab='players';stab='packs'");return JSON.parse(c.run('JSON.stringify(S)'))};
+  for(const k of Object.keys(good))if(!['owned','squad'].includes(k))for(const v of[null,'x'])assert.equal(boot({...good,[k]:v}).squad.xi.length,11,k);
+  for(const k of['tac','season','evo','mkt','rec','club'])boot({...good,[k]:{}});
+  boot({...good,squad:{}});boot({...good,owned:{}});boot({...good,squad:{...good.squad,f:'999'}});boot({...good,packs:['zzz','gold']});boot({...good,cup:{tier:0}});boot({...good,draft:{step:'pick'}});
+  const same=boot(good);for(const k of['owned','squad','tac','coins','name','packs','club','mkt','rec'])assert.deepEqual(same[k],good[k],k);
+});
 test('save acknowledgement cannot clear a later edit',async()=>{
   const {run}=client();
   await run(login+`AC.dirty=1;{let finish;api=()=>new Promise(r=>finish=r);
