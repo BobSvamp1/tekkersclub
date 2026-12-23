@@ -288,8 +288,13 @@ export class Store extends DurableObject {
     const k = bucket + ":" + ip, now = Date.now();
     const l = (this.hits.get(k) || []).filter((t) => now - t < ms);
     l.push(now);
-    this.hits.set(k, l);
-    if (this.hits.size > 5000) this.hits.clear();
+    if (l.length > n + 1) l.splice(0, l.length - n - 1); // enough to know the limit is passed
+    this.hits.delete(k); this.hits.set(k, l); // most recent last
+    if (this.hits.size > 5000) for (const old of this.hits.keys()) { // drop the quiet ones first, keep whoever is blocked
+      if (this.hits.size <= 4000) break;
+      if (this.hits.get(old).length < 5) this.hits.delete(old);
+    }
+    if (this.hits.size > 20000) this.hits.clear();
     return l.length > n;
   }
 
