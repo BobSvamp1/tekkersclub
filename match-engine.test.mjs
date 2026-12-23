@@ -983,3 +983,8 @@ test('the distant face is looked up before it is drawn, never painted every fram
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8'),f=h.slice(h.indexOf('function g3Face('));
   assert.ok(f.indexOf('M2.has(key)')<f.indexOf('hdFar(L)'));
 });
+
+test('3D is tried again when it cannot start or is lost',()=>{
+  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+  assert.match(h,/webglcontextlost/);assert.match(h,/g3Start\(stg,n\+1\)/);
+});

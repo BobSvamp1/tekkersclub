@@ -4182,7 +4182,7 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
 const G3SFS=`#version 300 es
 precision mediump float;out vec4 o;void main(){o=vec4(1);}`;
 
-function g3Prog(gl,defs,fs,vs){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh},head=s=>s.replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
+function g3Prog(gl,defs,fs,vs){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh},head=s=>(G3PLAIN?s.replace('return textureLod(uNz,(i+f+.5)/64.,0.).r;','return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);'):s).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,head(vs||G3VS)));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,head(fs||G3FS)));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
  const U={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');U[nm]=gl.getUniformLocation(p,a.name)}return{p,U}}
 function g3Mesh(gl,G,inst){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=(loc,data,sz,div)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);if(div)gl.vertexAttribDivisor(loc,1);return b};
@@ -5091,8 +5091,16 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
  return O}
 
 /* ---------- set-up, camera and one frame ---------- */
-function g3Start(stg){const cv=document.createElement('canvas');cv.className='g3c';stg.insertBefore(cv,stg.querySelector('canvas').nextSibling);
- let g;try{g=g3New(cv)}catch(e){console.warn('3D off',e);g=null}if(!g){cv.remove();M.g3=null;M.bg=null;return null}stg.classList.add('g3v');if(M.wx==='night')stg.classList.add('night');return g}
+/* 3D may fail to start (the phone's graphics just restarted, too many pages use it) or be taken away mid-match.
+   Never settle for 2D at once: try again a few times, from the second try on in a lighter mode */
+let G3SAFE=0,G3WHY='',G3PLAIN=0;/* 1: noise worked out in the shader, for drivers that dislike the lookup */
+function g3Start(stg,n=0){const m=M,cv=document.createElement('canvas');cv.className='g3c';stg.insertBefore(cv,stg.querySelector('canvas').nextSibling);
+ if(n>=2)G3PLAIN=n%2?0:1;let g=null;try{g=g3New(cv,n>0||G3SAFE);if(!g)G3WHY='no context'}catch(e){G3WHY=String(e&&e.message||e).slice(0,90);console.warn('3D off',e);g=null}
+ if(g&&g.gl.isContextLost()){G3WHY='context lost';g=null}
+ if(!g){try{const e=M.g3&&M.g3.gl.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(e){}cv.remove();M.g3=null;M.bg=null;if(M.geo)drawStatic();
+  if(n<5)setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected){try{g3Start(stg,n+1)}catch(e){G3WHY=String(e);M.g3=null}}},[250,700,1500,3000,6000][n]);else toast('3D could not start on this phone. '+G3WHY);return null}
+ cv.addEventListener('webglcontextlost',e=>{if(M!==m||!m.g3||m.g3.cv!==cv)return;e.preventDefault();G3SAFE=1;G3WHY='context lost';cv.remove();m.g3=null;m.bg=null;m.cam.eye=null;stg.classList.remove('g3v');sizeMatchCanvas(m.ctx.canvas,m.geo.W,m.geo.H,m.geo.dpr);drawStatic();setTimeout(()=>{if(M===m&&!m.dead&&!m.resultsShown&&!m.g3&&stg.isConnected)g3Start(stg,1)},600)});
+ stg.classList.add('g3v');if(M.wx==='night')stg.classList.add('night');return g}
 /* ---- the players: one skinned body (MakeHuman base mesh, CC0) in a kit draped by a cloth simulation, three levels of detail.
    public/models/player.bin: a JSON header (counts, inverse bind matrices, head measures), 28-byte points, 16-bit triangles. */
 const SKVS=`#version 300 es
@@ -5506,14 +5514,14 @@ function scrTex(g,now){if(M.hq&&!M.A)return null;const gl=g.gl,S=M.g||[0,0],goal
  if(g.scr)gl.deleteTexture(g.scr);g.scr=g3Tex(gl,c);g.scrK=key;return g.scr}
 function skCommon(g,U){const gl=g.gl,W=g.W;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uEye,g.eye);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uFog0,g.dist);gl.uniform1f(U.uExp,W.ex);gl.uniform1i(U.uSh,1);gl.uniform1i(U.uNz,3);gl.uniform1f(U.uWet,W.wet||0);gl.uniform2f(U.uRes,g.cv.width,g.cv.height)}
 function skShadow(g,rigs){const K=g.sk,gl=g.gl,U=K.s.U,l=K.lod[2];gl.useProgram(K.s.p);gl.uniformMatrix4fv(U.uVP,false,g.LVP);gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.bindVertexArray(K.vao);for(const r of rigs){gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}gl.bindVertexArray(null)}
-function g3New(cv){
+function g3New(cv,safe){
  // Mobile compositors may present the HUD between pitch frames. Keep the
  // previous colour buffer available until the next complete draw.
- const gl=cv.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
- const g={gl,cv,t0:performance.now(),frame:0};gl.vertexAttrib3f(4,1,1,1);
+ const gl=cv.getContext('webgl2',{antialias:!safe,alpha:false,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'});if(!gl||gl.isContextLost&&gl.isContextLost())return null;
+ const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=1.5}gl.vertexAttrib3f(4,1,1,1);
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST']),s:g3Prog(gl,[],G3SFS)};
  /* shadow map with hardware comparison */
- const SZ=2048,dt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dt);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
+ const SZ=safe?1024:2048,dt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dt);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,dt,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
