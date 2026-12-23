@@ -6351,7 +6351,7 @@ const e2CtlClr=C=>{if(C){C.press=null;C.buf=null;C.late=null;C.charge=null;C.skD
 function e2Restart(k,s,x,y,taker){const E=M.e2;if(E.so&&k!=='pen')return;E.rsK=k;E.bp=null;if(k!=='gkh'){e2CtlClr(M.ctl);e2CtlClr(M.ctl2)}
  E.control=s;E.regain=null;E.possT=E.t;if(k!=='gkh')E.pend=null;E.py=E.px=null;if(E.shot&&!E.shot.done&&k!=='gkh')e2ShotEnd(E,'miss');E.pass=null;E.kick=null;if(k!=='gkh')E.own=null;E.lts=s;
  const T=e2Team(s).filter(p=>!e2Locked(p)||k==='gkh');let tk=taker;
- if(!tk){const near=T.filter(p=>p.slot>0).sort((p,q)=>e2h(p.e.x-x,p.e.y-y)-e2h(q.e.x-x,q.e.y-y)).slice(0,4);if(k==='gk')tk=e2GK(s);else if(k==='corner'||k==='fk'){tk=near.sort((p,q)=>(P[q.id].st[2]+(k==='fk'?P[q.id].st[1]:0))-(P[p.id].st[2]+(k==='fk'?P[p.id].st[1]:0)))[0]}
+ if(!tk){const near=T.filter(p=>p.slot>0).sort((p,q)=>e2h(p.e.x-x,p.e.y-y)-e2h(q.e.x-x,q.e.y-y)).slice(0,4);if(k==='gk')tk=e2GK(s)||near[0];else if(k==='corner'||k==='fk'){tk=near.sort((p,q)=>(P[q.id].st[2]+(k==='fk'?P[q.id].st[1]:0))-(P[p.id].st[2]+(k==='fk'?P[p.id].st[1]:0)))[0]}
   else if(k==='pen')tk=T.filter(p=>p.slot>0).sort((p,q)=>P[q.id].st[1]-P[p.id].st[1])[0];else if(k==='ko'){const i=M.sq[s].xi.findIndex((id,j)=>slotPos(M.sq[s],j)==='ST');tk=M.pl.find(p=>p.side===s&&p.slot===(i<0?10:i)&&!p.gone)||T.find(p=>p.slot>0)}
   else tk=T.filter(p=>p.slot>0).sort((p,q)=>e2h(p.e.x-x,p.e.y-y)-e2h(q.e.x-x,q.e.y-y))[0]}
  const gkh=k==='gkh';E.dead={k,s,x,y,t:0,taker:tk,gkh,hold:gkh?null:[x,y,0],wait:{ko:1.4,throw:.7,corner:1.2,gk:1.1,fk:1.3,pen:2,gkh:1}[k]||1};
