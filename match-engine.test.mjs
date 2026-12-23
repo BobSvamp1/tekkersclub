@@ -69,10 +69,15 @@ if(!count){
     return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
    assert.ok(Math.abs(state[0]-11.2)<1e-8);
-   assert.ok(Math.abs(state[1]-2.4)<1e-8);
+   assert.ok(state[1]>1.2&&state[1]<2.2,String(state[1])); // 2.4 minus the wait for the kick-off
    first??=state;
    assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
   }
+ });
+ test('the clock stands still until the kick-off is taken, also after half-time and after a goal',()=>{
+  const r=run(`(()=>{const out=[];window.setup(714,75,75,1);const E=M.e2;const hold=()=>{const a=E.mt;let n=0;while(E.dead&&E.dead.k==='ko'&&n++<2000){if(n<900)E.dead.t=0;e2Tick(1000/60,0);if(E.dead&&E.dead.k==='ko'&&E.mt!==a)return 'moved'}const c=E.mt;for(let i=0;i<60;i++)e2Tick(1000/60,0);return [a,n>900,E.mt>c]};
+   out.push(hold());E.half=2;e2Resume();out.push(hold());E.mt=60;M.min=60;e2Restart('ko',0,34,52.5);out.push(hold());return out})()`);
+  assert.deepEqual(r,[[0,true,true],[45,true,true],[60,true,true]]);
  });
  test('braking shortens the stride, lowers the hips and opens the arms before push-off',()=>{
   const [steady,stop,start,left,right]=run(`(()=>{

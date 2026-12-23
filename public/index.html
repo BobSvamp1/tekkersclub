@@ -5837,7 +5837,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  E.rem+=Math.min(100,Math.max(0,dt))*.06*(M.speed||1)*E2C.SPD;
  while(E.rem>=1-1e-9){
-  E.rem-=1;E.t+=1/60;E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN));
+  E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal */if(!(E.dead&&E.dead.k==='ko'))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN));
   const mn=Math.floor(E.mt+1e-9);
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E)}
  const live=E.shot&&!E.shot.done;if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
