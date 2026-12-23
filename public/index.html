@@ -4277,6 +4277,7 @@ function crestCv(x,c,X,Y,w){const sh=new Path2D(EMB_SH[c.sh]||EMB_SH.shield),c1=
  const f=(...r)=>x.fillRect(...r);if(c.pat==='halves')f(20,0,22,46);else if(c.pat==='stripes')for(const k of[6.500,14.500,22.500,30.500])f(k,0,4,46);else if(c.pat==='hoops')for(const k of[9,19,29,39])f(0,k,40,5);else if(c.pat==='quarters'){f(20,0,20,23);f(0,23,20,23)}else if(c.pat==='cross'){f(16.500,0,7,46);f(0,17,40,7)}else if(c.pat==='sash')x.fill(new Path2D('M-4 12 6 2 44 40 34 50Z'));else if(c.pat==='chevron')x.fill(new Path2D('M-2 40 20 25 42 40V50L20 35-2 50Z'));
  const sy=(EMB_SYM[c.sym]||EMB_SYM.none)(c1).match(/ d="([^"]+)"/),t=(a,y,z)=>{x.font=`800 ${z}px 'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=2;x.strokeStyle=c1;x.strokeText(a,20,y);x.fillStyle=c2;x.fillText(a,20,y)};
  if(sy){const q=new Path2D(sy[1]);x.lineWidth=2;x.strokeStyle=c1;x.stroke(q);x.fill(q,'evenodd')}t(c.ab||'',sy?36:29,sy?10:15);x.restore()}
+function shDrop(g){const U=g.shU;let o=null;for(const e of U)if(!o||e[1]<o[1])o=e;if(o[1]>=g.frame-120)return;const q=g.shirt.get(o[0]);if(q)g.gl.deleteTexture(q);g.shirt.delete(o[0]);U.delete(o[0])}
 /* creases of the shirt, drawn once: they go into the alpha of every print and the shader darkens the cloth by them, sleeves too */
 let G3FOLD=null;function g3Fold(){if(G3FOLD)return G3FOLD;const W=512,H=256,c=g3Cv(W,H),x=c.getContext('2d'),im=x.createImageData(W,H),h=new Float32Array(W*H),TP=6.28318/W,r=mulberry(23);
  /* one soft crease from a to b, a little bowed; the front is mirrored with other sizes so nothing repeats */
@@ -4321,7 +4322,7 @@ function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?
  else if(!sk){x.fillStyle='rgba(255,255,255,.3)';x.fillRect(164,61,56,6)}
  else{/* the referee: two chest pockets with flaps, no sponsor */x.strokeStyle=shd(body,lum(body)>.3?-.35:.22);x.lineWidth=1;for(const X of[160,202]){x.strokeRect(X,42,22,25);x.beginPath();x.moveTo(X,42);x.lineTo(X,47);x.lineTo(X+11,51);x.lineTo(X+22,47);x.lineTo(X+22,42);x.stroke()}}
  if(sk){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-in';x.drawImage(g3Fold(),0,0,c.width,c.height)}
- if(big&&!M.hq){/* 2.7 MB each: beyond a dozen, one that has not been close to the lens for two seconds goes */const U=g.shU||(g.shU=new Map([[key,g.frame]]));if(U.size>12){let o=null;for(const e of U)if(!o||e[1]<o[1])o=e;if(o[1]<g.frame-120){const q=g.shirt.get(o[0]);if(q)g.gl.deleteTexture(q);g.shirt.delete(o[0]);U.delete(o[0])}}}
+ if(big&&!M.hq){/* 2.7 MB each: beyond a dozen, one that has not been close to the lens for two seconds goes */const U=g.shU||(g.shU=new Map([[key,g.frame]]));if(U.size>12)shDrop(g)}
  const t=g3Tex(g.gl,c);g.shirt.set(key,t);return t}
 /* joint angles for one player this frame */
 const matchMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -5284,12 +5285,12 @@ function hdPut(g,F,im){const T=g.hdT;let t;if(T.size>=16)hdDrop(g);
  const e=hdCfg(F.id).e,E=g.hdE||(g.hdE={});t={t:g3Tex(g.gl,im,{rep:1}),e:E[e]||(E[e]=hdEyeTex(g.gl,e)),use:g.frame};T.set(F.id,t);return t}
 /* the faces the lens is about to come close to are made ready a few milliseconds a frame, before the walk-out and when a goal goes in,
    so that a cut to a close-up never waits for one. True while there is something to do */
-function hdWarm(g){const K=g.sk,h=K&&K.hd;if(!h||!K.nh||!g.q||!g.hdMax||!HDON()||!M.pl)return false;let w=g.hdW;
+function hdWarm(g){const K=g.sk,h=K&&K.hd,iv=M.preIntro||M.intro&&!M.intro.g;/* once the rows have broken up: eight faces (1 MB each) and four large shirts are enough */if(!iv&&!M.hq){if(g.hdT&&g.hdT.size>8)hdDrop(g);if(g.shU&&g.shU.size>4)shDrop(g)}
+ if(!h||!K.nh||!g.q||!g.hdMax||!HDON()||!M.pl)return false;let w=g.hdW;
  if(!w){const D=M.e2&&M.e2.dead,sc=D&&D.k==='goal'&&D.cu&&D.scorer||null,at=(k,s)=>M.pl.find(p=>p.side===s&&p.slot===k&&!p.gone);let L;
   if(sc)L=[sc,...M.pl.filter(p=>p!==sc&&p.side===sc.side&&!p.gone).sort((a,b)=>e2h(a.e.x-sc.e.x,a.e.y-sc.e.y)-e2h(b.e.x-sc.e.x,b.e.y-sc.e.y)).slice(0,3)];
-  else if(M.preIntro||M.intro&&!M.intro.g)L=g.hdL||(g.hdL=[M.ref,...[10,9,8,7,6,5,4].flatMap(k=>[at(k,0),at(k,1)])]);/* the front of both rows, in the order they come by */
-  const T=g.hdT||(g.hdT=new Map());if(!L){/* the rows have broken up: 1 MB a face, eight are enough */if(T.size>8)hdDrop(g);return false}
-  for(const p of L){const F=p&&g3LookOf(p);if(!F||F.id<0)continue;if(!T.has(F.id)){w=g.hdW={F};break}
+  else if(iv)L=g.hdL||(g.hdL=[M.ref,...[10,9,8,7,6,5,4].flatMap(k=>[at(k,0),at(k,1)])]);/* the front of both rows, in the order they come by */
+  if(!L)return false;const T=g.hdT||(g.hdT=new Map());for(const p of L){const F=p&&g3LookOf(p);if(!F||F.id<0)continue;if(!T.has(F.id)){w=g.hdW={F};break}
    if(!p.hdc||p.hdc.g!==g||p.hdc.id!==F.id){p.hdc=hdBase(g,F,h);return true}const n=g.shirt.size;g3Shirt(g,p,true);if(g.shirt.size!==n)return true}
   if(!w)return false}
  const t=Date.now(),ms=M.paused?30:4;if(!w.go){w.go=hdNear(h,w.F,true);return true}let im;do im=w.go(8);while(!im&&Date.now()-t<ms);if(im){g.hdW=null;hdPut(g,w.F,im)}return true}
