@@ -1196,3 +1196,11 @@ test('a match for points goes on where it stopped when the page is reloaded, als
   assert.deepEqual([...r],[false,true,'1,2',63,2,63.4,2,1,true,'ko',1,false,true,r[13],r[14]]);
   assert.match(r[13],/^[12],0$/);
 });
+
+test('a shot goes where the stick points, and good shooters are closer to it',()=>{
+  const r=run(`(()=>{const A=(x,y,jx,jy)=>{const v=e2ShotAim(0,x,y,jx,jy);return v==null?null:v-34};
+   const spread=st=>{window.setup(3,st,st,1);for(let i=0;i<4000&&!M.e2;i++)tick(16,i*16);const E=M.e2;if(!M.ctl)M.ctl={jx:0,jy:0,me:null};let n=0,q=0;for(let i=0;i<400;i++){E.dead=null;E.shot=null;E.kick=null;const o=pl(0,9);o.e.x=34;o.e.y=16;o.e.vx=o.e.vy=0;Object.assign(E.ball,{x:34,y:16,z:0,vx:0,vy:0,vz:0});E.own=o;e2Act(E,o,{k:'shot',xg:.2,pw:.6,aim:.4,aimY:-.9});const k=E.kick;E.kick=null;e2ShotStart(E,k,e2At(o),0);if(E.shot.plan){n++;q+=(E.shot.plan.x-k.tx)**2}}return Math.sqrt(q/n)};
+   return [A(34,16,0,-1),A(34,16,.3,-.95),A(34,16,.7,-.7),A(34,16,-.7,-.7),A(52,14,-.79,-.61),A(52,14,0,-1),A(34,16,0,0),spread(55),spread(88)]})()`);
+  assert.ok(Math.abs(r[0])<.01);assert.ok(r[1]>1&&r[1]<2.2);assert.ok(r[2]>3&&r[2]<3.5);assert.ok(Math.abs(r[2]+r[3])<.01);
+  assert.ok(Math.abs(r[4])<.3);assert.ok(r[5]>2.5);assert.equal(r[6],null);assert.ok(r[8]<.6&&r[7]<1.2&&r[8]<r[7],r.slice(7).join());
+});
