@@ -812,7 +812,6 @@ body{background:#05081a}
 @media (prefers-reduced-motion:reduce){.pxlift,.pxbeam,.pxglow,.pxflag i{animation:none!important}}
 .pxcard{font-size:24px}.pxsc{font-size:21px}.pxspin{font-size:19px}.pxwin{gap:22px}.pxnm span{font-size:42px}
 /* perf + look fixes: only transform/opacity animate */
-.fpsm{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 62px);z-index:60;padding:3px 7px;border-radius:5px;background:rgba(4,8,20,.72);color:#dfe7ff;font:600 11px/1.3 ui-monospace,monospace;pointer-events:none}
 .pxlift .pack.big{filter:none}
 .pxpk.charge .pxlift .pack.big{filter:none}
 .pxhalo{position:absolute;left:50%;top:45%;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 70%,transparent),color-mix(in srgb,var(--glow) 22%,transparent) 45%,transparent);opacity:.25;transform:scale(.7);transition:opacity .35s,transform .35s,background .25s;will-change:transform,opacity;pointer-events:none}
@@ -5783,10 +5782,6 @@ function g3More(g,now){const D=devicePixelRatio||1,top=Math.min(D,2.6);if(GFX.v=
  if(RES.v==='yes'){if(!g.cap)g.cap=top;return}
  if(g.tr){if(now-g.tr.t<1200){g.tr.n=0;g.tr.s=0;return}if(M.paused||document.hidden)return;g.tr.n++;g.tr.s+=g.dtc;if(g.tr.n<150)return;const ok=g.tr.s/g.tr.n<g.tr.f*1.12+.4;g.tr=null;if(ok)RES.v='yes';else{RES.v='no';g.cap=0}return}
  const w=g.wt||(g.wt={n:0,s:0});if(!M.paused&&!document.hidden){w.n++;w.s+=g.dtc}if(w.n>420&&M.e2.dead&&!g.cap){const f=w.s/w.n;if(f>19){w.n=0;w.s=0;return}RES.v='try';g.cap=top;g.tr={t:now,f,n:0,s:0}}}
-/* the meter: pictures a second, the slowest one, and how many pixels are drawn */
-const METER=(()=>{try{return/[?&]meter\b/.test(location.search)||/^test\./.test(location.hostname)||localStorage.getItem('tk_meter')==='1'}catch(e){return false}})();
-function g3Meter(g,now){if(!METER||!M.el||M.hq)return;const m=g.mt||(g.mt={t:now,n:0,w:0,l:now});m.n++;m.w=Math.max(m.w,now-m.l);m.l=now;if(now-m.t<1000)return;let e=M.el.querySelector('.fpsm');if(!e){e=document.createElement('div');e.className='fpsm';M.el.append(e)}
- e.textContent=Math.round(m.n*1000/(now-m.t))+' fps · slowest '+Math.round(m.w)+' ms · '+g.dpr.toFixed(1)+'x '+g.cv.width+'×'+g.cv.height+(g.q?'':' · lite')+(g.tr?' · trying sharper':'');m.t=now;m.n=0;m.w=0}
 function g3Size(W,H){
  const g=M.g3;if(g.q===undefined){g.q=GFX.v!=='smooth';if(GFX.v==='smooth')g.cap=1}if(!g.cap&&W*H>7e5)g.cap=Math.max(1,Math.min(2,Math.sqrt(3.2e6/(W*H))));/* big windows: about 3 million pixels at most */const d=Math.min(devicePixelRatio||1,g.cap||2);
  sizeMatchCanvas(g.cv,W,H,d);
@@ -5825,7 +5820,7 @@ const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy
 function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.dtc=dt;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
  if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
- g3More(g,now);g3Size(G.W,G.H);g3Meter(g,now);
+ g3More(g,now);g3Size(G.W,G.H);
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
  /* who is on screen */
@@ -7328,7 +7323,7 @@ async function endMatch(){if(M.over||M.opt.watch)return;if(M.on==='host')lvHostE
  save();setCoins();
  await sleep(M.skip?200:1400);if(!M||M.dead)return;
  const pc=Math.round(possession(M)*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
- M.resultsShown=1;{M.el.querySelectorAll('.pad,.fpsm').forEach(e=>e.remove());M.ctl=null;M.el.classList.remove('ctlon')}M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
+ M.resultsShown=1;{const pd=M.el.querySelector('.pad');if(pd)pd.remove();M.ctl=null;M.el.classList.remove('ctlon')}M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
  const r=document.createElement('div');r.className='res';
  r.innerHTML=`<span class="rtag ${w===0?'w':w===1?'l':'d'}">${w===0?'Victory':w===1?'Defeat':'Draw'}</span>${pen?`<p style="margin:4px 0;color:#94ad9f">${pen[0]} – ${pen[1]} on penalties</p>`:''}
  <div class="scr"><div>${M.scor[0].map(esc).join('<br>')}</div><div>${M.scor[1].map(esc).join('<br>')}</div></div>
