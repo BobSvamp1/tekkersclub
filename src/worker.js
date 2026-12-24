@@ -519,7 +519,7 @@ export class Store extends DurableObject {
       if (this.limited(u.id, "clreset", 5, DAY)) return json({ error: "slow_down" }, 429);
       return this.ctx.storage.transactionSync(() => {
         const old = this.wallet(u), w = newWallet(d, Date.now()), now = Date.now();
-        for (const k of ["daily", "ls", "wk", "lgDone", "sbcDay", "mt"]) if (old[k] !== undefined) w[k] = old[k];
+        for (const k of ["daily", "ls", "wk", "lgDone", "sbcDay", "mt", "drafts"]) if (old[k] !== undefined) w[k] = old[k];
         this.sql.exec("DELETE FROM market WHERE seller=?", u.id);
         this.sql.exec("DELETE FROM notes WHERE uid=? AND k IN ('mk','mkx')", u.id);
         this.putWallet(u.id, w);

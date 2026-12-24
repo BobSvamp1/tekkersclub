@@ -763,7 +763,7 @@ test('starting over replaces the club on the server and cannot collect a reward 
   const {db,store,u,buyer,send,pid,training}=marketFixture(t);
   const {run}=client(),mine=()=>JSON.parse(run('JSON.stringify(fresh())'));
   const old=store.wallet(u);
-  Object.assign(old,{coins:90000,packs:['prime'],season:{div:3,m:4,pts:9,res:[],best:3,titles:2},daily:Date.now(),ls:{d:5,n:4},lgDone:{x1:1},career:{[pid]:{a:1}}});
+  Object.assign(old,{coins:90000,packs:['prime'],season:{div:3,m:4,pts:9,res:[],best:3,titles:2},daily:Date.now(),ls:{d:5,n:4},lgDone:{x1:1},drafts:2,career:{[pid]:{a:1}}});
   store.putWallet(u.id,old);
   assert.equal((await send({pid,price:200,preview:JSON.stringify(training)},'market/list')).status,200);
   db.prepare('INSERT INTO saves(uid,data,rev,updated) VALUES(?,?,?,?)').run(u.id,'{"owned":{},"squad":{},"name":"Old"}',41,1);
@@ -780,6 +780,7 @@ test('starting over replaces the club on the server and cannot collect a reward 
   assert.deepEqual(r.w.onMarket,{});
   assert.deepEqual(r.w.ls,{d:5,n:4});
   assert.deepEqual(r.w.lgDone,{x1:1});
+  assert.equal(r.w.drafts,2); // no new free draft
   const saved=await send({},'save','GET');
   assert.equal(saved.rev,42);
   assert.equal(saved.data.name,'My Club');

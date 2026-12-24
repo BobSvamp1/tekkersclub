@@ -1187,3 +1187,12 @@ test('robbed: he cannot win it straight back by himself, and nobody tackles for 
   o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;o.e.tk=0;o.e.beat=0;M.ctl.jx=1;o.e.rob=E.t+1;for(let i=0;i<40;i++){o.e.tk=0;e2Tackles(E,.016);if(E.own!==q)back++}return [idle,act,mate,ai,back]})()`);
  assert.deepEqual([...r],[true,false,false,false,0]);
 });
+test('a match for points goes on where it stopped when the page is reloaded, also with ten men and in the shoot-out',()=>{
+  const r=run(`(()=>{mkDrop();const A=Object.assign(aiTeam(CLUBS[0],75),{me:1}),B=aiTeam(CLUBS[1],75),go=(b=B,k='season 5 3 7')=>{startMatch(A,b,{title:'t',ko:1,keep:k},()=>({mode:'none',c:0,n:''}));const kept=!!M.kept;M.preIntro=0;M.paused=0;for(const q of M.q.splice(0))if(q.k==='call')q.fn();return kept};
+   const first=go();M.g=[1,2];M.min=63;const E=M.e2;E.half=2;E.mt=63.4;E.st1=1;M.subs=[2,0];M.mods[1][4]=0;const xi=M.sq[0].xi.slice();E.own=pl(1,9);mkSave();
+   const again=go(),e=M.e2,o=[first,again,M.g.join(),M.min,e.half,e.mt,M.subs[0],pl(1,4).gone,M.sq[0].xi.join()===xi.join(),e.dead.k,e.dead.s];
+   const other=go(aiTeam(CLUBS[2],75)),next=(mkRead(mkId(B,{keep:'season 5 4 7'}))===null);
+   go(B,'cup 1 2');const E2=M.e2;E2.half=2;E2.mt=95;M.min=95;e2SoStart(E2,()=>{});e2SoRes(E2,0,0);E2.dead=null;e2SoRes(E2,1,0);go(B,'cup 1 2');const k=M.kept;e2SoStart(M.e2,()=>{});o.push(other,next,M.e2.so.k.join(),M.e2.so.s.join());mkDrop();return o})()`);
+  assert.deepEqual([...r],[false,true,'1,2',63,2,63.4,2,1,true,'ko',1,false,true,r[13],r[14]]);
+  assert.match(r[13],/^[12],0$/);
+});

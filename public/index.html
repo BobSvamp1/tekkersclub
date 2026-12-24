@@ -1367,6 +1367,9 @@ body.nu :is(#app,.sh,.htp,.pmx,.res) :not(:is(.card,.mini,.pack,.crest,.card *,.
 #app{background:var(--bg0)!important}#app::before,#app::after{display:none!important}
 #nbg{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,10,20,.72),rgba(7,10,20,.45) 30%,var(--bg0) 62%),url(arena.webp) 50% 0/auto 62% no-repeat;opacity:.4}
 body[data-v=home] #nbg{background:linear-gradient(180deg,rgba(7,10,20,.86) 0,rgba(7,10,20,.12) 17%,rgba(7,10,20,.5) 34%,var(--bg0) 57%),url(arena.webp) 50% 0/auto 58% no-repeat;opacity:1}
+/* a phone on its side: the picture is lower than the screen is wide, so it follows the width */
+@media(min-aspect-ratio:1/1){#nbg,body[data-v=home] #nbg{background-size:auto,100% auto}}
+#tr i{font-style:normal}@media(max-width:400px){#tr i{display:none}}
 #top,#view,#nav{z-index:1}
 #top{background:none!important}#top .prof b{font:600 19px/1.1 var(--hd)!important}#top .prof small{font:500 13px/1.2 var(--bd)!important;color:var(--mute)!important}
 .coins{background:none!important;box-shadow:none!important;padding:0 2px!important;font:600 18px/1 var(--hd)!important}
@@ -2112,7 +2115,7 @@ const sndIco=()=>SND.on?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z
 let cur='home',cf='All',busy=false,shownCoins=0;
 function setCoins(){if(S.coins>shownCoins){SFX.coin();coinFly(Math.min(12,3+Math.round(Math.log10(S.coins-shownCoins+1)*2)))}const el=$('#cv'),from=shownCoins,to=S.coins,t0=performance.now();shownCoins=to;const f=n=>{const k=Math.min(1,(n-t0)/700);el.textContent=fmt(from+(to-from)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
-function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').textContent=`OVR ${T.rating} · Chem ${T.chem}/33`}
+function renderTop(){const sb=$('.snd');if(sb&&!sb.innerHTML)sb.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>';const T=myT();$('#top .pcrest').innerHTML=crest(myClub());$('#tn').textContent=S.name;{const n=(S.name||'').length,e=$('#tn');e.style.fontSize=n>16?'14px':n>13?'15.5px':n>11?'17px':''}$('#tr').innerHTML=`OVR ${T.rating} · <i>Chem </i>${T.chem}/33`}
 function go(v){cur=v;document.body.dataset.v=v;if(v==='home'&&dlyOk()&&dlyState().can&&S.dlySeen!==dlyDay(Date.now())){S.dlySeen=dlyDay(Date.now());setTimeout(()=>{if(cur==='home'&&dlyOk())dlySheet()},700)}if(v==='home'&&NT&&ntDue())setTimeout(ntLoad,0);if(frBoost&&!M)frUnset();renderTop();nuHints();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='draft'||v==='league'||v==='friends'?'play':v)));const el=$('#view'),TABS=['home','squad','play','store','club'],tab=x=>TABS.indexOf(x==='draft'||x==='league'||x==='friends'?'play':x),a=tab(goPrev),b2=tab(v),dir=a<0||b2<0||a===b2?0:b2>a?1:-1;goPrev=v;
  el.innerHTML=VIEWS[v]();el.scrollTop=0;el.style.setProperty('--dx',dir*26+'px');el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
 var goPrev=null;
@@ -2409,7 +2412,7 @@ ACT.dSlot=i=>{i=+i;const d=S.draft;if(d.xi[i]!=null)return toast('Already drafte
 ACT.dPick=v=>{const[i,id]=v.split(':').map(Number),d=S.draft;if(d.xi.includes(id))return toast('Already in your squad');d.xi[i]=id;save();ACT.close();go('draft');const s=document.querySelectorAll('.slot')[i];if(s)s.classList.add('pop')};
 ACT.dLock=()=>{const d=S.draft;if(d.xi.some(x=>x==null))return;d.step='play';const cl=CLUBS.slice().sort(()=>R()-.5);d.opps=DRAFT.tg.map((t,r)=>aiTeam(cl[r],t+Math.round(R()*2-1)));save();go('draft')};
 ACT.dPlay=()=>{const d=S.draft;if(!d||d.step!=='play')return;const A=Object.assign(me(),{me:0,draft:1,bench:[],f:d.f,xi:d.xi.slice(),rating:team(d.xi,d.f).rating});
- startMatch(A,d.opps[d.round],{ko:1,hard:HARD_DRAFT[d.round],title:'Prime Draft · '+DRN[d.round],back:'draft'},r=>{if(r.w===0){d.wins++;d.round++;if(d.round===4)d.step='done'}else d.step='done';
+ startMatch(A,d.opps[d.round],{keep:`draft ${d.round}`,ko:1,hard:HARD_DRAFT[d.round],title:'Prime Draft · '+DRN[d.round],back:'draft'},r=>{if(r.w===0){d.wins++;d.round++;if(d.round===4)d.step='done'}else d.step='done';
   return{c:0,mode:'draft',n:d.step==='done'?`Draft over with ${d.wins} win${d.wins===1?'':'s'}. Claim your rewards.`:`${DRN[d.round-1]} won. ${DRN[d.round]} is next.`}})};
 ACT.dQuit=(v,b)=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to retire and claim';return}S.draft.step='done';save();go('draft')};
 ACT.dClaim=async()=>{const d=S.draft;if(!d)return;let rw=DRAFT.rw[d.wins];if(ONLINE()){if(!await resultsIn())return;const x=await econ('draftClaim');if(x.err==='no_draft'){/* paid already: the answer was lost, or another device collected it */S.draft=null;save();toast('Already claimed');return go('store')}if(!x.ok)return toast(eMsg(x));rw=x.r}else{S.coins+=rw.c;S.packs.push(...rw.p)}S.draft=null;save();setCoins();toast(`+${fmt(rw.c)} coins${rw.p.length?` and ${rw.p.length} pack${rw.p.length>1?'s':''}`:''}`);go('store')};
@@ -2473,7 +2476,7 @@ function seasonHTML(){const s=S.season;
  ${sdots(s)}${seasonSteps(s)}<p class="sub" style="margin:10px 0 0">${need===0?(s.div>1?'Promoted! Keep winning for coins.':'Champions!'):need>left*3?'Keep playing for match and season rewards.':`${need} pts to ${s.div>1?'promotion':'the title'}, ${left} to play.`}</p>
  <button class="cta" data-a="sPlay"><span><small>Matchday ${s.m+1} · rated ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button></div>`}
 ACT.sPlay=()=>{const s=S.season;if(s.m>=10)return;const o=seasonOpp();
- startMatch(me(),o,{clubTraining:1,hard:HARD_DIV[s.div],title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
+ startMatch(me(),o,{keep:`season ${s.div} ${s.m} ${s.pts}`,clubTraining:1,hard:HARD_DIV[s.div],title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
   return{...pay,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};
 ACT.sClaim=async()=>{const s=S.season;if(s.m<10)return;let rw;if(ONLINE()){if(!await resultsIn())return;const x=await econ('season');if(!x.ok)return toast(eMsg(x));rw=x.r;if(rw.o==='champ')S.trophies++}else{rw=seasonReward(s);S.coins+=rw.c;S.packs.push(...rw.p);
  if(rw.o==='champ'){S.trophies++;s.titles=(s.titles||0)+1}if(rw.o==='up')s.div--;if(rw.o==='down')s.div++;s.best=Math.min(s.best||10,s.div)}
@@ -2780,7 +2783,7 @@ function cardEv(M,d,p,red){if(M.cards){M.cards[d]++;if(!M.e2)M.fo[d]++}const q=M
  if(red||M.yc[key]){M.mods[d][p]=0;rt(M,d,p,-1.2);const left=11-M.mods[d].filter(x=>x===0).length;
   feed(M,`${red?'Straight red card!':'Second yellow!'} ${nm(M,d,p)} is sent off. ${esc(q.ab)} are down to ${left} men.`,'rc');
   if(M.pl){const g=pl(d,p);g.gone=1;if(M.carrier===g)M.carrier=nearest(d,g);SFX.whistle(2)}recalc(M)}
- else{M.yc[key]=1;rt(M,d,p,-.25);feed(M,`Yellow card for ${nm(M,d,p)} after a cynical foul.`,'yc')}refCard(M,d,p,red||M.mods[d][p]===0)}
+ else{M.yc[key]=1;rt(M,d,p,-.25);feed(M,`Yellow card for ${nm(M,d,p)} after a cynical foul.`,'yc')}refCard(M,d,p,red||M.mods[d][p]===0);if(M.keep)mkSave()}
 function injEv(M,s,p){const q=M.sq[s];M.mods[s][p]=.8;rt(M,s,p,-.2);feed(M,`${nm(M,s,p)} goes down injured.`,'rc');recalc(M);
  if(M.live&&s===0&&!M.script&&!M.on){if(canSub(M,0)&&benchOf(M,0).length)openPanel('inj',p);else feed(M,`${nm(M,s,p)} has to play on, clearly hampered.`)}
  else if(!aiSubs(M,s,1,p))feed(M,`${nm(M,s,p)} plays on, clearly hampered.`)}
@@ -2963,7 +2966,7 @@ ACT.lgF=async f=>{await lgMut(l=>{lgMe(l).team.f=f;lgSnap(l)});lgRe()};
 ACT.lgTm=async v=>{await lgMut(l=>{lgMe(l).team.tac.m=v;lgSnap(l)});lgRe()};
 ACT.lgTs=async v=>{await lgMut(l=>{lgMe(l).team.tac.s=v;lgSnap(l)});lgRe()};
 ACT.lgSlot=i=>{i=+i;const l=lgCur(),t=lgMe(l).team,pos=FORM[t.f][i].p,ls=t.own.map(id=>P[id]).sort((a,b)=>fit(b,pos)-fit(a,pos)||b.b0-a.b0);
- sheet(`<h3>Choose a ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Off pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
+ sheet(`<h3>Choose your ${pos}</h3>${ls.length?'':'<p class="sub">You have no players yet. Buy some on the league market.</p>'}<div class="plist">${ls.map(p=>{const at=t.xi.indexOf(p.id),ft=fit(p,pos);return`<button class="prow${at===i?' cur':''}" data-a="lgAssign" data-v="${i}:${p.id}"><span class="rb t-${tier(Object.assign({},p,{ovr:p.b0}))}">${p.b0}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span><span></span><span class="tag ${at===i?'mid':ft===1?'ok':ft>=.9?'mid':'bad'}">${at===i?'Current':at>=0?'Swap':ft===1?'Natural':ft>=.9?'Similar':'Off pos'}</span></button>`}).join('')}</div><button class="btn2 w" data-a="lgTab" data-v="market" style="margin-top:12px">Go to the league market</button>`)};
 ACT.lgAssign=async v=>{const[i,id]=v.split(':').map(Number);ACT.close();await lgMut(l=>{const t=lgMe(l).team,j=t.xi.indexOf(id);if(j>=0)[t.xi[i],t.xi[j]]=[t.xi[j],t.xi[i]];else t.xi[i]=id;lgSnap(l)});lgRe()};
 ACT.lgMg=v=>{LGV.mk.g=v;lgRe()};ACT.lgMs=v=>{LGV.mk.sort=v;lgRe()};
 /* what it would cost, at the cheapest, to get to eleven players after signing someone */
@@ -3145,7 +3148,7 @@ ACT.slot=(i,re)=>{i=+i;SLOTI=i;const f=S.squad.f,pos=FORM[f][i].p,xi=S.squad.xi,
  const l=Object.keys(S.owned).map(Number).filter(id=>!listed(id)).map(id=>{const p=trained(P[id]),x=tryXI(id),c=chemCalc(x,f);return{p,ft:fit(p,pos),dc:c.tot-base.tot,my:c.ch[i],dr:xiRating(x)-r0}});
  l.sort(slotSort==='chem'?(a,b)=>b.dc-a.dc||b.p.ovr-a.p.ovr:slotSort==='ovr'?(a,b)=>b.p.ovr-a.p.ovr||b.dc-a.dc:(a,b)=>b.ft-a.ft||b.p.ovr-a.p.ovr);
  const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'±0',dots=n=>`<span class="cdx">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
- const html=`${trainingLink(P[xi[i]])}${focusHTML(P[xi[i]],i)}<h3>Choose a ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
+ const html=`${trainingLink(P[xi[i]])}${focusHTML(P[xi[i]],i)}<h3>Choose your ${pos}</h3><p class="sub" style="margin:-4px 0 10px">Team chemistry now <b>${base.tot}/33</b>. The number on the right shows how it changes.</p>
  <div class="chips">${[['fit','Best fit'],['chem','Chemistry'],['ovr','Rating']].map(([k,n])=>`<button class="chip${slotSort===k?' on':''}" data-a="slotSort" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="plist">${l.map(({p,ft,dc,my,dr})=>{const at=xi.indexOf(p.id),cur=at===i;return`<button class="prow${cur?' cur':''}" data-a="${cur?'close':xi[i]==null?'assign':'slotCmp'}" data-v="${i}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos}${cur?' · <em class="cw">Current</em>':at>=0?' · <em class="cw">Swap</em>':''}${ft<1?` · <em class="cbad">${ft>=.9?'Similar':'Off pos'}</em>`:''} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="cdl">${cur?dots(my):`<b class="${dc>0?'up':dc<0?'dn':''}">${sgn(dc)}</b>${dots(my)}`}</span></button>`}).join('')}</div>`;
  if(re===1){const sp=document.querySelector('#ov .sh.in .shp');if(sp){const st=sp.scrollTop;sp.innerHTML='<i class="grab"></i>'+html;sp.scrollTop=st;return}}
@@ -3296,7 +3299,7 @@ ACT.endcup=()=>{S.cup=null;save();go('play')};
 ACT.friendly=()=>{const k=pick(CLUBS),opp=aiTeam(k,myT().rating+Math.round(R()*8-4));
  startMatch(me(),opp,{title:'Friendly',back:'home'},r=>({c:r.w===0?80:r.w===1?10:30,n:'Friendly reward',mode:'friendly'}))};
 ACT.playcup=()=>{const c=S.cup,al=alive(c,c.round),oi=al[al.indexOf(0)^1],u=CUPS[c.tier];
- startMatch(me(),c.teams[oi],{clubTraining:1,ko:1,title:u.n+' · '+RN[c.round],back:'play'},r=>{const out=[];
+ startMatch(me(),c.teams[oi],{keep:`cup ${c.tier} ${c.round}`,clubTraining:1,ko:1,title:u.n+' · '+RN[c.round],back:'play'},r=>{const out=[];
   for(let m=0;m<al.length/2;m++){const a=al[2*m],b=al[2*m+1];
    if(a===0||b===0)out.push({ga:r.ga,gb:r.gb,pen:r.pen,w:r.w===0?0:oi});
    else{const q=quick(c.teams[a],c.teams[b]);out.push({ga:q.g[0],gb:q.g[1],pen:q.pen,w:q.w===0?a:b})}}
@@ -3478,7 +3481,7 @@ function pmRender(){const el=M&&M.el.querySelector('.pmx');if(!el)return;const m
  <div class="seg htab"><button class="${me?'':'on'}" data-a="pmTab" data-v="op">Opponent</button><button class="${me?'on':''}" data-a="pmTab" data-v="me">Your XI</button></div>
  ${pitchHTML(t.f,t.xi,T,me?'pmMe':'oppSlot')}
  <p class="pmk">${me?'Your best player':'Danger man'}: <b>${esc(star.first)} ${esc(star.last)}</b> · ${star.ovr} ${star.pos}</p><p class="pmhint">Hold a card to inspect it</p>
- <button class="btn w" data-a="pmGo">Kick off</button></div>`;
+ <button class="btn w" data-a="pmGo">${M.kept?`Continue · ${M.g[0]}–${M.g[1]}, ${M.min}'`:'Kick off'}</button></div>`;
  el.querySelectorAll('.slot').forEach((q,i)=>{q.style.animationDelay=(i*55)+'ms'})}
 ACT.pmTab=v=>{if(!M)return;M.pmTab=v;pmRender()};ACT.oppSlot=()=>{};ACT.pmMe=()=>{};
 ACT.pmGo=()=>{if(!M)return;if(fsPref())fsSet(true);const el=M.el.querySelector('.pmx');if(el){el.classList.add('out');setTimeout(()=>el.remove(),260)}M.paused=0;tone(660,.06,{type:"triangle",vol:.04})};
@@ -3526,10 +3529,24 @@ function kitPair(A,B){const ka=kitM(kitGet(A,'h')),OK=52,cand=['h','a'].flatMap(
 function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k.pat]||0)>=.3?k.pc:null]).filter(Boolean),gs=(M.kits||[]).map(k=>k.gk).filter(Boolean),d=c=>Math.min(99,...T.map(t=>kitD(t,c)),/* nor may he be taken for a keeper */...gs.map(t=>kitD(t,c)+12)),b=['#1d2026','#f7d21e','#f0509a','#38c6f0'],c=b.find(x=>d(x)>=45)||b.reduce((m,x)=>d(x)>d(m)?x:m);
  M.refK=c==='#1d2026'?{body:c,trim:'#e9c443',shorts:c,sock:c,gk:c}:{body:c,trim:'#1d2026',shorts:'#1d2026',sock:'#1d2026',gk:c}}return M.refK}
 const g3Walk=()=>{M.introE=5000;M.pl.forEach(p=>{p.x=(-3.7-(10-p.slot)*1.4)/68;p.y=.5+(p.side?-.0115:.0115);p.force=[p.x,p.y]});M.ref.x=-1.6/68;M.ref.force=[M.ref.x,.5]};
+/* ---------- a match for points is kept as it goes ----------
+   Closing the game or reloading the page does not undo a match that is going badly: it goes on from the same minute and score.
+   The same thing saves you when the phone closes the game by itself. */
+const MKEY=KEY+'.match',MK_F=['tc','mods','subs','sta','aiWin','out','yc','g','sh','ot','xg','co','fo','sv','cards','mom','gmin','rat','scor','min','ht','htg','st0','tr','gid','aid','minutes','keeperMinutes','pf','of','posC'];
+const mkId=(B,opt)=>opt&&opt.keep?[opt.keep,B.name,B.xi.join('.')].join('|'):null;
+function mkRead(id){if(!id)return null;try{const d=JSON.parse(localStorage.getItem(MKEY));return d&&d.v===1&&d.id===id&&d.sq&&d.sq.every(q=>q.xi.length===11&&FORM[q.f]&&q.xi.concat(q.bench).every(i=>P[i]))?d:null}catch(e){return null}}
+function mkSave(){const E=M&&M.e2;if(!E||!M.keep||M.over&&!E.so)return;const d={v:1,id:M.keep,wx:M.wx,sq:M.sq.map(t=>({xi:t.xi,bench:t.bench,f:t.f,foc:t.foc})),m:{},e:{half:E.half,mt:E.mt,stop:E.stop,st1:E.st1,st2:E.st2,ps:E.ps,poss:E.poss,hb:E.dead&&E.dead.k==='ht'?1:0,s:E.dead&&E.dead.k==='goal'?E.dead.s:E.own?E.own.side:E.lts||0},so:E.so?{s:E.so.s,k:E.so.k,log:E.so.log,first:E.so.first}:null};for(const k of MK_F)if(M[k]!==undefined)d.m[k]=M[k];
+ try{localStorage.setItem(MKEY,JSON.stringify(d))}catch(e){}}
+const mkDrop=()=>{try{localStorage.removeItem(MKEY)}catch(e){}};
+/* straight to the kick-off, in the minute where it stopped */
+function mkResume(d){const e=d.e;M.preIntro=0;M.introE=0;M.intro=null;M.cam=null;M.cam=M.geo?{x:34,y:52.5,k:Math.min(M.geo.W/88,M.geo.H/118)}:null;M.pl.forEach(p=>{const[x,y]=e2Base(p);p.x=x/68;p.y=y/105;p.force=null;p.walk=0;p.gone=M.mods[p.side][p.slot]===0?1:0});if(M.ref){M.ref.x=.58;M.ref.y=.56;M.ref.force=null}M.setup=1;
+ e2Start(e.s?1:0);const E=M.e2;Object.assign(E,{half:e.half,mt:e.mt,stop:e.stop,st1:e.st1,st2:e.st2,ps:e.ps,poss:e.poss});M.posC=d.m.posC;if(e.hb){E.mt=45;M.min=45;e2Restart('ko',1,34,52.5)}
+ $('#g0').textContent=M.g[0];$('#g1').textContent=M.g[1];recalc(M);feed(M,`The match goes on from ${M.min}'.`,'fl')}
 function startMatch(A,B,opt,cb){
- A=prepSide(A,B);B=prepSide(B,A);const ms=newMS(A,B,1,opt),TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
+ const kid=mkId(B,opt),kept=mkRead(kid);if(kept)opt={...opt,wx:kept.wx};
+ A=prepSide(A,B);B=prepSide(B,A);if(kept)[A,B].forEach((t,i)=>Object.assign(t,kept.sq[i]));const ms=newMS(A,B,1,opt);ms.keep=kid;if(kept){Object.assign(ms,kept.m);recalc(ms)}const TA=ms.T[0],TB=ms.T[1];if(opt&&opt.script)ms.script=opt.script;
  const[ka,kbk]=kitPair(A,B),kb=kbk.body;
- M=Object.assign(ms,{preIntro:1,A,B,opt,cb,posC:[1,1],q:[],act:null,ball:{x:.5,y:.5,z:0},carrier:null,carSide:0,recv:null,pend:null,speed:1,conf:[],dust:[],net:null,ref:{x:.58,y:.56,vx:0,vy:0,ph:0,lk:{s:1,h:0,hs:1,b:0},slot:5,side:2,k:3,spd:.00016,ref:1},over:0,paused:0,
+ M=Object.assign(ms,{preIntro:1,A,B,opt,cb,posC:[1,1],q:[],act:null,ball:{x:.5,y:.5,z:0},carrier:null,carSide:0,recv:null,pend:null,speed:1,conf:[],dust:[],net:null,ref:{x:.58,y:.56,vx:0,vy:0,ph:0,lk:{s:1,h:0,hs:1,b:0},slot:5,side:2,k:3,spd:.00016,ref:1},over:0,paused:0,kept,
   kits:[ka,kbk],st:stGet(A),pl:[]});M.tac=M.tc[0];
  [A,B].forEach((t,s)=>t.xi.forEach((id,i)=>M.pl.push({side:s,slot:i,id,f:t.f,x:.5,y:.5,vx:0,vy:0,k:R()*9,ph:0,force:null,lk:P[id].look,spd:spdOf(P[id]),pose:null,pt:0,pd:1,dd:1,tag:null,sprint:0})));
  M.pl.forEach(p=>{p.x=-.03-p.slot*.009;p.y=.5+(p.side?.011:-.011);p.walk=1;p.force=[p.x,p.y]});M.ref.x=-.02;M.ref.y=.5;M.ref.force=[-.02,.5];M.flash=[];
@@ -3546,7 +3563,8 @@ function startMatch(A,B,opt,cb){
  /* 3D walk-out: two files come out of the tunnel, last in the line-up first, at a walking pace */
  if(M.g3)g3Walk();
  M.ro=new ResizeObserver(()=>{const W=stg.clientWidth,H=stg.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W||!H)return;if(!M.g3)sizeMatchCanvas(cv,W,H,dpr);M.geo={W,H,dpr,w:W,h:H,ox:0,oy:0};if(!M.cam)M.cam={x:30,y:56,k:Math.min(W/88,H/118)};});M.ro.observe(stg);
- ambStart();M.q.push({k:'wait',d:1800,hl:1},{k:'call',fn:()=>{el.querySelector('.vs').classList.add('off');feed(M,`The teams walk out at ${esc(A.name)}'s ground.`,'fl')}},{k:'intro',d:9000+(M.introE||0),hl:1},{k:'call',fn:()=>{e2Start(0);if((M.sq[0].me||M.sq[0].draft)&&!M.ctl)ACT.mctl()}});
+ ambStart();M.q.push({k:'wait',d:1800,hl:1},{k:'call',fn:()=>{el.querySelector('.vs').classList.add('off');feed(M,`The teams walk out at ${esc(A.name)}'s ground.`,'fl')}},{k:'intro',d:9000+(M.introE||0),hl:1},{k:'call',fn:()=>{e2Start(0);mkSave();if((M.sq[0].me||M.sq[0].draft)&&!M.ctl)ACT.mctl()}});
+ if(kept){M.q=[{k:'call',fn:()=>{el.querySelector('.vs').classList.add('off');mkResume(kept);if(!M.ctl)ACT.mctl()}}]}
  requestAnimationFrame(loop)}
 function home(p,t){const sl=FORM[p.f][p.slot];let x=sl.x/100,y=.5+sl.y/100*.46;if(p.side){x=1-x;y=1-y}
  const gk=p.slot===0,b=M.ball,push=(b.y-.5)*.5*(gk?.25:1);
@@ -5877,7 +5895,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  while(E.rem>=1-1e-9){
   E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal */if(!(E.dead&&E.dead.k==='ko'))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN));
   const mn=Math.floor(E.mt+1e-9);
- if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E)}
+ if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E);mkSave()}
  const live=E.shot&&!E.shot.done;if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
   if(!M.paused){e2Mark(E);e2KeeperWait(E);e2Step(E,1/60)}
@@ -5918,9 +5936,9 @@ function sbTick(now){const E=M.e2;if(!M.el||now-(M.sbT||0)<100)return;M.sbT=now;
 /* a goal on the match graphic */
 function sbGoal(s){const g=$('#g'+s);if(!g)return;const t=M.el.querySelector('.tm.'+(s?'b':'a'));for(const[e,c]of[[g,'pop'],[t,'hit']]){if(!e)continue;e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}}
 function e2Minute(E){countMinutes(M,E.half);const p=E.poss,t=p[0]+p[1]||1;E.poss=[0,0];$('#pb').style.width=(possession(M)*100).toFixed(1)+'%';M.mom[M.min]=(p[0]>p[1]?1:-1)*(.12+Math.abs(p[0]-p[1])/t*.4)}
-function e2Half(E){E.half=2;E.stop=0;M.ht=1;M.htg=[...M.g];banner('Half time');SFX.whistle(2);E.dead={k:'ht',t:0};M.carrier=null;E.own=null;
+function e2Half(E){E.half=2;E.stop=0;M.ht=1;M.htg=[...M.g];banner('Half time');SFX.whistle(2);E.dead={k:'ht',t:0};M.carrier=null;E.own=null;mkSave();
  setTimeout(()=>{if(M?.e2!==E||E.dead?.k!=='ht')return;if(M.on){setTimeout(()=>{if(M?.e2===E)e2Resume()},2200)}else if(M.script)e2Resume();else openHT()},1300)}
-function e2Resume(){const E=M.e2;if(!E)return;E.mt=45;M.min=45;e2Restart('ko',1,34,52.5);feed(M,'The second half is underway.')}
+function e2Resume(){const E=M.e2;if(!E)return;E.mt=45;M.min=45;e2Restart('ko',1,34,52.5);feed(M,'The second half is underway.');mkSave()}
 /* stoppage time is announced near the end of each half */
 function e2Stop(E){if(E.half===1&&M.min===44&&!E.st1){E.st1=1;E.stop=1+Math.floor(Math.random()*2);feed(M,`${E.stop} minute${E.stop>1?'s':''} added on.`,'fl')}if(E.half===2&&M.min===89&&!E.st2){E.st2=1;E.stop=2+Math.floor(Math.random()*3);feed(M,`${E.stop} minutes added on.`,'fl')}}
 function e2Step(E,dt){const b=E.ball;
@@ -6543,7 +6561,7 @@ function e2Goal(E,s,x){let cr=null;const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,p
  $('#g'+s).textContent=M.g[s];sbGoal(s);M.net=null;M.goalT=performance.now();SFX.roar();ambLevel(.08);
  const scP=cr||M.pl.find(p=>p.side===s&&p.slot===(sh&&sh.s===s?sh.sh:-1))||E.lt;celebrate(s,scP?P[scP.id].last:'',scP,s===0&&scP&&scP.side===0&&M.g3&&!M.script&&!(M.speed>=4)&&!LV);
  M.pl.filter(p=>p.side!==s&&p.slot>0&&!p.gone&&Math.random()<.6).forEach(p=>setPose(p,'dejected',1800+Math.random()*900));
- const b=E.ball;b.vx*=.35;b.vy*=.35;b.vz=Math.min(b.vz,.5);E.dead={k:'goal',s:1-s,t:0,free:1,scorer:scP,cx:scP&&scP.e.x<34?3:65,cy:s?101:4,cu:s===0&&scP&&scP.side===0&&M.g3&&!M.script&&!(M.speed>=4)&&!LV?1:0};E.own=null;E.pass=null}
+ const b=E.ball;b.vx*=.35;b.vy*=.35;b.vz=Math.min(b.vz,.5);E.dead={k:'goal',s:1-s,t:0,free:1,scorer:scP,cx:scP&&scP.e.x<34?3:65,cy:s?101:4,cu:s===0&&scP&&scP.side===0&&M.g3&&!M.script&&!(M.speed>=4)&&!LV?1:0};E.own=null;E.pass=null;if(M.keep)mkSave()}
 /* ---------- restarts ---------- */
 /* buttons pressed before the whistle belong to the play that has just stopped, never to the set piece */
 const e2CtlClr=C=>{if(C){C.press=null;C.buf=null;C.late=null;C.charge=null;C.skD=null;C.pw=null}};
@@ -6952,7 +6970,7 @@ function e2PenDive(E,sh,pl){const gk=pl.gk,a=e2At(gk),off=pl.x-34,side=Math.abs(
  pl.save=g===side&&Math.random()<e2cl(.66+(a.gk-70)/100*.6-Math.max(0,Math.abs(off)-2.5)*.3-Math.max(0,pl.z-1.35)*.3,.2,.93);pl.catch=pl.save&&side===0&&Math.random()<.7;pl.wrong=0;
  if(g){if(!pl.save&&g!==side)pl.wrong=g;setPose(gk,'dive',900,g);if(!pl.save&&g===side)pl.mo=.55}else if(pl.save)setPose(gk,pl.z>1.7?'jump':'hold',700)}
 /* ---------- penalty shoot-out, played by you ---------- */
-function e2SoStart(E,done){for(const p of M.pl){p.pose=null;p.e.skill=null}E.so={s:[0,0],k:[0,0],log:[[],[]],first:Math.random()<.5?0:1,done,nx:.9};E.kick=null;E.shot=null;E.pass=null;E.own=null;E.later=[];E.dead={k:'so',t:0};M.over=0;M.paused=0;
+function e2SoStart(E,done){for(const p of M.pl){p.pose=null;p.e.skill=null}E.so={s:[0,0],k:[0,0],log:[[],[]],first:Math.random()<.5?0:1,done,nx:.9};if(M.kept&&M.kept.so){Object.assign(E.so,M.kept.so);E.so.end=soOver(E.so);M.kept=null}mkSave();E.kick=null;E.shot=null;E.pass=null;E.own=null;E.later=[];E.dead={k:'so',t:0};M.over=0;M.paused=0;
  const h=document.createElement('div');h.className='sohud';M.el.querySelector('.stage').append(h);e2SoHud(E);setClk('PENS');M.ctl.jx=M.ctl.jy=0;M.ctl.press=null;M.ctl.charge=null}
 const soOver=S=>{const{s,k}=S;if(k[0]<=5&&k[1]<=5&&(k[0]<5||k[1]<5))return s[0]+5-k[0]<s[1]||s[1]+5-k[1]<s[0];return k[0]===k[1]&&k[0]>=5&&s[0]!==s[1]};
 const soTurn=S=>S.k[0]===S.k[1]?S.first:S.k[0]<S.k[1]?0:1;
@@ -6961,7 +6979,7 @@ function e2SoHud(E){const S=E.so,h=M.el.querySelector('.sohud');if(!h)return;con
 function e2So(E,D){const S=E.so;if(D.t<S.nx)return;if(S.end){if(!S.fin){S.fin=1;E.dead={k:'ft'};S.done(S.s)}return}
  const s=soTurn(S),T=e2Team(s).filter(p=>p.slot>0).sort((p,q)=>P[q.id].st[1]-P[p.id].st[1]),tk=T[S.k[s]%T.length];E.shot=null;E.gnet=null;E.own=null;E.kick=null;S.nx=1.7;e2Restart('pen',s,34,e2gy(s)-e2dir(s)*11,tk);E.dead.snap=1;E.dead.wait=s?2.3:1.1;e2SoHud(E);banner(s?'Your keeper':esc(P[tk.id].last))}
 function e2SoPlaces(E,D,tk){for(const p of M.pl){if(p===tk||p.slot===0||p.gone)continue;p.e.tx=34+(p.side?1:-1)*(4+p.slot*1.5);p.e.ty=52.5+(p.slot%2?1:-1)*.6;p.e.run=0;p.e.jog=1}const o=e2GK(D.s);if(o){o.e.tx=34;o.e.ty=e2oy(D.s)}}
-function e2SoRes(E,ok,s){const S=E.so;if(E.dead&&E.dead.k==='so')return;S.k[s]++;S.log[s].push(ok?1:0);if(ok)S.s[s]++;S.end=soOver(S);S.nx=S.end?2.4:1.7;E.dead={k:'so',t:0,free:1};E.own=null;E.pass=null;e2SoHud(E);const h=M.el.querySelector('.penh');if(h)h.remove();banner(ok?'Goal':'No goal');
+function e2SoRes(E,ok,s){const S=E.so;if(E.dead&&E.dead.k==='so')return;S.k[s]++;S.log[s].push(ok?1:0);if(ok)S.s[s]++;S.end=soOver(S);S.nx=S.end?2.4:1.7;mkSave();E.dead={k:'so',t:0,free:1};E.own=null;E.pass=null;e2SoHud(E);const h=M.el.querySelector('.penh');if(h)h.remove();banner(ok?'Goal':'No goal');
  if(ok)SFX.roar();else SFX.ooh();const tk=E.lt;if(tk&&tk.side===s&&!e2Locked(tk))setPose(tk,ok?'fist':'rue',1300);if(!s===!ok||0)vib(20)}
 /* pass in the direction you are pushing, to the team-mate who is most likely to get it */
 function e2CtlPass(E,o,C){e2Act(E,o,e2CtlPick(E,o,C))}
@@ -7087,7 +7105,7 @@ function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G|
   if(V){if(cd)V.t=E.t;if(D&&D.k!=='corner'||E.t-V.t>2.6||E.own&&E.own!==V.tk||!D&&Math.abs(b.y*105-V.g)>24)M.corV=null;else{cor=V;const L=V.x<34;kt=kb;ty=V.g?88:10.5;tx=L?31.5:36.5;
     if(V.cut){V.cut=0;C.k=kb;C.x=L?11:57;C.y=ty;V.t0=E.t}if(cd&&E.t-V.t0<.42)tx=L?11:57}}}else M.corV=null;
  const f=1-Math.exp(-dt*(M.rep?.006:.0032*Math.sqrt(speed)));C.k+=(kt-C.k)*(1-Math.exp(-dt*.003));const hw=G.W/2/C.k;
- const cx=cor?tx:hw*2>80?34:clamp(tx,hw-9,68-hw+9),cy=clamp(ty,2,103);C.x+=(cx-C.x)*f;C.y+=(cy-C.y)*f;
+ const cx=cor?tx:hw*2>80?34:clamp(tx,hw-9,68-hw+9),/* a tall screen near your own goal: stop earlier, or the lower half is only the back of the stand */cy=clamp(ty,2,G.H>G.W*1.3?Math.min(103,105-.24*G.H/kb):103);C.x+=(cx-C.x)*f;C.y+=(cy-C.y)*f;
  if((live||M.rep)&&!M.km&&!cor){
   const marginX=hw*.63,marginY=G.H*.29/C.k;
   const x=b.x*68,y=b.y*105-b.z*2;
@@ -7146,7 +7164,7 @@ async function endMatch(){if(M.over||M.opt.watch)return;if(M.on==='host')lvHostE
  const all=[];M.sq.forEach((t,s)=>t.xi.forEach((id,i)=>{const r=clamp((M.rat[s+'-'+id]??6.4)+(w===s?.4:w<0?0:-.3)+(M.on?0:R()*.6-.3),4.5,10);all.push({s,id,r})}));
  const mo=all.sort((a,b)=>b.r-a.r)[0];
  if(w===0)S.rec.w++;else if(w===1)S.rec.l++;else S.rec.d++;
- const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me&&!M.on?evoTrack(M,w):[],wd=(M.A.me||M.A.draft)&&!M.on?wkTrack(M,w):[];
+ if(M.keep)mkDrop();const rw=M.cb({ga:M.g[0],gb:M.g[1],pen,w}),en=M.A.me&&!M.on?evoTrack(M,w):[],wd=(M.A.me||M.A.draft)&&!M.on?wkTrack(M,w):[];
  if(ONLINE()&&rw.mode&&rw.mode!=='none'){
    const it={mode:rw.mode,w,tx:crypto.randomUUID()};
    if(it.mode==='season'||it.mode==='cup')it.minutes=matchReport(M,all);
