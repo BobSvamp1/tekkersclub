@@ -1210,3 +1210,12 @@ test('the keeper comes off his line and saves what is hit straight at him, a bet
    return [...rate(75,0),rate(75,.3)[0],rate(60,.3)[0],rate(90,.3)[0]]})()`);
   assert.ok(r[0]>.85,'straight '+r[0]);assert.ok(r[1]>2.5&&r[1]<4,'line '+r[1]);assert.ok(r[2]<r[0]);assert.ok(r[3]<r[2]&&r[2]<r[4],r.slice(2).join());
 });
+
+test('the goal gestures: seen up close, never the same twice in a row, over when the match goes on',()=>{
+  const r=run(`(()=>{window.setup(11,75,75,1);for(let i=0;i<4000&&!M.e2;i++)tick(16,i*16);const E=M.e2,sc=pl(0,9),seen=[],pose=[];let clean=1,fin=1;
+   for(let i=0;i<60;i++){E.dead={k:'goal',s:1,t:0,free:1,scorer:sc,cx:3,cy:4,cu:1,rp:1};sc.pose=null;sc.e.x=20+i%30;sc.e.y=10;sc.e.vx=2;sc.e.vy=-4;for(let k=0;k<400;k++){E.dead.t+=1/60;e2Cel(E,E.dead);if(k===240&&E.dead.cel>2)pose.push(sc.pose+(sc.dd-E.dead.cel)+(sc.gz>0));sc.e.x+=sc.e.vx/60;sc.e.y+=sc.e.vy/60;if(k>20&&!Number.isFinite(sc.e.tx+sc.e.ty))fin=0}seen.push(E.dead.cel);e2CelEnd();if(sc.pose||sc.gz)clean=0}
+   const T=new Float32Array(64);let q=1;for(const g of[4,5,6])for(let t=0;t<4;t+=.1){mvGest(g,t,T);for(let j=1;j<9;j++){const l=Math.hypot(T[j*4],T[j*4+1],T[j*4+2],T[j*4+3]);if(!(Math.abs(l-1)<.01))q=0}}
+   return [seen,[...new Set(pose)],clean,fin,q]})()`);
+  assert.deepEqual([...new Set(r[0])].sort(),[1,2,3,4,5]);const g=r[0].filter(x=>x>2);assert.ok(g.every((x,i)=>!i||x!==g[i-1]));
+  assert.deepEqual([...r[1]],['cheer1true']);assert.deepEqual([...r].slice(2),[1,1,1]);
+});
