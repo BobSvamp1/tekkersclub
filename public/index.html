@@ -3508,7 +3508,7 @@ function mStats(M){const pc=possession(M),sh=[pc,1-pc],mn=Math.max(1,M.min),sd=M
 function momHTML(M,full){const N=full?90:45,m=M.mom||[],W=300,H=60,bw=W/N;let bars='';
  for(let i=1;i<=N;i++){const v=(m[i]||0)*.6+((m[i-1]||0)+(m[i+1]||0))*.2;if(!v)continue;const h=Math.min(1,Math.abs(v))*(H/2-4),x=(i-1)*bw;
   bars+=`<rect x="${(x+.35).toFixed(2)}" y="${(v>0?H/2-h:H/2).toFixed(2)}" width="${Math.max(.6,bw-.7).toFixed(2)}" height="${h.toFixed(2)}" fill="var(${v>0?'--kal':'--kbl'})" opacity="${(.5+Math.min(.5,Math.abs(v)*.5)).toFixed(2)}"/>`}
- const g=(M.gmin||[]).filter(([mi])=>mi<=N).map(([mi,s])=>`<rect x="${((mi-.5)*bw-1).toFixed(2)}" y="${s?H-6:0}" width="2" height="6" fill="#fff"/>`).join(''),tk=full?["0'","30'","60'","90'"]:["0'","15'","30'","45'"];
+ const g=(M.gmin||[]).map(([mi,s])=>[Math.min(mi,N),s]).map(([mi,s])=>`<rect x="${((mi-.5)*bw-1).toFixed(2)}" y="${s?H-6:0}" width="2" height="6" fill="#fff"/>`).join(''),tk=full?["0'","30'","60'","90'"]:["0'","15'","30'","45'"];
  return`<div class="mom"><span>Momentum</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>${full?`<line x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 3"/>`:''}${bars}${g}</svg><div class="mtk">${tk.map(t=>`<i>${t}</i>`).join('')}</div></div>`}
 function statsHTML(M,full){const rows=mStats(M),p=rows[0];
  const rw=rows.slice(1).map(([n,a,b,u])=>{const pct=u==='%',fa=u==='xg'?a.toFixed(1):a,fb=u==='xg'?b.toFixed(1):b,mx=Math.max(a,b)||1,wa=pct?a:a/mx*100,wb=pct?b:b/mx*100;
@@ -7328,7 +7328,7 @@ async function endMatch(){if(M.over||M.opt.watch)return;if(M.on==='host')lvHostE
  save();setCoins();
  await sleep(M.skip?200:1400);if(!M||M.dead)return;
  const pc=Math.round(possession(M)*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
- M.resultsShown=1;{const pd=M.el.querySelector('.pad');if(pd)pd.remove();M.ctl=null;M.el.classList.remove('ctlon')}M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
+ M.resultsShown=1;{M.el.querySelectorAll('.pad,.fpsm').forEach(e=>e.remove());M.ctl=null;M.el.classList.remove('ctlon')}M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
  const r=document.createElement('div');r.className='res';
  r.innerHTML=`<span class="rtag ${w===0?'w':w===1?'l':'d'}">${w===0?'Victory':w===1?'Defeat':'Draw'}</span>${pen?`<p style="margin:4px 0;color:#94ad9f">${pen[0]} – ${pen[1]} on penalties</p>`:''}
  <div class="scr"><div>${M.scor[0].map(esc).join('<br>')}</div><div>${M.scor[1].map(esc).join('<br>')}</div></div>
