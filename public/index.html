@@ -1073,11 +1073,16 @@ body.gated #app,body.gated #tour{visibility:hidden}
 @keyframes pxsway{0%,100%{rotate:y -8deg}50%{rotate:y 8deg}}
 /* the cards inside: they rise out of the torn pack, a bit higher with every beat */
 .pkcards{position:absolute;inset:0;--rise:0;pointer-events:none}
-.pkcards i{position:absolute;left:10%;width:80%;top:9%;aspect-ratio:3/4.2;clip-path:polygon(50% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%);background:linear-gradient(160deg,#ffe08a,#b87a12 45%,#ffd564 70%,#8a5a06);transform:translateY(calc(var(--rise)*var(--up))) rotate(calc(var(--rise)*var(--tw)));transform-origin:50% 100%;transition:transform .34s cubic-bezier(.2,1.3,.4,1);opacity:0}
-.pkcards i::before{content:'TC';position:absolute;inset:1.6%;display:grid;place-items:center;padding-bottom:74%;clip-path:inherit;font:900 italic 46px/1 var(--hd);color:#ffc83d;background:repeating-linear-gradient(45deg,rgba(255,200,61,.13) 0 4px,transparent 4px 12px),linear-gradient(160deg,#2b3d92,#0b1234 70%)}
-.pkcards i:nth-child(1){--up:-34%;--tw:-8deg}.pkcards i:nth-child(2){--up:-34%;--tw:8deg}.pkcards i:nth-child(3){--up:-52%;--tw:0deg}
-.pxpk.open .pkcards i{opacity:1}
-.pxpk.burst .pkcards i{transition:transform .5s cubic-bezier(.3,0,.6,1),opacity .3s .18s;transform:translateY(-14%) scale(1.25);opacity:0}
+.pkcards>i{position:absolute;left:10%;width:80%;top:9%;aspect-ratio:3/4.2;clip-path:polygon(50% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%);background:linear-gradient(160deg,#ffe08a,#b87a12 45%,#ffd564 70%,#8a5a06);transform:translateY(calc(var(--rise)*var(--up))) rotate(calc(var(--rise)*var(--tw)));transform-origin:50% 100%;transition:transform .34s cubic-bezier(.2,1.3,.4,1);opacity:0}
+.pkcards>i::before{content:'TC';position:absolute;inset:1.6%;display:grid;place-items:center;padding-bottom:74%;clip-path:inherit;font:900 italic 46px/1 var(--hd);color:#ffc83d;background:repeating-linear-gradient(45deg,rgba(255,200,61,.13) 0 4px,transparent 4px 12px),linear-gradient(160deg,#2b3d92,#0b1234 70%)}
+.pkcards>i:nth-child(1){--up:-34%;--tw:-8deg}.pkcards>i:nth-child(2){--up:-34%;--tw:8deg}
+.pxpk.open .pkcards>i,.pxpk.rise .pkbest{opacity:1}
+.pxpk.burst .pkcards>i{transition:transform .5s cubic-bezier(.3,0,.6,1),opacity .3s .18s;opacity:0}
+/* the best card of the pack is pulled out slowly, face up, while the wrapper sinks */
+.pkbest{position:absolute;top:9%;left:0;right:0;display:grid;justify-items:center;opacity:0;transform:translateY(0);will-change:transform}.pkbest .card{filter:none}
+.pxpk.rise .pxlift{animation:none;translate:0 var(--sink);transition:translate var(--rd) cubic-bezier(.42,.12,.58,1)}.pxpk.rise .pkbest{transform:translateY(var(--out));transition:transform var(--rd) cubic-bezier(.42,.12,.58,1)}
+.pxpk.rise .pxhalo{opacity:.95;transform:scale(1)}.pxpk.rise .pxshadow{opacity:0;transition:opacity .4s}.pxpk.rise.burst .pxlift{transition:none}
+.pxspin.pop{animation:pxpop .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes pxpop{0%{transform:scale(.94)}45%{transform:scale(1.07)}100%{transform:none}}
 .pxpk.burst .pxlift{animation:none}.pxpk.burst .pkcut{animation:pxbu .6s cubic-bezier(.4,0,.8,.5) forwards}.pxpk.burst .pkmouth{opacity:0}
 .pxcap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 4vh + 60px);margin:0;text-align:center;font:800 clamp(19px,5.6vw,26px)/1.1 var(--hd);color:#fff;transition:opacity .3s}.pxcap span{color:var(--glow);filter:brightness(1.25)}
 .pxc:has(.pxpk.open) .pxcap{opacity:0}
@@ -1976,8 +1981,10 @@ function tearOpen(o,lift,F){return new Promise(res=>{
   requestAnimationFrame(()=>{peel.style.transform=`translate(${d*W*.8}px,${-H*.5}px) rotate(${d*60}deg)`;peel.style.opacity='0'});
   if(F){const r=lift.getBoundingClientRect();fxBurst(F,r.left+W/2,r.top+SH,40,['#fff','#ffe9a8','#fff'],.8)}
   const h=o.querySelector('.pxhint');if(h)h.classList.add('off');setTimeout(()=>{strip.remove();res()},700)};
- const dn=e=>{if(done||x0!=null)return;x0=e.clientX;base=p;pid=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;try{o.setPointerCapture(pid)}catch(_){}guide.style.display='none'};
- const mv=e=>{if(x0==null||e.pointerId!==pid)return;e.preventDefault();const dx=e.clientX-x0;if(!dir){if(Math.abs(dx)<6)return;dir=dx>0?1:-1}
+ /* only the top of the pack can be torn: from a little above the seam to just below it, and a thumb's width outside the sides */
+ const onTop=(e,m)=>{const b=pk.getBoundingClientRect();return e.clientY>b.top-34-m&&e.clientY<b.top+Math.max(SH*2.2,52)+m&&e.clientX>b.left-44-m&&e.clientX<b.right+44+m};
+ const dn=e=>{if(done||x0!=null||!onTop(e,0))return;x0=e.clientX;base=p;pid=e.pointerId;lastX=e.clientX;lastT=performance.now();vel=0;try{o.setPointerCapture(pid)}catch(_){}guide.style.display='none'};
+ const mv=e=>{if(x0==null||e.pointerId!==pid)return;e.preventDefault();/* a finger that slides away pulls nothing; back on the seam it goes on from there */if(!onTop(e,26)){x0=e.clientX;base=p;return}const dx=e.clientX-x0;if(!dir){if(Math.abs(dx)<6)return;dir=dx>0?1:-1}
   const now=performance.now(),dt=Math.max(1,now-lastT);vel=vel*.5+((e.clientX-lastX)/dt)*dir*.5;lastX=e.clientX;lastT=now;
   const np=clamp(base+dx*dir/(W*.85),0,1);if(np>p){p=np;paint();spark();const t=Math.floor(p*14);if(t>tick){tick=t;vib(6);noise(.045,{vol:.06+p*.05,fq:2200+t*180,q:.8,att:.004})}}
   if(p>=1)fin()};
@@ -3342,35 +3349,36 @@ async function openPack(k,cards){if(busy)return;busy=true;
  const res=cards?cards.slice().sort((a,b)=>(P[b.id].tw!=null)-(P[a.id].tw!=null)||P[b.id].sp-P[a.id].sp||P[b.id].ovr-P[a.id].ovr):roll(k).map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}}),ids=res.map(x=>x.id),best=P[ids[0]];save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
  document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow',PKC[PACKS[k].art||k]||'#9fb8ff');$('#ov').append(o);
- o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><i></i></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint">${matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open'}</p></div>`;
+ o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><div class="pkbest">${card(best,'')}</div></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint">${matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open'}</p></div>`;
  o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});const F=fxLayer(o),pk=o.querySelector('.pxpk'),lift=o.querySelector('.pxlift'),cx=()=>F.w/2,cy=()=>F.h*.44;
  const emb=0;if(S.fxLite)o.classList.add('lite');F.q=S.fxLite?.45:1;{let n=0,t0=performance.now();const m=t=>{n++;if(t-t0<900&&F.on)return requestAnimationFrame(m);if(n<34&&!S.fxLite){S.fxLite=1;save();o.classList.add('lite');F.q=.45}else if(n>=50&&S.fxLite&&!o._lt){o._lt=1}};requestAnimationFrame(m)}
+ lift.querySelector('.pkbest').style.fontSize=(lift.querySelector('.pack').offsetWidth*.08)+'px';
  await tearOpen(o,lift,F);ac();
  o.querySelector('.pxhint').classList.add('off');pk.classList.add('charge');SFX.tear();vib(20);
  const TS=['bronze','silver','gold','prime','mythic'],seq=TS.slice(0,Math.max(1,TS.indexOf(bt==='totw'?'gold':bt)+1));
- const beats=walk?7:feat?5:4;for(let i=0;i<beats;i++){const c=PKC[seq[Math.min(seq.length-1,Math.floor(i/beats*seq.length+.001))]];o.style.setProperty('--glow',c);pk.style.setProperty('--sh',(2+i*1.6)+'px');o.querySelector('.pkcards').style.setProperty('--rise',((i+1)/beats).toFixed(2));SFX.thump(.3+i*.06);vib(15+i*6);fxImplode(F,cx(),cy(),c,10+i*6);await sleep(Math.max(150,520-i*60))}
- o.style.setProperty('--glow',col);
+ const glow=c=>o.style.setProperty('--glow',c),deck=o.querySelector('.pkcards'),bc=o.querySelector('.pkbest'),pck=lift.querySelector('.pack');bc.style.fontSize=(pck.offsetWidth*.08)+'px';
+ for(let i=0;i<2;i++){glow(PKC[seq[0]]);pk.style.setProperty('--sh',(2+i*2)+'px');deck.style.setProperty('--rise',((i+1)*.35).toFixed(2));SFX.thump(.3+i*.1);vib(15+i*8);fxImplode(F,cx(),cy(),PKC[seq[0]],12+i*6);await sleep(380)}
  if(walk){o.classList.add('black');SFX.thump(.8);vib(120);await sleep(900);o.classList.remove('black')}
- SFX.boom();SFX.tear();vib([40,30,90]);pk.classList.add('burst');o.classList.add('flash','shk');
- fxP(F,{t:'ring',x:cx(),y:cy(),r:20,R:Math.max(F.w,F.h)*.9,lw:10,life:700,col});fxP(F,{t:'glow',x:cx(),y:cy(),r:240,life:800,col});fxBurst(F,cx(),cy(),walk?150:feat?110:80,[col,'#fff',col,col],walk?1.3:1);
- await sleep(650);o.classList.remove('shk');
- if(walk)await walkout2(o,F,best,col);else if(feat)await featReveal(o,F,best,col);
+ /* slowly out of the pack: rating and position first, then the face, then the name. A tap hurries it */
+ {const rd=walk?7000:feat?5400:3600,H=pck.offsetHeight,ch=bc.offsetHeight,out=bc.offsetTop+ch-H*.066+4,top=lift.getBoundingClientRect().top+H*.066-ch-4,sink=Math.max(0,Math.max(10,F.h*.42-ch/2)-top);
+  pk.style.setProperty('--rd',rd+'ms');pk.style.setProperty('--out',(-out).toFixed(1)+'px');pk.style.setProperty('--sink',sink.toFixed(1)+'px');deck.style.setProperty('--rise','1');pk.classList.remove('charge');pk.classList.add('rise');SFX.drum&&SFX.drum(rd/1000);
+  let quick=0;const t0=performance.now(),k0=()=>Math.min(1,(performance.now()-t0)/rd);tap(o,rd).then(()=>{quick=1});let n=0;
+  while(!quick){const c=PKC[seq[Math.min(seq.length-1,Math.floor(k0()*seq.length*1.05))]];glow(c);if(n%4===0){SFX.thump(.3+k0()*.4);vib(10+k0()*30|0);fxImplode(F,cx(),cy(),c,10+k0()*16|0)}n++;await sleep(110)}
+  if(k0()<.98){pk.style.setProperty('--rd','260ms');await sleep(280)}else await sleep(60)}
+ glow(col);SFX.boom();vib([40,30,90]);pk.classList.add('burst');o.classList.add('flash','shk');
+ fxP(F,{t:'ring',x:cx(),y:cy(),r:20,R:Math.max(F.w,F.h)*.9,lw:10,life:700,col});fxP(F,{t:'glow',x:cx(),y:cy(),r:240,life:800,col});fxBurst(F,cx(),cy(),walk?150:feat?110:60,[col,'#fff',col,col],walk?1.3:1);
+ await sleep(420);o.classList.remove('shk');
+ if(walk)await walkout2(o,F,best,col);else await featReveal(o,F,best,col,feat);
  clearInterval(emb);
  const ord=res.slice().sort((a,b)=>(P[b.id].sp-P[a.id].sp)||P[b.id].ovr-P[a.id].ovr);
  o.querySelector('.pxc').innerHTML=`<div class="pres pxres"><h3>${PACKS[k].n}</h3><div class="grid">${ord.map((r,i)=>{const p=P[r.id];return`<div class="cell pxfc" style="--d:${i*.16}s"><div class="pxin"><div class="pxfront">${card(p,p.sp||p.ovr>=80?'shine':'')}</div><div class="pxbk"><b>TC</b></div></div><i class="badge ${r.dup?'dup':'new'}" style="animation-delay:${(i*.16+.45).toFixed(2)}s">${r.dup?'Sold +'+fmt(val(p)):'New'}</i></div>`}).join('')}</div><div class="pbtns"><button class="btn2" data-a="pdone" data-v="squad">Go to squad</button><button class="btn" data-a="pdone" data-v="club">Continue</button></div></div>`;
  o.classList.add('done');ord.forEach((r,i)=>setTimeout(()=>{SFX.flip(i);const p=P[r.id];if(p.ovr>=75||p.sp){const el=o.querySelectorAll('.pxfc')[i];if(el){const b=el.getBoundingClientRect();fxBurst(F,b.left+b.width/2,b.top+b.height/2,24,[PKC[tier(p)]||'#fff','#fff'],.5)}}},i*160+280));
  o._F=F;setTimeout(()=>{F.idle=1;F.ps.forEach(p=>{p.life=Math.min(p.life,500);p.boom=0})},ord.length*160+900);setCoins();busy=false}
-async function featReveal(o,F,p,col){const c=o.querySelector('.pxc');
- c.innerHTML=`<div class="pxfeat"><div class="pxspin">${card(p,'shine')}</div><b class="pxnm">${esc(p.last)}</b></div>`;SFX.whoosh();setTimeout(()=>{SFX.hit();SFX.shimmer();fxBurst(F,F.w/2,F.h*.42,90,[col,'#fff'],.8)},700);await sleep(1300);await tap(o,2600)}
-async function walkout2(o,F,p,col){const k=CLUBS[p.club],c=o.querySelector('.pxc');o.classList.add('wk');
- let fw=setInterval(()=>{if(Math.random()<(F.q<1?.3:.6))fwLaunch(F,Math.random()<.5?col:'#fff')},520);
- const stage=async(h,ms=1700)=>{SFX.whoosh();c.innerHTML=`<div class="pxclue">${h}</div>`;await sleep(260);SFX.hit();vib(35);fxP(F,{t:'ring',x:F.w/2,y:F.h*.42,r:30,R:F.w*.7,lw:5,life:600,col});await tap(o,ms)};
- await sleep(300);
- await stage(`${waveFlag(p.nat)}<b>${NATIONS[p.nat].n}</b>`);
- await stage(`<b class="pxpos">${p.pos}</b><small>${p.pos==='GK'?'Goalkeeper':['CB','LB','RB'].includes(p.pos)?'Defender':['CDM','CM','CAM','LM','RM'].includes(p.pos)?'Midfielder':'Forward'}</small>`);
- await stage(`<div class="pxcrest">${crest(k)}</div><b>${esc(k.n)}</b><small>${LEAGUES[k.lg]}</small>`);
- SFX.drum(1.6);c.innerHTML=`<div class="pxsil"><i class="pxcol"></i><div class="pxsc">${card(p,'')}</div></div><div class="pxwin pre"><div class="pxglow"></div><div class="pxcard">${card(p,'')}<i class="pxsh"></i></div><b class="pxnm">${esc(p.first)} <span>${esc(p.last)}</span></b><p class="pxhint">Tap to continue</p></div>`;fxImplode(F,F.w/2,F.h*.42,col,40);await sleep(1650);
- o.classList.add('flash');const sil=c.querySelector('.pxsil');if(sil)sil.remove();c.querySelector('.pxwin').classList.remove('pre');SFX.reveal();vib([60,40,120]);
+async function featReveal(o,F,p,col,feat){o.querySelector('.pxc').innerHTML=`<div class="pxfeat"><div class="pxspin pop">${card(p,feat?'shine':'')}</div><b class="pxnm">${esc(p.last)}</b></div>`;SFX.hit();if(feat){SFX.shimmer();fxBurst(F,F.w/2,F.h*.42,70,[col,'#fff'],.8)}await tap(o,feat?2400:1300)}
+/* the player has already come up out of the pack, so the big ones go straight to the lights, the roar and the fireworks */
+async function walkout2(o,F,p,col){const c=o.querySelector('.pxc');o.classList.add('wk');
+ const fw=setInterval(()=>{if(Math.random()<(F.q<1?.3:.6))fwLaunch(F,Math.random()<.5?col:'#fff')},520);
+ c.innerHTML=`<div class="pxwin"><div class="pxglow"></div><div class="pxcard">${card(p,'')}<i class="pxsh"></i></div><b class="pxnm">${esc(p.first)} <span>${esc(p.last)}</span></b><p class="pxhint">Tap to continue</p></div>`;SFX.reveal();vib([60,40,120]);
  requestAnimationFrame(()=>{fxBurst(F,F.w/2,F.h*.42,110,[col,'#fff',col],1.4);fxP(F,{t:'ring',x:F.w/2,y:F.h*.42,r:40,R:F.w,lw:12,life:900,col})});
  setTimeout(()=>SFX.roar(),120);[280,560,900].forEach((t,i)=>setTimeout(()=>fwBurst(F,F.w*(.22+Math.random()*.56),F.h*(.12+Math.random()*.25),i%2?'#fff':col),t));
  setTimeout(()=>o.classList.remove('flash'),900);await sleep(1300);await tap(o);clearInterval(fw);o.classList.remove('wk')}

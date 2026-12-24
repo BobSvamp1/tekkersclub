@@ -854,13 +854,16 @@ test('Foil tears in either direction, ignores cancelled swipes and accepts the k
       window.removeEventListener=k=>delete listeners[k];
       const element=()=>({style:{setProperty(){}},firstChild:{style:{}},append(){},before(){},remove(){},setAttribute(){}});
       document.createElement=element;
-      const pack={...element(),offsetWidth:200,offsetHeight:374};
+      const pack={...element(),offsetWidth:200,offsetHeight:374,getBoundingClientRect:()=>({left:50,right:250,top:100,bottom:474})};
       const lift={...element(),querySelector:()=>pack,closest:()=>({classList:{add:k=>log.push(k)}})};
       tearOpen({ ...element(),addEventListener,removeEventListener,querySelector:()=>null },lift,null);
       return {listeners,log};
     })()`);
-    const send=(type,clientX)=>opened.listeners[type]({type,clientX,pointerId:1,preventDefault(){},stopImmediatePropagation(){},key:'Enter'});
+    const send=(type,clientX,clientY=112)=>opened.listeners[type]({type,clientX,clientY,pointerId:1,preventDefault(){},stopImmediatePropagation(){},key:'Enter'});
     if(direction){
+      /* over the middle of the pack nothing happens */
+      send('pointerdown',150,300);send('pointermove',150+direction*190,300);send('pointerup',150+direction*190,300);
+      assert.equal(opened.log.length,0);
       send('pointerdown',150);
       send('pointermove',150+direction*100);
       send('pointercancel',150+direction*100);
