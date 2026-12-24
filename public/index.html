@@ -2509,13 +2509,13 @@ async function evoAnim(before,p,o0,e){const o=document.createElement('div');o.cl
 
 /* ---------- hold a player on the pitch to inspect the card ---------- */
 let LP=null,suppress=0;
-document.addEventListener('pointerdown',e=>{if(!e.isPrimary||!e.target.closest)return;if(e.target.closest('.peek,.pcard'))return;const s=e.target.closest('.slot')||e.target.closest('[data-pid]');if(!s||(s.closest('.slot')&&s!==s.closest('.slot')&&s.closest('.slot')))return;if(LP)clearTimeout(LP.t);LP={s,x:e.clientX,y:e.clientY,t:setTimeout(()=>peekOpen(s),300)}});
+document.addEventListener('pointerdown',e=>{if(!e.isPrimary||!e.target.closest)return;/* one that was left open goes as soon as the screen is touched */if(LP&&LP.open){peekClose(LP.el);LP=null}if(e.target.closest('.peek,.pcard,.px:not(.done)'))return;const s=e.target.closest('.slot')||e.target.closest('[data-pid]');if(!s||(s.closest('.slot')&&s!==s.closest('.slot')&&s.closest('.slot')))return;if(LP)clearTimeout(LP.t);LP={s,x:e.clientX,y:e.clientY,t:setTimeout(()=>peekOpen(s),300)}});
 document.addEventListener('pointermove',e=>{if(!LP)return;if(LP.open)return peekTilt(e);if(Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>16){clearTimeout(LP.t);LP=null}});
 document.addEventListener('touchmove',e=>{if(LP&&LP.open)e.preventDefault()},{passive:false});
 const lpEnd=()=>{if(!LP)return;clearTimeout(LP.t);if(LP.open){peekClose(LP.el);suppress=performance.now()}LP=null};
 document.addEventListener('pointerup',lpEnd);document.addEventListener('pointercancel',lpEnd);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.slot,[data-pid],.peek'))e.preventDefault()});
-function peekOpen(s){if(!LP||LP.s!==s)return;const slot=s.classList.contains('slot');let p,sl=null,ft=1,ch=0,dr=0,mq=null;
+function peekOpen(s){if(!LP||LP.s!==s)return;/* gone from the screen while the finger was down: then nobody will hear it being lifted */if(!s.isConnected){LP=null;return}const slot=s.classList.contains('slot');let p,sl=null,ft=1,ch=0,dr=0,mq=null;
  if(slot){const i=+s.dataset.v;dr=s.dataset.a==='dSlot';mq=M&&(s.dataset.a==='oppSlot'||s.dataset.a==='pmMe')?M.sq[s.dataset.a==='oppSlot'?1:0]:null;const d=S.draft,f=mq?mq.f:dr?d.f:S.squad.f,xi=mq?mq.xi:dr?d.xi:S.squad.xi,id=xi[i];if(id==null){LP=null;return}p=P[id];const T=team(xi,f);sl=FORM[f][i];ft=fit(p,sl.p);ch=T.ch[i]}
  else{p=P[+s.dataset.pid];if(!p){LP=null;return}}
  const lb=p.pos==='GK'?GKK:SK,x=xtra(p),k=CLUBS[p.club],r=s.getBoundingClientRect();
@@ -3449,7 +3449,7 @@ async function walkout2(o,F,p,col){const k=CLUBS[p.club],c=o.querySelector('.pxc
  fxBurst(F,F.w/2,F.h*.45,F.q<1?60:150,[col,'#fff',col],1.5);for(const[r,l]of[[F.w,900],[F.w*.6,620]])fxP(F,{t:'ring',x:F.w/2,y:F.h*.45,r:40,R:r,lw:12,life:l,col});fxP(F,{t:'glow',x:F.w/2,y:F.h*.45,r:300,life:700,col});
  const conf=n=>{for(let i=0;i<n*(F.q||1);i++)fxP(F,{x:Math.random()*F.w,y:-20-Math.random()*F.h*.3,vx:(Math.random()-.5)*.08,vy:.05+Math.random()*.1,g:.00016,dr:.988,r:2+Math.random()*2.4,tr:26,life:2600+Math.random()*1400,col:[col,'#fff',k.c1||col][i%3]})};conf(60);
  let n=0;const fw=setInterval(()=>{if(!o.isConnected)return clearInterval(fw);n++;if(n%7===0)W.fire=700;if(n%3===0)conf(12);if(Math.random()<(F.q<1?.3:.55))fwLaunch(F,Math.random()<.5?col:'#fff')},520);
- await sleep(1500);await tap(o);clearInterval(fw);W.on=0;o.classList.remove('wk')}
+ await sleep(1500);/* goes on by itself in the end, whatever happens to the tap */await tap(o,14000);clearInterval(fw);W.on=0;o.classList.remove('wk')}
 ACT.pdone=v=>{const o=$('#ov .px');document.body.classList.remove('pxon');if(o){if(o._F)o._F.on=0;o.remove()}busy=false;delete S._pack;save();go(v)};
 
 /* ---------- match engine ---------- */
