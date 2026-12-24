@@ -4228,7 +4228,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   g.mBd=g3Mesh(gl,Bd);g.boards=[];for(const{b,list}of faces.values()){const c=g3Cv(512,52),x=c.getContext('2d');x.fillStyle=b.bg;x.fillRect(0,0,512,52);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(0,0,512,5);x.fillStyle=b.fg;x.font='800 34px Saira Condensed,Arial Narrow,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(b.t,256,28);
    const t=g3Tex(gl,c);for(const f of list){const G=g3G();const w=f.L/2,h=.44;G.p.push(-w,-h,0,w,-h,0,w,h,0,-w,h,0);G.n.push(0,0,1,0,0,1,0,0,1,0,0,1);G.u.push(0,1,1,1,1,0,0,0);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,1,2,0,2,3);g.boards.push({mesh:g3Mesh(gl,g3Add(g3G(),G,f.m)),t})}}}
  /* nets: a fine grid texture on the four panels; the back panel is rebuilt when the ball hits it */
- {const c=g3Cv(64,64),x=c.getContext('2d');x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.moveTo(0,32);x.lineTo(64,32);x.moveTo(32,0);x.lineTo(32,64);x.stroke();g.tNet=g3Tex(gl,c,{rep:1,aniso:4});
+ {/* thin cord for the replays, a stouter one for the match, where the goal is far away */const net=w=>{const c=g3Cv(64,64),x=c.getContext('2d');x.strokeStyle='#fff';x.lineWidth=w;x.beginPath();x.moveTo(0,32);x.lineTo(64,32);x.moveTo(32,0);x.lineTo(32,64);x.stroke();return g3Tex(gl,c,{rep:1,aniso:4})};g.tNet=net(9);g.tNetR=net(3);
   g.nets=[0,105].map(gz=>{const s=gz?1:-1,b=gz+2.1*s,xl=34-3.66,xr=34+3.66,G=g3G(),quad=(a,bb,cc,d)=>{const o=G.p.length/3;G.p.push(...a,...bb,...cc,...d);for(let i=0;i<4;i++)G.n.push(0,1,0),G.c.push(1,1,1);G.u.push(0,0,1,0,1,1,0,1);G.i.push(o,o+1,o+2,o,o+2,o+3)};
    const uvq=(a,bb,cc,d,uw,vh)=>{quad(a,bb,cc,d);const n=G.u.length;G.u[n-8]=0;G.u[n-7]=0;G.u[n-6]=uw;G.u[n-5]=0;G.u[n-4]=uw;G.u[n-3]=vh;G.u[n-2]=0;G.u[n-1]=vh};
    uvq([xl,GH,gz],[xr,GH,gz],[xr,GH*.86,b],[xl,GH*.86,b],61,18);
@@ -4374,7 +4374,7 @@ function g3Parts(g){const gl=g.gl,L=(r0,r1,l,s,sx)=>g3Mesh(gl,g3Limb(r0,r1,l,s||
   card:g3Mesh(gl,g3Box(.012,.13,.09)),
   ring:null};
  /* shirt prints: kit pattern, collar, number on the back, crest on the chest */
- g.shirt=new Map();g.bootC=['#15171c','#f4f4f4','#e7ff3a','#ff4d6d','#3ad6ff','#ff9f1c','#15171c','#f4f4f4'];}
+ g.shirt=new Map();g.bootC=['#15171c','#f4f4f4','#d8ef2e','#e8304f','#1f9ad0','#f07a12','#15171c','#f4f4f4'];}
 /* a player's own face from his card. Until it has arrived (or if it is missing) a plain one in his colours */
 function g3Face(g,L){const M2=g.face||(g.face=new Map()),rdy=HDON()&&hdFar.h&&L.id>=0,key=(L.id<0?L.sk+L.hr:L.id)+(rdy?'n':'');if(M2.has(key))return M2.get(key);/* drawn once per match, then kept */const far=rdy?hdFar(L):null;if(far){const t=g3Tex(g.gl,far);M2.set(key,t);return t}
  const c=g3Cv(256,160),x=c.getContext('2d'),q=y=>(.135-y)/.265*.96*160;x.fillStyle=L.sk;x.fillRect(0,0,256,160);
@@ -5263,6 +5263,8 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(
 float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-16.6;s*=smoothstep(-.9,.9,h.x)*smoothstep(-.9,.9,h.y);return s;}
 float shad(vec3 N){return stand(vW);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+float sm(float a,float b){float h=clamp(.5+(a-b)*1.6,0.,1.);return mix(b,a,h)+h*(1.-h)*.3;}
+float rg(vec2 p){float n=2.*vn(p)-1.;n=1.-n*n;return n*n*n;}
 void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+V);if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;
  float ao=vA.x,sp=0.,a=1.;vec3 col,base;float nl=dot(N,L);vec3 amb=mix(uGnd,uSky,N.y*.5+.5);float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
 #ifdef HAIR
@@ -5299,14 +5301,30 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+
     float st=z-.030-(vQ.y-.02)*.55,sd=smoothstep(.022,.026,ax)*step(.006,vQ.y);base=mix(base,ct,sd*max(1.-smoothstep(.0045,.0045+e,abs(st-.012)),1.-smoothstep(.0045,.0045+e,abs(st-.030))));base=mix(base,ct,1.-smoothstep(-.024-e,-.024+e,z));}}}
  base=pow(max(base,0.),vec3(2.2));
  if(cloth>.5&&uNear>.5){/* knit: rows of tiny loops that catch the light */vec2 q=vec2(atan(vQ.x,vQ.z)*150.,vQ.y*900.);float f=smoothstep(3.2,1.2,far);base*=1.-f*.16*(.5+.5*sin(q.x*3.)*sin(q.y));}
- base*=1.-edge*.34;N=normalize(N+bump);nl=dot(N,L);float s=shad(N),nh=max(dot(N,H),0.),nv=max(dot(N,V),0.);
+ base*=1.-edge*.34;
+ /* cloth hangs in folds that move with the stride: a height map worked out on the spot, lit through its slope and darker in the valleys */
+ float fold=.5,deep=0.;if(cloth>.5&&m!=11){vec3 q=vQ;float ph=uPal[15].x,sd=uPal[15].z,x=abs(q.x);
+  if(m==5){fold=sm(rg(vec2(q.y*9.-x*11.+ph*.3,q.z*2.5+x*2.+sd)),.7*rg(vec2(q.x*17.+q.z*8.+sd,q.y*2.-ph*.15)));deep=1.;}
+  else if(m==6){float low=smoothstep(.24,.08,q.y);fold=low*.75*rg(vec2(q.y*30.+q.x*6.,q.z*6.+sd))+.35*rg(vec2(q.x*17.+q.z*13.+sd,q.y*6.));deep=.55;}
+  else{/* long and slanting from the armpit towards the other hip, straight down from the chest, and gathered a little above the hem */
+   float f=q.z>0.?0.:7.3,u=x*.62+q.y*.78,v=x*.78-q.y*.62,hem=smoothstep(1.20,.98,q.y);
+   fold=sm(.95*rg(vec2(u*12.+ph*.22+sd+f,v*2.1+f)),(.35+.5*hem)*rg(vec2(q.x*13.+sd*2.+f+ph*.12,q.y*1.8+f)))+.30*hem*rg(vec2(q.y*13.-ph*.2+f,q.x*3.+sd));deep=1.;}
+  /* real dye is duller than paint, and never quite even */
+  float l=dot(base,vec3(.3,.59,.11));base=mix(vec3(l),base,.80)*(.88+.18*vn(q.xy*19.+q.z*23.+sd));base*=mix(1.,.66+.46*min(fold,1.),deep);}
+ else if(skin>.5&&m!=10){/* redder over knees, elbows and knuckles, paler where it is tight, blotched after an hour of running */
+  float kn=exp(-pow((vQ.y-.50)/.055,2.))*step(abs(vQ.x),.19)+exp(-pow((vQ.y-1.12)/.05,2.))*step(.19,abs(vQ.x))+smoothstep(.98,.86,vQ.y)*step(.2,abs(vQ.x));base*=mix(vec3(1.),vec3(1.02,.84,.78),.55*min(kn,1.));
+  /* where hair grows the scalp is darker, also when it is shaved off */if(m==1)base*=mix(vec3(1.),vec3(.86,.86,.89),smoothstep(1.746,1.776,vQ.y+max(0.,0.052-vQ.z)*.9)*.75);
+  float n=vn(vQ.xy*17.+vQ.z*13.+uPal[15].z)*.6+vn(vQ.zy*41.)*.4;base*=mix(vec3(.80,.70,.66),vec3(1.,.93,.88),n);}
+ else if(m==8||m==9){float l=dot(base,vec3(.3,.59,.11));base=mix(vec3(l),base,.93)*.74;base=mix(base,vec3(.045,.05,.02),smoothstep(.030,.004,vQ.y)*.6);}
+ {vec3 px=dFdx(vW),py=dFdy(vW);float A=.034*deep*smoothstep(.10,.025,length(px)+length(py)),hx=dFdx(fold)*A,hy=dFdy(fold)*A;vec3 r1=cross(py,N),r2=cross(N,px);float D=dot(px,r1);if(A>0.&&abs(D)>1e-12){vec3 g=(hx*r1+hy*r2)/D;float gl=length(g);N=normalize(N-g*min(1.,.55/max(gl,1e-4)));}}
+ /* a body has a light side and a dark side, also under a cloudy sky */vec3 sunC=uSunC*1.38;amb*=.80;ao=pow(ao,1.35);N=normalize(N+bump);nl=dot(N,L);float s=shad(N),nh=max(dot(N,H),0.),nv=max(dot(N,V),0.);
  if(skin>.5){/* light bleeds through skin: red goes further round the shadow edge than blue */
   vec3 w=clamp((vec3(nl)+vec3(.27,.19,.155))/(1.+vec3(.27,.19,.155)),0.,1.);w=mix(w*w,w,.55);float soft=mix(s,1.,.08);
-  float g=m==10?160.:22.;sp=(pow(nh,g)*(g+8.)/25.*(m==10?.5:.055)+pow(nh,70.)*.07*(1.+uWet*3.))*(.3+.7*pow(1.-nv,3.)+.25);
-  col=base*(amb*mix(vec3(1.),vec3(1.12,.96,.92),1.-ao)*ao+uSunC*w*soft*.86)+uSunC*sp*s*max(0.,nl*1.2)*ao+uSky*fr*(.05+base*.55)*ao*(.3+.7*smoothstep(-.35,.5,N.y));
+  float g=m==10?160.:22.;sp=(pow(nh,g)*(g+8.)/25.*(m==10?.5:.040)+pow(nh,60.)*.030*(1.+uWet*5.))*(.3+.7*pow(1.-nv,3.)+.25);
+  col=base*(amb*mix(vec3(1.),vec3(1.12,.96,.92),1.-ao)*ao*mix(.55,1.,N.y*.5+.5)+sunC*w*soft*.76)+sunC*sp*s*max(0.,nl*1.2)*ao+uSky*fr*(.015+base*.35)*ao*(.3+.7*smoothstep(-.35,.5,N.y));
  }else{float wr=cloth>.5?.12:.0,d=clamp((nl+wr)/(1.+wr),0.,1.);
-  if(cloth>.5){sp=pow(nh,14.)*.055*(1.+uWet*2.);col=base*(amb*ao*mix(.52,.95,N.y*.5+.5)+uSunC*d*s*mix(1.,ao,.35)*.95)+uSunC*sp*s*d+(uSky*.8+uSunC*.1*s)*fr*(.07+base*.9)*ao;}
-  else{sp=pow(nh,60.)*.9;col=base*(amb*ao+uSunC*d*s)+uSunC*sp*s*d+uSky*(.05+fr*.5)*ao;}}
+  if(cloth>.5){sp=pow(nh,7.)*.014*(1.+uWet*5.);col=base*(amb*ao*mix(.42,.98,N.y*.5+.5)+sunC*d*s*mix(1.,ao,.35)*.95)+sunC*sp*s*d+uSky*pow(1.-nv,2.5)*(.008+base*.30)*ao;/* the soft bloom of fibres at the edge, not the white rim of a lacquered figure */}
+  else{sp=pow(nh,24.)*.10*(1.+uWet*4.);col=base*(amb*ao+sunC*d*s)+sunC*sp*s*d+uSky*(.008+fr*.14)*ao;}}
 #endif
  col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
  col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float l=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(l),col,.98),0.);}
@@ -5584,7 +5602,7 @@ function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=
  for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p);
   const C=p._k||(p._k=(()=>{const sk=H(F.sk),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim,sl=H(gk?kit.gk:kit.sl||kit.body),W=[.95,.95,.96],sh=H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c');
    return[sk,sk,H(body),sl,H(kit.co==='none'?body:trim),sh,H(gk?shd(kit.gk,-.15):kit.sock||kit.body),H(gk?body:kit.co==='none'?kit.sock||kit.body:trim),H(g.bootC[g3Build(p).boot]),[.93,.93,.93],W,gk?[.95,.96,.97]:sk,gk?sl:sk,[gk?1:0,gk?1:0,p.ref?0:1],H(trim),W]})());
-  if(!C.f)C.f=Float32Array.from(C.flat());gl.uniform3fv(U.uPal,C.f);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);
+  if(!C.f)C.f=Float32Array.from(C.flat());C.f[45]=2+Math.sin((p.g3&&p.g3.ph||0))*1.3;C.f[47]=(p.k*1.37+p.side*3.1)%9;gl.uniform3fv(U.uPal,C.f);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g3Face(g,F));gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g3Shirt(g,p,r.lod===0));
   const l=K.lod[r.lod];if(r.hd){gl.bindVertexArray(K.nh.vao);gl.drawElements(gl.TRIANGLES,K.nh.n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(K.vao)}else gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
  if(hs.length)hdDrawB(g,hs);
@@ -5811,7 +5829,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(showBall){cur=use(pr.b);dr(g.mBall,bm,{col:M.wx==='snow'?[1,.48,.10]:[.97,.97,.96],spec:.55,gloss:70,rim:.15})}
  /* nets last, see-through */
  cur=use(pr.m);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);const nc=g3Hex((M.st||ST_DEF).net||'#ffffff');
- for(const n of g.nets){g3NetBulge(g,n);dr(n.m,null,{tex:g.tNet,col:nc,a:1,spec:0,em:.22});dr(n.back,null,{tex:g.tNet,col:nc,a:1,spec:0,em:.22})}
+ const nt=M.rep||M.shot||M.hq?g.tNetR:g.tNet;for(const n of g.nets){g3NetBulge(g,n);dr(n.m,null,{tex:nt,col:nc,a:1,spec:0,em:.22});dr(n.back,null,{tex:nt,col:nc,a:1,spec:0,em:.22})}
  gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  g3Over(now,rigs)}
 function g3NetBulge(g,n){
