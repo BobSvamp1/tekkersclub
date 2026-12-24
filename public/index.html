@@ -806,7 +806,7 @@ body{background:#05081a}
 @keyframes pxflip{0%{transform:rotateY(180deg) scale(.6);opacity:0}25%{opacity:1}100%{transform:rotateY(0)}}
 .pxfront,.pxbk{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pxbk{position:absolute;inset:0;transform:rotateY(180deg);display:grid;place-items:center;clip-path:polygon(50% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%);background:repeating-linear-gradient(45deg,rgba(255,200,61,.12) 0 4px,transparent 4px 12px),linear-gradient(160deg,#25357e,#0b1234)}
-.pxbk b{font:900 40px var(--hd);color:#ffc83d;text-shadow:0 0 16px rgba(255,200,61,.6)}
+.pxbk b{width:46%;aspect-ratio:100/116;background:var(--tcl) center/contain no-repeat;filter:drop-shadow(0 0 12px rgba(25,195,125,.45))}
 .pxfc .badge{animation:pxbd .4s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes pxbd{from{transform:translateX(-50%) scale(0)}}
 @media (prefers-reduced-motion:reduce){.pxlift,.pxbeam,.pxglow,.pxflag i{animation:none!important}}
@@ -1074,7 +1074,7 @@ body.gated #app,body.gated #tour{visibility:hidden}
 /* the cards inside: they rise out of the torn pack, a bit higher with every beat */
 .pkcards{position:absolute;inset:0;--rise:0;pointer-events:none}
 .pkcards>i{position:absolute;left:10%;width:80%;top:9%;aspect-ratio:3/4.2;clip-path:polygon(50% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%);background:linear-gradient(160deg,#ffe08a,#b87a12 45%,#ffd564 70%,#8a5a06);transform:translateY(calc(var(--rise)*var(--up))) rotate(calc(var(--rise)*var(--tw)));transform-origin:50% 100%;transition:transform .34s cubic-bezier(.2,1.3,.4,1);opacity:0}
-.pkcards>i::before{content:'TC';position:absolute;inset:1.6%;display:grid;place-items:center;padding-bottom:74%;clip-path:inherit;font:900 italic 46px/1 var(--hd);color:#ffc83d;background:repeating-linear-gradient(45deg,rgba(255,200,61,.13) 0 4px,transparent 4px 12px),linear-gradient(160deg,#2b3d92,#0b1234 70%)}
+.pkcards>i::before{content:'';position:absolute;inset:1.6%;clip-path:inherit;background:var(--tcl) 50% 16%/42% auto no-repeat,repeating-linear-gradient(45deg,rgba(255,200,61,.13) 0 4px,transparent 4px 12px),linear-gradient(160deg,#2b3d92,#0b1234 70%)}
 .pkcards>i:nth-child(1){--up:-34%;--tw:-8deg}.pkcards>i:nth-child(2){--up:-34%;--tw:8deg}
 .pxpk.open .pkcards>i,.pxpk.rise .pkbest{opacity:1}
 .pxpk.burst .pkcards>i{transition:transform .5s cubic-bezier(.3,0,.6,1),opacity .3s .18s;opacity:0}
@@ -1337,6 +1337,7 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .card .st b{font-size:1.51em;min-width:0}
 .card .stamp{position:absolute;inset:88.4% 0 auto;display:flex;align-items:center;justify-content:center;gap:.48em;color:var(--m1);font-style:italic;letter-spacing:-.1em;font-weight:900;font-size:.84em;line-height:1}
 .stamp:before,.stamp:after{content:'';background:var(--m2);width:1.42em;height:1px}
+.stamp s{width:1.12em;aspect-ratio:100/116;background:var(--m1);-webkit-mask:var(--tcm) center/contain no-repeat;mask:var(--tcm) center/contain no-repeat}
 .mini .r{left:.075em;top:.47em}
 .mini .nm{top:52%;height:13%}
 .mini .key-stats{position:absolute;inset:65% 6% auto;display:grid;grid-template-columns:repeat(3,1fr);color:var(--paper);line-height:1;text-align:center;border-top:1px solid color-mix(in srgb,var(--m1) 45%,transparent);padding-top:.055em;font-variant-numeric:tabular-nums}
@@ -1492,10 +1493,12 @@ body[data-v=squad] #tr{display:none}
  #view :is(.sbc,.frempty,.frme) .btn{width:auto!important;min-width:260px;max-width:360px}#view .btn.w,#view .btn2.w{max-width:420px}
  #view .cta{max-width:560px}#view .hqsw{grid-template-columns:repeat(auto-fill,44px)!important;gap:10px}#view .lghero>div:has(>.btn){max-width:560px}
 }
+/* the mark: a T in a C, drawn in the outline of a player card. --tcl in colour, --tcm as a shape to fill */
+:root{--tcl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cpath fill='%2319c37d' d='M93 29V16L69 4H31L7 16V82L50 112L93 82V65H78V74L50 94L22 74V25L35 18.5H65L78 25V29Z'/%3E%3Cpath fill='%23fff' d='M33 34H93V51H71.5V71.5L62.5 78L53.5 71.5V51H33Z'/%3E%3C/svg%3E");--tcm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cpath fill='%23000' d='M93 29V16L69 4H31L7 16V82L50 112L93 82V65H78V74L50 94L22 74V25L35 18.5H65L78 25V29Z'/%3E%3Cpath fill='%23000' d='M33 34H93V51H71.5V71.5L62.5 78L53.5 71.5V51H33Z'/%3E%3C/svg%3E")}
 /* ---------- landing page ---------- */
 #gate{background:var(--bg0)}
 .ld-top{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 20px 0}
-.ld-logo{display:flex;align-items:center;gap:10px;font:800 25px/1 var(--hd);text-transform:uppercase}.ld-logo i{width:29px;height:33px}.ld-logo svg{width:100%;height:100%;display:block}
+.ld-logo{display:flex;align-items:center;gap:10px;font:800 25px/1 var(--hd);text-transform:uppercase}.ld-logo i{width:30px;height:35px;background:var(--tcl) center/contain no-repeat}
 .ld-in{min-height:44px;padding:0 16px;border-radius:8px;background:rgba(19,26,46,.85);font:600 16px/1 var(--bd)}.ld-in:hover{background:var(--p3)}
 .ld-hero{position:relative;overflow:clip;padding-bottom:34px}
 .ld-hero::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,20,.8) 0,rgba(7,10,20,.2) 26%,rgba(7,10,20,.55) 48%,var(--bg0) 74%),url(arena.webp) 50% 0/auto 74% no-repeat}
@@ -1945,7 +1948,7 @@ document.addEventListener('error',event=>{
  const ph=img.closest('.ph'),box=ph||img.closest('.pf');if(box)box.innerHTML=ph?face(P[id],1):face(P[id]);
 },true);
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span${nmFit(p.last,5.7)}>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true">TC</i><i class="gl"></i></div>`}
+ return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(CLUBS[p.club])}</div><div class="nm"><span${nmFit(p.last,5.7)}>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true"><s></s></i><i class="gl"></i></div>`}
 // Pick by the card's natural position, even when played out of position.
 const MINI_STATS={
  GK:[0,1,3], CB:[0,4,5], LB:[0,2,4], RB:[0,2,4],
@@ -3382,7 +3385,7 @@ async function openPack(k,cards){if(busy)return;busy=true;
  await featReveal(o,F,best,col,feat)}
  clearInterval(emb);
  const ord=res.slice().sort((a,b)=>(P[b.id].sp-P[a.id].sp)||P[b.id].ovr-P[a.id].ovr);
- o.querySelector('.pxc').innerHTML=`<div class="pres pxres"><h3>${PACKS[k].n}</h3><div class="grid">${ord.map((r,i)=>{const p=P[r.id];return`<div class="cell pxfc" style="--d:${i*.16}s"><div class="pxin"><div class="pxfront">${card(p,p.sp||p.ovr>=80?'shine':'')}</div><div class="pxbk"><b>TC</b></div></div><i class="badge ${r.dup?'dup':'new'}" style="animation-delay:${(i*.16+.45).toFixed(2)}s">${r.dup?'Sold +'+fmt(val(p)):'New'}</i></div>`}).join('')}</div><div class="pbtns"><button class="btn2" data-a="pdone" data-v="squad">Go to squad</button><button class="btn" data-a="pdone" data-v="club">Continue</button></div></div>`;
+ o.querySelector('.pxc').innerHTML=`<div class="pres pxres"><h3>${PACKS[k].n}</h3><div class="grid">${ord.map((r,i)=>{const p=P[r.id];return`<div class="cell pxfc" style="--d:${i*.16}s"><div class="pxin"><div class="pxfront">${card(p,p.sp||p.ovr>=80?'shine':'')}</div><div class="pxbk"><b></b></div></div><i class="badge ${r.dup?'dup':'new'}" style="animation-delay:${(i*.16+.45).toFixed(2)}s">${r.dup?'Sold +'+fmt(val(p)):'New'}</i></div>`}).join('')}</div><div class="pbtns"><button class="btn2" data-a="pdone" data-v="squad">Go to squad</button><button class="btn" data-a="pdone" data-v="club">Continue</button></div></div>`;
  o.classList.add('done');ord.forEach((r,i)=>setTimeout(()=>{SFX.flip(i);const p=P[r.id];if(p.ovr>=75||p.sp){const el=o.querySelectorAll('.pxfc')[i];if(el){const b=el.getBoundingClientRect();fxBurst(F,b.left+b.width/2,b.top+b.height/2,24,[PKC[tier(p)]||'#fff','#fff'],.5)}}},i*160+280));
  o._F=F;setTimeout(()=>{F.idle=1;F.ps.forEach(p=>{p.life=Math.min(p.life,500);p.boom=0})},ord.length*160+900);setCoins();busy=false}
 async function featReveal(o,F,p,col,feat){o.querySelector('.pxc').innerHTML=`<div class="pxfeat"><div class="pxspin pop">${card(p,feat?'shine':'')}</div><b class="pxnm">${esc(p.last)}</b></div>`;SFX.hit();if(feat){SFX.shimmer();fxBurst(F,F.w/2,F.h*.42,70,[col,'#fff'],.8)}await tap(o,feat?2400:1300)}
@@ -7871,7 +7874,7 @@ function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
  const c1=pk(p=>!p.sp&&p.tw==null&&p.ovr<=66&&p.ovr>=63),c2=pk(p=>p.sp&&p.ovr<92),c3=pk(p=>!p.sp&&p.tw==null&&p.ovr<=86&&p.ovr>=84);
  /* a real eleven from the catalogue on the squad pitch; the clip is a real goal from the match engine */
  const F=Object.keys(FORM).find(k=>FN[k]==='4-3-3')||Object.keys(FORM)[0],used=new Set(),XI=FORM[F].map(q=>{const c=P.filter(p=>p.id<640&&p.pos===q.p&&!used.has(p.id)&&p.ovr>=78&&p.ovr<=90&&p.last.length<9).sort((x,y)=>hsh(x.id)-hsh(y.id))[0]||P.find(p=>!used.has(p.id));used.add(c.id);return c.id});
- return`<header class="ld-hero"><div class="ld-top"><span class="ld-logo"><i>${crest({c1:'#0c9b5f',c2:'#f2b83a',sh:'shield',pat:'plain',sym:'none'})}</i>Tekkers Club</span><button class="ld-in" data-a="gateIn">Sign in</button></div>
+ return`<header class="ld-hero"><div class="ld-top"><span class="ld-logo"><i></i>Tekkers Club</span><button class="ld-in" data-a="gateIn">Sign in</button></div>
  <div class="ld-hw"><div class="ld-tx"><h1><span>Open packs.</span><span>Build your team.</span><span>Challenge your friends.</span></h1><p>And play every match yourself, on your phone or computer.</p><button class="btn big" data-a="gateUp">Start your club</button><p class="sm">Free. No ads. You can't pay for packs.</p></div>
  <div class="gt-cards rip" aria-hidden="true"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div></div></header>
  <section class="ld-film"><video muted loop playsinline preload="none" aria-label="A goal scored in the game"></video><div><h2>You are on the ball</h2><p>Pass, dribble, tackle and shoot. Play with touch, keyboard or controller.</p></div></section>
