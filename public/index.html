@@ -6600,8 +6600,13 @@ function e2TackleSide(q,o){
  return cross>0?-1:1;
 }
 /* e.rob: he has just been robbed and needs a moment before he can win it back by himself.
-   And the man you steer never tackles on his own while your thumb is off the stick */
-const e2Idle=q=>{const C=e2CtlOf(q.side);return!!C&&C.me===q&&e2h(C.jx,C.jy)<.15};
+   And while your thumb is off the stick nobody in your team goes in for a tackle by himself: that is yours to decide */
+const e2Off=C=>!!C&&e2h(C.jx,C.jy)<.15,e2Idle=q=>e2Off(e2CtlOf(q.side));
+/* what they do instead: stay a few steps off the man on the ball, between him and the goal, and give way as he comes */
+function e2Contain(E,sd,me){const o=E.own;if(!o||o.side===sd)return;const gx=34-o.e.x,gy=e2oy(sd)-o.e.y,gl=e2h(gx,gy)||1;
+ for(const p of e2Team(sd)){const e=p.e;if(!p.slot||p.gone||e.kmT||e.csl||e2Locked(p))continue;const R=p===me?2.9:3.6,near=e2h(e.tx-o.e.x,e.ty-o.e.y)<R;if(p!==me&&!near||p===me&&!near&&e.role2!=='press')continue;
+  let ux=gx/gl,uy=gy/gl;if(p!==me){const x=e.x-o.e.x,y=e.y-o.e.y,l=e2h(x,y)||1;ux+=x/l*.9;uy+=y/l*.9;const n=e2h(ux,uy);if(n>.2){ux/=n;uy/=n}else{ux=gx/gl;uy=gy/gl}}
+  const r=Math.min(R,Math.max(1.2,gl*.6));e.tx=e2cl(o.e.x+ux*r+o.e.vx*.25,.5,67.5);e.ty=e2cl(o.e.y+uy*r+o.e.vy*.25,.5,104.5);e.run=e2h(e.tx-e.x,e.ty-e.y)>1.6||e2h(o.e.vx,o.e.vy)>4?1:0;e.jog=1-e.run;e.dd=null}}
 function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const oa=e2At(o);
  const hu=e2Hu(o);/* how long you have stood still on the ball */{const v=e2h(o.e.vx,o.e.vy);if(E.stO!==o){E.stO=o;E.stT=0}if(o.e.skill||v>2.4)E.stT=0;else if(v<1.4)E.stT+=dt}
  for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||e2Idle(q)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
@@ -7037,6 +7042,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  e2CtlLabels(att||!!recv,C);if(!sd){const b=M.el.querySelector('.pad [data-c=c]');if(b)b.classList.toggle('wt',att&&E.t<(C.skT||0))}
  if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=m>.75?1:0;e.jog=e.run?0:1}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}/* hands off the stick without the ball: he keeps doing his job */}
+ if(m<.15)e2Contain(E,sd,me);
  if(att&&e.skill&&e.skill.hu){const k=e.skill,f=k.hu==='turn'?0:2.4;e.tx=e.x+k.fx*f;e.ty=e.y+k.fy*f;e.run=0;e.jog=1}
  else if(att&&C.burst&&E.t<C.burst.t&&!e2Locked(me)){const u=C.burst;e.dd=[u.ux,u.uy];e.tx=e.x+u.ux*6;e.ty=e.y+u.uy*6;e.run=1;e.jog=0}
  if(att&&!E.kick&&!(E.t<C.tgT)){/* show who Pass would find, red if he is offside */C.tgT=E.t+.15;const c=e2CtlPick(E,me,C);C.tgp=c.to||null;C.tgo=!!c.off}
