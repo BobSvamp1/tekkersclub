@@ -4809,7 +4809,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  else if(gk&&sp<5.5&&!p._hb){ty=toBall;/* along his line he steps sideways, he does not cross his legs */let a=Math.atan2(mx,mz)-toBall;a=Math.atan2(Math.sin(a),Math.cos(a));const q=Math.abs(a),k=sp<.4?st.mode||0:q>2.4?2:q>.75?1:0;if(k!==(st.mode||0)&&now-(st.mt||0)>300){st.mode=k;st.mt=now}if(k===1&&(st.sd==null||now-(st.sdt||0)>350)){st.sd=a>0?1:-1;st.sdt=now}}
  else if(sp>.6){const mv=Math.atan2(mx,mz),df=Math.atan2(Math.sin(mv-toBall),Math.cos(mv-toBall)),ad=Math.abs(df),pm=st.mode||0;let mode=0;
   /* defending (or just repositioning) with the play in front: backpedal or shuffle sideways instead of turning away from the ball */
-  if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&bd<24&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball */const back=ad>(pm===2?1.9:2.15)&&sp<(pm===2?4.1:3.3),side=!back&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
+  if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&(bd<24||sp<(pm?3.1:2.6))&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball */const back=ad>(pm===2?1.9:2.15)&&sp<(pm===2?4.1:3.3),side=!back&&bd<(pm===1?19:16)&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
   if(mode!==pm&&now-(st.mt||0)<(sp>3.6?120:420))mode=pm;if(mode!==pm)st.mt=now;st.mode=mode;if(st.sd==null||mode!==1||pm!==1||now-(st.sdt||0)>350){const q=df>0?1:-1;if(q!==st.sd)st.sdt=now;st.sd=q}ty=mode?toBall+(mode===1?st.sd*.25:0):mv}
  else{if(now-(st.mt||0)>500&&st.mode){st.mode=0;st.mt=now}if(!p.ref||bd<40)ty=toBall}
  if(pose)st.mode=0;
@@ -4850,7 +4850,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  if(p.walk&&M.intro&&sp>.3){/* walk-out: upright, shorter knee lift, relaxed arms */const W=A*.85;J.tl=-W*s;J.tr=W*s;J.kl=.08+.55*Math.max(0,c)**1.5;J.kr=.08+.55*Math.max(0,-c)**1.5;J.el=J.er=.22;J.lean=.03;J.tw=-s*.08;J.lift=Math.abs(c)*.018;J.hp=.02}
  if(sp<.3){const t=now*.0021+p.k*3;J.tw=Math.sin(t)*.05;J.al=.06+Math.sin(t*1.3)*.03;J.ar=.06-Math.sin(t*1.3)*.03;J.el=.25;J.er=.25;J.tl=-.04;J.tr=.04;J.kl=J.kr=.1;J.lift=Math.sin(now*.003+p.k)*.006}
  /* head follows the ball */
- if(!pose||pose==='trap'){let hy=toBall-st.yaw;hy=Math.atan2(Math.sin(hy),Math.cos(hy));J.hy=clamp(hy,-1.1,1.1)*.8;J.hp=p===M.carrier?.32:.1;
+ if(!pose||pose==='trap'){let hy=toBall-st.yaw;hy=Math.atan2(Math.sin(hy),Math.cos(hy));J.hy=clamp(hy,-1.1,1.1)*.8;/* now and then a look over the shoulder: who is behind me? */if(M.e2&&!p.ref&&!gk&&p!==M.carrier&&!M.intro&&!M.hq&&sp<5){const T=4.6+p.k%5*.9,g=(now/1000+p.k*1.7)%T;if(g<.95){const w=Math.sin(Math.PI*g/.95),q=w*w*(3-2*w),n=Math.floor((now/1000+p.k*1.7)/T);J.hy+=(((n+p.k)%2?1:-1)*1.02-J.hy)*q}}J.hp=p===M.carrier?.32:.1;
   /* eyes on the ball: up when it is in the air, over the shoulder as far as a neck goes, and never a snap from one shoulder to the other */
   if(live&&!M.intro){if(Math.abs(hy)>2.4&&st.hy)J.hy=Math.sign(st.hy)*.88*clamp((3.3-Math.abs(hy))/.9,0,1);J.hp-=clamp(Math.atan2(b.z*3.2-2,Math.max(3,bd)),0,.7);const w=1-Math.exp(-elapsed/110);J.hy=st.hy=(st.hy||0)+(J.hy-(st.hy||0))*w;J.hp=st.hpp=st.hpp==null?J.hp:st.hpp+(J.hp-st.hpp)*w}}
  else st.hy=J.hy
@@ -6059,15 +6059,23 @@ function e2Move(E,dt){
    if(['body','drag','stepover','spin','skill'].includes(p.pose))p.pose=null;
   }
   const kn=p.pose==='kneeslide',locked=kn||p.pose==='slide'||p.pose==='fall'||p.pose==='dive'||p.pose==='stagger'&&p.pt<250;
-  let tx=e.tx==null?e.x:e.tx,ty=e.ty==null?e.y:e.ty;const dx=tx-e.x,dy=ty-e.y,d=e2h(dx,dy);
+  let tx=e.tx==null?e.x:e.tx,ty=e.ty==null?e.y:e.ty;
+  /* a man with nothing urgent to do walks when it is near, jogs when it is further and only runs when he is left behind */
+  const calm=!locked&&!E.dead&&p.slot>0&&p!==E.own&&!e.run&&!e.role2&&!e.hug&&!(M.ctl&&M.ctl.me===p)&&!(M.ctl2&&M.ctl2.me===p);let near=0;
+  if(calm){near=e2cl((24-e2h(e.x-E.ball.x,e.y-E.ball.y))/14,0,1);
+   /* he never stands on one spot: a few steps this way and that, each at his own pace */
+   const w=p.k*2.399,u=E.t*(.30+.05*(p.slot%4));tx+=(Math.sin(u+w)+.5*Math.sin(u*2.3+w*3))*1.15*(1-near*.6);ty+=(Math.cos(u*.83+w*1.7)+.5*Math.sin(u*1.9+w))*1.15*(1-near*.6);
+   const k=1-Math.exp(-dt/(.55-.35*near));if(e.sx==null||e2h(e.sx-e.x,e.sy-e.y)>25){e.sx=tx;e.sy=ty}e.sx+=(tx-e.sx)*k;e.sy+=(ty-e.sy)*k;tx=e.sx;ty=e.sy}else e.sx=null;
+  const dx=tx-e.x,dy=ty-e.y,d=e2h(dx,dy);
   const vmax=(5.2+a.pac/100*4.8)*(e.run?1:e.jog?.74:.88)*(p.slot===0?.85:E2SPD*(1+.05*e2Hard(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(e2Hu(p)?1-.09*e2cl((E.t-(e.got||E.t)-2)/3,0,1):1):1),acc=5+a.pac/100*3+(e.run?1:0)+(e2Hu(p)?2+a.dri/100*3:0);
   let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*6.5*Math.max(0,d-.2)));
+  if(calm){/* sets off when it is worth it, and stops before he is quite there */if(d<.45)e.go=0;else if(d>1.15)e.go=1;const v=1+Math.max(0,d-1)*(.50+.55*near);wv=e.go?Math.min(wv,v,vmax):0}
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
   /* personal space from team-mates */
   if(!locked&&p!==E.own)for(const q of M.pl){if(q===p||q.gone||q.side!==p.side||e.hug&&q.e.hug)continue;const ox=e.x-q.e.x,oy=e.y-q.e.y,d2=ox*ox+oy*oy;if(d2<2.2*2.2&&d2>1e-8){const od=Math.sqrt(d2),f=(2.2-od)*1.4;wx+=ox/od*f;wy+=oy/od*f}}
   const prevX=e.vx,prevZ=e.vy;
   if(locked){const k=Math.exp(-dt*(kn?1.35:p.pose==='dive'?1.2:3));e.vx*=k;e.vy*=k}
-  else{let ax=wx-e.vx,ay=wy-e.vy;const am=e2h(ax,ay),lim=acc*dt*(am>wv+2?1.8:1);if(am>lim){ax*=lim/am;ay*=lim/am}e.vx+=ax;e.vy+=ay}
+  else{let ax=wx-e.vx,ay=wy-e.vy;const am=e2h(ax,ay),lim=(calm?2.6+3.4*near:acc)*dt*(am>wv+2?calm?1.35:1.8:1);if(am>lim){ax*=lim/am;ay*=lim/am}e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);
   e2Balance(p,prevX,prevZ,e.vx,e.vy,speed,dt,locked,balanceGain);
@@ -6226,7 +6234,7 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
  /* defending: pick up a runner in your zone, goal side */
  if(!att){let m=null,md=e.role==='ATT'?0:8.5;for(const q of e2Team(1-s)){if(q===E.own||q.slot===0)continue;const d=e2h(q.e.x-tx,q.e.y-ty);if(d<md){md=d;m=q}}
   if(m){const ux=34-m.e.x,uy=oy-m.e.y,ul=e2h(ux,uy)||1,mx=m.e.x+ux/ul*1.6,my=m.e.y+uy/ul*1.6,w=(e.role==='DEF'?.3:.18)*(Math.abs(b.y-oy)<32?1.5:1);tx+=(mx-tx)*w;ty+=(my-ty)*w;if(e2h(tx-e.x,ty-e.y)>5){e.run=1;e.jog=0}}}
- if(e2h(tx-e.x,ty-e.y)>12){e.run=1;e.jog=0}
+ if(e2h(tx-e.x,ty-e.y)>(e2h(b.x-e.x,b.y-e.y)>30?17:12)){e.run=1;e.jog=0}
  e.tx=tx;e.ty=ty}
 /* nobody waits in an offside position: supporting runs stop level, and anyone caught comes back */
 function e2Onside(E,A){const o=E.own;if(!o||o.side!==A)return;const gy=e2gy(A),dir=e2dir(A),ln=e2OffLine(E,A),ly=gy-dir*(ln+.4);for(const p of e2Team(A)){if(p===o||p.slot===0||p.e.mv&&p.e.mv.k==='behind'&&p.e.role2==null)continue;if((p.e.ty-ly)*dir>0){p.e.ty=ly;if(e2IsOff(E,p,ln)){p.e.run=1;p.e.jog=0}}}}
