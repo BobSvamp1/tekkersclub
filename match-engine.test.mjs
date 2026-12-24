@@ -1246,3 +1246,15 @@ test('your men bring a high ball down, and head it only when you pressed Pass or
  const none=go(null,10),mid=go(null,45),pass=go('a',45),pbox=go('a',10),shoot=go('b',9),ai=go(null,45,1);
  assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[0]>=8,JSON.stringify(ai));
 });
+
+test('your clock waits for set pieces and celebrations, and runs in open play and in the computer\'s own matches',()=>{
+ const r=run(`(()=>{const out=[];for(const you of[1,0])for(const k of['fk','corner','throw','goal']){window.setup(31,78,78,1);const E=M.e2;M.ctl=you?{jx:0,jy:0,me:null,press:null,mode:''}:null;E.dead=null;E.mt=20;M.min=20;if(k==='goal')E.dead={k:'goal',t:0,s:0,gy:0};else e2Restart(k,0,k==='throw'?.6:k==='corner'?.6:30,k==='corner'?.6:25);
+   const a=E.mt;let n=0;for(;n<30&&E.dead&&E.dead.k===k;n++)e2Tick(1000/60,n*16);out.push(E.mt>a)}window.setup(31,78,78,1);const E=M.e2;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};E.dead=null;E.kick=null;E.mt=20;E.own=pl(1,5);const a=E.mt;for(let i=0;i<10;i++)e2Tick(1000/60,i*16);out.push(E.mt>a);return out})()`);
+ assert.deepEqual([...r],[false,false,false,false,true,true,true,true,true]);
+});
+test('your shot goes where you aim, also with a man on your back, and the corner beats the middle',()=>{
+ const r=run(`(()=>{const A=e2At,out=[];for(const aim of[.45,0]){let g=0,sq=0,nn=0;for(let i=0;i<240;i++){if(i%80===0){window.setup(100+i,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''}}const E=M.e2,p=pl(0,9),q=pl(1,4),K=pl(1,0);for(const r of M.pl){r.pose=null;r.e.skill=null;r.e.vx=r.e.vy=0;if(r!==p&&r!==K&&r.slot){r.e.x=r.side?3:65;r.e.y=60}}
+  p.e.x=34;p.e.y=22;p.e.vy=-6.5;K.e.x=34;K.e.y=2;q.e.x=34.9;q.e.y=22.6;E.dead=null;E.own=p;E.kick=null;E.shot=null;E.ball.x=34;E.ball.y=21.6;E.ball.z=0;E.ball.cu=0;e2At=r=>{const a={...A(r)};if(r===p){a.sho=88;a.phy=70}if(r===K)a.gk=70;return a};
+  e2Act(E,p,{k:'shot',xg:.1,pw:.6,aim:Math.sin(aim),aimY:-Math.cos(aim)});const k=E.kick,tx=k.tx;E.kick=null;e2Launch(E,k);const P=E.shot&&E.shot.plan;if(P){nn++;sq+=(P.x-tx)**2;if(P.on&&!P.save)g++}e2At=A}out.push(Math.sqrt(sq/nn),g/240)}return out})()`);
+ assert.ok(r[0]<.7&&r[2]<.7,JSON.stringify([...r]));assert.ok(r[1]>r[3]*2,JSON.stringify([...r]));
+});

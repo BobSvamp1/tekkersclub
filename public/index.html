@@ -5747,7 +5747,7 @@ const SHFS=`#version 300 es
 precision highp float;in vec2 vP;flat in vec4 vA;flat in vec2 vK;uniform vec4 uK,uC,uC2;out vec4 o;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){if(uK.z>.5){float d=abs(length(vP)-vA.z),w=max(fwidth(vP.x),fwidth(vP.y))*.7,h=vA.w>.5?.045:.034;float l=1.-smoothstep(h-w,h+w,d);vec4 c=vA.w>.5?uC2:uC;float m=vA.w>.5?(1.-smoothstep(.08,.09+2.*w,d))*.22:0.;o=vec4(mix(vec3(0.),c.rgb,l),max(l*c.a,m));return;}
- float t=clamp(vP.x/max(vA.x,1e-4),0.,1.),d=length(vec2(vP.x-t*vA.x,vP.y))/mix(vA.y,vA.z,t),f=clamp(1.-d,0.,1.);if(uK.w>.5){vec2 q=floor(vP*vec2(9.,26.)+vA.x*37.);o=vec4(uC.rgb,mix(vK.x,vK.y,t)*smoothstep(0.,.55,f)*(.45+.55*hs(q)));return;}
+ float t=clamp(vP.x/max(vA.x,1e-4),0.,1.),d=length(vec2(vP.x-t*vA.x,vP.y))/mix(vA.y,vA.z,t),f=clamp(1.-d,0.,1.);if(uK.w>.5){/* scuffed and patchy, not a drawn line */vec2 q=vP*vec2(3.1,9.)+vA.x*37.,i=floor(q),w=fract(q);w=w*w*(3.-2.*w);float n=mix(mix(hs(i),hs(i+vec2(1,0)),w.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),w.x),w.y);o=vec4(uC.rgb,mix(vK.x,vK.y,t)*f*(3.-2.*f)*f*1.25*smoothstep(.18,.75,n+f*.28));return;}
  o=vec4(.005,.012,.02,mix(vK.x,vK.y,t)*f*f*(3.-2.*f));}`;
 const shStand=(x,z,L)=>{/* in the shade of a stand the sun throws nothing */const kx=L[1]/Math.max(Math.abs(L[0]),.001),kz=L[1]/Math.max(Math.abs(L[2]),.001),a=(L[0]<0?x+7.3:75.3-x)*kx-16.6,b=(L[2]<0?z+7.3:99)*kz-16.6;return clamp((Math.min(a,b)+.9)/1.8,0,1)};
 function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SHFS,SHVS),b:new Float32Array(384),L:[]}})()),U=K.p.U,L=K.L;L.length=0;
@@ -5756,8 +5756,8 @@ function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{c
   add(hd,hd,.12,k);add(nk,hp,.19,k);for(const q of['L','R']){const sh=J(O['ua'+q]),el=J(O['fa'+q]),ha=J(O['hn'+q]),hi=J(O['th'+q]),kn=J(O['sh'+q]),an=J(O['ft'+q]),to=g3Pt(O['ft'+q],0,-.03,.17);add(sh,el,.062,k);add(el,ha,.050,k);add(hi,kn,.092,k);add(kn,an,.062,k);add(an,to,.055,k)}}
  if(ball)add(ball,ball,.115/PS,1);
  gl.useProgram(K.p.p);gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(K.m.vao);
- /* torn turf from slides, knees and hard kicks stays for the rest of the match */
- if(g.mk&&g.mk.length&&!M.hq){gl.uniform4f(U.uD,0,0,0,0);gl.uniform4f(U.uK,.58,0,0,1);if(W.snow)gl.uniform4f(U.uC,.30,.40,.22,1);else gl.uniform4f(U.uC,.235,.225,.115,1);for(let i=0;i<g.mk.length;i+=48){const c=Math.min(48,g.mk.length-i);for(let j=0;j<c;j++)K.b.set(g.mk[i+j],j*8);gl.uniform4fv(U.uS,K.b);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
+ /* torn turf from slides, knees and hard kicks */
+ if(g.mk&&g.mk.length&&!M.hq){gl.uniform4f(U.uD,0,0,0,0);gl.uniform4f(U.uK,.34,0,0,1);if(W.snow)gl.uniform4f(U.uC,.30,.40,.22,1);else gl.uniform4f(U.uC,.255,.285,.125,1);/* they grow faint, and are gone after most of a minute */{const n0=performance.now();while(g.mk.length&&n0-g.mk[0][8]>5e4)g.mk.shift()}for(let i=0;i<g.mk.length;i+=48){const c=Math.min(48,g.mk.length-i);for(let j=0;j<c;j++){const q=g.mk[i+j];for(let n=0;n<7;n++)K.b[j*8+n]=q[n];K.b[j*8+7]=q[7]*clamp((5e4-(performance.now()-q[8]))/3e4,0,1)}gl.uniform4fv(U.uS,K.b);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
  const n=L.length/8,snow=W.snow?1:0,P=W.lamps?(g.q?[[-14,-14],[82,-14],[-14,119],[82,119]].map(([x,z])=>[x,z,0,1,.15,.09]):[]):[[-W.sun[0]/W.sun[1],-W.sun[2]/W.sun[1],0,0,W.wet?.10:snow?.16:.26,W.wet?.4:.13]];
  P.unshift([0,0,0,-1,W.lamps?.46:W.wet?.44:snow?.34:.60,.40]);
  for(let i=0;i<n;i+=48){const c=Math.min(48,n-i);for(let j=0;j<c*8;j++)K.b[j]=L[i*8+j];gl.uniform4fv(U.uS,K.b);for(const q of P){gl.uniform4f(U.uD,q[0],q[1],q[2],q[3]);gl.uniform4f(U.uK,q[4],q[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
@@ -5836,7 +5836,11 @@ function g3Shot(now){if(M.intro&&!M.hq&&g3Intro(now))return;if(M.shot==='fl'||M.
  if(!k)return;
  let e,a,f,sm=.006;
 if(k==='side'){const sd=R0.sd;e=[clamp(bx+sd*15,-6,74),2.6,clamp(bz+R0.gs*5,-3.4,108.4)];a=[bx,1.1+by*.5,bz-R0.gs*1.5];f=tall?44:31}
- else{const s1=R0.gs,gz=s1>0?0:105;/* just behind the net, on the side the ball does not go to */e=[34+R0.nx,1.15,gz-s1*3.7];const u=clamp((R0.tt-R0.cut)/Math.max(200,R0.g-R0.cut),0,1);a=[34+(bx-34)*(.5+.45*u),1.3+by*.35,gz+s1*(9-7*u)];f=tall?72:56;sm=.012}
+ else{/* behind the man who strikes it, low and a little to the side: the shot, the keeper and the ball in the net in one picture, and nothing in front of it */
+  const s1=R0.gs,P0=R0.st||[34,bz],T=R0.go||[34,s1>0?0:105],dx=T[0]-P0[0],dz=T[1]-P0[1],L=Math.max(1,Math.hypot(dx,dz)),ux=dx/L,uz=dz/L,sd=P0[0]>34?-1:1,u=clamp((R0.tt-R0.cut)/Math.max(200,R0.g-R0.cut),0,1.25),
+  back=Math.max(tall?5.2:6.4,13-L),go=ease(Math.min(1,u))*Math.max(0,L-9.5)*.62-back;
+  e=[P0[0]+ux*go+uz*sd*1.35*s1*-1,2.35+.25*Math.min(1,u),clamp(P0[1]+uz*go-ux*sd*1.35*s1*-1,-3.2,108.2)];const v=ease(clamp(u*.9,0,1));
+  a=[bx+(T[0]*.6+34*.4-bx)*(.14+.6*v),.9+by*.45,bz+(T[1]-bz)*(.30+.55*v)];f=tall?50:46;sm=.010}
  const S0=C.sm||(C.sm={e:e.slice(),a:a.slice(),t:now}),w=1-Math.exp(-Math.min(400,now-S0.t)*sm);S0.t=now;
  for(let i=0;i<3;i++){S0.e[i]+=(e[i]-S0.e[i])*w;S0.a[i]+=(a[i]-S0.a[i])*Math.min(1,w*1.6)}
  C.eye=S0.e;C.at=S0.a;C.fov=f}
@@ -5945,9 +5949,9 @@ function flightMark(c,q,h){
  c.lineWidth=1.35;c.strokeStyle='#fff6c4';c.stroke();c.restore()
 }
 /* marks in the grass and blades that fly: a sliding body tears a strip, a hard kick takes a small divot. Own dice again */
-function turf(g,now,rigs){if(M.paused||M.intro||M.rep||M.hq||!M.e2)return;const K=g.mk||(g.mk=[]),put=(ax,az,bx,bz,r,k)=>{K.push([ax,r,az,r,bx,r,bz,k]);if(K.length>96)K.shift()},dry=M.wx==='day'||M.wx==='night'||!M.wx,GR=['rgba(96,140,58,.95)','rgba(70,112,42,.95)','rgba(126,160,74,.95)','rgba(98,82,48,.9)'],fly=(x,z,n,s,dx,dz)=>{if(!dry||M.dust.length>90)return;for(let i=0;i<n;i++)M.dust.push({wx:x/68+(sprR()-.5)*.006,wy:z/105+(sprR()-.5)*.003,X:0,Y:0,vx:((sprR()-.5)*.05+dx*.03)*s,vy:(-(.015+sprR()*.05)+dz*.014)*s,r:.8+sprR()*1.1,life:240+sprR()*260,ml:460,sp:1,c:GR[Math.floor(sprR()*4)]})};
- for(const r of rigs){const p=r.p,s=p.pose==='slide'||p.pose==='kneeslide'?1:p.pose==='dive'&&(p.pt||0)>(p.pd||900)*.55?2:0,x=p.x*68,z=p.y*105,q=p._mk;if(!s){p._mk=null;continue}if(!q){p._mk=[x,z];continue}const dx=x-q[0],dz=z-q[1],l=Math.hypot(dx,dz);if(l>3){p._mk=[x,z];continue}if(l<.42)continue;const nx=-dz/l,nz=dx/l,k=clamp(l/.42*.8,.5,1);if(p.pose==='kneeslide')for(const o of[-.17,.17])put(q[0]+nx*o,q[1]+nz*o,x+nx*o,z+nz*o,.095,k);else put(q[0],q[1],x,z,s===2?.20:.15,s===2?.45:k);if(r.on)fly(x,z,s===1?3:1,1,dx/l,dz/l);p._mk=[x,z]}
- const b=g.lb,o=g.kB,el=now-(g.kT||now);if(b&&o&&el>4&&el<80&&!M.bhide){const v=Math.hypot(b[0]-o[0],b[2]-o[2])/el*1000;if(v>17&&v<70&&(g.kV||0)<9&&b[1]<.9){put(o[0]-.06,o[2],o[0]+.06,o[2],.07,.7);fly(o[0],o[2],6,1.1,(b[0]-o[0])/(v*el/1000),(b[2]-o[2])/(v*el/1000))}g.kV=v}g.kB=b&&b.slice();g.kT=now}
+function turf(g,now,rigs){if(M.paused||M.intro||M.rep||M.hq||!M.e2)return;const K=g.mk||(g.mk=[]),put=(ax,az,bx,bz,r,k)=>{K.push([ax,r,az,r,bx,r,bz,k*(.55+.45*sprR()),now]);if(K.length>60)K.shift()},dry=M.wx==='day'||M.wx==='night'||!M.wx,GR=['rgba(96,140,58,.95)','rgba(70,112,42,.95)','rgba(126,160,74,.95)','rgba(98,82,48,.9)'],fly=(x,z,n,s,dx,dz)=>{if(!dry||M.dust.length>90)return;for(let i=0;i<n;i++)M.dust.push({wx:x/68+(sprR()-.5)*.006,wy:z/105+(sprR()-.5)*.003,X:0,Y:0,vx:((sprR()-.5)*.05+dx*.03)*s,vy:(-(.015+sprR()*.05)+dz*.014)*s,r:.8+sprR()*1.1,life:240+sprR()*260,ml:460,sp:1,c:GR[Math.floor(sprR()*4)]})};
+ for(const r of rigs){const p=r.p,s=p.pose==='slide'||p.pose==='kneeslide'?1:p.pose==='dive'&&(p.pt||0)>(p.pd||900)*.55?2:0,x=p.x*68,z=p.y*105,q=p._mk;if(!s){p._mk=null;continue}if(!q){p._mk=[x,z];continue}const dx=x-q[0],dz=z-q[1],l=Math.hypot(dx,dz);if(l>3){p._mk=[x,z];continue}if(l<.42)continue;const nx=-dz/l,nz=dx/l,k=clamp(l/.42*.8,.5,1);if(p.pose==='kneeslide')for(const o of[-.17,.17])put(q[0]+nx*o,q[1]+nz*o,x+nx*o,z+nz*o,.13,k*.9);else put(q[0],q[1],x,z,s===2?.26:.23,s===2?.35:k*.85);if(r.on)fly(x,z,s===1?3:1,1,dx/l,dz/l);p._mk=[x,z]}
+ const b=g.lb,o=g.kB,el=now-(g.kT||now);if(b&&o&&el>4&&el<80&&!M.bhide){const v=Math.hypot(b[0]-o[0],b[2]-o[2])/el*1000;if(v>17&&v<70&&(g.kV||0)<9&&b[1]<.9){put(o[0]-.05,o[2],o[0]+.05,o[2],.11,.55);fly(o[0],o[2],6,1.1,(b[0]-o[0])/(v*el/1000),(b[2]-o[2])/(v*el/1000))}g.kV=v}g.kB=b&&b.slice();g.kT=now}
 /* water or loose snow thrown up by running feet and by a fast ball along the ground. Has its own dice, so the match itself is not touched */
 let sprS=1;const sprR=()=>(sprS=sprS*48271%2147483647)/2147483647;
 function spray(g,now,rigs){const el=Math.min(60,now-(g.sprT||now));g.sprT=now;if(M.wx!=='rain'&&M.wx!=='snow'||M.paused||M.dust.length>90)return;const col=M.wx==='rain'?'rgba(214,228,240,.55)':'rgba(255,255,255,.75)',put=(x,y,n,s)=>{for(let i=0;i<n;i++)M.dust.push({wx:x/68+(sprR()-.5)*.009,wy:y/105+(sprR()-.5)*.004,X:0,Y:0,vx:(sprR()-.5)*.035*s,vy:-(.012+sprR()*.03)*s,r:.7+sprR()*.9,life:170+sprR()*170,ml:340,sp:1,c:col})},
@@ -6034,7 +6038,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  E.rem+=Math.min(100,Math.max(0,dt))*.06*(M.speed||1)*E2C.SPD;
  while(E.rem>=1-1e-9){
-  E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal */if(!(E.dead&&E.dead.k==='ko'))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN))*(E.mt>=(E.half===1?45:90)+E.stop?.25:1);
+  E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal. In your own matches it also waits while a goal is celebrated and for every free kick, corner, penalty, throw-in and goal kick */if(!(E.dead&&(E.dead.k==='ko'||M.ctl&&!E.dead.gkh&&E.dead.k!=='gkh')))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN))*(E.mt>=(E.half===1?45:90)+E.stop?.25:1);
   const mn=Math.floor(E.mt+1e-9);
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E);mkSave()}
  const live=!E.so&&E.mt>=(E.half===1?45:90)+E.stop&&!e2Time(E);if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
@@ -6665,7 +6669,9 @@ function e2ShotStyle(o,k){if(k.head)return'shot';const a=e2At(o),b=M.e2.ball,d=e
 /* your own shots: how much of the spread is left, and how much better the keeper reads them, so that aiming decides more than luck */
 const AIM_E=.55,AIM_K=.62,AIM_G=.012,AIM_S=1.9;
 function e2ShotStart(E,k,a,press){const o=k.by,b=E.ball,s=o.side,d=e2h(k.tx-b.x,k.ty-b.y),pw=!k.head&&d>20&&a.sho+a.phy>150,fin=!k.head&&!pw&&a.sho>=80&&d>12;
- const kp=k.pw!=null?k.pw:null,v=k.head?11+a.phy/100*5:(19+a.sho/100*11+(a.phy>80?2:0))*(pw?1.12:1)*(kp!=null?.7+.52*kp:1),errA=((k.head?.05:.009)+Math.pow((100-a.sho)/100,1.3)*.17+press*.03+d/700)*(kp!=null?(.75+.75*kp*kp)*(k.pen||k.set?1:1+press*.75+e2cl((e2h(o.e.vx,o.e.vy)-4.5)/3,0,1)*.45):1),an=e2rn()*errA*(1-.35*e2Hard(s))*(k.pen?.5:k.aimed?AIM_E*Math.max(.4,Math.abs(k.ty-b.y)/d):1),ux0=(k.tx-b.x)/d,uy0=(k.ty-b.y)/d,c=Math.cos(an),sn=Math.sin(an),ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c;
+ const kp=k.pw!=null?k.pw:null,v=k.head?11+a.phy/100*5:(19+a.sho/100*11+(a.phy>80?2:0))*(pw?1.12:1)*(kp!=null?.7+.52*kp:1)*(k.aimed?1-.07*press:1),errA=((k.head?.05:.009)+Math.pow((100-a.sho)/100,1.3)*.17+press*.03+d/700)*(kp!=null?(.75+.75*kp*kp)*(k.pen||k.set?1:1+press*.75+e2cl((e2h(o.e.vx,o.e.vy)-4.5)/3,0,1)*.45):1),an0=e2rn()*errA*(1-.35*e2Hard(s))*(k.pen?.5:k.aimed?AIM_E*Math.max(.4,Math.abs(k.ty-b.y)/d):1),
+  /* your own shot goes where you aim: how many metres it may stray depends on the finishing, the distance and a little on who hangs on to him. What a man on his back really costs is power */
+  stray=k.aimed&&!k.pen?(.15+Math.pow((100-a.sho)/100,1.1)*1.55)*(.5+d/30)*(1+press*.35)*(kp!=null?.8+.55*kp*kp:1):0,an=stray?e2cl(an0*Math.min(1,stray/d/Math.max(1e-4,errA*(1-.35*e2Hard(s))*AIM_E*Math.max(.4,Math.abs(k.ty-b.y)/d))),-1.8*stray/d,1.8*stray/d):an0,ux0=(k.tx-b.x)/d,uy0=(k.ty-b.y)/d,c=Math.cos(an),sn=Math.sin(an),ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c;
  const T=d/v,tz=Math.max(.1,k.tz+0+e2rn()*(.25+(100-a.sho)/100*.9+press*.3)*(k.pen?.5:k.aimed?.45:kp!=null?.6:1));b.vx=ux*v;b.vy=uy*v;b.vz=(tz-b.z)/T+.5*E2C.G*T;
  const lp=E.lastPass,as=lp&&lp.by.side===s&&lp.by!==o&&E.t-lp.t<7?lp.by.slot:null,sp=E.spk&&E.t-E.spk.t<6&&E.spk.s===s?E.spk.k:null;
  /* Match reporting only. Fit open-play odds to the game, keeping penalties separate. */
@@ -6677,8 +6683,8 @@ function e2ShotStart(E,k,a,press){const o=k.by,b=E.ball,s=o.side,d=e2h(k.tx-b.x,
 function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if(!gk)return;const F={ball:{...b}};let t=0,cr=null,at=null;const ky=gk.e.y;
  for(;t<2.5;t+=.02){const y0=F.ball.y;e2Ball(F,.02);/* where it passes him: standing further out means less ground to cover, but also less time */if(!at&&(y0-ky)*(F.ball.y-ky)<=0&&Math.abs(b.y-gy)>Math.abs(ky-gy)+1)at={x:F.ball.x,z:F.ball.z,t:t+.02};if((y0-gy)*(F.ball.y-gy)<=0){const f=(gy-y0)/(F.ball.y-y0||1);cr={x:F.ball.x-F.ball.vx*.02*(1-f),z:F.ball.z,t:t+.02*f};break}}
  if(!cr){sh.plan=null;return}const on=Math.abs(cr.x-34)<E2C.GW&&cr.z<E2C.GH;sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;
- const a=e2At(gk),rt0=.3-a.gk/100*.12,q=at||cr,dist=Math.abs(q.x-gk.e.x)+Math.max(0,q.z-1.9)*.8,reach=.6+a.gk/100*.65+Math.max(0,q.t-rt0)*(1.9+a.gk/100*3.6),sp=e2h(b.vx,b.vy),mg=reach-dist+.3*e2Hard(gs)+(sh.aimed?AIM_K+(a.gk-70)*AIM_G:0),ps=1/(1+Math.exp(-(mg*(sh.aimed?AIM_S:1.3)-(sh.aimed?1.05:1.65))))*(1-Math.max(0,sp-21)/32*e2cl(dist/1.5,.15,1))*(sh.ty==='head'?1.08:1);
- sh.plan.ps=ps;sh.plan.save=Math.random()<ps;sh.plan.mo=(.7+Math.random()*.6);sh.plan.catch=sh.plan.save&&(sp<22&&dist<1.2||sp<27&&dist<.6)&&Math.random()<.55;sh.plan.rt=E.t+rt0;if(sh.pen)sh.plan.rt=E.t+.15;
+ const a=e2At(gk),rt0=.3-a.gk/100*.12,q=at||cr,dist=Math.abs(q.x-gk.e.x)+Math.max(0,q.z-1.9)*.8,reach=.6+a.gk/100*.65+Math.max(0,q.t-rt0)*(1.9+a.gk/100*3.6),sp=e2h(b.vx,b.vy),mg=reach-dist+.3*e2Hard(gs)+(sh.aimed?AIM_K+(a.gk-70)*AIM_G:0);let ps=1/(1+Math.exp(-(mg*(sh.aimed?AIM_S:1.3)-(sh.aimed?1.05:1.65))))*(1-Math.max(0,sp-21)/32*e2cl(dist/1.5,.15,1))*(sh.ty==='head'?1.08:1);
+ /* a ball that comes to him from a distance he has no business letting in */if(sh.aimed&&dist<1.1&&q.t>.42)ps=Math.max(ps,.86+a.gk/100*.1-Math.max(0,q.z-1.9)*.2);sh.plan.ps=ps;sh.plan.save=Math.random()<ps;sh.plan.mo=(.7+Math.random()*.6);sh.plan.catch=sh.plan.save&&(sp<22&&dist<1.2||sp<27&&dist<.6)&&Math.random()<.55;sh.plan.rt=E.t+rt0;if(sh.pen)sh.plan.rt=E.t+.15;
 }
 /* Direct a stretched save outside the post. A central block can still rebound. */
 function e2Parry(b,gy,side){
@@ -6698,7 +6704,7 @@ function e2Keeper(E,dt){const sh=E.shot;if(!sh||sh.done||!sh.plan||!sh.plan.on)r
   const near=e2h(sh.x0!=null?sh.x0-gk.e.x:99,sh.y0!=null?sh.y0-gk.e.y:99)<8||(gk.e.rush&&E.t-gk.e.rush<1.2);
   if(near&&Math.abs(dx)<3&&pl.z<1.4){setPose(gk,'spread',700);if(!pl.save)pl.mo=.4}
   else if(Math.abs(dx)>1.05){/* beaten: either the ball is out of his reach, or it is past him before he is down. Never through him */pl.late=!pl.save&&Math.abs(dx)<2.6?1:0;e2GkDive(E,pl,gk,dx>0?1:-1);gk.dvx=dx}
-  else if(!pl.save){/* straight at him but it still goes in: he was sent the wrong way */pl.wrong=Math.random()<.5?1:-1;e2GkDive(E,pl,gk,pl.wrong)}
+  else if(!pl.save){/* straight at him but it still goes in: he had already leaned the other way */pl.wrong=Math.abs(dx)>.15?(dx>0?-1:1):Math.random()<.5?1:-1;e2GkDive(E,pl,gk,pl.wrong)}
   else if(pl.z>1.7)setPose(gk,'jump',500);else setPose(gk,'hold',700)}
  if(pl.dvAt&&E.t>=pl.dvAt){const ta=b.vy?(gk.e.y-b.y)/b.vy:0,off=b.x+b.vx*ta-gk.e.x;if(!pl.save&&!pl.wrong&&!pl.late&&ta>.05&&Math.abs(off)<GKLEN+.1){/* he has shuffled across: now the ball would go through him, so he is late instead */pl.late=1;pl.dvAt=E.t+Math.max(0,ta-gkLate(Math.abs(off)));pl.dvD=800}
   else{pl.dvAt=0;setPose(gk,'dive',pl.dvD,pl.dvDir)}}
@@ -6867,7 +6873,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
 /* ---------- replay of the goal ---------- */
 function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3300&&f.t<=g+600);if(fr.length<20)return;E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo,drive:p.drive,cut:p.cut,tap:p.tap,bumpX:p.bumpX,bumpY:p.bumpY}))};M.rep=E.rep;M.conf=[];M.btr=[];
  {/* cut to the net just before the shot: the last frame somebody had the ball */const q=E.rep;let n=fr.findIndex(f=>f.t>=g);if(n<0)n=fr.length-1;let ks=g-900;for(let i=n;i>0;i--)if(fr[i].c){ks=fr[i].t;break}
-  q.cut=clamp(ks-260,Math.max(fr[0].t+500,g-1700),g-620);const at=fr[n];q.gs=at.b[1]<.5?1:-1;q.nx=at.b[0]*68>34?-2.3:2.3;{const x0=fr[0].b[0]*68;q.sd=x0<12?1:x0>56?-1:x0>34?1:-1/* from the pitch when it starts out by the line */}}
+  q.cut=clamp(ks-260,Math.max(fr[0].t+500,g-1700),g-620);const at=fr[n];q.gs=at.b[1]<.5?1:-1;{/* where it was struck and where it went in */let c=fr[0];for(const f of fr)if(f.t<=ks)c=f;q.st=[c.b[0]*68,c.b[1]*105];q.go=[at.b[0]*68,q.gs>0?0:105]}q.nx=at.b[0]*68>34?-2.3:2.3;{const x0=fr[0].b[0]*68;q.sd=x0<12?1:x0>56?-1:x0>34?1:-1/* from the pitch when it starts out by the line */}}
  const gl=M.el.querySelector('.gol');if(gl)gl.className='gol';const r=M.el.querySelector('.rpl');r.classList.add('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz')}
 function e2Replay(E,dt){const R2=E.rep,slow=R2.tt>R2.g-650&&R2.tt<R2.g+250;R2.rate=slow?.28:M.shot==='side'?.85:.6;R2.tt+=dt*R2.rate;
  if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;M.net=null;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
