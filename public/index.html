@@ -5224,7 +5224,11 @@ uniform vec4 uHead;uniform vec4 uT,uK,uF;uniform float uLn[7],uN,uH0;out vec3 vH
 float line(float a){float x[7]=float[7](0.,.7,1.1,1.45,1.75,2.2,3.1416);float r=uLn[6];for(int i=5;i>=0;i--)if(a<x[i+1])r=mix(uLn[i],uLn[i+1],clamp((a-x[i])/(x[i+1]-x[i]),0.,1.));return r;}
 float gs(float v,float s){return exp(-v*v/(s*s));}
 #endif
-void main(){vec3 p=aP.xyz*2.,n=aN.xyz;
+
+#ifndef HAIR
+uniform vec4 uFl;
+#endif
+void main(){vec3 p=aP.xyz*2.,n=aN.xyz;float loB=0.,loS=0.,loH=0.;
 #ifdef HAIR
  /* uT: thickness top, side, curl, sweep. uK: quiff, mohawk, rows, flat top. uF: comb back, lean, , */
  float y=p.y-uHead.x;y*=y>0.?uHead.y:.92;vec2 q=vec2(p.x,p.z-uHead.z);float a=atan(q.x,q.y),d=y-line(abs(a)),up=clamp((y-.028)/.075,0.,1.);up=up*up*(3.-2.*up);
@@ -5240,9 +5244,17 @@ void main(){vec3 p=aP.xyz*2.,n=aN.xyz;
  float r=length(vec3(q.x,y-.1,q.y+.03));vU=mix(vec2(a*2.2,r*5.),vec2(p.x*22.,(p.z-y)*5.),step(.5,uF.x)*smoothstep(.3,.7,up));
  vQ=vec3(p.x,y,q.y);
 #else
- vU=aU*2.;vQ=p;{int k=int(aC.a*255./16.+.5);/* the waist of the shorts stays under the shirt; keeper gloves are padded */if(k==5)p.z-=.022*smoothstep(.80,.875,p.y)*smoothstep(.0,.06,p.z);else if(k==8)p.y-=.32*smoothstep(.05,.21,p.z)*max(p.y-.014,0.);else if(k==11&&uPal[13].x>.5)p+=n*.006;}
+ vU=aU*2.;vQ=p;{int k=int(aC.a*255./16.+.5);/* the waist of the shorts stays under the shirt; keeper gloves are padded */if(k==5)p.z-=.022*smoothstep(.80,.875,p.y)*smoothstep(.0,.06,p.z);else if(k==8)p.y-=.32*smoothstep(.05,.21,p.z)*max(p.y-.014,0.);else if(k==11&&uPal[13].x>.5)p+=n*.006;
+  /* an untucked shirt: longer, and wider the further down it hangs; the sleeves stand off the arm, the shorts off the thigh */
+  float x=abs(p.x);if(k==2){loB=(1.-smoothstep(.165,.215,x))*smoothstep(1.40,.96,p.y);loS=smoothstep(.215,.33,x);p.y-=.034*(1.-smoothstep(.165,.215,x))*smoothstep(1.05,.86,p.y);}else if(k==5)loH=smoothstep(.80,.66,p.y);}
 #endif
- mat4 m=uB[aB.x]*aW.x+uB[aB.y]*aW.y+uB[aB.z]*aW.z+uB[aB.w]*aW.w;vec4 w4=m*vec4(p,1.);vW=w4.xyz;vN=mat3(m)*n;
+ mat4 m=uB[aB.x]*aW.x+uB[aB.y]*aW.y+uB[aB.z]*aW.z+uB[aB.w]*aW.w;vec4 w4=m*vec4(p,1.);vN=mat3(m)*n;
+#ifndef HAIR
+ if(loB+loS+loH>0.){/* the wind of his own run lays the cloth against the chest, lets it billow behind him and makes the loose edge flap */
+  vec3 q=normalize(vN);float sp=length(uFl.xy),f=sp>.02?dot(q.xz,uFl.xy)/sp:0.,b=max(0.,-f),fl=sin(uFl.z+p.y*19.+p.x*11.)*.6+sin(uFl.z*1.7-p.y*31.+p.z*23.)*.4;
+  w4.xyz+=q*(loB*(.026+sp*(.034*b-.014*max(f,0.)))+loB*loB*sp*fl*.016*(.35+b)+loS*(.015+sp*(.012*b+.006*fl))+loH*(.014+sp*(.012*b+.006*fl)));w4.xz-=uFl.xy*(loB*loB*.020+loS*.008);w4.y+=loB*loB*uFl.w;}
+#endif
+ vW=w4.xyz;
 #ifdef HAIR
  vT=mat3(m)*vT;
 #endif
@@ -5290,7 +5302,7 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+
   float w=max(fwidth(vA.y),.001);vec4 kt=texture(uKit,vU);float sv=smoothstep(.022-w,.022+w,vA.y)*step(1.02,vQ.y);base=mix(kt.rgb,uPal[3],sv);
   float dn=vC.r*.06,de=vC.g*.06,wn=max(fwidth(dn),.0004);base=mix(uPal[4],base,smoothstep(.0168-wn,.0168+wn,dn));base=mix(base,uPal[4],sv*(1.-uPal[13].y)*(1.-smoothstep(.0125-wn,.0125+wn,de)));base*=mix(1.,kt.a*1.19,1.-.35*sv);
   edge=max(1.-smoothstep(.0004,.0011+wn,abs(dn-.0168)),1.-smoothstep(.0003,.0010+wn,abs(de-.0125)));cloth=1.;
- }else if(m==5){if(vQ.y>.893)discard;base=uPal[5];float w=max(fwidth(vU.x),.001),v=abs(vU.y-.5);cloth=1.;float s=max(fwidth(vU.y),.002);base=mix(base,uPal[14],(1.-smoothstep(.030-s,.030+s,abs(vU.y-.5)))*uPal[13].z);edge=1.-smoothstep(.01,.02+w,abs(vU.x-.14));}
+ }else if(m==5){if(vQ.y>.893)discard;base=uPal[5]*mix(.45,1.,smoothstep(.845,.745,vQ.y));/* in the shade of the shirt */float w=max(fwidth(vU.x),.001),v=abs(vU.y-.5);cloth=1.;float s=max(fwidth(vU.y),.002);base=mix(base,uPal[14],(1.-smoothstep(.030-s,.030+s,abs(vU.y-.5)))*uPal[13].z);edge=1.-smoothstep(.01,.02+w,abs(vU.x-.14));}
  else if(m==6){float y=.3+vC.r*.13,w=max(fwidth(y),.0004);base=mix(uPal[6],uPal[7],smoothstep(.396-w,.396+w,y)*(1.-smoothstep(.417-w,.417+w,y)));if(uNear>.5){/* ribbed cuff, creases at the ankle, the edge of the shin pad */float a=atan(vQ.z-.0,abs(vQ.x)-.155);base*=1.-.20*smoothstep(.386,.392,y)*(.5+.5*sin(a*46.))-.17*smoothstep(.155,.10,y)*pow(.5+.5*sin(vQ.y*330.+1.6*sin(a*2.+vQ.x*40.)),2.);}cloth=1.;}
  else{base=m==9?uPal[9]:uPal[8];if(m==8){float z=vU.x*.30-.10,x=(vU.y-.5)*.1,w=max(fwidth(x),.0005);
    if(uNear>.5){/* knitted collar, tongue with crossed laces, a cap over the toes, two slanting stripes and a heel piece */
@@ -5602,7 +5614,7 @@ function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=
  for(const r of on){const p=r.p,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p);
   const C=p._k||(p._k=(()=>{const sk=H(F.sk),body=gk?kit.gk:kit.body,trim=gk?shd(kit.gk,-.45):kit.trim,sl=H(gk?kit.gk:kit.sl||kit.body),W=[.95,.95,.96],sh=H(gk?shd(kit.gk,-.5):kit.shorts||'#15171c');
    return[sk,sk,H(body),sl,H(kit.co==='none'?body:trim),sh,H(gk?shd(kit.gk,-.15):kit.sock||kit.body),H(gk?body:kit.co==='none'?kit.sock||kit.body:trim),H(g.bootC[g3Build(p).boot]),[.93,.93,.93],W,gk?[.95,.96,.97]:sk,gk?sl:sk,[gk?1:0,gk?1:0,p.ref?0:1],H(trim),W]})());
-  if(!C.f)C.f=Float32Array.from(C.flat());C.f[45]=2+Math.sin((p.g3&&p.g3.ph||0))*1.3;C.f[47]=(p.k*1.37+p.side*3.1)%9;gl.uniform3fv(U.uPal,C.f);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);
+  if(!C.f)C.f=Float32Array.from(C.flat());C.f[45]=2+Math.sin((p.g3&&p.g3.ph||0))*1.3;C.f[47]=(p.k*1.37+p.side*3.1)%9;{const st=p.g3||{},vx=(p.vx||0)*8500,vz=(p.vy||0)*13125,l=Math.hypot(vx,vz),c=l>1?1/l:1,k=1-Math.exp(-Math.min(60,g.dtc||16)/140),W=r.p.wd||(r.p.wd=[0,0,p.k*2.1]);/* the cloth follows a moment after the body */W[0]+=(vx*c-W[0])*k;W[1]+=(vz*c-W[1])*k;const a=Math.hypot(W[0],W[1]);if(!M.paused)W[2]+=Math.min(60,g.dtc||16)*.001*(4+9*a)*(M.rep?M.rep.rate||1:1);gl.uniform4f(U.uFl,W[0],W[1],W[2],Math.sin((st.ph||0)*2)*.010*a)}gl.uniform3fv(U.uPal,C.f);gl.uniformMatrix4fv(U.uB,false,skBones(K,r));gl.uniform1f(U.uNear,r.lod<2?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g3Face(g,F));gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g3Shirt(g,p,r.lod===0));
   const l=K.lod[r.lod];if(r.hd){gl.bindVertexArray(K.nh.vao);gl.drawElements(gl.TRIANGLES,K.nh.n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(K.vao)}else gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0])}
  if(hs.length)hdDrawB(g,hs);
@@ -5774,7 +5786,7 @@ function g3Cam(g,now){/* fetch every face before anyone is close to the lens */i
 function g3P(x,y,z){const g=M.g3,G=M.geo,m=g.VP,X=x*68,Y=z||0,Z=y*105,cx=m[0]*X+m[4]*Y+m[8]*Z+m[12],cy=m[1]*X+m[5]*Y+m[9]*Z+m[13],w=m[3]*X+m[7]*Y+m[11]*Z+m[15],iw=1/Math.max(.01,w);
  return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w))}}
 const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15],iw=1/Math.max(.01,w);return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w)),w}};
-function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.frame++;
+function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.dtc=dt;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
  if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
  g3Size(G.W,G.H);
