@@ -1331,3 +1331,9 @@ test('the computer throws the ball in once, and it leaves his hands as his arms 
  const r=run(`(()=>{const out=[];for(let i=0;i<8;i++){window.setup(300+i,78,78,1);const E=M.e2;M.min=20;for(let j=0;j<120;j++)e2Tick(1000/60,0);E.dead=null;E.kick=E.pass=E.own=null;for(const q of M.pl)q.pose=null;e2Restart('throw',i%2,i%3?-.1:68.1,40);const D=E.dead,tk=D.taker;let up=0,back=0,at=null,l=0;for(let j=0;j<60*12;j++){e2Tick(1000/60,j*16.7);if(tk.pose==='throwin'){if(!tk.pt)up++;if(tk.pt<l)back++;l=tk.pt}if(E.pass&&at==null){at=(tk.pt||0)/900;break}}out.push([up>5,back,at>.4&&at<.68])}return out})()`);
  assert.deepEqual(r,Array(8).fill([true,0,true]));
 });
+test('with the ball in his hands your keeper goes where you push, never leaves the penalty area, and can still play it',()=>{
+ const r=run(`(()=>{const out=[];for(const[jx,jy]of[[1,0],[-1,0],[0,-1],[0,1],[.7,-.7],[0,0]]){window.setup(77,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<60;i++)e2Tick(1000/60,0);E.dead=null;E.own=E.kick=E.shot=E.pass=null;M.ctl={jx,jy,me:null,press:null,mode:''};const g=pl(0,0);g.pose=null;g.e.x=34;g.e.y=99;g.e.vx=g.e.vy=0;e2Restart('gkh',0,34,99,g);const D=E.dead;let far=0,ok=1,near=1,v=0;
+  for(let i=0;i<60*5;i++){e2Tick(1000/60,i*16.7);if(E.dead!==D)break;far=Math.max(far,e2h(g.e.x-34,g.e.y-99));v=Math.max(v,e2h(g.e.vx,g.e.vy));if(g.e.x<34-20.16||g.e.x>34+20.16||g.e.y<105-16.5||g.e.y>105)ok=0;if(e2h(E.ball.x-g.e.x,E.ball.y-g.e.y)>.5)near=0}
+  const held=E.dead===D;M.ctl.press='a';let gone=0;for(let i=0;i<90;i++){e2Tick(1000/60,9000+i*16.7);if(E.dead!==D)gone=1}out.push([Math.round(far),ok,near,held,gone,Math.round(v)])}M.ctl=null;return out})()`);
+ for(const[i,q]of r.entries()){assert.ok(i===5?q[0]===0:q[0]>=(i===3?4:9),JSON.stringify(r.map(q=>[...q])));assert.deepEqual([...q].slice(1,5),[1,1,true,1],JSON.stringify(r.map(q=>[...q])))}
+});
