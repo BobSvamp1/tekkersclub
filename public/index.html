@@ -2314,7 +2314,7 @@ function h3Sync(){if(!H3||!HQ)return;const d=HQ.d,m=H3.m,g=m.g3,pt=hqSub()==='co
  m.kits[0]=kitM(d.kits[HQ.kw]);m.pl[1].gone=pt==='gk'?1:0;m.pl[2].gone=pt==='gk'?0:1;m.crest=hqClub();m.bhide=HQ.tab!=='kits';
  for(const t of g.shirt.values())g.gl.deleteTexture(t);g.shirt.clear();for(const p of m.pl)p._c=p._k=null;H3.hot=performance.now()+1500;
  const k=h3Key(),gr=h3Gr();if(k===H3.key&&gr===H3.gr)return;clearTimeout(H3.tm);
- H3.tm=setTimeout(()=>{if(!H3||!HQ)return;const all=k!==H3.key;H3.key=k;H3.gr=gr;const kw=m.kits[0];m.kits[0]=kitM(HQ.d.kits.h);h3In(()=>{drawStatic();if(all)h3Scene(g);else{g.gl.deleteTexture(g.tGround);g.tGround=g3Tex(g.gl,m.bg,{aniso:16})}});m.kits[0]=kw;m.bg=null},all0(k)?90:0)}
+ H3.tm=setTimeout(()=>{if(!H3||!HQ)return;const all=k!==H3.key;H3.key=k;H3.gr=gr;const kw=m.kits[0];m.kits[0]=kitM(HQ.d.kits.h);h3In(()=>{drawStatic();if(all)h3Scene(g);else{g.gl.deleteTexture(g.tGround);g.tGround=g3Tex(g.gl,m.bg,{aniso:16});etcGround(g,m.bg)}});m.kits[0]=kw;m.bg=null},all0(k)?90:0)}
 const all0=k=>H3&&k!==H3.key;
 /* build the stands again and give the old ones back to the graphics card */
 function h3Scene(g){const gl=g.gl,old=g.res;g.res=[];const kinds=['Texture','Buffer','VertexArray'];for(const k of kinds)gl['create'+k]=function(){const o=Object.getPrototypeOf(gl)['create'+k].call(gl);g.res.push([k,o]);return o};
@@ -4080,7 +4080,6 @@ float shad(){return stand(vW);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}
- if(a<.03)discard;
 #ifdef BALL
  {vec3 q=normalize(vO);float g=1.618,m=0.;vec3 D[6]=vec3[6](vec3(0,1,g),vec3(0,-1,g),vec3(1,g,0),vec3(-1,g,0),vec3(g,0,1),vec3(g,0,-1));
   for(int i=0;i<6;i++){float d=abs(dot(q,normalize(D[i])));m=max(m,d);}
@@ -4094,6 +4093,9 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  float footprint=max(length(dFdx(wp)),length(dFdy(wp)));
  n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
  n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
+ /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel. A packed picture keeps one tint for
+    several points in a row, so the green next to a line is taken out of it here */
+ float ln=smoothstep(.12,.36,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
  float grass=smoothstep(.56,.8,base.g/(base.r+base.b+.05));
  {float l=dot(base,vec3(.3,.55,.15));vec3 gc=vec3(l)*vec3(.300,.435,.150);base=mix(base,mix(gc,base*vec3(.70,.60,.40),.12),grass);}
  /* real turf is cut to 2.5 cm: from the stand it is a fine, even grain, and single blades only show up close. So the
@@ -4113,8 +4115,6 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
   float k=vn(wp*2.3+5.)*.5+vn(wp*5.9)*.3+vn(wp*.8)*.2;worn=smoothstep(.40,.72,k*(.55+.45*uWorn)+m*.34*uWorn-.06)*min(m,1.)*uWorn*(1.-uSnow);}
  base=mix(base,base*det*tint*(.95+.1*n2),grass);base=mix(base,vec3(.085,.070,.030)*(.7+.5*tuft),worn*.62*grass);
  N=normalize(N+vec3(n4-.5+bl*.6,0.,n1-.5-bl*.4)*.12*grass*(1.-uWet*.6));spec*=1.-.7*grass;
- /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel */
- float ln=smoothstep(.12,.36,min(base.r,base.b));
  if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.17)*.5+vn(mat2(.6,-.8,.8,.6)*wp*.41+3.7)*.32+vn(mat2(.96,-.28,.28,.96)*wp*1.07+8.)*.18;float cov=mix(.24,.96,smoothstep(.27,.66,f));/* the tips of the grass stick out where it lies thin */cov-=smoothstep(.95,1.5,tuft)*(1.02-cov)*.9;
   float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.06,.04)),2.))*.5+exp(-pow(length((wp-vec2(34.,4.))*.12),2.))*.5+exp(-pow(length((wp-vec2(34.,101.))*.12),2.))*.5;
   cov*=1.-wear*.75;base=mix(base,vec3(.76,.80,.87)*(.92+.08*tuft),uSnow*grass*clamp(cov,0.,1.));
@@ -4154,16 +4154,64 @@ void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float l=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(l),col,.98),0.);}col=pow(col,vec3(1./2.2));o=vec4(col*.965+.022,a);}`;
 /* every phone and computer runs the same 3D: shadows are worked out, never read from a shadow map, and the heads use the body's shader.
    It began as the only way that holds on a Pixel 10 (PowerVR) and is now the one way, so what is tested on one phone holds for all */
-function g3Prog(gl,defs,fs,vs){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh},head=s=>s.replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
+/* see-through edges: with smoothing on, the share of the pixel that is covered decides, and nothing has to be thrown away in the shader, which phone
+   graphics are slow at. Only the plain picture without smoothing (the safe start) still cuts them out */
+function g3Prog(gl,defs,fs,vs){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh},head=s=>s.replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,head(vs||G3VS)));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,head(fs||G3FS)));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
  const U={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');U[nm]=gl.getUniformLocation(p,a.name)}return{p,U}}
 function g3Mesh(gl,G,inst){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=(loc,data,sz,div)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);if(div)gl.vertexAttribDivisor(loc,1);return b};
  const m={vao,n:G.i.length};m.pb=buf(0,G.p,3);buf(1,G.n,3);buf(2,G.u,2);if(!inst&&G.c.length)buf(4,G.c,3);
  if(inst){buf(3,inst.a,4,1);buf(4,inst.c,3,1);buf(5,inst.s,3,1);m.inst=inst.a.length/4}
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(G.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return m}
-function g3Tex(gl,cv,o){o=o||{};const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);
+/* ---- textures the phone can keep packed: ETC2, worked out in the background when a match loads. A quarter of the memory with see-through
+   parts, an eighth without, and faster to read. Runs in a worker; it may not use anything from outside itself */
+function etcWork(){
+ const T=[[2,8],[5,17],[9,29],[13,42],[18,60],[24,80],[33,106],[47,183]],
+  AT=[[-3,-6,-9,-15,2,5,8,14],[-3,-7,-10,-13,2,6,9,12],[-2,-5,-8,-13,1,4,7,12],[-2,-4,-6,-13,1,3,5,12],[-3,-6,-8,-12,2,5,7,11],[-3,-7,-9,-11,2,6,8,10],[-4,-7,-8,-11,3,6,7,10],[-3,-5,-8,-11,2,4,7,10],[-2,-6,-8,-10,1,5,7,9],[-2,-5,-8,-10,1,4,7,9],[-2,-4,-8,-10,1,3,7,9],[-2,-5,-7,-10,1,4,6,9],[-3,-4,-7,-10,2,3,6,9],[-1,-2,-3,-10,0,1,2,9],[-4,-6,-8,-9,3,5,7,8],[-3,-5,-7,-9,2,4,6,8]],
+  R=new Int32Array(16),G=new Int32Array(16),B=new Int32Array(16),A=new Int32Array(16),S=[[],[],[],[]];
+ for(let i=0;i<16;i++){const x=i>>2,y=i&3;S[x<2?0:1].push(i);S[y<2?2:3].push(i)}/* pixels go down the columns */
+ const cl=v=>v<0?0:v>255?255:v;let bL=0,bH=0,bT=0,bE=0;
+ /* one half of a block: base colour given, which table and which step for each pixel */
+ const half=(s,r,g,b)=>{let mx=0;for(let k=0;k<8;k++){const i=s[k],d=Math.abs((R[i]-r)*.3+(G[i]-g)*.59+(B[i]-b)*.11);if(d>mx)mx=d}
+  let t0=0;while(t0<7&&T[t0][1]<mx*.92)t0++;bE=1e9;for(let t=Math.max(0,t0-1);t<=Math.min(7,t0+1);t++){const a=T[t][0],c=T[t][1];let e=0,l=0,h=0;
+   for(let k=0;k<8;k++){const i=s[k],dr=R[i],dg=G[i],db=B[i];let be=1e9,bi=0;for(let m=0;m<4;m++){const v=m===0?a:m===1?c:m===2?-a:-c,x=cl(r+v)-dr,y=cl(g+v)-dg,z=cl(b+v)-db,q=x*x*.3+y*y*.59+z*z*.11;if(q<be){be=q;bi=m}}e+=be;l|=(bi&1)<<i;h|=(bi>>1)<<i}
+   if(e<bE){bE=e;bT=t;bL=l;bH=h}}};
+ const rgb=(o,p)=>{let best=1e9;for(let f=0;f<2;f++){const a=S[f*2],b=S[f*2+1],c=[0,0,0,0,0,0];for(let k=0;k<8;k++){c[0]+=R[a[k]];c[1]+=G[a[k]];c[2]+=B[a[k]];c[3]+=R[b[k]];c[4]+=G[b[k]];c[5]+=B[b[k]]}for(let k=0;k<6;k++)c[k]/=8;
+   const q=c.map(v=>Math.min(31,Math.round(v*31/255))),d=[q[3]-q[0],q[4]-q[1],q[5]-q[2]],df=d.every(v=>v>=-4&&v<=3),n=df?q:c.map(v=>Math.min(15,Math.round(v*15/255))),x=df?n.map(v=>v<<3|v>>2):n.map(v=>v*17);
+   half(a,x[0],x[1],x[2]);const e1=bE,t1=bT,l1=bL,h1=bH;half(b,x[3],x[4],x[5]);const e=e1+bE;if(e<best){best=e;const l=l1|bL,h=h1|bH;
+    if(df){o[p]=n[0]<<3|d[0]&7;o[p+1]=n[1]<<3|d[1]&7;o[p+2]=n[2]<<3|d[2]&7}else{o[p]=n[0]<<4|n[3];o[p+1]=n[1]<<4|n[4];o[p+2]=n[2]<<4|n[5]}
+    o[p+3]=t1<<5|bT<<2|(df?2:0)|f;o[p+4]=h>>8&255;o[p+5]=h&255;o[p+6]=l>>8&255;o[p+7]=l&255}if(best<6)break}
+  /* a smooth change of colour across the block: three corners say it all, so soft light on the grass does not turn into rings */
+  {const F=[],K=[R,G,B];let e=0;for(let k=0;k<3;k++){const C=K[k],mx=k===1?127:63;let m=0,gx=0,gy=0;for(let i=0;i<16;i++){m+=C[i];gx+=((i>>2)-1.5)*C[i];gy+=((i&3)-1.5)*C[i]}m/=16;gx/=20;gy/=20;const O=m-1.5*(gx+gy),q=v=>Math.max(0,Math.min(mx,Math.round(v*mx/255))),x=k===1?v=>v<<1|v>>6:v=>v<<2|v>>4,a=q(O),h=q(O+4*gx),v=q(O+4*gy),A0=x(a),H0=x(h),V0=x(v);F.push(a,h,v);
+    for(let i=0;i<16;i++){const d=cl((i>>2)*(H0-A0)+(i&3)*(V0-A0)+4*A0+2>>2)-C[i];e+=d*d*(k===0?.3:k===1?.59:.11)}}
+   if(e<best){const[ro,rh,rv,go,gh,gv,bo,bh,bv]=F,s3=v=>v>3?v-8:v;let a=ro<<1|go>>6,b=(go&63)<<1|bo>>5,c=(bo>>3&3)<<3|(bo&7)>>1;if((a>>3)+s3(a&7)<0)a|=128;if((b>>3)+s3(b&7)<0)b|=128;c|=(bo>>3&3)+(c&3)>=4?224:4;
+    o[p]=a;o[p+1]=b;o[p+2]=c;o[p+3]=(bo&1)<<7|(rh>>1)<<2|2|rh&1;o[p+4]=gh<<1|bh>>5;o[p+5]=(bh&31)<<3|rv>>3;o[p+6]=(rv&7)<<5|gv>>2;o[p+7]=(gv&3)<<6|bv}}};
+ const alpha=(o,p)=>{let lo=255,hi=0;for(let i=0;i<16;i++){if(A[i]<lo)lo=A[i];if(A[i]>hi)hi=A[i]}let bb=lo,bm=0,bt=0,be=1e9;const ix=new Uint8Array(16),jx=new Uint8Array(16);
+  if(lo!==hi)for(let t=0;t<16;t++){const q=AT[t],m0=(hi-lo)/(q[7]-q[3]);for(const m of[Math.max(1,Math.floor(m0)),Math.min(15,Math.ceil(m0))]){if(m>15)continue;const b=Math.max(0,Math.min(255,Math.round((lo+hi)/2-(q[7]+q[3])/2*m)));let e=0;for(let i=0;i<16;i++){let z=1e9;for(let k=0;k<8;k++){const d=cl(b+q[k]*m)-A[i];if(d*d<z){z=d*d;jx[i]=k}}e+=z;if(e>=be)break}if(e<be){be=e;bb=b;bm=m;bt=t;ix.set(jx)}}}
+  o[p]=bb;o[p+1]=bm<<4|bt;let a=0,n=0,w=p+2;for(let i=0;i<16;i++){a=a<<3|ix[i];n+=3;while(n>=8){n-=8;o[w++]=a>>n&255}a&=(1<<n)-1}};
+ const one=new Map();
+ const level=(d,w,h,al)=>{const bw=w+3>>2,bh=h+3>>2,sz=al?16:8,o=new Uint8Array(bw*bh*sz);let p=0;for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let any=0,sm=1;for(let i=0;i<16;i++){const X=Math.min(w-1,x*4+(i>>2)),Y=Math.min(h-1,y*4+(i&3)),q=(Y*w+X)*4;R[i]=d[q];G[i]=d[q+1];B[i]=d[q+2];A[i]=d[q+3];any|=d[q+3]|d[q]|d[q+1]|d[q+2];if(sm&&i&&(R[i]!==R[0]||G[i]!==G[0]||B[i]!==B[0]))sm=0}
+   if(al){alpha(o,p);p+=8}if(al&&!any)o[p+3]=2;else if(sm){/* one colour: worked out once */const k=R[0]<<16|G[0]<<8|B[0];let z=one.get(k);if(!z){z=new Uint8Array(8);rgb(z,0);one.set(k,z)}o.set(z,p)}else rgb(o,p);p+=8}return o};
+ const down=(d,w,h,al)=>{const W=Math.max(1,w>>1),H=Math.max(1,h>>1),o=new Uint8ClampedArray(W*H*4),sx=w>1?1:0,sy=h>1?1:0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=(y*2*sy*w+x*2*sx)*4,b=a+4*sx,c=a+w*4*sy,e=c+4*sx,p=(y*W+x)*4,s=al?d[a+3]+d[b+3]+d[c+3]+d[e+3]:0;if(s){/* what cannot be seen does not colour the edge */for(let k=0;k<3;k++)o[p+k]=(d[a+k]*d[a+3]+d[b+k]*d[b+3]+d[c+k]*d[c+3]+d[e+k]*d[e+3])/s+.5;o[p+3]=s+2>>2}else for(let k=0;k<4;k++)o[p+k]=(d[a+k]+d[b+k]+d[c+k]+d[e+k]+2)>>2}return o};
+ /* the colour of an edge runs on for a few points under the see-through part, so no dark rim shows */
+ const bleed=(d,w,h,n)=>{let on=new Uint8Array(w*h);for(let i=0;i<w*h;i++)on[i]=d[i*4+3]>0?1:0;for(let j=0;j<n;j++){const nx=on.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(on[i])continue;let c=0,r=0,g=0,b=0;for(const q of[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(q>=0&&on[q]){c++;r+=d[q*4];g+=d[q*4+1];b+=d[q*4+2]}if(c){d[i*4]=r/c;d[i*4+1]=g/c;d[i*4+2]=b/c;nx[i]=1}}on=nx}};
+ return(d,w,h,al)=>{const L=[];if(al)bleed(d,w,h,4);for(;;){L.push([w,h,level(d,w,h,al)]);if(w===1&&h===1)return L;d=down(d,w,h,al);w=Math.max(1,w>>1);h=Math.max(1,h>>1)}}}
+
+/* hand a picture to the worker; answers with every size of it, packed, or null */
+function etcPack(src,al){return new Promise(async res=>{let w,u,tm;const end=v=>{clearTimeout(tm);if(w)w.terminate();if(u)URL.revokeObjectURL(u);res(v)};try{const b=await createImageBitmap(src);
+ u=URL.createObjectURL(new Blob(['onmessage=e=>{const[b,al]=e.data,w=b.width,h=b.height,x=new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0);b.close();const r=('+etcWork+')()(x.getImageData(0,0,w,h).data,w,h,al);postMessage(r,r.map(l=>l[2].buffer))}'],{type:'text/javascript'}));
+ w=new Worker(u);w.onmessage=e=>end(e.data);w.onerror=()=>end(null);tm=setTimeout(()=>end(null),20000);w.postMessage([b,al],[b])}catch(e){end(null)}})}
+const etcHas=gl=>gl._etc===undefined?gl._etc=typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'&&typeof createImageBitmap!=='undefined'&&gl.getExtension('WEBGL_compressed_texture_etc')||null:gl._etc;
+/* null when the graphics driver does not want it: the plain picture stays */
+function etcTex(gl,L,al,o){const x=etcHas(gl);if(!x||!L||gl.isContextLost())return null;while(gl.getError()&&!gl.isContextLost());const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);L.forEach((l,i)=>gl.compressedTexImage2D(gl.TEXTURE_2D,i,al?x.COMPRESSED_RGBA8_ETC2_EAC:x.COMPRESSED_RGB8_ETC2,l[0],l[1],0,l[2]));
+ if(gl.getError()){gl.deleteTexture(t);return null}g3TexPar(gl,o||{});return t}
+function etcGround(g,cv){const gl=g.gl;if(!etcHas(gl))return;const old=g.tGround;etcPack(cv,0).then(L=>{if(!L||gl.isContextLost()||g.tGround!==old)return;const t=etcTex(gl,L,0,{aniso:16});if(t){g.tGround=t;gl.deleteTexture(old)}})}
+/* the supporters are the same in every match: packed once, a while before the first one if there is time */
+let FANP=null;const fanPack=()=>FANP||(FANP=new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>etcPack(im,1).then(res);im.onerror=()=>res(null);im.src='/models/fans2.webp'}).then(L=>{if(!L)FANP=null;return L}));
+function g3Tex(gl,cv,o){o=o||{};const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);g3TexPar(gl,o);return t}
+function g3TexPar(gl,o){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const w=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);
- /* the driver is asked for its limit once: every question makes the page wait for the graphics thread */let an=gl._an;if(an===undefined){const e=gl.getExtension('EXT_texture_filter_anisotropic');an=gl._an=e?[e.TEXTURE_MAX_ANISOTROPY_EXT,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)]:null}if(an)gl.texParameterf(gl.TEXTURE_2D,an[0],Math.min(o.aniso||8,an[1]));return t}
+ /* the driver is asked for its limit once: every question makes the page wait for the graphics thread */let an=gl._an;if(an===undefined){const e=gl.getExtension('EXT_texture_filter_anisotropic');an=gl._an=e?[e.TEXTURE_MAX_ANISOTROPY_EXT,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)]:null}if(an)gl.texParameterf(gl.TEXTURE_2D,an[0],Math.min(o.aniso||8,an[1]))}
 const g3Cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 
 /* ---------- the stadium: stands with a crowd, roofs with light rails, goals with nets, boards, flags, dugouts ---------- */
@@ -4222,7 +4270,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
   x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;g.detM=[R/n/255,Gs/n/255,B/n/255];g.tDet=g3Tex(gl,cv,{rep:1,aniso:4})}
  /* ground: the painted pitch canvas */
- {const G=g3G(),x0=-PMG,z0=-PMG,x1=68+PMG,z1=105+PMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16})}
+ {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */
  if(!M.boards)initBoards();{const Bd=g3G(),faces=new Map();for(const b of M.boards){const L=Math.hypot(b.x1-b.x0,b.y1-b.y0),ang=Math.atan2(b.x1-b.x0,b.y1-b.y0),cx=(b.x0+b.x1)/2,cz=(b.y0+b.y1)/2,m=g3M();g3T(m,cx,.47,cz);g3RY(m,ang);g3RX(m,0);g3Add(Bd,g3Box(.16,.94,L,H('#2c3345'),H('#2c3345')),m);
   const key=b.t+b.bg+b.fg;if(!faces.has(key))faces.set(key,{b,list:[]});
@@ -5334,7 +5382,7 @@ void main(){vec3 p=aP.xyz*2.,n=aN.xyz;float loB=0.,loS=0.,loH=0.;
  float r=length(vec3(q.x,y-.1,q.y+.03));vU=mix(vec2(a*2.2,r*5.),vec2(p.x*22.,(p.z-y)*5.),step(.5,uF.x)*smoothstep(.3,.7,up));
  vQ=vec3(p.x,y,q.y);
 #else
- vU=aU*2.;vQ=p;{int k=int(aC.a*255./16.+.5);/* the waist of the shorts stays under the shirt; keeper gloves are padded */if(k==5)p.z-=.022*smoothstep(.80,.875,p.y)*smoothstep(.0,.06,p.z);else if(k==8)p.y-=.32*smoothstep(.05,.21,p.z)*max(p.y-.014,0.);else if(k==11&&uPal[13].x>.5)p+=n*.006;
+ vU=aU*2.;vQ=p;{int k=int(aC.a*255./16.+.5);/* the waist of the shorts stays under the shirt; keeper gloves are padded */if(k==5){p.z-=.022*smoothstep(.80,.875,p.y)*smoothstep(.0,.06,p.z);/* the waistband draws in under the shirt instead of being cut away dot by dot: a body that is solid all over is far cheaper on a phone */p.xz=mix(p.xz,vec2(0.,.01),.42*smoothstep(.868,.90,p.y));}else if(k==8)p.y-=.32*smoothstep(.05,.21,p.z)*max(p.y-.014,0.);else if(k==11&&uPal[13].x>.5)p+=n*.006;
   /* an untucked shirt: longer, and wider the further down it hangs; the sleeves stand off the arm, the shorts off the thigh */
   float x=abs(p.x);if(k==2){loB=(1.-smoothstep(.165,.215,x))*smoothstep(1.40,.96,p.y);loS=smoothstep(.215,.33,x);p.y-=.034*(1.-smoothstep(.165,.215,x))*smoothstep(1.05,.86,p.y);}else if(k==5)loH=smoothstep(.80,.66,p.y);}
 #endif
@@ -5371,12 +5419,22 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+
  float ao=vA.x,sp=0.,a=1.;vec3 col,base;float nl=dot(N,L);vec3 amb=mix(uGnd,uSky,N.y*.5+.5);float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
 #ifdef HAIR
  /* a strand lives up to its own length; curls wander as they rise */
- float h=vH.x,px=length(fwidth(vQ)),e=vD+(vn(vU*vec2(60.,14.))-.55)*.020*clamp(1.5-px*160.,.25,1.)+(vn(vQ.xy*520.+vQ.z*300.)-.5)*.008*clamp(1.4-px*420.,0.,1.)-h*.004,ea=clamp(e/max(fwidth(e),.0004)*.8+.5,0.,1.);if(uFd>0.){float fz=vn(vQ.xy*900.+vQ.z*700.)*.6+vn(vQ.xy*260.+vQ.z*310.)*.4,ff=pow(clamp((vD+.004)/uFd,0.,1.),.75);ea=clamp((ff*1.25-fz)*3.+.25,0.,1.)*step(0.,vD+.006);ea*=mix(1.,ff,step(.02,h));}if(ea<.06)discard;
+ float h=vH.x,px=length(fwidth(vQ)),e=vD+(vn(vU*vec2(60.,14.))-.55)*.020*clamp(1.5-px*160.,.25,1.)+(vn(vQ.xy*520.+vQ.z*300.)-.5)*.008*clamp(1.4-px*420.,0.,1.)-h*.004,ea=clamp(e/max(fwidth(e),.0004)*.8+.5,0.,1.);if(uFd>0.){float fz=vn(vQ.xy*900.+vQ.z*700.)*.6+vn(vQ.xy*260.+vQ.z*310.)*.4,ff=pow(clamp((vD+.004)/uFd,0.,1.),.75);ea=clamp((ff*1.25-fz)*3.+.25,0.,1.)*step(0.,vD+.006);ea*=mix(1.,ff,step(.02,h));}
+#ifdef CUT
+ if(ea<.06)discard;
+#else
+ ea*=step(.06,ea);
+#endif
  vec2 u=vU;float cu=clamp(uT.z*70.,0.,1.);
  if(cu>.4){vec3 q=vQ*1.;u=vec2(atan(q.x,q.z)*2.6,q.y*9.);if(q.y>.075)u=q.xz*9.5;float ph=vn(q.xz*85.+q.y*70.)*12.57;u+=vec2(cos(ph+h*7.),sin(ph+h*7.))*(.022+.02*h);}
  vec4 tx=texture(uHr,cu>.4?u:u*vec2(1.,.22));float blur=clamp(log2(max(length(dFdx(u)),length(dFdy(u)))*256.)*.45,0.,1.);
  float len=mix(tx.r,.86,blur*.75);float cl=vn(vQ.xz*98.+vec2(vQ.y*83.,-vQ.y*61.)),lk=vn(vU*vec2(26.,2.6)+3.);cl=mix(lk,cl,step(.4,cu));float k=len-h*mix(.95,.80,cu)+(cl-.5)*mix(.32,.95,cu)*h;if(uK.z>0.)k+=(abs(sin(vQ.x*105.))-.55)*.5;
- a=gl_FrontFacing||true?clamp(k/max(fwidth(k),.02)+.5,0.,1.):0.;if(h<.02)a=1.;a*=ea;if(a<.08)discard;
+ a=gl_FrontFacing||true?clamp(k/max(fwidth(k),.02)+.5,0.,1.):0.;if(h<.02)a=1.;a*=ea;
+#ifdef CUT
+ if(a<.08)discard;
+#else
+ a*=step(.08,a);
+#endif
  float hl=dot(uHc,vec3(.33)),ht=mix(.75,h,smoothstep(0.,.9,vH.z));base=(uFd>0.?mix(vec3(dot(pow(uHc,vec3(2.2)),vec3(.3,.55,.15))),pow(uHc,vec3(2.2)),.82):pow(uHc,vec3(mix(2.3,3.15,smoothstep(.25,.6,hl)))))*mix(.45,1.2,tx.g)*mix(.22,1.,ht)*mix(.62,1.2,cl);
  if(uFd>0.)base*=mix(vec3(1.),vec3(1.16,.99,.86),smoothstep(.2,.5,hl));vec3 T=normalize(vT+N*.25);float th=dot(T,H);sp=pow(max(0.,1.-th*th),38.)*.16*(.4+tx.g)*(cu>.4?.35:1.)*(uFd>0.?.12:1.);
  float s=shad(N),w=clamp((nl+.35)/1.35,0.,1.);ao=mix(.62,1.,ht);
@@ -5392,7 +5450,7 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+
   float w=max(fwidth(vA.y),.001);vec4 kt=texture(uKit,vU,-.8);float sv=smoothstep(.022-w,.022+w,vA.y)*step(1.02,vQ.y);base=mix(kt.rgb,uPal[3],sv);
   float dn=vC.r*.06,de=vC.g*.06,wn=max(fwidth(dn),.0004);base=mix(uPal[4],base,smoothstep(.0168-wn,.0168+wn,dn));base=mix(base,uPal[4],sv*(1.-uPal[13].y)*(1.-smoothstep(.0125-wn,.0125+wn,de)));base*=mix(1.,kt.a*1.19,1.-.35*sv);
   edge=max(1.-smoothstep(.0004,.0011+wn,abs(dn-.0168)),1.-smoothstep(.0003,.0010+wn,abs(de-.0125)));cloth=1.;
- }else if(m==5){if(vQ.y>.893)discard;base=uPal[5]*mix(.45,1.,smoothstep(.845,.745,vQ.y));/* in the shade of the shirt */float w=max(fwidth(vU.x),.001),v=abs(vU.y-.5);cloth=1.;float s=max(fwidth(vU.y),.002);base=mix(base,uPal[14],(1.-smoothstep(.030-s,.030+s,abs(vU.y-.5)))*uPal[13].z);edge=1.-smoothstep(.01,.02+w,abs(vU.x-.14));}
+ }else if(m==5){base=uPal[5]*mix(.45,1.,smoothstep(.845,.745,vQ.y));/* in the shade of the shirt */float w=max(fwidth(vU.x),.001),v=abs(vU.y-.5);cloth=1.;float s=max(fwidth(vU.y),.002);base=mix(base,uPal[14],(1.-smoothstep(.030-s,.030+s,abs(vU.y-.5)))*uPal[13].z);edge=1.-smoothstep(.01,.02+w,abs(vU.x-.14));}
  else if(m==6){float y=.3+vC.r*.13,w=max(fwidth(y),.0004);base=mix(uPal[6],uPal[7],smoothstep(.396-w,.396+w,y)*(1.-smoothstep(.417-w,.417+w,y)));if(uNear>.5){/* ribbed cuff, creases at the ankle, the edge of the shin pad */float a=atan(vQ.z-.0,abs(vQ.x)-.155);base*=1.-.20*smoothstep(.386,.392,y)*(.5+.5*sin(a*46.))-.17*smoothstep(.155,.10,y)*pow(.5+.5*sin(vQ.y*330.+1.6*sin(a*2.+vQ.x*40.)),2.);}cloth=1.;}
  else{base=m==9?uPal[9]:uPal[8];if(m==8){float z=vU.x*.30-.10,x=(vU.y-.5)*.1,w=max(fwidth(x),.0005);
    if(uNear>.5){/* knitted collar, tongue with crossed laces, a cap over the toes, two slanting stripes and a heel piece */
@@ -5656,7 +5714,13 @@ float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2
 float shad(){return stand(vW);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 N=normalize(vN),T=normalize(vT),V=normalize(uEye-vW),L=uSun,H=normalize(L+V);float a=1.,tone,ao=vQ.x,rope=step(1.5,vQ.z);
- if(rope<.5){vec4 t=texture(uTx,vU);float w=max(fwidth(vU.y),.0001),mip=clamp(log2(max(length(dFdx(vU*512.)),length(dFdy(vU*512.)))),0.,4.);float cov=t.g*(1.+.22*mip);a=clamp((cov-.36)/max(fwidth(cov),.10)+.5,0.,1.);if(a<.06)discard;tone=mix(.62,1.22,t.r);ao*=mix(.72,1.,t.b);}
+ if(rope<.5){vec4 t=texture(uTx,vU);float w=max(fwidth(vU.y),.0001),mip=clamp(log2(max(length(dFdx(vU*512.)),length(dFdy(vU*512.)))),0.,4.);float cov=t.g*(1.+.22*mip);a=clamp((cov-.36)/max(fwidth(cov),.10)+.5,0.,1.);
+#ifdef CUT
+ if(a<.06)discard;
+#else
+ a*=step(.06,a);
+#endif
+ tone=mix(.62,1.22,t.r);ao*=mix(.72,1.,t.b);}
  else{/* the turns of a twisted rope, and the fuzz on it */float s=vU.x*6.28318+vU.y*5.2,k=abs(sin(s*.5));tone=mix(.45,1.15,pow(k,.7))*(.78+.44*vn(vec2(vU.x*22.,vU.y*9.)));N=normalize(N+T*cos(s)*.35);ao*=mix(.6,1.,k);}
  vec3 hc=pow(uHc,vec3(2.2));hc=max(mix(vec3(dot(hc,vec3(.3,.55,.15))),hc,1.0),0.);float lum=dot(hc,vec3(.3,.55,.15));tone*=.80+.42*vQ.y;float v=rope>.5?.5:vU.y;
  vec3 base=hc*tone*mix(.62,1.18,v)*.98+.0022;base=mix(base,base*vec3(1.17,.99,.86),smoothstep(.08,.3,lum)*(.55+.45*v));
@@ -5755,7 +5819,12 @@ uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC;uniform float uFogD,uFog0,uExp;unif
 /* no shadow map: is this point behind the edge of a stand roof, seen from the sun? */
 float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-16.6;s*=smoothstep(-.9,.9,h.x)*smoothstep(-.9,.9,h.y);return s;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec4 t=texture(uTex,vU);float a=clamp((t.a-.45)/max(fwidth(t.a),.04)+.5,0.,1.);if(a<.1)discard;
+void main(){vec4 t=texture(uTex,vU);float a=clamp((t.a-.45)/max(fwidth(t.a),.04)+.5,0.,1.);
+#ifdef CUT
+ if(a<.1)discard;
+#else
+ a*=step(.1,a);
+#endif
  float d=clamp(1.-t.g-t.b,0.,1.);vec3 dark=mix(vec3(.17,.18,.23),vec3(.34,.30,.27),vD);vec3 b=vC*t.g+vS*t.b+dark*d;b=pow(b,vec3(2.2))*t.r*t.r*1.75;b*=mix(.34,1.06,smoothstep(.12,.78,vH.y));/* the row in front keeps the light away from legs and laps */
 
  float s=stand(vW);
@@ -5763,8 +5832,9 @@ void main(){vec4 t=texture(uTex,vU);float a=clamp((t.a-.45)/max(fwidth(t.a),.04)
  vec3 col=b*(mix(uGnd,uSky,.72)*1.25+uSunC*max(dot(vN,uSun),.12)*mix(.55,.88,s));
  if(uNt>.5&&vH.z>.5){vec2 e=(vH.xy-vec2(.07,.60))*vec2(1.,1.5);col+=vec3(2.6,2.9,3.4)*exp(-dot(e,e)*620.)+vec3(.12,.14,.19)*exp(-dot(e,e)*30.);}
  col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);col=pow(col,vec3(1./2.2));o=vec4(col*.965+.022,a);}`;
-function fanInit(g,A,C,S){if(typeof Image==='undefined')return;const im=new Image();im.decoding='async';im.onload=()=>{const gl=g.gl;if(gl.isContextLost()||g.fan)return;try{const G=g3G();G.p.push(-.5,0,0,.5,0,0,.5,1,0,-.5,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.c.push(1,1,1)}G.u.push(0,1,1,1,1,0,0,0);G.i.push(0,1,2,0,2,3);
-  const m=g3Mesh(gl,G,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(S)});g.fan={m,p:g3Prog(gl,[],FANFS,FANVS),t:g3Tex(gl,im)}}catch(e){g.fanErr=String(e)}};im.src='/models/fans2.webp'}
+function fanInit(g,A,C,S){if(typeof Image==='undefined')return;const put=(im,L)=>{const gl=g.gl;if(gl.isContextLost()||g.fan)return;try{const tx=L?etcTex(gl,L,1):im&&g3Tex(gl,im);if(!tx)return;const G=g3G();G.p.push(-.5,0,0,.5,0,0,.5,1,0,-.5,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.c.push(1,1,1)}G.u.push(0,1,1,1,1,0,0,0);G.i.push(0,1,2,0,2,3);
+  const m=g3Mesh(gl,G,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(S)});g.fan={m,p:g3Prog(gl,[],FANFS,FANVS),t:tx}}catch(e){g.fanErr=String(e)}},raw=()=>{if(g.fan)return;const im=new Image();im.decoding='async';im.onload=()=>put(im);im.src='/models/fans2.webp'};
+ if(!etcHas(g.gl))return raw();const tm=setTimeout(raw,1500);fanPack().then(L=>{clearTimeout(tm);if(L&&g.fan){/* the plain picture was quicker: swap it */const gl=g.gl,t=gl.isContextLost()?null:etcTex(gl,L,1);if(t){gl.deleteTexture(g.fan.t);g.fan.t=t}return}if(L)put(null,L);raw()})}
 /* big flags on poles among the home supporters: a few are always up, all of them when something happens */
 function fanFlags(g,t,dr){const gl=g.gl,K=g.ff||(g.ff=(()=>{const k=M.kits[0],a=k.body,b=kitD(k.body,k.trim)<35?'#f2f4f7':k.trim,T=[0,1,2].map(i=>{const c=g3Cv(128,84),x=c.getContext('2d');x.fillStyle=i===1?b:a;x.fillRect(0,0,128,84);x.fillStyle=i===1?a:b;if(i===0){x.fillRect(0,28,128,28)}else if(i===1){x.beginPath();x.moveTo(0,0);x.lineTo(60,42);x.lineTo(0,84);x.fill()}else for(let q=0;q<12;q++){if((q%4+(q>>2))%2)x.fillRect(q%4*32,(q>>2)*28,32,28)}return g3Tex(gl,c)}),G=g3G(),nx=9,ny=3;
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny;G.p.push(2.5*u,2.0+1.6*v-.18*u*u,0);G.n.push(0,0,1);G.u.push(u,1-v);G.c.push(1,1,1)}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*(nx+1)+i;G.i.push(q,q+1,q+nx+2,q,q+nx+2,q+nx+1)}
@@ -7376,7 +7446,7 @@ function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being
  if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
  if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null])});while(M.rec.length&&now-M.rec[0].t>7000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
-let KB=16;const KY=1,PMG=24,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
+let KB=16;const KY=1,PMG=24,GMG=10,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}
 function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G||!C)return;
  const kb=Math.min(G.W/27.5,G.H/36.5),kw=Math.min(G.W/88,G.H/118),e3=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -7428,19 +7498,10 @@ function softCut(x,X0,Y0,W,H){const k=6,w=81*k,h=118*k,a=document.createElement(
  const n=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,p=f*f*(3-2*f),q=g*g*(3-2*g),t=(a,b)=>L[(a&63)+(b&63)*64];return(t(i,j)*(1-p)+t(i+1,j)*p)*(1-q)+(t(i,j+1)*(1-p)+t(i+1,j+1)*p)*q};
  for(let y=0;y<h;y++)for(let X=0;X<w;X++){const dx=(n(X*.035,y*.09)*.5+n(X*.21,y*.33)*.5+(r()-.5)*1.5),dy=(n(X*.03+20,y*.05)*.5+n(X*.19+9,y*.27)*.5+(r()-.5)*1.5),sx=Math.max(0,Math.min(w-1,Math.round(X+dx))),sy=Math.max(0,Math.min(h-1,Math.round(y+dy))),i=(y*w+X)*4,j=(sy*w+sx)*4;D.data[i]=S.data[j];D.data[i+1]=S.data[j+1];D.data[i+2]=S.data[j+2];D.data[i+3]=255}
  c.putImageData(D,0,0);x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='blur('+(KB*.07)+'px)';x.beginPath();x.rect(X0,Y0,W,H);x.clip();x.drawImage(a,X0,Y0,W,H);x.restore()}
-function drawStatic(){/* big windows get a sharper painted pitch, so the lines stay crisp */KB=16;if(M.g3&&innerWidth>=900&&innerHeight>=480&&M.g3.gl.getParameter(M.g3.gl.MAX_TEXTURE_SIZE)>=4096)KB=24;const c=document.createElement('canvas'),Wm=68+2*PMG,Hm=105+2*PMG;c.width=Wm*KB;c.height=Hm*KB;const x=c.getContext('2d'),X=m=>(m+PMG)*KB,Y=m=>(m+PMG)*KB,rnd=mulberry(77);
- /* crowd: one tile, rows of fans in both kits, with steps between the rows */
- const kc=[M.kits[0].body,M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[0].trim,M.kits[1].body,'#d9dde8','#2b3350','#3a3f4f','#8a5a3c','#c9ccd6','#1d2333'];
- const ST=M.st||ST_DEF;if(ST.fans==='club')kc.splice(0,kc.length,...[M.kits[0].body,M.kits[0].body,M.kits[0].body,M.kits[0].trim,M.kits[0].trim,M.kits[0].sl||M.kits[0].body,M.kits[1].body,'#d9dde8','#2b3350']);
- const tile=rot=>{const t=document.createElement('canvas');t.width=t.height=120;const g=t.getContext('2d');g.fillStyle=ST.seat;g.fillRect(0,0,120,120);if(rot){g.translate(120,0);g.rotate(Math.PI/2)}
-  for(let yy=0;yy<120;yy+=8){g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,yy+7,120,1.2);for(let xx=0;xx<120;xx+=5.5){if(rnd()<.07)continue;const ox=xx+2.75+(rnd()-.5)*1.4,oy=yy+3.8;g.fillStyle=kc[Math.floor(rnd()*kc.length)];g.beginPath();g.ellipse(ox,oy+1.7,2.3,2,0,0,7);g.fill();g.fillStyle=['#f3cfb0','#c98e63','#7a4a2c','#e3b08a','#5a3a22'][Math.floor(rnd()*5)];g.beginPath();g.arc(ox,oy-1.1,1.3,0,7);g.fill()}}return t};
- x.fillStyle=x.createPattern(tile(0),'repeat');x.fillRect(0,0,c.width,c.height);
- x.fillStyle=x.createPattern(tile(1),'repeat');x.fillRect(0,Y(-9),X(-9),Y(114)-Y(-9));x.fillRect(X(77),Y(-9),c.width-X(77),Y(114)-Y(-9));
- /* tifo across the stand behind the far goal */
- if(ST.tifo!=='off'){const k0=M.kits[0],tx=(ST.tifo==='text'?ST.tx:(M.A&&M.A.name)||'').toUpperCase().slice(0,18);x.save();x.fillStyle=k0.body;x.fillRect(X(6),Y(-22),56*KB,11*KB);x.fillStyle=k0.trim;for(let i=0;i<14;i++)if(i%2)x.fillRect(X(6+i*4),Y(-22),4*KB,1.2*KB),x.fillRect(X(6+i*4),Y(-12.2),4*KB,1.2*KB);
-  x.fillStyle=k0.trim;x.textAlign='center';x.textBaseline='middle';let fs=7.2*KB;x.font=`900 italic ${fs}px Barlow Condensed,Arial Narrow,sans-serif`;const mw=x.measureText(tx).width;if(mw>52*KB){fs*=52*KB/mw;x.font=`900 italic ${fs}px Barlow Condensed,Arial Narrow,sans-serif`}x.fillText(tx,X(34),Y(-16.4));x.restore()}
+function drawStatic(){/* big windows get a sharper painted pitch, so the lines stay crisp */KB=16;if(M.g3&&innerWidth>=900&&innerHeight>=480&&M.g3.gl.getParameter(M.g3.gl.MAX_TEXTURE_SIZE)>=4096)KB=24;/* only the pitch and what lies around it: the stands stand on the rest */const c=document.createElement('canvas'),Wm=68+2*GMG,Hm=105+2*GMG;c.width=Wm*KB;c.height=Hm*KB;const x=c.getContext('2d'),X=m=>(m+GMG)*KB,Y=m=>(m+GMG)*KB;
+ const ST=M.st||ST_DEF;
  /* concrete apron and the grass around the pitch */
- x.fillStyle='#565b63';x.fillRect(X(-9),Y(-9),86*KB,123*KB);x.fillStyle='#454d5b';x.fillRect(X(-9),Y(-9),86*KB,.6*KB);
+ x.fillStyle='#565b63';x.fillRect(0,0,c.width,c.height);x.fillStyle='#454d5b';x.fillRect(X(-9),Y(-9),86*KB,.6*KB);
  x.fillStyle='#2e8a45';x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);
  let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
  if(gr==='stripes'||gr==='wide'){const h=gr==='wide'?10.5:5.25;for(let i=-4;i<24;i++)if(i%2===0)x.fillRect(X(-6.5),Y(i*h),81*KB,h*KB+1)}
@@ -7779,7 +7840,7 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.acdel');
 function acRow(){if(!AC.token)return`<div class="sgrp"><button class="srow2" data-a="account"><span><b>Sign in or create account</b><small>Save your club online and play on any device</small></span><i class="chev"></i></button></div>`;
  return`<div class="sgrp"><div class="srow2"><span><b>${esc((AC.user||{}).username||'Signed in')}</b><small class="acst">${clStatus()}</small></span></div><button class="srow2" data-a="signOut"><span><b>Sign out</b><small>${esc((AC.user||{}).email||'')}</small></span><i class="chev"></i></button><button class="srow2" data-a="dlData"><span><b>Download my data</b><small>Everything stored about your account, as a file</small></span><i class="chev"></i></button><button class="srow2" data-a="delAcc"><span><b>Delete account</b><small>Removes your account and online save</small></span><i class="chev"></i></button></div>`}
 /* the match is 1.6 MB of bodies, faces and moves: fetched while you look around in the menus, so the first team sheet does not wait for it */
-setTimeout(function pre(){if(M||SKBIN)return;const c=navigator.connection;if(c&&c.saveData)return;if(document.hidden||document.getElementById('gate')){setTimeout(pre,4000);return}skLoad();mvLoad();hdLoad();(new Image).src='/models/fans2.webp'},5000);
+setTimeout(function pre(){if(M||SKBIN)return;const c=navigator.connection;if(c&&c.saveData)return;if(document.hidden||document.getElementById('gate')){setTimeout(pre,4000);return}skLoad();mvLoad();hdLoad();if(matchMedia('(pointer:coarse)').matches)fanPack();else(new Image).src='/models/fans2.webp'},5000);
 clBoot();
 
 /* ---------- friends: add each other, look at each other's teams, play friendlies ----------

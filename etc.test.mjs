@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert';import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
+const a=src.indexOf('function etcWork(){'),b=src.indexOf('/* hand a picture to the worker',a),enc=new Function(src.slice(a,b)+';return etcWork()')();
+test('packed textures: every size is there, down to one point, with the right number of bytes',()=>{const w=88,h=125;for(const al of[0,1]){const d=new Uint8ClampedArray(w*h*4).map((_,i)=>i%4===3?(al?(i>>5)%2*255:255):(i*7)%256),L=enc(d,w,h,al);assert.equal(L.at(-1)[0]*L.at(-1)[1],1);let x=w,y=h;for(const l of L){assert.deepEqual([l[0],l[1]],[x,y]);assert.equal(l[2].length,Math.ceil(x/4)*Math.ceil(y/4)*(al?16:8));x=Math.max(1,x>>1);y=Math.max(1,y>>1)}}});
+test('packed textures: one even colour keeps its tone (planar block, read back by hand)',()=>{const d=new Uint8ClampedArray(64);for(let i=0;i<16;i++)d.set([61,158,80,255],i*4);const o=enc(d,4,4,0)[0][2];const c=(o[0]>>1&63);assert.ok(Math.abs((c<<2|c>>4)-61)<=4)});
+test('no pixel is thrown away in the body and world shaders, only in the plain picture without smoothing',()=>{for(const m of src.matchAll(/discard;/g)){const p=src.slice(Math.max(0,m.index-60),m.index);assert.match(p,/#ifdef CUT\n[^#]*$/)}});
