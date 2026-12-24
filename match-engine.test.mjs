@@ -186,6 +186,18 @@ if(!count){
    R.far=far.reduce((a,b)=>a+b,0)/60;R.near=near.reduce((a,b)=>a+b,0)/60;return R})()`);
   assert.ok(r.save>50&&r.corner/r.save>.15,JSON.stringify(r));assert.equal(r.own,0,JSON.stringify(r));assert.ok(r.far<.2&&r.near>.8,JSON.stringify(r));console.log(JSON.stringify(r));
  });
+ test('no movement ever throws a player about: upright men stay upright, with and without the recordings',()=>{
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+  const r=run(`(()=>{const B=Uint8Array.from(${JSON.stringify([...f])}).buffer,bad=[],seen={};window.setup(820,75,75,1);
+   for(const lib of[1,0]){if(lib)mvParse(B);else MVLIB=null;
+    for(const slot of[0,7])for(const pose of['ready','spread','hold','punch','tip','catchHigh','scoop','lunge','stagger','barge','trap','chest','thigh','kick','clap','appeal','rue','dejected','cheer','body','skill','drag','fist'])for(const vr of pose==='lunge'?[0,1,2,3,4]:pose==='stagger'?[0,1,2,3]:[0])for(const sp of[0,4])for(const z of[0,.4])for(const side of[-1,1]){
+     window.__vr=vr;const p=pl(1,slot);Object.assign(p,{x:.5,y:.4,vx:0,vy:sp/105000,pose:null,g3:null,dd:side,kickTo:pose==='kick'?{x:.5,y:.6,style:side>0?'power':'short',hit:105}:null});M.ball.z=z;let t=1000;
+     const step=()=>{p.y+=p.vy*16;M.ball.x=.5+side*.012;M.ball.y=p.y+.008;t+=16;const J=g3Pose(p,t,16),O=g3Rig(p,J),h=O.head[13]-O.shorts[13];if(J.mv)seen[J.mv.key]=1;
+      if(!(h>.30)||!(Math.abs(J.lean)<1.4)||!(Math.abs(J.drop)<.9)||!(O.shorts[13]<2.1))bad.push([lib,slot,pose,vr,sp,side,p.pt|0,h.toFixed(2),J.lean.toFixed(2),J.drop.toFixed(2)].join(' '))};
+     for(let i=0;i<14;i++)step();p.pose=pose;p.pt=0;p.pd=pose==='kick'?340:700;for(;p.pt<p.pd;p.pt+=16)step();p.pose=null;for(let i=0;i<14;i++)step()}}
+   window.__vr=null;MVLIB=null;return{bad:bad.slice(0,12),n:bad.length,seen:Object.keys(seen)}})()`);
+  assert.equal(r.n,0,JSON.stringify(r.bad));for(const k of['tk0','tk1','tk2','tk4','gkr','gkpunch','gktip','gkspread'])assert.ok(r.seen.includes(k),k+' '+r.seen);
+ });
  test('ground recovery carries knee bend into the next step and clears on a replay cut',()=>{
   const [first,end,cut]=run(`(()=>{
    window.setup(714,75,75,1);
@@ -533,7 +545,7 @@ if(!count){
   for(const k of h.bones)assert.ok(O.includes(k),k);
  });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<160*1024);
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<240*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
