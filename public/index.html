@@ -6740,6 +6740,9 @@ function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if
  if(!cr){sh.plan=null;return}const on=Math.abs(cr.x-34)<E2C.GW&&cr.z<E2C.GH;sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;
  const a=e2At(gk),rt0=.3-a.gk/100*.12,q=at||cr,dist=Math.abs(q.x-gk.e.x)+Math.max(0,q.z-1.9)*.8,reach=.6+a.gk/100*.65+Math.max(0,q.t-rt0)*(1.9+a.gk/100*3.6),sp=e2h(b.vx,b.vy),mg=reach-dist+.3*e2Hard(gs)+(sh.aimed?AIM_K+(a.gk-70)*AIM_G:0);let ps=1/(1+Math.exp(-(mg*(sh.aimed?AIM_S:1.3)-(sh.aimed?1.05:1.65))))*(1-Math.max(0,sp-21)/32*e2cl(dist/1.5,.15,1))*(sh.ty==='head'?1.08:1);
  /* a ball that comes to him from a distance he has no business letting in */if(sh.aimed&&dist<1.1&&q.t>.42)ps=Math.max(ps,.86+a.gk/100*.1-Math.max(0,q.z-1.9)*.2);sh.plan.ps=ps;sh.plan.save=Math.random()<ps;sh.plan.mo=(.7+Math.random()*.6);sh.plan.catch=sh.plan.save&&(sp<22&&dist<1.2||sp<27&&dist<.6)&&Math.random()<.55;sh.plan.rt=E.t+rt0;if(sh.pen)sh.plan.rt=E.t+.15;
+ /* the ball never goes through him. From close range he throws himself at it on reflex; and one that is not stopped has to pass beside him:
+    he is caught leaning the other way, or, when there is no time even for that, it simply hits him */
+ else if(at&&at.z<2.15){const p=sh.plan,sq=Math.max(.3,Math.abs(b.vy)/(sp||1)),off=(at.x-gk.e.x)*sq;p.at=E.t+at.t;p.sq=sq;p.rt=Math.min(p.rt,E.t+Math.max(.03,at.t-.24));if(!p.save&&Math.abs(off)<1.05){const go=off>0?-1:1,need=(.92-Math.abs(off))/sq;if(need/Math.max(.05,at.t)>5.2){p.save=true;p.catch=false}else{p.lean=go;p.leanTo=gk.e.x+go*Math.max(0,need)}}}
 }
 /* Direct a stretched save outside the post. A central block can still rebound. */
 function e2Parry(b,gy,side){
@@ -6749,38 +6752,49 @@ function e2Parry(b,gy,side){
  b.vz=Math.max(1.5,b.vz*.25);
 }
 /* from his feet to his gloves at full stretch */
-const GKLEN=2.35;
+const GKLEN=2.7;
 /* how long before the ball he may leave the ground when it will pass within his reach: still on his way down, gloves just short of it */
 const gkLate=off=>e2cl((off-.7)*.05,-.03,.10);
 function e2Keeper(E,dt){const sh=E.shot;if(!sh||sh.done||!sh.plan||!sh.plan.on)return;const pl=sh.plan,gk=pl.gk,b=E.ball;if(gk.gone)return;
+ if(pl.at){const left=pl.at-E.t;if(gk.pose!=='dive'&&!gk.e.rush||left<.35)gk.e.vy*=Math.exp(-dt*9);
+  if(left>0&&gk.pose!=='dive'){if(pl.lean)gk.e.vx=e2cl((pl.leanTo-gk.e.x)/Math.max(.05,left),-5.2,5.2);
+   else if(pl.save&&pl.go){/* gets his body behind it */const o=b.x+b.vx*left-gk.e.x;gk.e.vx=e2cl(Math.sign(o)*Math.max(0,Math.abs(o)-.22)/Math.max(.05,left),-5.5,5.5)}}}
  if(E.t>=pl.rt&&!pl.go&&sh.pen){pl.go=1;e2PenDive(E,sh,pl)}
  if(E.t>=pl.rt&&!pl.go){pl.go=1;/* judge the ball where it reaches him, not where it would cross the line behind him */
-  const kx0=b.vy?e2cl(b.x+b.vx*(gk.e.y-b.y)/b.vy,30,38):pl.x,dx=kx0-gk.e.x;
+  const kx0=b.vy?e2cl(b.x+b.vx*(gk.e.y-b.y)/b.vy,gk.e.x-5,gk.e.x+5):pl.x,dx=(kx0-gk.e.x)*(pl.sq||1);
   const near=e2h(sh.x0!=null?sh.x0-gk.e.x:99,sh.y0!=null?sh.y0-gk.e.y:99)<8||(gk.e.rush&&E.t-gk.e.rush<1.2);
-  if(near&&Math.abs(dx)<3&&pl.z<1.4){setPose(gk,'spread',700);if(!pl.save)pl.mo=.4}
+  if(near&&(pl.save||!pl.lean)&&Math.abs(dx)<(pl.save?1.05:3)&&pl.z<1.4){setPose(gk,'spread',700);if(!pl.save)pl.mo=.4}
   else if(Math.abs(dx)>1.05){/* beaten: either the ball is out of his reach, or it is past him before he is down. Never through him */pl.late=!pl.save&&Math.abs(dx)<2.6?1:0;e2GkDive(E,pl,gk,dx>0?1:-1);gk.dvx=dx}
-  else if(!pl.save){/* straight at him but it still goes in: he had already leaned the other way */pl.wrong=Math.abs(dx)>.15?(dx>0?-1:1):Math.random()<.5?1:-1;e2GkDive(E,pl,gk,pl.wrong)}
+  else if(!pl.save){/* straight at him but it still goes in: he had already leaned the other way */pl.wrong=pl.lean?pl.lean:Math.abs(dx)>.15?(dx>0?-1:1):Math.random()<.5?1:-1;e2GkDive(E,pl,gk,pl.wrong)}
   else if(pl.z>1.7)setPose(gk,'jump',500);else setPose(gk,'hold',700)}
  if(pl.dvAt&&E.t>=pl.dvAt){const ta=b.vy?(gk.e.y-b.y)/b.vy:0,off=b.x+b.vx*ta-gk.e.x;if(!pl.save&&!pl.wrong&&!pl.late&&ta>.05&&Math.abs(off)<GKLEN+.1){/* he has shuffled across: now the ball would go through him, so he is late instead */pl.late=1;pl.dvAt=E.t+Math.max(0,ta-gkLate(Math.abs(off)));pl.dvD=800}
-  else{pl.dvAt=0;setPose(gk,'dive',pl.dvD,pl.dvDir)}}
+  else if(!pl.save&&pl.late&&ta>gkLate(Math.abs(off))+.02)pl.dvAt=E.t+ta-gkLate(Math.abs(off));/* the ball has slowed down on its way: he waits for it */
+  else{pl.dvAt=0;e2DiveNow(gk,pl,ta)}}
  /* where the ball passes the keeper (he usually stands off his line): a save dives right to it, a miss ends just short */
- const gy=e2oy(1-sh.s),kx=b.vy?e2cl(b.x+b.vx*(gk.e.y-b.y)/b.vy,30,38):pl.x;
- if(pl.go&&gk.pose==='dive'){const left=Math.max(.12,sh.t+pl.t-E.t-.05),tx=pl.wrong?(sh.pen?34+pl.wrong*2.3:gk.e.x+pl.wrong*2):pl.save?kx:kx-(pl.dir||(pl.dir=Math.sign(kx-gk.e.x||1)))*(sh.pen&&Math.abs(kx-34)<2.9?pl.mo:GKLEN+pl.mo*.25),need=!pl.save&&!pl.wrong&&(pl.late&&(gk.e.y-b.y)*b.vy>0||(tx-gk.e.x)*pl.dir<0)?0:tx-gk.e.x;gk.e.vx=e2cl(need/left,pl.save?-14:-9,pl.save?14:9);gk.e.vy=0}
- const atK=Math.abs(b.y-gk.e.y)<.9&&Math.abs(b.x-gk.e.x)<1.7&&(gk.e.y-gy)*(b.y-gy)>=0;
- if(pl.save&&(atK||Math.abs(b.y-gy)<1.4&&Math.abs(b.x-pl.x)<1.5)){/* the save: the ball comes off the keeper where he is */
+ const gy=e2oy(1-sh.s),kx=b.vy?e2cl(b.x+b.vx*(gk.e.y-b.y)/b.vy,gk.e.x-5,gk.e.x+5):pl.x;
+ if(pl.go&&gk.pose==='dive'){const left=Math.max(.12,sh.t+pl.t-E.t-.05),ko=kx-gk.e.x,dd=pl.dvDir||gk.dd||(ko<0?-1:1),tx=pl.wrong?(sh.pen?34+pl.wrong*2.3:gk.e.x+pl.wrong*2):pl.save?/* the gloves go to the ball, not the boots */kx-dd*e2cl(ko*dd,1.0,2.45):kx-(pl.dir||(pl.dir=Math.sign(kx-gk.e.x||1)))*(sh.pen&&Math.abs(kx-34)<2.9?pl.mo:GKLEN+pl.mo*.25),need=!pl.save&&!pl.wrong&&(pl.late&&(gk.e.y-b.y)*b.vy>0||(tx-gk.e.x)*pl.dir<0)?0:tx-gk.e.x;gk.e.vx=e2cl(need/left,pl.save?-14:-9,pl.save?14:9);gk.e.vy=0}
+ /* the spot on its way where it meets him: just in front of his chest, or at his gloves */
+ const fy=gk.e.y+(gy===0?1:-1)*.28,n=e2h(b.vx,b.vy)||1,al=((gk.e.x-b.x)*b.vx+(gk.e.y-b.y)*b.vy)/n,cr=Math.abs((gk.e.x-b.x)*b.vy-(gk.e.y-b.y)*b.vx)/n,dv=gk.pose==='dive',fr=gk.pose==='hold'?.56:.5,
+  tk=b.vy*(gy-b.y)<=0?9:dv?(fy-b.y)/b.vy:(al-fr)/n,atK=tk<=dt&&tk>-.12&&(dv?Math.abs(b.x+b.vx*tk-gk.e.x)<2.9:cr<1.25);
+ if(!pl.save&&!sh.pen&&!E.dead&&pl.at&&b.z<1.85){/* it was going past him but he is in the way after all */if(al<n*dt+fr&&al>-.1&&!dv&&cr<.42){pl.save=true;pl.catch=false;pl.body=1}}
+ if(pl.save&&(atK||pl.body||Math.abs(b.y-gy)<1.4&&Math.abs(b.x-pl.x)<1.5)){if(atK){b.x+=b.vx*tk;b.y+=b.vy*tk;b.z=Math.max(0,b.z+b.vz*tk)}
+  /* the save: the ball comes off the keeper where he is */
   if(pl.catch){if(gk.pose!=='dive')setPose(gk,b.z>1.55?'catchHigh':b.z<.45?'scoop':'hold',b.z>1.55?750:b.z<.45?650:700);E.ball.vx=E.ball.vy=E.ball.vz=0;SFX.glove(1);e2ShotEnd(E,'save');if(E.so){b.x=gk.e.x;b.y=gk.e.y-e2dir(1-gk.side)*.35;b.z=1.1;E.dead.free=0;E.dead.hold=[b.x,b.y,1.1];return}E.own=gk;E.lt=gk;E.lts=gk.side;e2Restart('gkh',gk.side,gk.e.x,gk.e.y,gk);return}
   if(b.z>1.95&&Math.abs(b.x-34)<E2C.GW-.2){/* tipped over the bar: out for a corner */setPose(gk,'tip',700,b.x>gk.e.x?1:-1);
    b.vx*=.3;b.vy=Math.sign(gy-gk.e.y||1)*(2.5+Math.random());b.vz=4.2+Math.random()*1.5;b.z=Math.max(b.z,2.1);E.kickT=E.t;E.lt=gk;E.lts=gk.side;E.tid++;e2ShotEnd(E,'save');rt(M,gk.side,0,.12);return}
   if(b.z>1.75&&gk.pose!=='dive')setPose(gk,'punch',650,0);
   for(const p of e2Team(gk.side))if(p!==gk&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-gk.e.x,p.e.y-gk.e.y)<22&&Math.random()<.45)e2Later(E,.6+Math.random()*.6,()=>{if(!e2Locked(p))setPose(p,'clap',1600)});
   SFX.glove(1.3);if(!sh.s)vib(16);
-  const dir=-e2dir(1-sh.s);b.vy=Math.abs(b.vy)*(.18+Math.random()*.22)*-Math.sign(b.vy);b.vx=(Math.random()-.5)*10+(b.x>34?3:-3);b.vz=1.5+Math.random()*3.5;b.y=atK?gk.e.y+(gy===0?.5:-.5):gy===0?.6:104.4;b.x=atK?gk.e.x+(b.x-gk.e.x)*.6:b.x;
-  if(Math.abs(pl.x-34)>1.05||pl.z>1.75)e2Parry(b,gy,pl.x<34?-1:1);
+  const dir=-e2dir(1-sh.s);b.vy=Math.abs(b.vy)*(.18+Math.random()*.22)*-Math.sign(b.vy);b.vx=(Math.random()-.5)*10+(b.x>34?3:-3);b.vz=1.5+Math.random()*3.5;const ox=b.x-gk.e.x,wide=Math.abs(ox)>2.35&&gk.pose==='dive';if(!atK&&!pl.body)b.y=gy===0?.6:104.4;gk.e.vx*=.3;gk.e.vy=0;/* clear of him before his arms and legs come after it */if(Math.abs(b.vy)<8.5)b.vy=(gy===0?1:-1)*(8.5+Math.random()*2);if(!gk.pose||gk.pose==='ready')setPose(gk,b.z<1.35?'spread':'jump',b.z<1.35?600:480);
+  /* off his gloves at full stretch it goes on, round the post; off his body it comes back out, to the side */
+  if(wide)e2Parry(b,gy,wide?(ox<0?-1:1):pl.x<34?-1:1);else if(Math.abs(pl.x-34)>1.05){const o=(Math.abs(ox)>.12?ox:pl.x-34)<0?-1:1;b.vx=o*(5+Math.random()*4);if(dv)b.vz=Math.max(b.vz,3)}
   E.kickT=E.t;E.lt=gk;E.lts=gk.side;E.tid++;e2ShotEnd(E,'save');rt(M,gk.side,0,.1)}}
 /* the dive is timed so his hands are at full stretch when the ball arrives: he sets his feet first and only
    leaves the ground about 0.3 s before it reaches him, so he is never already getting up when the save happens */
 function e2GkDive(E,pl,gk,dir){const b=E.ball,ta=b.vy?(gk.e.y-b.y)/b.vy:.3,lead=pl.late?gkLate(Math.abs(b.x+b.vx*ta-gk.e.x)):.3,wait=e2cl(ta-lead,0,1.5),D=Math.round(Math.max(800,(Math.min(ta,Math.max(lead,.05))+.25)/.45*1000));
- pl.dvD=D;pl.dvDir=dir;if(wait>.04){pl.dvAt=E.t+wait;setPose(gk,'ready',Math.round(wait*1000)+60)}else{pl.dvAt=0;setPose(gk,'dive',D,dir)}}
+ pl.dvD=D;pl.dvDir=dir;if(wait>.04){pl.dvAt=E.t+wait;setPose(gk,'ready',Math.round(wait*1000)+60)}else{pl.dvAt=0;e2DiveNow(gk,pl,ta)}}
+/* no time to push off: he is already on his way, so that his gloves are there when the ball is */
+function e2DiveNow(gk,pl,ta){setPose(gk,'dive',pl.dvD,pl.dvDir);if(pl.save&&ta<.3)gk.pt=Math.min(170,(.3-ta)*1000)}
 function e2ShotEnd(E,res){const sh=E.shot;if(!sh||sh.done)return;sh.done=1;sh.res=res;if(E.so){if(res!=='goal')e2SoRes(E,0,sh.s);return}const ev={k:'chance',side:sh.s,sh:sh.sh,as:res==='goal'?sh.as:null,res,xg:sh.xg,ty:sh.ty,sp:sh.sp};applyEv(M,ev);
  if(res==='save'){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&Math.random()<.5&&!e2Locked(sc))setPose(sc,'rue',1300)}
  if(res==='miss'&&Math.random()<.6){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&!e2Locked(sc))setPose(sc,'rue',1300);const mt=sc&&e2Team(sh.s).filter(p=>p!==sc&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)<25)[0];if(mt&&Math.random()<.5)e2Later(E,.8,()=>{if(!e2Locked(mt))setPose(mt,'clap',1500)})}}

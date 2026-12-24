@@ -159,6 +159,20 @@ if(!count){
   for(const k of ['front','beside','none','slideFront','slideChase','fall','stagger','trap','shot'])assert.ok(r[k].length>=2,k+JSON.stringify(r[k]));
   assert.notDeepEqual(r.front,r.beside);assert.notDeepEqual(r.slideFront,r.slideChase);assert.deepEqual(r.toe,['toe']);assert.deepEqual(r.heel,['heel']);
  });
+ test('a shot never goes through the keeper: it is saved off him or passes beside him, and a save comes back out clear of his body',()=>{
+  const r=run(`(()=>{const R={goal:0,save:0,through:0,back:0,nan:0};
+   for(let n=0;n<320;n++){if(n%80===0)window.setup(300+n,75,75,1);const E=M.e2,o=pl(0,9),K=pl(1,0);E.dead=null;E.shot=null;E.kick=null;E.pass=null;E.later=[];E.py=E.px=null;E.mt=10;E.half=1;
+    for(const q of M.pl){q.pose=null;q.e.skill=null;q.e.vx=q.e.vy=0;if(q!==o&&q!==K){q.e.x=q.side?3:65;q.e.y=80}}
+    const[x,y]=[[34,17],[34,25],[46,12],[37,8]][n%4];Object.assign(o.e,{x,y});Object.assign(E.ball,{x,y:y-.4,z:0,vx:0,vy:0,vz:0,cu:0});E.own=o;E.lt=o;E.lts=0;e2Shape(E,K,0);K.e.x=K.e.tx;K.e.y=K.e.ty;K.e.rush=null;
+    const u=Math.atan2(34-x,y)+(Math.random()-.5)*.5;e2Act(E,o,{k:'shot',xg:.2,pw:.6,aim:Math.sin(u),aimY:-Math.cos(u)});let sh=null,res=null,hit=0;
+    for(let i=0;i<110&&!res;i++){const b={...E.ball};e2Tick(16.67,i*16);if(E.shot)sh=E.shot;const c=E.ball;if(!Number.isFinite(c.x+c.vx+K.e.x+K.e.vx))R.nan++;
+     if(sh&&sh.done)res=sh.res;else if(K.pose!=='dive'&&c.z<1.8){const vx=c.x-b.x,vy=c.y-b.y,l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((K.e.x-b.x)*vx+(K.e.y-b.y)*vy)/l));if(Math.hypot(b.x+vx*t-K.e.x,b.y+vy*t-K.e.y)<.3)hit=1}}
+    if(res==='goal'){R.goal++;if(hit)R.through++}
+    if(res==='save'){R.save++;if(E.own!==K&&K.pose!=='dive'&&K.pose!=='tip'&&E.ball.vy<0)R.back++}}
+   for(let n=0;n<60;n++){window.setup(700+n,75,75,1);e2Restart('pen',n%2,34,n%2?94:11,pl(n%2,9));for(let i=0;i<420;i++){e2Tick(16.67,i*16);if(!M.pl.every(p=>Number.isFinite(p.e.x+p.e.y))||!Number.isFinite(M.e2.ball.x))R.nan++}}
+   return R})()`);
+  assert.ok(r.goal>25&&r.save>100,JSON.stringify(r));assert.equal(r.through,0,JSON.stringify(r));assert.equal(r.back,0,JSON.stringify(r));assert.equal(r.nan,0,JSON.stringify(r));
+ });
  test('ground recovery carries knee bend into the next step and clears on a replay cut',()=>{
   const [first,end,cut]=run(`(()=>{
    window.setup(714,75,75,1);
