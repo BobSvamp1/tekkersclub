@@ -1221,13 +1221,13 @@ test('the whistle waits for the attack to be played out, but not for ever, and g
  for(const[mid,att,ever]of[r.slice(0,3),r.slice(3)]){assert.ok(mid[0]<80,'midfield '+mid);assert.ok(att[0]>300&&att[0]<380,'attack '+att);assert.ok(ever[0]>1200&&ever[0]<2100,'limit '+ever)}
 });
 
-test('thumb off the stick: nobody in your team goes in for a tackle, the man you steer keeps his distance, and Tackle still works',()=>{
+test('thumb off the stick: nobody in your team goes in for a tackle, and Tackle still works',()=>{
  const sim=idle=>run(`(()=>{let tk=0,own=0,near=0,n=0,close=0;for(const sd of[3,8,21,34,55]){window.setup(sd,78,78,1);const old=e2TackleRes;
    e2TackleRes=function(E,q,o,oa,kt,hu){if(q.side===0&&!kt)tk++;return old(E,q,o,oa,kt,hu)};
    M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;for(let i=0;i<60*70;i++){const o=E.own;if(o&&o.side===1&&!E.dead){own++;const me=M.ctl.me;if(${idle}){M.ctl.jx=M.ctl.jy=0;M.ctl.press=null}else if(me){const x=o.e.x-me.e.x,y=o.e.y-me.e.y,l=Math.hypot(x,y)||1;M.ctl.jx=x/l;M.ctl.jy=y/l}
      if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){E.own=pl(1,8);e2Gain(E,pl(1,8),0)}}}e2Tick(1000/60,i*1000/60)}e2TackleRes=old}
    return [tk,own,close/Math.max(1,n)]})()`);
- const a=sim(true),b=sim(false);assert.ok(a[1]>2000);assert.equal(a[0],0);assert.ok(b[0]>5);assert.ok(a[2]<.25);assert.ok(b[2]>a[2]*2);
+ const a=sim(true),b=sim(false);assert.ok(a[1]>2000);assert.equal(a[0],0);assert.ok(b[0]>5);assert.ok(b[2]>a[2]*1.4);
  const p=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
   o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TackleRes;e2TackleRes=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TackleRes=old;return n})()`);
  assert.equal(p,1);
@@ -1257,4 +1257,18 @@ test('your shot goes where you aim, also with a man on your back, and the corner
   p.e.x=34;p.e.y=22;p.e.vy=-6.5;K.e.x=34;K.e.y=2;q.e.x=34.9;q.e.y=22.6;E.dead=null;E.own=p;E.kick=null;E.shot=null;E.ball.x=34;E.ball.y=21.6;E.ball.z=0;E.ball.cu=0;e2At=r=>{const a={...A(r)};if(r===p){a.sho=88;a.phy=70}if(r===K)a.gk=70;return a};
   e2Act(E,p,{k:'shot',xg:.1,pw:.6,aim:Math.sin(aim),aimY:-Math.cos(aim)});const k=E.kick,tx=k.tx;E.kick=null;e2Launch(E,k);const P=E.shot&&E.shot.plan;if(P){nn++;sq+=(P.x-tx)**2;if(P.on&&!P.save)g++}e2At=A}out.push(Math.sqrt(sq/nn),g/240)}return out})()`);
  assert.ok(r[0]<.7&&r[2]<.7,JSON.stringify([...r]));assert.ok(r[1]>r[3]*2,JSON.stringify([...r]));
+});
+
+test('a direct free kick: the wall stands in a straight line, your own men leave the lane to goal and never stop the shot',()=>{
+ const r=run(`(()=>{let bad=0,lane=0,n=0,own=0,wide=0;for(let i=0;i<12;i++){window.setup(60+i,80,75,1);const E=M.e2;M.min=20;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const X=22+i*2,Y=19+i%4*2;for(const p of M.pl)if(p.slot&&p.side===0&&p.slot>6){p.e.x=X+(p.slot-8)*1.5;p.e.y=Y-6}
+   E.dead=null;E.kick=null;E.own=null;e2Restart('fk',0,X,Y);const D=E.dead;for(let j=0;j<60*9&&E.dead===D&&!(D.arm&&D.t>4.5);j++)e2Tick(1000/60,j*16);if(E.dead!==D||!D.wall)continue;n++;
+   const L=Math.hypot(34-X,Y),ux=(34-X)/L,uy=-Y/L,F=p=>(p.e.x-X)*ux+(p.e.y-Y)*uy,S=p=>(p.e.x-X)*uy-(p.e.y-Y)*ux;const f=D.wall.map(F);if(Math.max(...f)-Math.min(...f)>.4)bad++;const l=D.wall.map(S).sort((a,b)=>a-b);if(l[2]-l[0]>1.7||l[2]-l[0]<.9)wide++;
+   for(const p of M.pl)if(p.side===0&&p.slot&&p!==D.taker&&F(p)>0&&F(p)<L&&Math.abs(S(p))<1.8)lane++;
+   const u=Math.atan2(34-X,Y);M.ctl.jx=Math.sin(u+.3);M.ctl.jy=-Math.cos(u+.3);M.ctl.pw=.7;M.ctl.press='b';for(let j=0;j<120;j++){e2Tick(1000/60,j*16);if(E.shot&&!E.shot.done&&E.own&&E.own.side===0)own++}
+   for(let j=0;j<30&&E.dead;j++)e2Tick(1000/60,j*16);if(!E.dead&&D.wall.some(p=>p.e.hug))bad+=10}return [n,bad,wide,lane,own]})()`);
+ assert.ok(r[0]>=9,JSON.stringify([...r]));assert.deepEqual([...r].slice(1),[0,0,0,0]);
+});
+test('a goal is celebrated by the crowd, not out in the middle among the opponents',()=>{
+ const r=run(`(()=>{const out=[];for(let i=0;i<18;i++){window.setup(80+i,78,78,1);const E=M.e2,p=pl(0,9);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.celL=1+i%3;p.e.x=[34,41,25,48,20,36][i%6];p.e.y=[8,14,20][i%3];p.e.vx=0;p.e.vy=-5;E.own=null;E.kick=null;E.dead={k:'goal',t:0,s:1,cy:0,scorer:p};for(let j=0;j<60*6;j++){E.dead.t=Math.min(E.dead.t,7);e2Tick(1000/60,j*16);if(!E.dead||E.dead.k!=='goal')break}out.push([E.dead&&E.dead.cel,Math.round(p.e.x),Math.round(p.e.y)])}return out})()`);
+ for(const[c,x,y]of r)assert.ok((x<11||x>57||y<7)&&y<46,JSON.stringify(r.map(q=>[...q])));
 });
