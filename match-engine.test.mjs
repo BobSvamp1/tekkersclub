@@ -173,6 +173,19 @@ if(!count){
    return R})()`);
   assert.ok(r.goal>25&&r.save>100,JSON.stringify(r));assert.equal(r.through,0,JSON.stringify(r));assert.equal(r.back,0,JSON.stringify(r));assert.equal(r.nan,0,JSON.stringify(r));
  });
+ test('keepers push shots behind for corners and never into their own net, and the computer works its way closer before it shoots',()=>{
+  const r=run(`(()=>{const R={save:0,corner:0,own:0,kinds:{}};
+   for(let n=0;n<240;n++){if(n%60===0)window.setup(500+n,75,75,1);const E=M.e2,o=pl(0,9),K=pl(1,0);E.dead=null;E.shot=null;E.kick=null;E.pass=null;E.later=[];E.py=E.px=null;E.mt=10;E.half=1;
+    for(const q of M.pl){q.pose=null;q.e.skill=null;q.e.vx=q.e.vy=0;if(q!==o&&q!==K){q.e.x=q.side?3:65;q.e.y=80}}
+    const[x,y]=[[34,19],[28,18],[41,17]][n%3];Object.assign(o.e,{x,y});Object.assign(E.ball,{x,y:y-.4,z:0,vx:0,vy:0,vz:0,cu:0});E.own=o;E.lt=o;E.lts=0;e2Shape(E,K,0);K.e.x=34;K.e.y=2.4;K.e.rush=null;const D=pl(1,3);D.e.x=30;D.e.y=6;
+    const u=Math.atan2(34-x,y)+(n%2?1:-1)*(.12+Math.random()*.1);e2Act(E,o,{k:'shot',xg:.2,pw:.55,aim:Math.sin(u),aimY:-Math.cos(u)});let sh=null,sv=0,g=M.g[0];
+    for(let i=0;i<260;i++){e2Tick(16.67,i*16);if(E.shot){if(!sh){D.e.x=65;D.e.y=80}sh=E.shot;o.e.x=5;o.e.y=80;o.e.rob=1e9}if(sh&&sh.done&&sh.res==='save'&&!sv){sv=1;R.save++}if(E.dead)break}o.e.rob=0;
+    if(sv){const k=E.dead?E.dead.k:'-';R.kinds[k]=(R.kinds[k]||0)+1;if(k==='corner')R.corner++;if(M.g[0]>g)R.own++}}
+   const far=[],near=[];window.setup(900,80,80,1);const E=M.e2,o=pl(0,9);E.own=o;for(const q of M.pl)if(q!==o&&q.side&&q.slot){q.e.x=6;q.e.y=60}
+   for(const[y,L]of[[29,far],[12,near]])for(let n=0;n<60;n++){o.e.x=34;o.e.y=y;L.push(e2Decide(E,o).k==='shot'?1:0)}
+   R.far=far.reduce((a,b)=>a+b,0)/60;R.near=near.reduce((a,b)=>a+b,0)/60;return R})()`);
+  assert.ok(r.save>50&&r.corner/r.save>.15,JSON.stringify(r));assert.equal(r.own,0,JSON.stringify(r));assert.ok(r.far<.2&&r.near>.8,JSON.stringify(r));console.log(JSON.stringify(r));
+ });
  test('ground recovery carries knee bend into the next step and clears on a replay cut',()=>{
   const [first,end,cut]=run(`(()=>{
    window.setup(714,75,75,1);
