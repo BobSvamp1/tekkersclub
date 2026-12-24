@@ -829,3 +829,48 @@ test('every tab and option of the club editor renders and saves',async()=>{
   assert.equal(run('S.name'),'New FC');
   assert.equal(run('S.club.kits.h.c1'),'#c8102e');
 });
+
+test('All store and reward packs use a shipped foil wrapper with the right count',()=>{
+  const {run}=client();
+  for(const [k,d] of Object.entries(run('PACKS'))){
+    const path='packs/'+(d.art||k)+'.webp';
+    const bytes=readFileSync(new URL('./public/'+path,import.meta.url));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    for(const big of [false,true]){
+      const html=run('packArt('+JSON.stringify(k)+','+big+')');
+      assert.ok(html.includes('src="/'+path+'"'));
+      assert.ok(html.includes(d.n+', '+d.c+' player'));
+      if(d.mini)assert.match(html,/MINI · 2 PLAYERS/);
+    }
+  }
+});
+
+test('Foil tears in either direction, ignores cancelled swipes and accepts the keyboard',()=>{
+  for(const direction of [-1,1,0]){
+    const {run}=client();
+    const opened=run(`(()=>{
+      const listeners={},log=[];
+      window.addEventListener=(k,f)=>listeners[k]=f;
+      window.removeEventListener=k=>delete listeners[k];
+      const element=()=>({style:{setProperty(){}},firstChild:{style:{}},append(){},before(){},remove(){},setAttribute(){}});
+      document.createElement=element;
+      const pack={...element(),offsetWidth:200,offsetHeight:374};
+      const lift={...element(),querySelector:()=>pack,closest:()=>({classList:{add:k=>log.push(k)}})};
+      tearOpen({ ...element(),addEventListener,removeEventListener,querySelector:()=>null },lift,null);
+      return {listeners,log};
+    })()`);
+    const send=(type,clientX)=>opened.listeners[type]({type,clientX,pointerId:1,preventDefault(){},stopImmediatePropagation(){},key:'Enter'});
+    if(direction){
+      send('pointerdown',150);
+      send('pointermove',150+direction*100);
+      send('pointercancel',150+direction*100);
+      assert.equal(opened.log.length,0);
+      send('resize');
+      send('pointerdown',150);
+      send('pointermove',150+direction*10);
+      send('pointerup',150+direction*10);
+    }else send('keydown');
+    assert.equal(opened.log.join(','),'open');
+    assert.deepEqual(Object.keys(opened.listeners),[]);
+  }
+});
