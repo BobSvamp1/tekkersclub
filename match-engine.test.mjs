@@ -145,6 +145,20 @@ if(!count){
   })()`);
   assert.ok(data[0]<.1&&data[1]<.1&&data[2]>1&&data[3]>1&&data[4]>0&&data[5]===0,JSON.stringify(data));
  });
+ test('tackles, falls, touches and shots vary with the situation, stay whole, and never touch the match',()=>{
+  const r=run(`(()=>{
+   window.setup(714,75,75,1);const p=pl(1,7),q=pl(0,7);M.pl=[p,q];const got={};
+   const go=(pose,ox,oy,ov,style)=>{const S=new Set();for(let n=0;n<8;n++){Object.assign(p,{x:.5,y:.5,vx:0,vy:5/105000,ph:0,pose:null,g3:{yaw:0,lean:0,roll:0,spd:5},kickTo:style?{x:.5,y:style==='short'?.4:.6,style,hit:105}:null});
+     Object.assign(q,{x:.5+ox/68,y:.5+oy/105,vx:0,vy:ov/105000,pose:null});const before=JSON.stringify([p.x,p.y,p.vx,p.vy,q.x,q.y,E2C&&M.e2.ball]);
+     g3Pose(p,500,16);Object.assign(p,{pose,pt:0,pd:900,dd:n%2?1:-1});
+     for(let i=0;i<=20;i++){p.pt=i*45;const J=g3Pose(p,516+i*45,45),O=g3Rig(p,J);for(const k in O)if(O[k]&&O[k].length===16)for(const v of O[k])if(!Number.isFinite(v))throw Error('NaN '+pose+p.g3.vr+k)}
+     if(JSON.stringify([p.x,p.y,p.vx,p.vy,q.x,q.y,E2C&&M.e2.ball])!==before)throw Error('match changed');S.add(p.g3.vr)}return[...S].sort()};
+   got.front=go('lunge',.2,1.2,-3);got.beside=go('lunge',.9,.1,5);got.none=go('lunge',20,20,0);
+   got.slideFront=go('slide',.2,1.5,-5);got.slideChase=go('slide',.2,1.5,5);got.fall=go('fall',.9,.3,3);got.stagger=go('stagger',.9,.3,3);
+   got.trap=go('trap',20,20,0);got.shot=go('kick',20,20,0,'shot');got.toe=go('kick',.1,1.3,0,'shot');got.heel=go('kick',20,20,0,'short');return got})()`);
+  for(const k of ['front','beside','none','slideFront','slideChase','fall','stagger','trap','shot'])assert.ok(r[k].length>=2,k+JSON.stringify(r[k]));
+  assert.notDeepEqual(r.front,r.beside);assert.notDeepEqual(r.slideFront,r.slideChase);assert.deepEqual(r.toe,['toe']);assert.deepEqual(r.heel,['heel']);
+ });
  test('ground recovery carries knee bend into the next step and clears on a replay cut',()=>{
   const [first,end,cut]=run(`(()=>{
    window.setup(714,75,75,1);
@@ -341,7 +355,7 @@ if(!count){
  test('sliding defenders stay low on the supporting boot and forearm on both sides',()=>{
   const results=run(`(()=>{
    window.setup(714,75,75,1);
-   const p=pl(1,7),out=[];
+   const p=pl(1,7),out=[];window.__vr=0; // the one on the side
    for(const side of [-1,1])for(const speed of [0,5]){
     Object.assign(p,{vx:0,vy:speed/105000,walk:0,ph:1.6,x:.5,y:.5,g3:null});
     setPose(p,'slide',920,side);
@@ -351,7 +365,7 @@ if(!count){
      out.push([O.shorts[13],O['ft'+suffix][13],O['fa'+suffix][13]]);
     }
    }
-   return out
+   window.__vr=null;return out
   })()`);
   for(const [hip,boot,arm] of results)assert.ok(hip<.33&&boot<.13&&arm<.19,JSON.stringify(results));
  });
@@ -387,7 +401,8 @@ if(!count){
    window.setup(714,75,75,1);
    const p=pl(1,7),out=[];M.carrier=null;
    Object.assign(p,{vx:0,vy:0,walk:0,ph:0,x:.5,y:.5});
-   for(const pose of ['slide','fall'])for(const side of [-1,1]){
+   for(const [pose,vr,max] of [['slide',0,.9],['slide',1,1.6],['slide',2,2.0],['slide',3,1.6],['fall','trip',.9]])for(const side of [-1,1]){
+    window.__vr=vr;p.g3=null;
     setPose(p,pose,1000,side);
     let low=9,error=0,prev=0,jump=0;
     for(let i=0;i<=100;i++){
@@ -398,12 +413,12 @@ if(!count){
      if(i)jump=Math.max(jump,Math.abs(h-prev));
      prev=h;low=Math.min(low,h);
     }
-    out.push([low,prev,error,jump]);
+    out.push([low,prev,error,jump,max]);
    }
-   return out
+   window.__vr=null;return out
   })()`);
-  for(const [low,end,error,jump] of results){
-   assert.ok(low<.9&&end>2&&error<.001&&jump<.16,JSON.stringify(results));
+  for(const [low,end,error,jump,max] of results){
+   assert.ok(low<max&&end>2&&error<.001&&jump<.16,JSON.stringify(results));
   }
  });
  test('a high pass triggers anticipation, a single header and bent knees on landing',()=>{
