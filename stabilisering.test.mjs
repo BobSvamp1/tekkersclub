@@ -840,7 +840,7 @@ test('All store and reward packs use a shipped foil wrapper with the right count
       const html=run('packArt('+JSON.stringify(k)+','+big+')');
       assert.ok(html.includes('src="/'+path+'"'));
       assert.ok(html.includes(d.n+', '+d.c+' player'));
-      if(d.mini)assert.match(html,/MINI · 2 PLAYERS/);
+      if(d.mini)assert.match(html,/MINI<\/b><small>2 PLAYERS/);
     }
   }
 });

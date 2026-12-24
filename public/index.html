@@ -765,7 +765,7 @@ body{background:#05081a}
 .pxpk.charge .pxlift .pack.big{filter:drop-shadow(0 0 22px var(--glow)) drop-shadow(0 0 70px var(--glow)) brightness(1.15)}
 .pxpk.charge .pxseam{opacity:1;height:3px}
 @keyframes pxch{25%{transform:translate(var(--sh,2px),calc(var(--sh,2px)*-.5)) rotate(.6deg)}75%{transform:translate(calc(var(--sh,2px)*-1),calc(var(--sh,2px)*.5)) rotate(-.6deg)}}
-.pxpk.burst .pxlift{animation:pxbu .6s cubic-bezier(.2,.8,.2,1) forwards}.pxpk.burst .pxshadow{opacity:0}
+.pxpk.burst .pxshadow{opacity:0}
 @keyframes pxbu{0%{transform:translateY(0);opacity:1}25%{transform:translateY(-3vh) rotate(2deg);opacity:1}100%{transform:translateY(100vh) rotate(-12deg);opacity:0}}
 .px.black .pxbg,.px.black .pxbeam,.px.black .pxfloor{opacity:0;transition:opacity .15s}.px.black .pxlift .pack.big{filter:brightness(.2)!important}
 .px.flash::after{content:'';position:absolute;inset:0;z-index:5;background:radial-gradient(circle at 50% 42%,#fff,var(--glow) 40%,transparent 80%);animation:pxfla .8s ease-out forwards;pointer-events:none}
@@ -1060,10 +1060,36 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pk-gold{--k1:#fff4c2;--k2:#f2b83a;--k3:#8a5a06;--k4:#170f00;--kg:#ffd24a}
 .pk-prime{--k1:#ffc2d0;--k2:#ff2d55;--k3:#6d0018;--k4:#0e0010;--kg:#ff3b6b}
 .pack>.foil{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none}
-.pack>.foilTag{position:absolute;top:17%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#090e20;color:#fff;font:800 10cqw/1.2 var(--hd);padding:1cqw 5cqw;border:1px solid var(--k1);border-radius:1.5cqw}
+.pack>.foilTag{position:absolute;top:15%;right:-3%;width:36cqw;height:36cqw;display:grid;place-content:center;justify-items:center;gap:1.2cqw;transform:rotate(10deg);border-radius:50%;background:#fff;color:#0b1130;box-shadow:0 0 0 1.4cqw #0b1130,0 1.6cqw 4cqw rgba(0,0,0,.5);font-family:var(--hd);line-height:1}
+.pack>.foilTag b{font-weight:900;font-size:12.5cqw}.pack>.foilTag small{font:800 5.6cqw/1 var(--hd)!important;letter-spacing:.02em}
+/* light glides over the foil of the large pack */
+.pack>.sheen{position:absolute;inset:7% 1.6% 5.6%;overflow:hidden;pointer-events:none}
+.pack>.sheen::before{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:46%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10) 30%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.10) 70%,transparent);transform:translateX(-160%) rotate(16deg);animation:pksheen 4.4s .5s cubic-bezier(.45,0,.4,1) infinite}
+@keyframes pksheen{0%{transform:translateX(-160%) rotate(16deg)}46%,100%{transform:translateX(330%) rotate(16deg)}}
+/* the pack drops in and sways a little, so it reads as a thing and not a picture */
+.pxpk{perspective:900px;animation:pxdrop .62s cubic-bezier(.2,.9,.25,1.12) both}
+@keyframes pxdrop{0%{translate:0 -70vh;opacity:0}40%{opacity:1}100%{translate:0 0}}
+.pxpk:not(.open) .pxlift{animation:pxfl 3s ease-in-out infinite,pxsway 5.2s ease-in-out infinite}
+@keyframes pxsway{0%,100%{rotate:y -8deg}50%{rotate:y 8deg}}
+/* the cards inside: they rise out of the torn pack, a bit higher with every beat */
+.pkcards{position:absolute;inset:0;--rise:0;pointer-events:none}
+.pkcards i{position:absolute;left:10%;width:80%;top:9%;aspect-ratio:3/4.2;clip-path:polygon(50% 0,100% 7%,100% 88%,50% 100%,0 88%,0 7%);background:linear-gradient(160deg,#ffe08a,#b87a12 45%,#ffd564 70%,#8a5a06);transform:translateY(calc(var(--rise)*var(--up))) rotate(calc(var(--rise)*var(--tw)));transform-origin:50% 100%;transition:transform .34s cubic-bezier(.2,1.3,.4,1);opacity:0}
+.pkcards i::before{content:'TC';position:absolute;inset:1.6%;display:grid;place-items:center;padding-bottom:74%;clip-path:inherit;font:900 italic 46px/1 var(--hd);color:#ffc83d;background:repeating-linear-gradient(45deg,rgba(255,200,61,.13) 0 4px,transparent 4px 12px),linear-gradient(160deg,#2b3d92,#0b1234 70%)}
+.pkcards i:nth-child(1){--up:-34%;--tw:-8deg}.pkcards i:nth-child(2){--up:-34%;--tw:8deg}.pkcards i:nth-child(3){--up:-52%;--tw:0deg}
+.pxpk.open .pkcards i{opacity:1}
+.pxpk.burst .pkcards i{transition:transform .5s cubic-bezier(.3,0,.6,1),opacity .3s .18s;transform:translateY(-14%) scale(1.25);opacity:0}
+.pxpk.burst .pxlift{animation:none}.pxpk.burst .pkcut{animation:pxbu .6s cubic-bezier(.4,0,.8,.5) forwards}.pxpk.burst .pkmouth{opacity:0}
+.pxcap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 4vh + 60px);margin:0;text-align:center;font:800 clamp(19px,5.6vw,26px)/1.1 var(--hd);color:#fff;transition:opacity .3s}.pxcap span{color:var(--glow);filter:brightness(1.25)}
+.pxc:has(.pxpk.open) .pxcap{opacity:0}
+@media (max-height:480px){.pxcap{display:none}}
+/* several of the same pack are one pile */
+.st-o .pkpile{position:relative;width:86%}.st-o .pkpile .pack{width:100%}.st-o{padding-top:12px}.pkpile>em{position:absolute;left:-7px;top:-8px;z-index:2;min-width:30px;height:30px;padding:0 8px;display:grid;place-items:center;border-radius:15px;background:var(--gold);color:#141b33;font:800 17px/1 var(--hd);box-shadow:0 0 0 3px #0a1026}
+.pkpile.m::before{content:'';position:absolute;inset:0;transform:translate(6px,-5px) rotate(2.5deg);background:var(--bk) 0 0/100% 100%;filter:brightness(.5)}
+@media (prefers-reduced-motion:reduce){.pack>.sheen{display:none}.pxpk{animation:none}.pxpk:not(.open) .pxlift{animation:none}}
+.px.lite .sheen,:is(.dpw,.dmp) .foilTag small{display:none}
 .pxc>.pxhint{bottom:calc(env(safe-area-inset-bottom) + 4vh);font-size:clamp(12px,3.8vw,16px)}
 .pxpk:not(.open) .pkcut:after{content:'';position:absolute;top:var(--tl);left:2%;right:2%;border-top:1px dashed #ffffffab}
-@media (prefers-reduced-motion:reduce){.pxpk.burst .pxlift{opacity:0}.pkguide{animation:none}}
+@media (prefers-reduced-motion:reduce){.pxpk.burst .pkcut{opacity:0}.pkguide{animation:none}}
 .plk .pack{filter:grayscale(.9) brightness(.45)}
 /* tearing */
 .pkcut{position:relative;clip-path:inset(var(--tl) -40% -40% -40%)}
@@ -1074,7 +1100,7 @@ body.gated #app,body.gated #tour{visibility:hidden}
 .pkguide{position:absolute;left:6%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px var(--glow);z-index:5;pointer-events:none;animation:pkg 1.8s ease-in-out infinite}
 @keyframes pkg{0%{left:8%;opacity:0}12%{opacity:1}80%{left:92%;opacity:1}100%{left:92%;opacity:0}}
 .pkstrip.fly{transition:transform .75s cubic-bezier(.3,.6,.2,1),opacity .75s;opacity:0}
-.pxpk.open .pkmouth{transform:scaleX(1)!important;height:6px;box-shadow:0 0 18px 6px var(--glow),0 -20px 60px 18px var(--glow)}
+.pxpk.open .pkmouth{transform:scaleX(1)!important;height:5px;box-shadow:0 0 14px 4px var(--glow),0 -8px 40px 6px color-mix(in srgb,var(--glow) 60%,transparent)}
 .pxhint::before{transform:rotate(45deg);display:inline-block;margin:0 10px 0 0;vertical-align:middle;width:10px;height:10px}
 .pxhint{padding:0 24px}
 
@@ -1921,8 +1947,9 @@ function nmFit(t,w){t=String(t||'').toUpperCase();let k=NMW.get(t);if(k===undefi
 const mini=(p,ch,stats=miniStats(p))=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span${nmFit(p.last,5.35)}>${esc(p.last)}</span></div><div class="key-stats">${stats.map(([label,value])=>`<span><b>${value}</b><small>${label}</small></span>`).join('')}</div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* Foil wrappers share the same top seam across all pack sizes. */
 const packArt=(k,big=false)=>{
- const d=PACKS[k],a=d.art||k,count=d.c+' player'+(d.c===1?'':'s'),tag=d.mini?'Mini · '+count:d.c===1||big?count:'';
- return '<div class="pack pk-'+a+(big?' big':'')+'" role="img" aria-label="'+esc(d.n)+', '+count+'"><img class="foil" src="/packs/'+a+'.webp" alt="'+esc(d.n)+'" draggable="false">'+(tag?'<span class="foilTag">'+tag.toUpperCase()+'</span>':'')+'</div>';
+ const d=PACKS[k],a=d.art||k,count=d.c+' player'+(d.c===1?'':'s'),tag=d.mini?'<b>MINI</b><small>'+count.toUpperCase()+'</small>':d.c===1?'<b>1</b><small>PLAYER</small>':'',f='/packs/'+a;
+ /* the sharp picture is only fetched for the one shown large */
+ return '<div class="pack pk-'+a+(big?' big':'')+'" role="img" aria-label="'+esc(d.n)+', '+count+'"><img class="foil" src="'+f+'.webp"'+(big?' srcset="'+f+'.webp 380w, '+f+'-2x.webp 760w" sizes="236px" style="background:url('+f+'.webp) 0 0/100% 100%"':'')+' alt="" draggable="false">'+(big?'<i class="sheen"></i>':'')+(tag?'<span class="foilTag">'+tag+'</span>':'')+'</div>';
 };
 /* swipe across the top of the pack to tear the strip off: the torn part folds up from the finger as one flap */
 function tearOpen(o,lift,F){return new Promise(res=>{
@@ -1943,7 +1970,7 @@ function tearOpen(o,lift,F){return new Promise(res=>{
   mouth.style.transformOrigin=d<0?'100% 50%':'0 50%';mouth.style.transform=`scaleX(${p.toFixed(3)})`;o.style.setProperty('--pull',p.toFixed(3))};
  paint();
  const spark=()=>{if(!F)return;const r=lift.getBoundingClientRect(),x=r.left+(dir<0?W*(1-p):W*p),y=r.top+SH,c=getComputedStyle(o).getPropertyValue('--glow').trim()||'#fff';for(let i=0;i<3;i++)fxP(F,{x,y,vx:(Math.random()-.5)*.25,vy:-Math.random()*.25,g:.0006,dr:.98,r:1.2+Math.random()*1.6,tr:10,life:300+Math.random()*300,col:Math.random()<.5?'#fff':c})};
- const fin=()=>{if(done)return;done=1;window.removeEventListener('resize',resize);window.removeEventListener('keydown',key,true);['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();
+ const fin=()=>{if(done)return;done=1;window.removeEventListener('resize',resize);window.removeEventListener('keydown',key,true);['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();cut.style.clipPath=`polygon(${jag(0,W).join(',')},${W*1.4}px ${SH+2}px,${W*1.4}px ${H*1.4}px,${-W*.4}px ${H*1.4}px,${-W*.4}px ${SH+2}px)`;
   SFX.tear();vib([20,20,40]);lift.closest('.pxpk').classList.add('open');const d=dir||1;
   peel.style.transition=flat.style.transition='transform .75s cubic-bezier(.3,.6,.2,1),opacity .75s';
   requestAnimationFrame(()=>{peel.style.transform=`translate(${d*W*.8}px,${-H*.5}px) rotate(${d*60}deg)`;peel.style.opacity='0'});
@@ -2124,7 +2151,7 @@ function clubCells(l,from){const CLN=from?9:24;if(from+CLN<l.length)requestAnima
 VIEWS.store=()=>{if(stab==='buy')return segS()+(ONLINE()?mkBuyOnline():mktBuyHTML());if(stab==='sell')return segS()+(ONLINE()?mkSellOnline():mktSellHTML());
  const K=Object.keys(PACKS).filter(k=>!PACKS[k].hide);if(!K.includes(PSEL))PSEL=K.filter(k=>unl(k)&&S.coins>=PACKS[k].price).pop()||K[0];
  return segS()+`<section class="st-m"><div class="st-t">${storeSel()}</div><div class="st-k">${K.map(k=>`<button class="st-p${k===PSEL?' on':''}${unl(k)?'':' plk'}" data-a="packS" data-v="${k}" aria-label="${esc(PACKS[k].n)}, ${fmt(PACKS[k].price)} coins">${packArt(k)}<b>${fmt(PACKS[k].price)}</b></button>`).join('')}</div></section>
- ${S.packs.length?`<h2 class="h">${S.packs.length===1?'One pack to open':S.packs.length+' packs to open'}</h2><div class="st-o">${S.packs.map((k,i)=>`<div>${packArt(k)}<button class="btn" data-a="openOwn" data-v="${i}">Open</button></div>`).join('')}</div>`:''}
+ ${S.packs.length?`<h2 class="h">${S.packs.length===1?'One pack to open':S.packs.length+' packs to open'}</h2><div class="st-o">${[...new Set(S.packs)].map(k=>{const n=S.packs.filter(x=>x===k).length;return`<div><div class="pkpile${n>1?' m':''}" style="--bk:url(/packs/${PACKS[k].art||k}.webp)">${packArt(k)}${n>1?`<em>${n}</em>`:''}</div><button class="btn" data-a="openOwn" data-v="${S.packs.indexOf(k)}">Open</button></div>`}).join('')}</div>`:''}
  ${dlyHTML()}`};
 let PSEL='';
 const PKT={bronze:'A cheap way to fill the bench and find your first chemistry links.',silver:'Solid players for the middle divisions.',gold:'Mostly gold players, and at least one of them rated 75 or higher.',prime:'The strongest pack in the store, with the best chance of an Icon.'};
@@ -3315,13 +3342,13 @@ async function openPack(k,cards){if(busy)return;busy=true;
  const res=cards?cards.slice().sort((a,b)=>(P[b.id].tw!=null)-(P[a.id].tw!=null)||P[b.id].sp-P[a.id].sp||P[b.id].ovr-P[a.id].ovr):roll(k).map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}}),ids=res.map(x=>x.id),best=P[ids[0]];save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
  document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow',PKC[PACKS[k].art||k]||'#9fb8ff');$('#ov').append(o);
- o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift">${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxhint">${matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open'}</p></div>`;
+ o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><i></i></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint">${matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open'}</p></div>`;
  o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});const F=fxLayer(o),pk=o.querySelector('.pxpk'),lift=o.querySelector('.pxlift'),cx=()=>F.w/2,cy=()=>F.h*.44;
  const emb=0;if(S.fxLite)o.classList.add('lite');F.q=S.fxLite?.45:1;{let n=0,t0=performance.now();const m=t=>{n++;if(t-t0<900&&F.on)return requestAnimationFrame(m);if(n<34&&!S.fxLite){S.fxLite=1;save();o.classList.add('lite');F.q=.45}else if(n>=50&&S.fxLite&&!o._lt){o._lt=1}};requestAnimationFrame(m)}
  await tearOpen(o,lift,F);ac();
  o.querySelector('.pxhint').classList.add('off');pk.classList.add('charge');SFX.tear();vib(20);
  const TS=['bronze','silver','gold','prime','mythic'],seq=TS.slice(0,Math.max(1,TS.indexOf(bt==='totw'?'gold':bt)+1));
- const beats=walk?7:feat?5:4;for(let i=0;i<beats;i++){const c=PKC[seq[Math.min(seq.length-1,Math.floor(i/beats*seq.length+.001))]];o.style.setProperty('--glow',c);pk.style.setProperty('--sh',(2+i*1.6)+'px');SFX.thump(.3+i*.06);vib(15+i*6);fxImplode(F,cx(),cy(),c,10+i*6);await sleep(Math.max(150,520-i*60))}
+ const beats=walk?7:feat?5:4;for(let i=0;i<beats;i++){const c=PKC[seq[Math.min(seq.length-1,Math.floor(i/beats*seq.length+.001))]];o.style.setProperty('--glow',c);pk.style.setProperty('--sh',(2+i*1.6)+'px');o.querySelector('.pkcards').style.setProperty('--rise',((i+1)/beats).toFixed(2));SFX.thump(.3+i*.06);vib(15+i*6);fxImplode(F,cx(),cy(),c,10+i*6);await sleep(Math.max(150,520-i*60))}
  o.style.setProperty('--glow',col);
  if(walk){o.classList.add('black');SFX.thump(.8);vib(120);await sleep(900);o.classList.remove('black')}
  SFX.boom();SFX.tear();vib([40,30,90]);pk.classList.add('burst');o.classList.add('flash','shk');
