@@ -4877,6 +4877,8 @@ function g3Vary(p,st,pose,sp){if(typeof window!=='undefined'&&window.__vr!=null)
  if(pose==='stagger')return q&&q.pose==='slide'?go('o',[1,2,1]):f<-.2?go('b',[2,0]):go('s',[3,0,2]);
  if(pose==='fall')return f<-.2?go('b',['trip','fall']):go('s',['back2','trip','fall']);
  if(pose==='trap')return sp<1.7?go('n',[1,0]):go('r',[0,2,0]);
+ if(pose==='skill'){const k=p.e&&p.e.skill&&p.e.skill.k;return k==='cro'||k==='nut'?0:1}
+ if(pose==='drag')return go('d',[0,1]);
  if(pose==='kick'&&p.slot&&p.kickTo){const y=p.kickTo.style,[tl,tf]=R(p.kickTo.x,p.kickTo.y),a=Math.abs(Math.atan2(tl,tf));if(y==='short'&&a>2.15&&sp<5.5)return'heel';
   if(y==='shot'||y==='power'||y==='placed')return q&&d<1.9&&f>.2&&Math.abs(l)<f?'toe':q&&d<1.5?'fend':go('k',['hop',0])}
  return 0}
@@ -5135,6 +5137,7 @@ const mvE=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const MVK={power:['power','pwA','pwC','drive'],drive:['drive','drB','pwA'],pass:['pass','psB']},mvPick=(C,n,p,vr)=>{const L=(MVK[n]||[n]).filter(k=>C[k]),k=p.kickTo||{};return C[vr==='toe'||vr==='fend'?n:L[hsh(Math.round((k.x||0)*997)+Math.round((k.y||0)*991)*7+(p.k||0)*31)%L.length]]};
 /* a movement that has one moment that counts: that moment of the recording falls on the game's own */
 const mvBeat=(c,u,at,dur,back,on)=>u<at?c.hit-back*(1-u/at):c.hit+(u-at)*dur*on;
+const gkp=p=>p.slot===0&&!p.ref;
 /* what to play for this player right now. up: how much of the body above the hips follows the clip, lg: the legs */
 function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=sp/G3C.PS,X=st.mx||(st.mx={a:new Float32Array(62),b:new Float32Array(62),q:new Float32Array(62)}),Q=X.q,o=J.mv={q:Q,up:0,lg:0,k:1,ax:2,y:0,dl:0,st:.15,gait:0,key:(pose||'')+'|'+(st.mode||0)+(st.mode===1&&st.sd<0?'-':'')},ease=mvE;
  const vr=st.vr;if(pose==='kick'&&vr!=='heel'&&!(p.slot===0&&!p.ref&&p._hb)){const s=p.kickTo&&p.kickTo.style,n=s==='power'||s==='shot'||s==='clear'?'power':s==='loft'||s==='cross'?'loft':s==='short'||s==='placed'?'pass':'drive',c=mvPick(C,n,p,vr),hit=clamp((p.kickTo?.hit??105)/(p.pd||300),.15,.62),f=c.n/c.T,dur=(p.pd||300)/1000;
@@ -5150,6 +5153,10 @@ function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=
   /* a parry to the side at full reach, or off the ground with both fists */
   if((pose==='punch'||pose==='tip'||pose==='spread')&&C.gkP){if(p.pt<(st.gpt??1e9))st.gs=[((M.ball.x-p.x)*68*Math.cos(st.yaw)-(M.ball.y-p.y)*105*Math.sin(st.yaw))>=0?1:-1,M.ball.z*3.2];st.gpt=p.pt;const c=pose==='spread'?st.gs[1]>.65?C.gkS:null:C.gkP;if(c){const d=(p.pd||600)/1000,hi=pose!=='spread';mvAt(c,mvBeat(c,u,hi?.16:.22,d,.2,1.05)*c.n/c.T,Q,st.gs[0]<0);o.up=o.lg=1;o.y=Q[60];o.key='gk'+pose;J.roll=J.drop=0;J.lean=J.jb?J.jb.lean:J.lean;if(hi)J.air=1;return}}else st.gpt=null;
  }
+ /* the throw-in, recorded: up with the ball, held over the head while he looks for someone, bent back and whipped through. It leaves his hands at .53 */
+ if(pose==='throwin'&&C.tiB){const T=(st.thT||0)/1000,wait=!(p.pt>0),c=!wait?C.tiB:T<1?C.tiA:C.tiH;mvAt(c,(wait?c===C.tiA?T*c.T:now/1000*.8+p.k:mvBeat(c,u,.53,(p.pd||900)/1000,.52,1)-.04)*c.n/c.T,Q,false);o.up=o.lg=1;o.y=Q[60];o.key=c===C.tiB?'tiB':c===C.tiA?'tiA':'tiH';o.soft=wait?1:0;J.lean=J.jb?J.jb.lean:J.lean;J.roll=J.tw=0;return}
+ /* recorded celebrations. 4: arms wide to the stand. 5, 6: a run-up, a leap with a turn in the air, and he stands there. 7: down on his knees, arms in the air */
+ if(pose==='cheer'&&p.dd>=4&&C.ceO){const c=p.dd===4?C.ceO:p.dd===7?C.ceK:C.ceJ;mvAt(c,Math.min((p.pt||0)/1000*(p.dd===7?1.1:1),c.T-.04)*c.n/c.T,Q,p.dd===6||p.dd===4&&p.k%2===1);o.up=o.lg=1;o.soft=p.dd===4?1:0;o.y=Q[60];o.key='ce'+p.dd;o.cel=1;J.lean=J.jb?J.jb.lean:J.lean;J.roll=J.tw=J.drop=0;J.abL=J.abR=J.tuckL=J.tuckR=0;return}
  if(pose==='card'&&C.card){const c=C.card;mvAt(c,clamp(u*1.02,0,.999)*c.n,Q,false);o.up=o.lg=1;o.soft=1;o.y=Q[60];o.key='card';J.roll=0;J.lean=J.jb?J.jb.lean:J.lean;return}
  if(pose==='fall'){/* over the shoulder and up again, or the legs taken away from under him */
   if(vr==='trip'&&(p.pd||900)<=1500)return;if(st.fk==null||p.pt<(st.fpt||0))st.fk=vr==='fall'&&sp>1.6?'fall':'back2';st.fpt=p.pt;const c=C[st.fk],T=c.T,L=st.fk==='fall'?.86:.74,long=(p.pd||900)>1500,t=long?(u<.2?u/.2*L:u<.48?L+(u-.2)/.28*.10:L+.10+(u-.48)/.52*(T-L-.10)):Math.pow(u,.94)*T;mvAt(c,t*c.n/T,Q,p.dd<0);o.up=o.lg=1;o.y=Q[60];o.floor=1;return}
@@ -5178,6 +5185,11 @@ function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=
  o.y=Q[60];const free=1-(J.plantWeight||0),up=pose==='cheer'||pose==='hold'||pose==='throw'||p._hb||pose==='rue'||pose==='dejected'?0:!pose||pose==='trap'?1:.25;o.up=mv?0:up*(pose==='trap'?free:1);o.lg=mv?ease((v-1)/1)*(1-(pose==='lunge'?1:pose==='stagger'?vr===1?1:.55:pose==='barge'?0:.35)*Math.sin(Math.PI*u)):m*free;if(p.rowK)o.lg=Math.max(o.lg,p.rowK);o.arms=!pose;
  /* a goal against, a chance gone: face in the hands, hands on the hips, or arms thrown out */
  if((pose==='rue'||pose==='dejected')&&C.face){const c=pose==='rue'?C.what:p.k%5<3?C.hips:C.face,t=Math.min((p.pt||0)/1000,c.T-.06);mvAt(c,t*c.n/c.T,X.a,p.k%2===1);mvMix(Q,X.a,1,1,9);o.up=1;o.soft=1;J.lean=J.roll=J.tw=0;if(J.jb)J.jb.lean=J.jb.roll=J.jb.tw=0}
+ /* feints, recorded with a ball at the feet: a dropped shoulder, a step-over, the ball rolled under the sole. The quicker he is moving, the more the legs go on running */
+ {const c=C.drS&&!st.mode?pose==='body'?C.drF:pose==='stepover'?C.drS:pose==='drag'?vr?C.drT:C.drP:pose==='skill'?vr?C.drE:C.drC:null:null;
+  if(c){const w=ease(u/.16)*(1-ease((u-.74)/.26)),l=w*clamp(1.25-(v-1.5)/3.2,.35,1);mvAt(c,u*(c.T-.05)*c.n/c.T,X.a,p.dd>0);const y=Q[60]*(1-l)+X.a[60]*l;mvMix(Q,X.a,l,0,1);mvMix(Q,X.a,w,1,9);mvMix(Q,X.a,l,9,15);Q[60]=y;Q[61]*=1-l;o.y=y;o.up=1;o.lg=Math.max(o.lg*(1-w),l,m*(1-w)+w*.999);o.gait*=1-l;o.key='f'+pose;J.lean=J.jb?J.jb.lean:J.lean;J.roll=J.tw=0;J.drop=0}
+  /* with the ball at his feet a man runs lower and with his arms further out than one without */
+  const on=C.drR&&!pose&&!mode&&!gkp(p)&&M.carrier===p&&!M.held&&v>.6&&v<5?1:0;st.dr=clamp((st.dr||0)+(st.mvdt||0)*(on?3.5:-3.5),0,1);if(st.dr>0){mvAt(C.drR,now/1000*.7*C.drR.n/C.drR.T,X.a,p.k%2===1);mvMix(Q,X.a,ease(st.dr)*.42*(1-.6*ease((v-3)/2)),1,2);mvMix(Q,X.a,ease(st.dr)*.36*(1-.6*ease((v-3)/2)),3,9)}}
  /* the end of a kick lives on in the arms and shoulders while the legs run away */
  if(st.fol){const F=st.fol;if(pose&&pose!=='trap')st.fol=null;else{F.t+=st.mvdt||0;F.k-=(st.mvdt||0)/.42;if(F.k<=0||F.t>=F.c.T)st.fol=null;else{mvAt(F.c,F.t*F.c.n/F.c.T,X.a,F.m);mvMix(Q,X.a,ease(F.k)*(1-.55*ease((v-2)/3)),1,9);if(m<.6&&!pose){const h=kickThru(F.t-F.c.hit),j=F.m?9:12;mvTilt(X.a,j,-h*(1.1*F.pw-.45));mvTilt(X.a,j+1,-h*(1.0*F.pw-.4));mvMix(Q,X.a,ease(F.k)*(1-m),9,15);o.lg=Math.max(o.lg,ease(F.k)*(1-m/.6))}}}}
 }
@@ -6563,7 +6575,7 @@ const e2AimSee=C=>{if(e2h(C.jx,C.jy)>.22)C.aj={x:C.jx,y:C.jy,t:performance.now()
 function e2Act(E,o,c){const e=o.e;e.cd=(.2+Math.random()*.13)*(1-.4*e2Hard(o.side));
  if(c.k==='skill'){const a=e2At(o),pool=[['body',0],['step',60],['drag',68],['cro',70],['roul',76],['elas',82],['nut',80],['rain',87]].filter(([k,m])=>a.dri>=m),k=c.mv||pool[Math.floor(Math.random()*pool.length)][0],ok=Math.random()<c.ps;
   const heading=Math.atan2(34-e.x,e2gy(o.side)-e.y);
-  e.skill={k,t:E.t,D:c.D,ok,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?820:480,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
+  e.skill={k,t:E.t,D:c.D,ok,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?820:600,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
  if(c.k==='drib'){e.dd=[c.ux,c.uy];e.tx=e.x+c.ux*7;e.ty=e.y+c.uy*7;e.run=e2Press(o)<.4&&c.u>.05?1:0;e.jog=0;return}
  if(c.k==='hold'){const s=o.side,dir=e2dir(s);let bx=0,by=0;for(const r of e2Team(1-s)){const d=e2h(r.e.x-e.x,r.e.y-e.y);if(d<6){bx-=(r.e.x-e.x)/d;by-=(r.e.y-e.y)/d}}const l=e2h(bx,by);e.dd=l?[bx/l,by/l]:[0,dir];e.tx=e.x+e.dd[0]*3;e.ty=e.y+e.dd[1]*3;e.run=0;e.jog=1;e.cd=.22;return}
  const k={by:o,t:c.punt?.26:.11,...c};if(c.cross)k.cross=1;if(c.k==='shot'){const gk=e2GK(1-o.side),side=gk&&gk.e.x>34?-1:1,sd=c.aim!=null&&Math.abs(c.aim)>.3?Math.sign(c.aim):Math.random()<.78?side:-side;k.tx=34+sd*(E2C.GW-.5-Math.random()*1.0);k.tz=.25+Math.random()*Math.random()*1.9;k.ty=e2gy(o.side);if(c.aim!=null&&!c.pen){const X=e2ShotAim(o.side,E.ball.x,E.ball.y,c.aim,c.aimY||0);k.tx=X!=null?X:34+side*2.2;/* no direction at all: the open side */k.aimed=1}if(c.pw!=null&&!c.pen)k.tz=e2ShotZ(c.pw)+Math.random()*.25}
@@ -6961,31 +6973,34 @@ function e2CorAt(o,s,t){const gy=e2gy(s),dir=e2dir(s);if(o.m){const e=o.m.e,X=e.
    1: to the corner flag and down on his knees. 2: arms out like an aeroplane, swerving up the touchline. 3: past the corner flag with his fist in the air and along the stand.
    All three end by the crowd, never out in the middle.
    Then they all catch up with him */
-const CELT=7.9;
+const CELT=8.8;
 function e2Cel(E,D){const sc=D.scorer;if(!sc||sc.gone)return;const e=sc.e,cl=(v,a,b)=>e2cl(v,a,b);
- if(!D.cel){let c=1+Math.floor(Math.random()*3);if(c===M.celL)c=1+c%3;M.celL=D.cel=c}
+ if(!D.cel){let c=1+Math.floor(Math.random()*4);if(c===M.celL)c=1+c%4;M.celL=D.cel=c}
  if(!D.mates&&D.t>.12){const v=e2h(e.vx,e.vy),gy=D.cy<52.5?0:105,up=gy?-1:1;D.sx=Math.abs(e.x-34)>3?Math.sign(e.x-34):Math.random()<.5?-1:1;D.up2=up;D.h=v>1.5?Math.atan2(e.vx,e.vy):Math.atan2(D.sx,0);D.gy=gy;
   D.mates=e2Team(1-D.s).filter(p=>p!==sc&&p.slot&&!p.gone).sort((p,q)=>e2h(p.e.x-e.x,p.e.y-e.y)-e2h(q.e.x-e.x,q.e.y-e.y)).slice(0,6);
   /* those far out of the picture get a head start */for(const p of D.mates){const d=e2h(p.e.x-e.x,p.e.y-e.y);if(d>25){p.e.x=e.x+(p.e.x-e.x)*25/d;p.e.y=e.y+(p.e.y-e.y)*25/d}}}
- const T=D.t,stop=D.cel===1?4:5.7;
+ const T=D.t,cor=D.cel===1||D.cel===4,stop=cor?4:4.8;
  if(D.mates){
   if(!D.down){/* where he wants to go, and he turns there like a man at speed: in a curve */
-   let X,Y;if(D.cel===1){X=34+D.sx*30;Y=D.gy+D.up2*4.5;if(T<1&&Math.abs(e.x-X)<9)Y=D.gy+D.up2*16}
+   let X,Y;if(cor){X=34+D.sx*30;Y=D.gy+D.up2*4.5;if(T<1&&Math.abs(e.x-X)<9)Y=D.gy+D.up2*16}
    else if(D.cel===2){X=34+D.sx*30.5;Y=Math.abs(e.x-34)<20?D.gy+D.up2*12:e.y+D.up2*(Math.abs(e.y-D.gy)<30?14:0);if(Math.abs(e.y-D.gy)>=30)D.far=1}
    else{const W=[[27,3.5],[31,9],[31,21],[31,32]],q=D.wp||0,w=W[q];X=34+D.sx*w[0];Y=D.gy+D.up2*w[1];if(q<3&&e2h(X-e.x,Y-e.y)<7)D.wp=q+1}
    let w=Math.atan2(X-e.x,Y-e.y)-D.h;w=Math.atan2(Math.sin(w),Math.cos(w));const dt=T-(D.lt||T);D.lt=T;D.h+=cl(w,-3.6*dt,3.6*dt);
    const sw=D.cel===2&&T>1.5?.34*Math.sin((T-1.5)*2.6):0,h=D.h+sw;D.dx=Math.sin(h);D.dy=Math.cos(h);
    e.tx=cl(e.x+D.dx*(T>stop-.9?2.6:4.9),1.2,66.8);e.ty=cl(e.y+D.dy*(T>stop-.9?2.6:4.9),1.2,103.8);e.run=1;e.jog=0;
-   if(T>.35&&!D.arms){D.arms=1;setPose(sc,'cheer',9000,D.cel===1?3:D.cel===2?1:2)}
-   if(T>stop||D.far||D.cel===1&&T>1.4&&e2h(34+D.sx*32-e.x,D.gy-e.y)<9.5){D.down=T;if(D.cel===1){const v=cl(e2h(e.vx,e.vy),5.6,7);e.vx=D.dx*v;e.vy=D.dy*v;setPose(sc,'kneeslide',1900,1);dust(e.x/68,e.y/105,10,'rgba(120,160,90,.4)')}else{D.hx=cl(e.x+e.vx*.45,1.5,66.5);D.hy=cl(e.y+e.vy*.45,1.5,103.5)}}}
-  else{sc.yw=Math.atan2(D.dx,D.dy);if(D.cel!==1&&!D.up){e.tx=D.hx;e.ty=D.hy;e.run=0;e.jog=1}
-   if(T>D.down+(D.cel===1?1.75:.5)&&!D.up){D.up=T;e.tx=e.x;e.ty=e.y;setPose(sc,'huddle',9000,2)}if(D.up){e.run=0;e.jog=1}}}
+   if(T>.35&&!D.arms){D.arms=1;setPose(sc,'cheer',9000,cor?3:D.cel===2?1:2)}
+   if(T>stop||D.far||cor&&T>1.4&&e2h(34+D.sx*32-e.x,D.gy-e.y)<(D.cel===1?9.5:7.5)){D.down=T;if(D.cel===1){const v=cl(e2h(e.vx,e.vy),5.6,7);e.vx=D.dx*v;e.vy=D.dy*v;setPose(sc,'kneeslide',1900,1);dust(e.x/68,e.y/105,10,'rgba(120,160,90,.4)')}else{D.hx=cl(e.x+e.vx*.45,1.5,66.5);D.hy=cl(e.y+e.vy*.45,1.5,103.5)}}}
+  else{if(D.cel===1)sc.yw=Math.atan2(D.dx,D.dy);else if(!D.up){e.tx=D.hx;e.ty=D.hy;e.run=0;e.jog=1;
+    /* he pulls up in front of the stand and lets them have it: arms wide, a leap with a turn, or down on his knees. The others wait with the pile until he is done */
+    if(!D.act&&(e2h(e.vx,e.vy)<(D.cel===3?2.8:2.2)||T>D.down+.6)){D.act=T;const f=Math.abs(e.x-34)>22?Math.atan2(D.sx,D.up2*-.25):Math.atan2(D.sx*.3,-D.up2),q=D.h-f,m=Math.atan2(Math.sin(q),Math.cos(q))>0?1:-1;/* in the recording he turns 115 degrees to the right */D.fc=D.cel===3?f+m*2:f;setPose(sc,'cheer',9000,D.cel===2?4:D.cel===4?7:m>0?5:6)}
+    sc.yw=D.fc??D.h}
+   if(T>(D.cel===1?D.down+1.75:D.act?D.act+(D.cel===2?1.7:D.cel===4?2.4:2):99)&&!D.up){D.up=T;e.tx=e.x;e.ty=e.y;setPose(sc,'huddle',9000,2)}if(D.up){e.run=0;e.jog=1}}}
  e.hug=1;if(T>.8&&!D.up)sc.tag={t:P[sc.id].last,c:'#ffd24a',life:200,mv:1};
  for(const p of M.pl){if(p.gone||p===sc)continue;const i=D.mates&&D.dx!=null?D.mates.indexOf(p):-1;
-  if(i<0){const[bx,by]=e2Base(p);p.e.tx=bx;p.e.ty=(by-52.5)*.7+52.5;p.e.run=0;p.e.jog=1;continue}
+  if(i<0){const[bx,by]=e2Base(p);p.e.tx=bx;p.e.ty=(by-52.5)*.7+52.5;p.e.run=0;p.e.jog=1;if(p.side===sc.side&&T>.5+(p.k%5)*.25){/* those too far away, and the keeper at the other end: arms in the air where they are */p.e.tx=p.e.x;p.e.ty=p.e.y;if(!p.arm2&&e2h(p.e.vx,p.e.vy)<1.2&&!p.pose){p.arm2=D;setPose(p,'cheer',2600+(p.k%3)*300,4)}else if(p.arm2&&p.arm2!==D)p.arm2=null}continue}
   let X,Y;if(!D.down){/* after him, spread out, shouting */const g=e2h(p.e.x-e.x,p.e.y-e.y),b=2+i*.9-Math.max(0,g-7)*.55,w=(i%2?1:-1)*(1.1+i*.35);X=e.x-D.dx*b-D.dy*w;Y=e.y-D.dy*b+D.dx*w;if(!p.pose&&i<4&&T>.8+i*.3)setPose(p,'cheer',2600,[3,1,2,3][i])}
-  else{if(!D.ring){/* each takes the place nearest to where he comes from */const f=Math.atan2(D.dx,D.dy),rel=q=>{const v=Math.atan2(q.e.x-e.x,q.e.y-e.y)-f;return Math.atan2(Math.sin(v),Math.cos(v))};D.ring=new Map([...D.mates].sort((p,q)=>rel(p)-rel(q)).map((q,k,L)=>[q,f-Math.PI+(k+.5)*2*Math.PI/L.length]))}const a=D.ring.get(p),r2=D.cel===1&&!D.up?1.25:1.02;X=e.x+Math.sin(a)*r2;Y=e.y+Math.cos(a)*r2}
-  X=cl(X,-2.6,70.6);Y=cl(Y,-2.6,107.6);const d=e2h(X-p.e.x,Y-p.e.y);p.e.hug=1;p.e.tx=X;p.e.ty=Y;p.e.run=d>1.6?1:0;p.e.jog=1;p.yw=D.down&&d<2.2?Math.atan2(e.x-p.e.x,e.y-p.e.y):null;if(d<.8&&D.down&&p.pose!=='huddle')setPose(p,'huddle',9000,1)}}
+  else{if(!D.ring){/* each takes the place nearest to where he comes from */const f=Math.atan2(D.dx,D.dy),rel=q=>{const v=Math.atan2(q.e.x-e.x,q.e.y-e.y)-f;return Math.atan2(Math.sin(v),Math.cos(v))};D.ring=new Map([...D.mates].sort((p,q)=>rel(p)-rel(q)).map((q,k,L)=>[q,f-Math.PI+(k+.5)*2*Math.PI/L.length]))}const a=D.ring.get(p),r2=D.up?1.02:D.cel===1?1.25:D.cel===4?1.5:2.2;X=e.x+Math.sin(a)*r2;Y=e.y+Math.cos(a)*r2}
+  X=cl(X,-2.6,70.6);Y=cl(Y,-2.6,107.6);const d=e2h(X-p.e.x,Y-p.e.y);p.e.hug=1;p.e.tx=X;p.e.ty=Y;p.e.run=d>1.6?1:0;p.e.jog=1;p.yw=D.down&&d<2.2?Math.atan2(e.x-p.e.x,e.y-p.e.y):null;if(d<.8&&(D.up||D.cel===1&&D.down)&&p.pose!=='huddle')setPose(p,'huddle',9000,1)}}
 function e2CelEnd(){for(const p of M.pl){p.yw=null;if(p.e)p.e.hug=0;if(p.pose==='huddle'||p.pose==='kneeslide'||p.pose==='cheer')p.pose=null}}
 function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')return;
  if(D.k==='goal'){/* celebration, replay, then everyone back for the kick-off */
@@ -7036,6 +7051,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  let ready=D.gkh||D.ru!=null||e2h(te.x-te.tx,te.y-te.ty)<.6;
  /* kick-off: nobody starts until both teams are back in their own halves (or it has taken far too long) */
  if(D.k==='ko'&&ready&&D.t<9){for(const p of M.pl){if(p.gone||p===tk)continue;const sg=Math.sign(e2oy(p.side)-52.5);if((p.e.y-52.5)*sg<-.2||(p.side!==D.s&&e2h(p.e.x-34,p.e.y-52.5)<9)){ready=false;p.e.run=1;p.e.jog=0}}}if(!ready){D.t=Math.min(D.t,D.wait*.6);return}
+ if(D.k==='throw'&&D.thr==null&&!D.ctlThrow&&!D.go){/* the ball goes up over his head as soon as he is there */tk.pose='throwin';tk.pd=900;tk.pt=0}
  if(D.t<D.wait||D.go)return;
  if(e2CtlOf(D.s)&&!D.ctlDone&&e2CtlSet(E,D,tk))return;
  if(!D.gkh&&!D.nr&&!e2RunUp(E,D,tk))return;
@@ -7043,7 +7059,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  if(D.k==='pen'){const c=Math.random(),side=Math.random()<.5?-1:1;e2PenKick(E,tk,c<.12?34+(Math.random()-.5)*1.2:34+side*(E2C.GW-.45-Math.random()*1.1),.25+Math.random()*1.5,null);return}
  if(D.k==='ko'){E.dead=null;E.own=tk;const m=D.mate||e2Team(D.s).find(p=>p!==tk&&p.slot>0);SFX.whistle(1);e2Act(E,tk,{k:'pass',mode:'g',to:m,tx:m.e.x+(e2oy(D.s)-52.5)*.12,ty:52.5+(e2oy(D.s)-52.5)*.1,d:5});return}
  if(D.k==='corner'){E.dead=null;E.own=tk;const r=Math.random(),ix=D.x<34?1:-1,f=r<.5?1:r<.8?.1:-.8;e2Swing(E,tk,34+ix*f*(4+Math.random()*3.5),e2gy(D.s)-e2dir(D.s)*(6.2+Math.random()*4.3));feed(M,`${nm(M,D.s,tk.slot)} swings in the corner.`,'fl');return}
- if(D.k==='throw'){setPose(tk,'throwin',900);E.dead.thr=E.dead.thr||E.t;if(E.t-E.dead.thr<.48){D.go=0;return}E.dead=null;E.own=tk;const c=e2SetPass(E,tk);const t=c?c:{to:null,tx:e2cl(tk.e.x+(tk.e.x<34?8:-8),3,65),ty:e2cl(tk.e.y+e2dir(D.s)*10,3,102)};E.kick={by:tk,t:0,k:'pass',mode:'l',throw:1,to:t.to,tx:t.tx,ty:t.ty};return}
+ if(D.k==='throw'){if(E.dead.thr==null){setPose(tk,'throwin',900);E.dead.thr=E.t}if(E.t-E.dead.thr<.48){D.go=0;return}E.dead=null;E.own=tk;const c=e2SetPass(E,tk);const t=c?c:{to:null,tx:e2cl(tk.e.x+(tk.e.x<34?8:-8),3,65),ty:e2cl(tk.e.y+e2dir(D.s)*10,3,102)};E.kick={by:tk,t:0,k:'pass',mode:'l',throw:1,to:t.to,tx:t.tx,ty:t.ty};return}
  if(D.direct){E.dead=null;E.own=tk;const xg=e2Xg(D.s,D.x,D.y)*.55;e2Act(E,tk,{k:'shot',xg});if(D.wall)D.wall.forEach(p=>setPose(p,'jump',520));return}
  /* goal kicks, keeper in hand, other free kicks: pick the best ball */
  E.dead=null;E.own=tk;const c=e2SetPass(E,tk);if(c){if(D.gkh&&c.d<32){e2Act(E,tk,{...c,throw:1,mode:'l'})}else if(D.gkh){e2Act(E,tk,{...c,punt:1,mode:'l'})}else e2Act(E,tk,c)}else{const k={k:'pass',mode:'l',to:null,tx:e2cl(34+(Math.random()-.5)*40,6,62),ty:e2cl(52.5+e2dir(D.s)*10,10,95),d:45};e2Act(E,tk,k)}}

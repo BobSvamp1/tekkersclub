@@ -545,7 +545,7 @@ if(!count){
   for(const k of h.bones)assert.ok(O.includes(k),k);
  });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<240*1024);
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<310*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
@@ -1163,10 +1163,10 @@ test('nobody can hold up a set piece for ever, live or not',()=>{
   assert.deepEqual(r,[1,1,1,1,1,1]);
 });
 test('after a goal the scorer runs off to celebrate, his team-mates gather round him, and all of it is over at the kick-off',()=>{
-  const r=run(`(()=>{const out=[];for(const cel of[1,2,3])for(const s of[0,1])for(const[x,y]of[[30,9],[63,6],[34,24]]){window.setup(50+s,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);const q=pl(s,9);E.dead=null;E.kick=null;E.pass=null;E.shot=null;q.pose=null;q.e.x=x;q.e.y=s?105-y:y;E.lt=q;E.lts=s;E.chain=[];E.ball.y=e2gy(s);e2Goal(E,s,35);const D=E.dead;D.cel=cel;
+  const r=run(`(()=>{const out=[];for(const cel of[1,2,3,4])for(const s of[0,1])for(const[x,y]of[[30,9],[63,6],[34,24]]){window.setup(50+s,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);const q=pl(s,9);E.dead=null;E.kick=null;E.pass=null;E.shot=null;q.pose=null;q.e.x=x;q.e.y=s?105-y:y;E.lt=q;E.lts=s;E.chain=[];E.ball.y=e2gy(s);e2Goal(E,s,35);const D=E.dead;D.cel=cel;
    let slid=0,run=0,fast=0,px=null,py,ring=0,sep=99,ko=0;for(let i=0;i<60*20;i++){e2Tick(1000/60,i*16.7);const sc=D.scorer;if(sc.pose==='kneeslide')slid=1;if(E.dead===D){if(px!=null){const d=e2h(sc.e.x-px,sc.e.y-py);run+=d;if(d>.35)fast=1}px=sc.e.x;py=sc.e.y}if(E.dead===D){const L=M.pl.filter(p=>p.pose==='huddle'&&p!==sc);if(L.length>ring)ring=L.length;if(D.up&&D.t>D.up+1.4&&L.length)sep=Math.min(sep,...L.map(p=>e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)))}else{ko=E.dead?E.dead.k==='ko':1;break}}
-   out.push([slid===(cel===1?1:0),run>(cel===1?5:16)&&!fast,ring>=2,sep>.3&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
-  assert.deepEqual(r,Array(18).fill([true,true,true,true,true,true]));
+   out.push([slid===(cel===1?1:0),run>(cel===1||cel===4?5:16)&&!fast,ring>=2,sep>.3&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
+  assert.deepEqual(r,Array(24).fill([true,true,true,true,true,true]));
 });
 test('penalties, free kicks, corners and goal kicks are taken with a run-up',()=>{
   const r=run(`(()=>{const out=[];for(const ctl of[0,1])for(const[k,x,y]of[['pen',34,11],['fk',26,24],['fk',30,60],['corner',.6,.6],['gk',28,99.5]]){window.setup(61,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<100;i++)e2Tick(1000/60,0);E.dead=null;E.own=null;E.shot=null;E.kick=null;M.ctl=ctl?{jx:0,jy:0,me:null,press:null,mode:''}:null;e2Restart(k,0,x,y);const D=E.dead;let far=0,v=0,t0=null,ball=1;
@@ -1323,6 +1323,11 @@ test('a direct free kick: the wall stands in a straight line, your own men leave
  assert.ok(r[0]>=9,JSON.stringify([...r]));assert.deepEqual([...r].slice(1),[0,0,0,0]);
 });
 test('a goal is celebrated by the crowd, not out in the middle among the opponents',()=>{
- const r=run(`(()=>{const out=[];for(let i=0;i<18;i++){window.setup(80+i,78,78,1);const E=M.e2,p=pl(0,9);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.celL=1+i%3;p.e.x=[34,41,25,48,20,36][i%6];p.e.y=[8,14,20][i%3];p.e.vx=0;p.e.vy=-5;E.own=null;E.kick=null;E.dead={k:'goal',t:0,s:1,cy:0,scorer:p};for(let j=0;j<60*6;j++){E.dead.t=Math.min(E.dead.t,7);e2Tick(1000/60,j*16);if(!E.dead||E.dead.k!=='goal')break}out.push([E.dead&&E.dead.cel,Math.round(p.e.x),Math.round(p.e.y)])}return out})()`);
+ const r=run(`(()=>{const out=[];for(let i=0;i<18;i++){window.setup(80+i,78,78,1);const E=M.e2,p=pl(0,9);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.celL=1+i%4;p.e.x=[34,41,25,48,20,36][i%6];p.e.y=[8,14,20][i%3];p.e.vx=0;p.e.vy=-5;E.own=null;E.kick=null;E.dead={k:'goal',t:0,s:1,cy:0,scorer:p};for(let j=0;j<60*6;j++){E.dead.t=Math.min(E.dead.t,E.dead.up?E.dead.up+1:99);e2Tick(1000/60,j*16);if(!E.dead||E.dead.k!=='goal')break}out.push([E.dead&&E.dead.cel,Math.round(p.e.x),Math.round(p.e.y)])}return out})()`);
  for(const[c,x,y]of r)assert.ok((x<11||x>57||y<7)&&y<46,JSON.stringify(r.map(q=>[...q])));
+});
+
+test('the computer throws the ball in once, and it leaves his hands as his arms come through',()=>{
+ const r=run(`(()=>{const out=[];for(let i=0;i<8;i++){window.setup(300+i,78,78,1);const E=M.e2;M.min=20;for(let j=0;j<120;j++)e2Tick(1000/60,0);E.dead=null;E.kick=E.pass=E.own=null;for(const q of M.pl)q.pose=null;e2Restart('throw',i%2,i%3?-.1:68.1,40);const D=E.dead,tk=D.taker;let up=0,back=0,at=null,l=0;for(let j=0;j<60*12;j++){e2Tick(1000/60,j*16.7);if(tk.pose==='throwin'){if(!tk.pt)up++;if(tk.pt<l)back++;l=tk.pt}if(E.pass&&at==null){at=(tk.pt||0)/900;break}}out.push([up>5,back,at>.4&&at<.68])}return out})()`);
+ assert.deepEqual(r,Array(8).fill([true,0,true]));
 });
