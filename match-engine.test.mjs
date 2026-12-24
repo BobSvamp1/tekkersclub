@@ -1210,3 +1210,13 @@ test('the keeper comes off his line and saves what is hit straight at him, a bet
    return [...rate(75,0),rate(75,.3)[0],rate(60,.3)[0],rate(90,.3)[0]]})()`);
   assert.ok(r[0]>.85,'straight '+r[0]);assert.ok(r[1]>2.5&&r[1]<4,'line '+r[1]);assert.ok(r[2]<r[0]);assert.ok(r[3]<r[2]&&r[2]<r[4],r.slice(2).join());
 });
+
+test('the whistle waits for the attack to be played out, but not for ever, and goes at once in midfield',()=>{
+ const r=run(`(()=>{const out=[];
+  const go=(half,y,keep)=>{window.setup(5,75,75,1);for(let i=0;i<120;i++)e2Tick(1000/60,i*17);const E=M.e2;E.dead=null;E.shot=null;E.kick=null;E.pass=null;E.half=half;E.st1=E.st2=1;E.stop=2;E.mt=(half===1?45:90)+2;M.min=Math.floor(E.mt);
+   const o=pl(0,9);const hold=()=>{E.own=o;o.pose=null;o.e.x=E.ball.x=30;o.e.y=E.ball.y=y;o.e.vx=o.e.vy=E.ball.vx=E.ball.vy=0;E.dead=null;E.shot=null;E.kick=null;E.pass=null};hold();let n=0;const done=()=>E.half!==half||M.over||E.dead&&/ht|ft/.test(E.dead.k);
+   for(;n<4000&&!done();n++){if(n<keep)hold();else if(n===keep){E.own=pl(1,5);E.own.e.x=E.ball.x=30;E.own.e.y=E.ball.y=20;E.dead=E.shot=E.kick=E.pass=null}else if(!E.dead){E.shot=E.kick=E.pass=null;E.own=pl(1,5);E.own.e.x=E.ball.x;E.own.e.y=E.ball.y=20}e2Tick(1000/60/E2C.SPD,n*17)}
+   return[n,+(E.half===half?E.mt:47).toFixed(1)]};
+  for(const h of[1,2])out.push(go(h,75,0+9999),go(h,20,300),go(h,20,9999));return out})()`);
+ for(const[mid,att,ever]of[r.slice(0,3),r.slice(3)]){assert.ok(mid[0]<80,'midfield '+mid);assert.ok(att[0]>300&&att[0]<380,'attack '+att);assert.ok(ever[0]>1200&&ever[0]<2100,'limit '+ever)}
+});

@@ -5937,15 +5937,23 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  E.rem+=Math.min(100,Math.max(0,dt))*.06*(M.speed||1)*E2C.SPD;
  while(E.rem>=1-1e-9){
-  E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal */if(!(E.dead&&E.dead.k==='ko'))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN));
+  E.rem-=1;E.t+=1/60;/* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal */if(!(E.dead&&E.dead.k==='ko'))E.mt+=90/(60*(M.ctl?E2C.PLAY:E2C.LEN))*(E.mt>=(E.half===1?45:90)+E.stop?.25:1);
   const mn=Math.floor(E.mt+1e-9);
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E);mkSave()}
- const live=E.shot&&!E.shot.done;if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
+ const live=!E.so&&E.mt>=(E.half===1?45:90)+E.stop&&!e2Time(E);if(!E.so&&E.half===1&&E.mt>=45+E.stop&&!E.dead&&!live){E.rem=0;e2Half(E);return}
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
   if(!M.paused){e2Mark(E);e2KeeperWait(E);e2Step(E,1/60)}
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
  }
  e2Sync(E);e2Anim(dt)}
+/* somebody is on his way to a goal: the ball in their last forty metres or so, or a break with hardly anyone left behind it */
+function e2Attack(E){const b=E.ball,o=E.own,q=E.pass;if(E.shot&&!E.shot.done||E.kick)return true;
+ if(!o&&!(q&&q.live))return Math.min(e2h(b.x-34,b.y),e2h(b.x-34,b.y-105))<26;
+ const s=o?o.side:q.s,gy=e2gy(s),d=Math.abs(b.y-gy);if(o&&o.slot===0)return false;if(d<42)return true;
+ return d<62&&e2Team(1-s).filter(p=>p.slot&&!p.gone&&Math.abs(p.e.y-gy)<d-1).length<=3}
+/* time is up: like any referee he lets the attack be played out, and blows when it has come to nothing. Not for ever, though */
+function e2Time(E){if(E.dead)return false;const h=E.half;if(!E.late||E.late.h!==h)E.late={h,t:E.t,c:E.t};const L=E.late,b=E.ball,box=Math.min(b.y,105-b.y)<20&&Math.abs(b.x-34)<24;
+ if(e2Attack(E))L.c=E.t;if(E.shot&&!E.shot.done)return false;return E.t-L.c>.7||E.t-L.t>(box?32:24)}
 function countMinutes(m,half){
  if(!m.opt?.clubTraining||m.min>(half===1?45:90))return;
  const minutes=m.minutes??={};
