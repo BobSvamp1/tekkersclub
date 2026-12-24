@@ -6155,6 +6155,8 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
    if(!cov){const rd=Math.min(dg-2.2,dg*.55+1.5),ux=(o.e.x-34)/dg,uy=(o.e.y-oy)/dg;e.tx=34+ux*rd;e.ty=oy+uy*rd;e.run=1;e.jog=0;p.e.rush=E.t;return}}
   /* set position: when they are attacking his goal he sits on his heels, weight forward, hands ready */
   if(o&&o.side!==s&&dg<28&&!E.dead&&(!p.pose||p.pose==='ready'))setPose(p,'ready',260);
+  /* they are within range: he comes off his line and stands between the ball and the middle of the goal, so there is less of it to aim at */
+  if(o&&o.side!==s&&dg<30&&!E.dead){const dep=e2cl(3.5-Math.abs(dg-17)*.07,1.4,3.5),ux=(b.x-34)/Math.max(dg,1),uy=Math.abs(b.y-oy)/Math.max(dg,1);e.tx=34+e2cl(ux*dep*1.1,-2.9,2.9);e.ty=oy+dir*Math.max(.9,uy*dep);e.jog=1;e.run=0;return}
   const dep=e2cl(dg*.09,1,att?10:5),k=dep/Math.max(dg,1);e.tx=34+(b.x-34)*Math.min(.5,k*1.2);e.ty=oy+dir*dep;e.jog=1;e.run=0;return}
  const bo=Math.abs(b.y-oy),L=e2cl(bo*(att?.55:.48)+(att?9:-6)+mb,11,att?52:38),depth=e2cl((75-sl.y)/58,0,1.05)*(att?36:30),fromOwn=L+depth;
  let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=att?34+(xs/100*68-34)*1.14+(b.x-34)*.12:34+(xs/100*68-34)*.78+(b.x-34)*.34;
@@ -6492,7 +6494,7 @@ function e2Launch(E,k){const c0=k.k,rk=E.rsK;E.rsK=null;const o=k.by,b=E.ball,a=
 /* how the striker hits it: laces for a power shot, side-foot curl for a placed finish, or a plain strike */
 function e2ShotStyle(o,k){if(k.head)return'shot';const a=e2At(o),b=M.e2.ball,d=e2h(k.tx-b.x,k.ty-b.y);if(d>20&&a.sho+a.phy>150)return'power';if(a.sho>=80&&d>12)return'placed';return d>18?'power':'shot'}
 /* your own shots: how much of the spread is left, and how much better the keeper reads them, so that aiming decides more than luck */
-const AIM_E=.55,AIM_K=.38;
+const AIM_E=.55,AIM_K=.62,AIM_G=.012,AIM_S=1.9;
 function e2ShotStart(E,k,a,press){const o=k.by,b=E.ball,s=o.side,d=e2h(k.tx-b.x,k.ty-b.y),pw=!k.head&&d>20&&a.sho+a.phy>150,fin=!k.head&&!pw&&a.sho>=80&&d>12;
  const kp=k.pw!=null?k.pw:null,v=k.head?11+a.phy/100*5:(19+a.sho/100*11+(a.phy>80?2:0))*(pw?1.12:1)*(kp!=null?.7+.52*kp:1),errA=((k.head?.05:.009)+Math.pow((100-a.sho)/100,1.3)*.17+press*.03+d/700)*(kp!=null?(.75+.75*kp*kp)*(k.pen||k.set?1:1+press*.75+e2cl((e2h(o.e.vx,o.e.vy)-4.5)/3,0,1)*.45):1),an=e2rn()*errA*(1-.35*e2Hard(s))*(k.pen?.5:k.aimed?AIM_E*Math.max(.4,Math.abs(k.ty-b.y)/d):1),ux0=(k.tx-b.x)/d,uy0=(k.ty-b.y)/d,c=Math.cos(an),sn=Math.sin(an),ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c;
  const T=d/v,tz=Math.max(.1,k.tz+0+e2rn()*(.25+(100-a.sho)/100*.9+press*.3)*(k.pen?.5:k.aimed?.45:kp!=null?.6:1));b.vx=ux*v;b.vy=uy*v;b.vz=(tz-b.z)/T+.5*E2C.G*T;
@@ -6503,11 +6505,11 @@ function e2ShotStart(E,k,a,press){const o=k.by,b=E.ball,s=o.side,d=e2h(k.tx-b.x,
  SFX.kick(pw?2.2:1.6);{const nw=performance.now(),kf=e2cl((a.sho-55)/35,0,1);M.hitT=nw+(pw?95:60)*(.6+kf*.6);M.shkT=nw+320;M.shkA=(pw?6:3.5)*(.5+kf*.8);(M.rings=M.rings||[]).push({x:b.x/68,y:b.y/105,t:nw,k:(pw?1.5:1.1)*(.7+kf*.5)})}
  if(pw)psTag(o,'pow');else if(fin)psTag(o,'fin');ambLevel(.13);e2Plan(E)}
 /* the keeper sees where it is going and decides if he can get there */
-function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if(!gk)return;const F={ball:{...b}};let t=0,cr=null;
- for(;t<2.5;t+=.02){const y0=F.ball.y;e2Ball(F,.02);if((y0-gy)*(F.ball.y-gy)<=0){const f=(gy-y0)/(F.ball.y-y0||1);cr={x:F.ball.x-F.ball.vx*.02*(1-f),z:F.ball.z,t:t+.02*f};break}}
+function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if(!gk)return;const F={ball:{...b}};let t=0,cr=null,at=null;const ky=gk.e.y;
+ for(;t<2.5;t+=.02){const y0=F.ball.y;e2Ball(F,.02);/* where it passes him: standing further out means less ground to cover, but also less time */if(!at&&(y0-ky)*(F.ball.y-ky)<=0&&Math.abs(b.y-gy)>Math.abs(ky-gy)+1)at={x:F.ball.x,z:F.ball.z,t:t+.02};if((y0-gy)*(F.ball.y-gy)<=0){const f=(gy-y0)/(F.ball.y-y0||1);cr={x:F.ball.x-F.ball.vx*.02*(1-f),z:F.ball.z,t:t+.02*f};break}}
  if(!cr){sh.plan=null;return}const on=Math.abs(cr.x-34)<E2C.GW&&cr.z<E2C.GH;sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;
- const a=e2At(gk),rt0=.3-a.gk/100*.12,dist=Math.abs(cr.x-gk.e.x)+Math.max(0,cr.z-1.9)*.8,reach=.6+a.gk/100*.65+Math.max(0,cr.t-rt0)*(1.9+a.gk/100*3.6),sp=e2h(b.vx,b.vy),mg=reach-dist+.3*e2Hard(gs)+(sh.aimed?AIM_K:0),ps=1/(1+Math.exp(-(mg*1.3-1.05)))*(1-Math.max(0,sp-21)/32)*(sh.ty==='head'?1.08:1);
- sh.plan.ps=ps;sh.plan.save=Math.random()<ps;sh.plan.mo=(.7+Math.random()*.6);sh.plan.catch=sh.plan.save&&sp<22&&dist<1.2&&Math.random()<.55;sh.plan.rt=E.t+rt0;if(sh.pen)sh.plan.rt=E.t+.15;
+ const a=e2At(gk),rt0=.3-a.gk/100*.12,q=at||cr,dist=Math.abs(q.x-gk.e.x)+Math.max(0,q.z-1.9)*.8,reach=.6+a.gk/100*.65+Math.max(0,q.t-rt0)*(1.9+a.gk/100*3.6),sp=e2h(b.vx,b.vy),mg=reach-dist+.3*e2Hard(gs)+(sh.aimed?AIM_K+(a.gk-70)*AIM_G:0),ps=1/(1+Math.exp(-(mg*(sh.aimed?AIM_S:1.3)-(sh.aimed?1.05:1.65))))*(1-Math.max(0,sp-21)/32*e2cl(dist/1.5,.15,1))*(sh.ty==='head'?1.08:1);
+ sh.plan.ps=ps;sh.plan.save=Math.random()<ps;sh.plan.mo=(.7+Math.random()*.6);sh.plan.catch=sh.plan.save&&(sp<22&&dist<1.2||sp<27&&dist<.6)&&Math.random()<.55;sh.plan.rt=E.t+rt0;if(sh.pen)sh.plan.rt=E.t+.15;
 }
 /* Direct a stretched save outside the post. A central block can still rebound. */
 function e2Parry(b,gy,side){

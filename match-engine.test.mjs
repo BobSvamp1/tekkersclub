@@ -1204,3 +1204,9 @@ test('a shot goes where the stick points, and good shooters are closer to it',()
   assert.ok(Math.abs(r[0])<.01);assert.ok(r[1]>1&&r[1]<2.2);assert.ok(r[2]>3&&r[2]<3.5);assert.ok(Math.abs(r[2]+r[3])<.01);
   assert.ok(Math.abs(r[4])<.3);assert.ok(r[5]>2.5);assert.equal(r[6],null);assert.ok(r[8]<.6&&r[7]<1.2&&r[8]<r[7],r.slice(7).join());
 });
+
+test('the keeper comes off his line and saves what is hit straight at him, a better keeper saves more',()=>{
+  const r=run(`(()=>{const rate=(g,jx)=>{window.setup(7,75,g,1);for(let i=0;i<4000&&!M.e2;i++)tick(16,i*16);const E=M.e2,o=pl(0,9),gk=e2GK(1);let n=0,y=0;for(let i=0;i<500;i++){E.dead=null;E.shot=null;E.kick=null;M.pl.forEach(p=>{p.pose=null;p.e.vx=p.e.vy=0;if(p.slot){p.e.x=p.side?34:60;p.e.y=p.side?10:60}});o.e.x=34;o.e.y=17;E.own=o;Object.assign(E.ball,{x:34,y:17,z:0,vx:0,vy:0,vz:0});e2Shape(E,gk,0);gk.e.x=gk.e.tx;gk.e.y=y=gk.e.ty;e2Act(E,o,{k:'shot',xg:.2,pw:.6,aim:jx,aimY:-.8});const k=E.kick;E.kick=null;e2ShotStart(E,k,e2At(o),0);if(E.shot.plan)n+=E.shot.plan.save?1:0}return[n/500,y]};
+   return [...rate(75,0),rate(75,.3)[0],rate(60,.3)[0],rate(90,.3)[0]]})()`);
+  assert.ok(r[0]>.85,'straight '+r[0]);assert.ok(r[1]>2.5&&r[1]<4,'line '+r[1]);assert.ok(r[2]<r[0]);assert.ok(r[3]<r[2]&&r[2]<r[4],r.slice(2).join());
+});
