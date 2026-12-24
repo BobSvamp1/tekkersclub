@@ -1232,3 +1232,17 @@ test('thumb off the stick: nobody in your team goes in for a tackle, the man you
   o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TackleRes;e2TackleRes=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TackleRes=old;return n})()`);
  assert.equal(p,1);
 });
+test('thumb off the stick: the man you steer jogs slowly towards the ball',()=>{
+ const r=run(`(()=>{const out=[];for(const own of[1,0]){window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=p.side?3:65;p.e.y=p.side?8:100}}
+  o.e.x=34;o.e.y=60;o.e.vx=o.e.vy=0;q.e.x=34;q.e.y=44;E.dead=null;E.kick=null;E.pass=null;E.ball.x=34;E.ball.y=44;E.ball.z=E.ball.vx=E.ball.vy=E.ball.vz=0;M.ctl.me=o;let v=0;for(let i=0;i<90;i++){E.own=own?q:null;q.e.x=34;q.e.y=own?44:4;q.e.vx=q.e.vy=0;E.ball.x=34;E.ball.y=44;e2Ctl(E,0);e2Move(E,1/60);v=Math.max(v,Math.hypot(o.e.vx,o.e.vy))}
+  out.push(M.ctl.me===o,o.e.y<58&&o.e.y>50,v>1.5&&v<4.2)}return out})()`);
+ assert.deepEqual([...r],[true,true,true,true,true,true]);
+});
+test('your men bring a high ball down, and head it only when you pressed Pass or Shoot before it came; the computer heads as before',()=>{
+ const go=(press,y,side=0)=>run(`(()=>{let head=0,got=0,shot=0,first=null;for(let n=0;n<12;n++){window.setup(40+n,78,78,1);const E=M.e2,s=${side},p=pl(s,9),by=pl(s,7),Y=${y};M.ctl={jx:0,jy:0,me:null,press:null,mode:'att'};for(const q of M.pl){q.pose=null;q.e.skill=null;if(q!==p&&q.slot){q.e.x=3;q.e.y=60}}
+  p.e.x=34;p.e.y=s?105-Y:Y;p.e.vx=p.e.vy=0;E.dead=null;E.kick=null;E.own=null;E.shot=null;E.lt=by;E.lts=s;E.kickT=E.t-1;E.tid=(E.tid||1)+1;const b=E.ball;b.x=22;b.y=p.e.y;b.z=1.6;b.vx=12;b.vy=0;b.vz=5.1;E.pass={s,by,to:p,t:E.t,live:1,air:{x:34,y:p.e.y,t:E.t+1},off:null};
+  if(${JSON.stringify(press)})M.ctl.buf={k:${JSON.stringify(press)},t:E.t};let d=0;
+  for(let i=0;i<120&&!d;i++){E.t+=1/60;p.e.vx=p.e.vy=0;p.e.x=34;e2Ball(E,1/60);if(p.pose==='nod'||p.pose==='header')d=1;if(E.shot&&!E.shot.done)shot++;if(!d&&!E.own)e2Loose(E,1/60);if(p.pose==='nod'||p.pose==='header'){d=1;for(let j=0;j<30&&E.lt!==p;j++){E.t+=1/60;e2Ball(E,1/60);e2Loose(E,1/60)}if(E.shot&&!E.shot.done)shot++}if(E.own===p){got++;d=2}}if(d===1)head++}return [head,got,shot]})()`);
+ const none=go(null,10),mid=go(null,45),pass=go('a',45),pbox=go('a',10),shoot=go('b',9),ai=go(null,45,1);
+ assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[0]>=8,JSON.stringify(ai));
+});
