@@ -16,5 +16,7 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 /career.webp
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/looks.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 /match-*
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
