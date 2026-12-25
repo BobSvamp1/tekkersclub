@@ -1371,3 +1371,10 @@ test('your first touch: a good player kills the ball, a poor one lets a hard pas
  const r=run(`(()=>{const f=(ovr,v)=>{window.setup(400,ovr,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=E.pass=null;for(const o of M.pl)if(o!==q){o.e.x=2;o.e.y=o.slot*8}Object.assign(q.e,{x:34,y:52,vx:0,vy:0});Object.assign(E.ball,{x:33.6,y:52,z:0,vx:v,vy:0,vz:0});E.own=null;M.ctl={jx:0,jy:-1,me:q,press:null,mode:''};e2Gain(E,q,false);const x=q.e.ft?q.e.ft.x:0,k=q.trk;M.ctl=null;return[x,k]};return[f(90,20)[0],f(75,20)[0],f(58,20)[0],f(58,8)[0],f(58,20)[0],f(75,14)[1]]})()`);
  const m=JSON.stringify([...r]);assert.ok(r[0]===0&&r[1]>.1&&r[2]>r[1]&&r[3]<r[2]&&r[2]===r[4]&&r[2]<=1,m);assert.equal(r[5],3,m);
 });
+test('after taking a ball down he stands on from where the touch left his feet: no foot is dragged back',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out=[];
+  for(const[bx,by,py]of[[-3,-9,5],[0,-6,3],[0,-9,0]]){window.setup(400,78,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=null;const clear=()=>{for(const o of M.pl)if(o!==q){o.e.x=2+o.side*2;o.e.y=o.slot*8;o.e.vx=o.e.vy=0}};clear();Object.assign(q.e,{x:34,y:50,vx:0,vy:py});Object.assign(E.ball,{x:34-bx*.45,y:50+(py-by)*.45,z:0,vx:bx,vy:by,vz:0});E.own=null;E.lt=pl(0,5);E.pass={s:0,by:E.lt,to:q,t:E.t,live:1,mode:'g'};M.ctl={jx:0,jy:0,me:q,press:null,mode:''};
+   let t=1000,L=null,way=0,n=0;for(let i=0;i<130;i++){clear();e2Tick(1000/60/1.4,t);t+=11.9;const O=g3Rig(q,g3Pose(q,t,11.9)),W=['ftL','ftR'].map(k=>[O[k][12],O[k][14]]);if(E.own===q&&q.pose!=='trap'&&Math.hypot(q.e.vx,q.e.vy)<.1&&n++<40&&L)W.forEach((w,j)=>way+=Math.hypot(w[0]-L[j][0],w[1]-L[j][1]));L=W}M.ctl=null;out.push([n,+way.toFixed(2)])}MVLIB=null;return JSON.stringify(out)})()`));
+ for(const[n,w]of r)assert.ok(n>10&&w<.22,JSON.stringify(r));
+});

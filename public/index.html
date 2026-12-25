@@ -5058,7 +5058,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   (!live&&!pose&&(p.side?p.y:1-p.y)<.165&&p.x>.2&&p.x<.8));
  p._hb=hb||M.held===p;
  if(p._hb&&pose!=='hold'&&pose!=='throw'&&pose!=='throwin'&&pose!=='dive'&&pose!=='catchHigh'&&pose!=='scoop'&&pose!=='punt'){/* hugged to the chest while he walks or runs with it */J.al=-.16;J.ar=-.30;J.el=J.er=1.62;J.ab=.20;J.tuckL=J.tuckR=.42;J.abL=J.abR=0}
- if(touch)J.ikw*=1-J.plantWeight;
+ if(touch)J.ikw*=1-J.plantWeight;st.pwl=pose==='trap'?J.plantWeight||0:0;
  if(!st.mode&&!p.walk&&!p._ikOff&&sp>1.9&&(!pose||J.plant||pose==='cheer')){
   // Blend out as the support leg takes the weight of a shot or first touch.
   const w=(1-ikw)*(1-(J.plantWeight||0))*E(clamp((sp-1.9)/1.3,0,1));
@@ -5097,14 +5097,16 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
    if(st.hpT!=null){st.hpT+=st.mvdt/.36;if(st.hpT>=1)st.hpT=null;else{const w=Math.sin(Math.PI*st.hpT),Q=J.mv.q;J.mv.y+=.17*w;for(const j of[9,12])mvTilt(Q,j,-.55*w);for(const j of[10,13])mvTilt(Q,j,.75*w);J.mv.hop=w}}}else st.hpT=null;
   if(J.mv&&J.mv.floor){J.bp=J.br=0}}
  return J}
-function g3Feet(p,st,J,dt,sp,mx,mz){const PS=G3C.PS,yaw=st.yaw,cx=p.x*68,cz=p.y*105,lx=Math.cos(yaw),lz=-Math.sin(yaw),T=clamp(.42-.035*sp,.16,.42),ds=Math.min(.05,dt/1000),hw=(p.pose==='cheer'?.1+.085*clamp(1.5-sp*.5,0,1):.1+(st.al||0)*(p.slot===0&&!p.ref?.1:.045)*clamp(1.5-sp,0,1))*PS,/* a man celebrating stands wide */
+function g3Feet(p,st,J,dt,sp,mx,mz){const PS=G3C.PS,yaw=st.yaw,cx=p.x*68,cz=p.y*105,lx=Math.cos(yaw),lz=-Math.sin(yaw),T=clamp(.42-.035*sp,.16,.42)*(st.trpT>0?.58:1)/* after a touch the foot comes back in one quick step */,ds=Math.min(.05,dt/1000),hw=(p.pose==='cheer'?.1+.085*clamp(1.5-sp*.5,0,1):.1+(st.al||0)*(p.slot===0&&!p.ref?.1:.045)*clamp(1.5-sp,0,1))*PS,/* a man celebrating stands wide */
   /* f: share of a stride spent ahead of the hip; .5 = walking (one foot always down), lower = running (a flight phase between steps) */
   f=.5-.15*clamp((sp-2.5)/2.5,0,1),ideal=i=>{const sx=i?-1:1;return[cx+sx*lx*hw+mx*f*T,cz+sx*lz*hw+mz*f*T]};
  if(!st.ikOn||!st.ft){const src=st.fw||[[cx+lx*hw,0,cz+lz*hw],[cx-lx*hw,0,cz-lz*hw]];st.ft=[0,1].map(i=>{const id=ideal(i),far=Math.hypot(src[i][0]-id[0],src[i][2]-id[1])>1.2;return{x:far?id[0]:src[i][0],z:far?id[1]:src[i][2],sw:-1,fx:0,fz:0,tx:0,tz:0}});st.ikOn=1}
  const F=st.ft;
  for(let i=0;i<2;i++){const q=F[i];if(q.sw<0)continue;q.sw+=ds/T;const id=ideal(i),rem=T*Math.max(0,1-q.sw);q.tx=id[0]+mx*rem;q.tz=id[1]+mz*rem;if(q.sw>=1){q.x=q.tx;q.z=q.tz;q.sw=-1}}
+ /* taking a ball down: the feet are where the touch has put them. When it is over he stands on from there, instead of pulling the foot back to where it was before */
+ if(p.pose==='trap'&&(st.pwl||0)>.25&&st.fw){for(let i=0;i<2;i++){const q=F[i];q.x=st.fw[i][0];q.z=st.fw[i][2];q.sw=-1}st.trpT=.55}else if(st.trpT>0)st.trpT-=ds;
  /* lift the foot that has fallen furthest behind, once the other is down (running: once the other is well into its swing) */
- let best=-1,be=0;for(let i=0;i<2;i++){const q=F[i];if(q.sw>=0)continue;const id=ideal(i),e=Math.hypot(q.x-id[0],q.z-id[1]);if(e>2.5){q.x=id[0];q.z=id[1];continue}const o=F[1-i],can=o.sw<0||o.sw>(sp>4?.3:.88);if(can&&e>Math.max(.09,2*f*sp*T)&&e>be){be=e;best=i}}
+ let best=-1,be=0;for(let i=0;i<2;i++){const q=F[i];if(q.sw>=0)continue;const id=ideal(i),e=Math.hypot(q.x-id[0],q.z-id[1]);if(e>2.5){q.x=id[0];q.z=id[1];continue}const o=F[1-i],can=o.sw<0||o.sw>(sp>4?.3:.88);if(can&&e>Math.max(st.trpT>0&&sp<.8?.30:.09,2*f*sp*T)&&e>be){be=e;best=i}}
  if(best>=0){const q=F[best];q.fx=q.x;q.fz=q.z;q.sw=0;const id=ideal(best);q.tx=id[0]+mx*T;q.tz=id[1]+mz*T}
  const h=.06+.028*Math.min(8,sp);st.fp=F.map(q=>{if(q.sw<0)return[q.x,0,q.z,-1];const e=q.sw*q.sw*(3-2*q.sw);return[q.fx+(q.tx-q.fx)*e,Math.sin(Math.PI*q.sw)*h,q.fz+(q.tz-q.fz)*e,q.sw]})}
 /* two-bone leg: hip frame H (scaled), ankle target in world; returns [abduction, thigh, knee, foot] angles */
