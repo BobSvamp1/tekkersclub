@@ -2726,8 +2726,8 @@ function aiTac(sq,opp){const me=team(sq.xi,sq.f,1),op=team(opp.xi,opp.f,opp.me||
 function aiBench(t){if(t.bench&&t.bench.some(x=>x!=null))return t.bench.filter(x=>x!=null);const used=new Set(t.xi),r=t.rating||70;
  return['GK','CB','LB','CM','CAM','RW','ST'].map(pos=>{let b=null,bv=1e9;for(const p of P){if(used.has(p.id)||p.tw!=null)continue;const v=Math.abs(p.ovr-(r-2))+(p.pos===pos?0:NEAR[pos].includes(p.pos)?5:40)+R()*4;if(v<bv){bv=v;b=p}}used.add(b.id);return b.id})}
 function prepSide(t,o){const u=t.me||t.draft||t.lg;return Object.assign({},t,{xi:t.xi.slice(),bench:u?(t.bench||[]).filter(x=>x!=null):aiBench(t),tac:u?{...(t.tac||S.tac)}:aiTac(t,o),foc:t.foc?{...t.foc}:u?{...(S.focus||{})}:aiFocus(t)})}
-function newMS(a,b,live,opt){const M={opt,sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:opt&&opt.wx?opt.wx:live?['day','night','rain','snow'][wi([56,28,11,5])]:'day'};
- /* wx is the weather, and 'night' a clear night; tod the time of day: day, dusk or night */M.tod=opt&&opt.tod||(M.wx==='night'?'night':'day');
+function newMS(a,b,live,opt){const M={opt,sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:opt&&opt.wx?opt.wx:live?['day','dusk','night','rain','snow'][wi([38,18,28,11,5])]:'day'};
+ /* wx is the weather, and 'night' a clear night; tod the time of day: day, dusk or night *//* 'dusk' is drawn, or sent by a friend's phone, as one word: a dry match at sunset */const dk=M.wx==='dusk';if(dk)M.wx='day';M.tod=opt&&opt.tod||(M.wx==='night'?'night':dk?'dusk':'day');
  const mo=localDev&&live&&!(opt&&opt.wx)&&S.mod;if(mo){if(mo.tod)M.tod=mo.tod;if(mo.wx)M.wx=mo.wx==='clear'?'day':mo.wx;if(M.wx==='day'||M.wx==='night')M.wx=M.tod==='night'?'night':'day'}
  recalc(M);return M}
 function recalc(M){const ai=M.sq.map(t=>t.me||t.draft||t.lg?0:1),b=[0,1].map(s=>team(M.sq[s].xi,M.sq[s].f,ai[s],M.tc[s],M.mods[s].map((m,i)=>m*staF(M.sta[s][i])),M.sq[s].foc,s===0&&M.opt?.clubTraining&&M.sq[s].me?S.training:null));
@@ -8025,10 +8025,10 @@ function lvMsg(x){const L=LV;if(!L)return;let m;try{m=JSON.parse(x)}catch(e){ret
   if(m.t==='i'&&M&&M.ctl2)return lvInput(m)}}
 const lvIds=(a,n)=>Array.isArray(a)?a.slice(0,n).map(i=>Number.isInteger(i)&&P[i]?i:null):[];
 async function lvStart(){const L=LV;L.st=1;lvText(`<b>${esc(L.with)}</b> is here. Setting up…`);const d=await frFetch(L.with);if(LV!==L)return;if(!d)return lvFail('Could not load the teams');
- const A=me(),B=frTeam(d.team),wx=['day','night','rain'][wi([60,30,10])];lvSend({t:'start',wx,a:{xi:A.xi,f:A.f},b:{xi:B.xi,f:B.f}});lvBegin(A,B,d.team,wx)}
+ const A=me(),B=frTeam(d.team),wx=['day','dusk','night','rain'][wi([42,18,30,10])];lvSend({t:'start',wx,a:{xi:A.xi,f:A.f},b:{xi:B.xi,f:B.f}});lvBegin(A,B,d.team,wx)}
 async function lvGuestStart(m){const L=LV;if(L.st)return;L.st=1;const d=await frFetch(L.with);if(LV!==L)return;if(!d)return lvFail('Could not load the teams');const xa=lvIds(m.a&&m.a.xi,11),xb=lvIds(m.b&&m.b.xi,11);
  if(xa.length<11||xb.length<11||xa.concat(xb).some(i=>i==null)||!FORM[m.a.f]||!FORM[m.b.f])return lvFail('Could not load the teams');
- const A=Object.assign(me(),{xi:xb,f:m.b.f,bench:[]}),B=Object.assign(frTeam(d.team),{xi:xa,f:m.a.f,bench:[]});lvBegin(A,B,d.team,['day','night','rain','snow'].includes(m.wx)?m.wx:'day')}
+ const A=Object.assign(me(),{xi:xb,f:m.b.f,bench:[]}),B=Object.assign(frTeam(d.team),{xi:xa,f:m.a.f,bench:[]});lvBegin(A,B,d.team,['day','dusk','night','rain','snow'].includes(m.wx)?m.wx:'day')}
 function lvBegin(A,B,team2,wx){const L=LV;L.go=1;closeAll();frSet(team2);A.bench=[];B.bench=[];B.draft=1;const u=L.with;
  startMatch(A,B,{on:L.role?'guest':'host',wx,title:'Live · vs '+u,back:'friends'},r=>{frUnset();if(!L.role)api('friendly','POST',{username:u,ga:r.ga,gb:r.gb,live:1}).then(x=>{if(x.ok)FR.d=x.d});return{c:0,mode:'none',n:`Live match against ${u}. No coins at stake, just bragging rights.`}});
  M.on=L.role?'guest':'host';const b=M.el.querySelector('.pmx [data-a=pmGo]');if(b){b.textContent='Waiting for '+u;b.dataset.a='';b.classList.add('dis')}

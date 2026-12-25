@@ -1346,6 +1346,10 @@ test('the ball stays with the man who has it, yours and theirs, while he runs, t
  const m=JSON.stringify(r.map(q=>[...q]));assert.ok(r[0][0]>5000&&r[0][2]<1&&r[0][3]<1.4,m);assert.ok(r[1][0]>5000&&r[1][1]<.9&&r[1][2]<2&&r[1][3]<2.8,m);
 });
 test('weather and time of day: a saved match keeps both, and the test menu is not in the real game',()=>{
- const r=run(`(()=>{const a=aiTeam(CLUBS[0],70),b=aiTeam(CLUBS[1],70),f=o=>{const m=newMS(a,b,1,o);return[m.wx,m.tod]};S.mod={tod:'dusk',wx:'snow'};const q=[f({wx:'rain',tod:'night'}),f({wx:'night'}),f({wx:'day',tod:'dusk'})];let odd=0;for(let i=0;i<60;i++)if(f({})[1]==='dusk')odd++;const c=S.coins;ACT.modSet('tod:day');q.push([S.mod.tod,odd]);S.mod=null;return q})()`);
+ const r=run(`(()=>{const a=aiTeam(CLUBS[0],70),b=aiTeam(CLUBS[1],70),f=o=>{const m=newMS(a,b,1,o);return[m.wx,m.tod]};S.mod={tod:'dusk',wx:'snow'};const q=[f({wx:'rain',tod:'night'}),f({wx:'night'}),f({wx:'day',tod:'dusk'})];let odd=0;for(let i=0;i<200;i++)if(f({})[0]==='snow')odd++;odd=odd>40?1:0;const c=S.coins;ACT.modSet('tod:day');q.push([S.mod.tod,odd]);S.mod=null;return q})()`);
  assert.deepEqual(r.map(q=>[...q]),[['rain','night'],['night','night'],['day','dusk'],['dusk',0]]);
+});
+test('sunset comes up by itself in ordinary matches, always dry, and a match sent as sunset is one',()=>{
+ const r=run(`(()=>{const a=aiTeam(CLUBS[0],70),b=aiTeam(CLUBS[1],70),n={};for(let i=0;i<1500;i++){const m=newMS(a,b,1,{}),k=m.wx+'/'+m.tod;n[k]=(n[k]||0)+1}const d=newMS(a,b,1,{wx:'dusk'}),o=newMS(a,b,1,{wx:'day'});return[Object.keys(n).sort().join(),n['day/dusk']/1500,d.wx,d.tod,o.tod,wxName(d)]})()`);
+ assert.equal(r[0],'day/day,day/dusk,night/night,rain/day,snow/day');assert.ok(r[1]>.13&&r[1]<.23,r[1]);assert.deepEqual([...r].slice(2,5),['day','dusk','day']);assert.match(r[5],/Sunset/);
 });
