@@ -6658,6 +6658,8 @@ function e2Carry(E,o,dt,sp,fx,fy,control){
  const dx=b.x-e.x,dy=b.y-e.y,along=dx*fx+dy*fy,across=dx*fy-dy*fx;
  const gap=Math.hypot(dx,dy),rel=(b.vx-e.vx)*fx+(b.vy-e.vy)*fy;
  const age=E.t-(e.tapAt??-1);
+ /* it has run away from him: the grass takes the speed out of it until he is there, or he would follow it at the same pace for ever */
+ if(gap>.92&&b.z<.18){const v=e2h(b.vx,b.vy),to=Math.max(.8,sp-2.8);if(v>to){const q=Math.max(to,v-9*dt)/v;b.vx*=q;b.vy*=q}}
  const side=Math.abs(away)>.07?Math.sign(away):Math.abs(across)>.12?Math.sign(across):Math.sin(o.ph)>0?1:-1;
  if(age>=interval&&gap<.81&&along>-.29&&rel<.6&&b.z<.18){
   const reach=lead+.5*sp*dt;
@@ -6677,8 +6679,8 @@ function e2Carry(E,o,dt,sp,fx,fy,control){
 }
 /* The ball is led to a spot at his feet, never moved there. Sideways and from behind it can only gain on him as fast as a foot drags it, and a ball that
    has run on ahead of him slows down until he is there: it never comes rolling back by itself */
-function e2Lead(b,e,tx,ty,k,cap,dt){const w=1-Math.exp(-dt*k);let vx=(tx-b.x)*w/dt-e.vx,vy=(ty-b.y)*w/dt-e.vy;const r=e2h(vx,vy);if(r>cap){vx*=cap/r;vy*=cap/r}
- vx+=e.vx;vy+=e.vy;const sp=e2h(e.vx,e.vy);if(sp>1.2){const fx=e.vx/sp,fy=e.vy/sp,a=(b.x-e.x)*fx+(b.y-e.y)*fy,v=vx*fx+vy*fy,lo=sp*.45;if(a>.62&&v<lo){vx+=fx*(lo-v);vy+=fy*(lo-v)}}
+function e2Lead(b,e,tx,ty,k,cap,dt){/* seen from the player: his own speed is in b.vx, b.vy and is added by e2Ball */const w=(1-Math.exp(-dt*k))/dt;let vx=(tx-b.x)*w,vy=(ty-b.y)*w;const r=e2h(vx,vy);if(r>cap){vx*=cap/r;vy*=cap/r}
+ const sp=e2h(e.vx,e.vy);if(sp>1.2){const fx=e.vx/sp,fy=e.vy/sp,a=(b.x-e.x)*fx+(b.y-e.y)*fy,v=vx*fx+vy*fy,lo=-.6*sp;if(a>.9&&v<lo){vx+=fx*(lo-v);vy+=fy*(lo-v)}}
  b.x+=vx*dt;b.y+=vy*dt}
 const e2Near=(E,o,d)=>e2h(E.ball.x-o.e.x,E.ball.y-o.e.y)<d;
 function e2SkillBall(E,o,dt){
