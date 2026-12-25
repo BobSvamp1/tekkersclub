@@ -1989,7 +1989,7 @@ function tearOpen(o,lift,F){return new Promise(res=>{
   mouth.style.transformOrigin=d<0?'100% 50%':'0 50%';mouth.style.transform=`scaleX(${p.toFixed(3)})`;o.style.setProperty('--pull',p.toFixed(3))};
  paint();
  const spark=()=>{if(!F)return;const r=lift.getBoundingClientRect(),x=r.left+(dir<0?W*(1-p):W*p),y=r.top+SH,c=getComputedStyle(o).getPropertyValue('--glow').trim()||'#fff';for(let i=0;i<3;i++)fxP(F,{x,y,vx:(Math.random()-.5)*.25,vy:-Math.random()*.25,g:.0006,dr:.98,r:1.2+Math.random()*1.6,tr:10,life:300+Math.random()*300,col:Math.random()<.5?'#fff':c})};
- const fin=()=>{if(done)return;done=1;window.removeEventListener('resize',resize);window.removeEventListener('keydown',key,true);['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();cut.style.clipPath=`polygon(${jag(0,W).join(',')},${W*1.4}px ${SH+2}px,${W*1.4}px ${H*1.4}px,${-W*.4}px ${H*1.4}px,${-W*.4}px ${SH+2}px)`;
+ const fin=()=>{if(done)return;done=1;IN.tear=null;window.removeEventListener('resize',resize);window.removeEventListener('keydown',key,true);['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,k)=>o.removeEventListener(ev,[dn,mv,up,up][k]));p=1;paint();guide.remove();cut.style.clipPath=`polygon(${jag(0,W).join(',')},${W*1.4}px ${SH+2}px,${W*1.4}px ${H*1.4}px,${-W*.4}px ${H*1.4}px,${-W*.4}px ${SH+2}px)`;
   SFX.tear();vib([20,20,40]);lift.closest('.pxpk').classList.add('open');const d=dir||1;
   peel.style.transition=flat.style.transition='transform .75s cubic-bezier(.3,.6,.2,1),opacity .75s';
   requestAnimationFrame(()=>{peel.style.transform=`translate(${d*W*.8}px,${-H*.5}px) rotate(${d*60}deg)`;peel.style.opacity='0'});
@@ -2007,6 +2007,9 @@ function tearOpen(o,lift,F){return new Promise(res=>{
   if(p<.02){p=dir=0;paint()}guide.style.display=''};
  const resize=()=>{build();paint()};
  const key=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();fin()}};
+ /* with a pad: hold A, or push the stick to one side, and the strip comes off for as long as you do. Let go early and it falls back */
+ IN.tear={step(a,x,dt){if(done||x0!=null)return;const on=a||Math.abs(x)>.35;if(on){if(!dir)dir=x<-.35&&!a?-1:1;const v=a?1:x*dir;if(v>0){p=Math.min(1,p+dt/750*v);guide.style.display='none';paint();spark();const t=Math.floor(p*14);if(t>tick){tick=t;vib(6);noise(.045,{vol:.06+p*.05,fq:2200+t*180,q:.8,att:.004})}}if(p>=1)fin()}
+  else if(p>0){if(p>=.52)return fin();p=Math.max(0,p-dt/260);if(p===0){dir=0;tick=-1;guide.style.display=''}paint()}}};
  o.addEventListener('pointerdown',dn);o.addEventListener('pointermove',mv);o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
  window.addEventListener('resize',resize);window.addEventListener('keydown',key,true)})}
 const trophy=()=>`<svg viewBox="0 0 48 48" class="tro"><path class="f" d="M14 6h20v8c0 8-4.5 13-10 13S14 22 14 14Z"/><path class="s" d="M14 9H7c0 7 3.5 10 8 10M34 9h7c0 7-3.5 10-8 10" fill="none" stroke-width="3"/><path class="f" d="M21 27h6v6h-6ZM15 40c0-4 4-6 9-6s9 2 9 6v2H15Z"/><path d="M19 9v6c0 4 2 7 4 8" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/></svg>`;
@@ -2107,7 +2110,7 @@ function go(v){cur=v;document.body.dataset.v=v;if(v==='home'&&dlyOk()&&dlyState(
  el.innerHTML=VIEWS[v]();el.scrollTop=0;el.style.setProperty('--dx',dir*26+'px');el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
 var goPrev=null;
 function sheet(html){const d=document.createElement('div');d.className='sh';d.innerHTML=`<div class="shb" data-a="close"></div><div class="shp"><i class="grab"></i>${html}</div>`;$('#ov').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));return d}
-function tap(el,ms=1e9){return new Promise(res=>{let done=0,t;const f=()=>{if(done)return;done=1;el.removeEventListener('pointerdown',f);clearTimeout(t);res()};t=setTimeout(f,ms);setTimeout(()=>el.addEventListener('pointerdown',f),120)})}
+function tap(el,ms=1e9){return new Promise(res=>{let done=0,t;const f=()=>{if(done)return;done=1;if(IN.tap===f)IN.tap=null;el.removeEventListener('pointerdown',f);clearTimeout(t);res()};t=setTimeout(f,ms);setTimeout(()=>{if(done)return;el.addEventListener('pointerdown',f);IN.tap=f},120)})}
 
 const VIEWS={},ACT={};
 /* computer and controller: the keys that work on this screen, along the bottom edge */
@@ -3366,11 +3369,11 @@ function dragOpen(o,el,F){return new Promise(res=>{let y0=null,x0=0,dy=0,dx=0,do
   el.style.transition='transform .55s cubic-bezier(.2,1.7,.35,1)';el.style.transform='';if(halo){halo.style.transition='opacity .45s,transform .55s cubic-bezier(.2,1.7,.35,1)';halo.style.opacity='';halo.style.transform=''}if(leak){leak.style.transition='opacity .35s,transform .45s';leak.style.opacity='';leak.style.transform=''}
   if(p>.08){vib(10);tone(180,.06,{type:'sine',vol:.03})}};
  setTimeout(()=>{o.addEventListener('pointerdown',dn);o.addEventListener('pointermove',mv,{passive:false});o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up)},150)})}
-async function openPack(k,cards){if(busy)return;busy=true;
+async function openPack(k,cards){if(busy)return;busy=true;inNavOff();
  const res=cards?cards.slice().sort((a,b)=>(P[b.id].tw!=null)-(P[a.id].tw!=null)||P[b.id].sp-P[a.id].sp||P[b.id].ovr-P[a.id].ovr):roll(k).map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}}),ids=res.map(x=>x.id),best=P[ids[0]];save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
  document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow',PKC[PACKS[k].art||k]||'#9fb8ff');$('#ov').append(o);
- o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><div class="pkbest">${walk?'<i class="pkhot"></i>':card(best,'')}</div></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint">${matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open'}</p></div>`;
+ o.innerHTML=`<div class="pxbg"></div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><div class="pkbest">${walk?'<i class="pkhot"></i>':card(best,'')}</div></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint" data-h="tear">${pxHint('tear')}</p></div>`;
  o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});const F=fxLayer(o),pk=o.querySelector('.pxpk'),lift=o.querySelector('.pxlift'),cx=()=>F.w/2,cy=()=>F.h*.44;
  const emb=0;if(S.fxLite)o.classList.add('lite');F.q=S.fxLite?.45:1;{let n=0,t0=performance.now();const m=t=>{n++;if(t-t0<900&&F.on)return requestAnimationFrame(m);if(n<34&&!S.fxLite){S.fxLite=1;save();o.classList.add('lite');F.q=.45}else if(n>=50&&S.fxLite&&!o._lt){o._lt=1}};requestAnimationFrame(m)}
  lift.querySelector('.pkbest').style.fontSize=(lift.querySelector('.pack').offsetWidth*.08)+'px';
@@ -3454,7 +3457,7 @@ async function walkout2(o,F,p,col){const k=CLUBS[p.club],c=o.querySelector('.pxc
  /* out into the stadium: the lamps come on one by one, then the card lands */
  o.classList.add('flash');SFX.boom();W.m='stadium';W.man=null;await sleep(420);
  for(let i=0;i<4;i++){W.lamps[i]=1;SFX.thump(.5);tone(180+i*40,.12,{type:'square',vol:.03});vib(22);await sleep(i<3?230:320)}o.classList.remove('flash');
- c.innerHTML=`<div class="wkname" aria-hidden="true">${(esc(p.last)+' ').repeat(6)}</div><div class="pxwin"><div class="pxcard">${card(p,'')}<i class="pxsh"></i></div><b class="pxnm">${esc(p.first)} <span>${esc(p.last)}</span></b><p class="pxhint">Tap to continue</p></div>`;SFX.whoosh();await sleep(440);
+ c.innerHTML=`<div class="wkname" aria-hidden="true">${(esc(p.last)+' ').repeat(6)}</div><div class="pxwin"><div class="pxcard">${card(p,'')}<i class="pxsh"></i></div><b class="pxnm">${esc(p.first)} <span>${esc(p.last)}</span></b><p class="pxhint" data-h="tap">${pxHint('tap')}</p></div>`;SFX.whoosh();await sleep(440);
  W.shake=520;W.fire=1500;SFX.reveal();SFX.roar();vib([90,40,160]);o.classList.add('shk');setTimeout(()=>o.classList.remove('shk'),600);
  fxBurst(F,F.w/2,F.h*.45,F.q<1?60:150,[col,'#fff',col],1.5);for(const[r,l]of[[F.w,900],[F.w*.6,620]])fxP(F,{t:'ring',x:F.w/2,y:F.h*.45,r:40,R:r,lw:12,life:l,col});fxP(F,{t:'glow',x:F.w/2,y:F.h*.45,r:300,life:700,col});
  const conf=n=>{for(let i=0;i<n*(F.q||1);i++)fxP(F,{x:Math.random()*F.w,y:-20-Math.random()*F.h*.3,vx:(Math.random()-.5)*.08,vy:.05+Math.random()*.1,g:.00016,dr:.988,r:2+Math.random()*2.4,tr:26,life:2600+Math.random()*1400,col:[col,'#fff',k.c1||col][i%3]})};conf(60);
@@ -7380,7 +7383,8 @@ const SK_HOLD=180;
 function inUp(c){const C=M&&M.ctl;if(c==='c'&&C&&C.skD!=null){const n=performance.now(),long=n-C.skD>SK_HOLD;C.skD=null;C.skUp=long?0:n;C.press=long?'c3':'c';return}if(c!=='b'||!C||C.charge==null)return;C.pw=Math.max(.3,Math.min(1,(performance.now()-C.charge)/900));C.charge=null;C.press='b'}
 /* show the controls of whatever you are using */
 const IN_LB={key:{a:'J',b:'K',c:'L',p:'Esc'},gp:{a:'A',b:'B',c:'X',p:'☰'},ps:{a:'✕',b:'○',c:'□',p:'☰'}};
-function inDev(d){IN.dev=d;nuHints();if(!M||!M.el)return;const pad=M.el.querySelector('.pad');if(!pad)return;const L=IN_LB[d==='gp'&&IN.ps?'ps':d];M.el.dataset.dev=d;
+const pxHint=k=>{const g=IN.dev==='gp',a=IN.ps?'✕':'A';return k==='tear'?g?`Hold ${a} to tear it open`:matchMedia('(pointer:fine)').matches?'Drag across the top or press Enter':'Swipe across the top to tear it open':g?`Press ${a} to continue`:IN.dev==='key'?'Click or press Enter to continue':'Tap to continue'};
+function inDev(d){IN.dev=d;nuHints();document.querySelectorAll('.pxhint[data-h]').forEach(e=>{e.textContent=pxHint(e.dataset.h)});if(!M||!M.el)return;const pad=M.el.querySelector('.pad');if(!pad)return;const L=IN_LB[d==='gp'&&IN.ps?'ps':d];M.el.dataset.dev=d;
  pad.querySelectorAll('.pbt button').forEach(b=>{if(L)b.dataset.k=L[b.dataset.c];else delete b.dataset.k});const t=M.el.querySelector('[data-a=mpause]');if(t){if(L)t.dataset.k=L.p;else delete t.dataset.k}
  let h=pad.querySelector('.khint');if(d==='key'&&!h&&tipOnce('keys')){h=document.createElement('div');h.className='khint';h.textContent='Move with WASD or the arrow keys';pad.append(h)}else if(d!=='key'&&h)h.remove()}
 /* pause and carry on with the same button */
@@ -7397,7 +7401,8 @@ function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur(
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')&&(c==='Space'||c==='Enter'||c==='KeyJ')){e.preventDefault();if(!e.repeat)ACT.rskip();return}
  if((c==='KeyQ'||c==='KeyE')&&!e.repeat&&tabStep(c==='KeyQ'?-1:1)){e.preventDefault();return}
  if(c==='Enter'&&!e.repeat&&!M&&cur==='home'&&!(IN.nav&&IN.nav.isConnected)&&!document.querySelector('#ov>*,#tour,#gate')&&(!document.activeElement||document.activeElement===document.body)){const b=document.querySelector('#view [data-prim]');if(b){e.preventDefault();b.click();return}}
- if(c.startsWith('Arrow')){const d=IN_DIR[c];if(inNavMove(d[0],d[1]))e.preventDefault()}
+ if(IN.tap&&(c==='Enter'||c==='Space')){e.preventDefault();if(!e.repeat)IN.tap();return}
+ if(c.startsWith('Arrow')){const d=IN_DIR[c];if(d[1]&&!inList().length&&inScroll(d[1]*90)){e.preventDefault();return}if(inNavMove(d[0],d[1]))e.preventDefault()}
  else if(c==='Enter'&&IN.nav&&IN.nav.isConnected&&document.activeElement!==IN.nav){e.preventDefault();if(!e.repeat)IN.nav.click()}}
 function inKeyUp(e){const c=e.code;if(!IN.keys.delete(c))return;if(IN_DIR[c])inKeyStick();else inUp(IN_BT[c])}
 function inRelease(){IN.keys.clear();if(M&&M.ctl){M.ctl.jx=M.ctl.jy=0;M.ctl.charge=null;M.ctl.skD=null}}
@@ -7411,8 +7416,10 @@ function inFrame(){IN.frR=0;if(!IN.nav||inPlay()){if(IN.nav)inFocus(null);return
  else IN.lost=0;
  if(IN.nav.isConnected){const r=IN.nav.getBoundingClientRect(),st=IN.fr.style;IN.navP={x:r.left+r.width/2,y:r.top+r.height/2,a:IN.nav.dataset.a,v:IN.nav.dataset.v||''};st.display=r.width?'block':'none';st.transform=`translate(${r.left-4}px,${r.top-4}px)`;st.width=r.width+8+'px';st.height=r.height+8+'px'}
  IN.frR=requestAnimationFrame(inFrame)}
+/* what can be scrolled in the middle of the screen, the innermost first */
+function inScroll(d){let e=document.elementFromPoint(innerWidth/2,innerHeight/2);for(;e;e=e.parentElement){if(e.scrollHeight>e.clientHeight+4&&(e===document.scrollingElement||/auto|scroll/.test(getComputedStyle(e).overflowY))){const t=e.scrollTop;e.scrollTop+=d;if(e.scrollTop!==t)return true}}return false}
 function inNavOff(){inFocus(null)}
-function inNavStart(){const L=inList();const b=L.find(o=>o.el.matches('.btn.w'))||L.find(o=>o.el.matches('.btn'))||L.find(o=>!o.el.matches('.fsb'))||L[0];inFocus(b?b.el:null);return!!b}
+function inNavStart(){let L=inList();/* the buttons are further down than the screen reaches: bring them up */if(!L.length){const w=[...document.querySelectorAll('#ov button')].filter(e=>!e.disabled&&e.offsetParent).sort((a,b)=>b.matches('.btn')-a.matches('.btn'))[0];if(w){w.scrollIntoView({block:'nearest'});L=inList()}}const b=L.find(o=>o.el.matches('.btn.w'))||L.find(o=>o.el.matches('.btn'))||L.find(o=>!o.el.matches('.fsb'))||L[0];inFocus(b?b.el:null);return!!b}
 function inNavMove(dx,dy){const cur=IN.nav&&IN.nav.isConnected?inSeen(IN.nav):null;if(!cur)return inNavStart();
  const find=()=>{const c=inSeen(IN.nav)||cur;let best=null,bs=1e9;for(const o of inList()){if(o.el===IN.nav||IN.nav.contains(o.el)||o.el.contains(IN.nav))continue;const vx=o.x-c.x,vy=o.y-c.y,al=vx*dx+vy*dy;if(al<6)continue;const off=dx?Math.max(0,o.r.top-c.r.bottom,c.r.top-o.r.bottom):Math.max(0,o.r.left-c.r.right,c.r.left-o.r.right),sc=al+off*3+Math.abs(dx?vy:vx)*.35;if(sc<bs){bs=sc;best=o}}return best};
  let b=find();if(dy){/* nothing further on screen, or a long jump: let the list scroll first */let p=IN.nav.parentElement;while(p&&!(p.scrollHeight>p.clientHeight+4&&/auto|scroll/.test(getComputedStyle(p).overflowY)))p=p.parentElement;if(p&&(!b||!p.contains(b.el))){const t=p.scrollTop;p.scrollTop+=dy*Math.min(240,p.clientHeight*.5);if(p.scrollTop!==t){b=find()||b}}}
@@ -7429,6 +7436,10 @@ function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];i
  if(inPlay()){const C=M.ctl;C.jx=x;C.jy=y;if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
   if(hit(0))inDown('a');if(hit(1))inDown('b');if(off(1))inUp('b');if(hit(2)||hit(3))inDown('c');if(off(2)||off(3))inUp('c');if((hit(4)||hit(5))&&C.mode==='def')inDown('b');return}
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')){if(hit(0)||hit(1))ACT.rskip();return}
+ const dt=Math.min(50,now-(IN.padT||now));IN.padT=now;
+ if(IN.tear){/* the A that bought the pack does not tear it: it has to be pressed anew */if(hit(0))IN.tearA=1;if(!cur[0])IN.tearA=0;IN.tear.step(!!(cur[0]&&IN.tearA),Math.abs(x)>Math.abs(y)?x:0,dt);return}
+ if(IN.tap&&(hit(0)||hit(1))){IN.tap();return}
+ {const ry=g.axes[3]||0,list=Math.abs(y)>.5&&!inList().length;if(Math.abs(ry)>.25||list){inScroll((Math.abs(ry)>.25?ry:y)*dt*1.1);if(list)return}}
  /* menus: one step per push, repeats while held */
  const ax=Math.abs(x)>Math.abs(y)?Math.sign(x)*(Math.abs(x)>.5):0,ay=ax?0:Math.sign(y)*(Math.abs(y)>.5);
  if(ax||ay){if(!IN.navH||now>IN.navT){inNavMove(ax,ay);IN.navT=now+(IN.navH?130:380);IN.navH=1}}else IN.navH=0;

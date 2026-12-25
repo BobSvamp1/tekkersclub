@@ -1405,3 +1405,11 @@ test('the keeper picks the save after the shot, is on time, and his hands are at
  for(const s of[0,1]){assert.match(r['low'+s][0],/low/,m);assert.match(r['scoop'+s][0],/scoop/,m);assert.match(r['catch'+s][0],/catch/,m);assert.match(r['reach'+s][0],/reach/,m);assert.match(r['up'+s][0],/catchHigh|tip|punch/,m);assert.match(r['dive'+s][0],/dive/,m)}
  for(const k in r)assert.ok(r[k][1]>8&&r[k][2]<1.05,k+m);
 });
+test('packs and long dialogs can be used with nothing but a controller',()=>{
+ const src=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
+ const step=src.slice(src.indexOf('function inPadStep('),src.indexOf('function inPadLoop('));
+ /* the pack is asked before the menus, and the press that bought it does not open it */
+ assert.ok(step.indexOf('IN.tear.step(')>0&&step.indexOf('IN.tear.step(')<step.indexOf('inNavMove('));assert.match(step,/if\(hit\(0\)\)IN\.tearA=1/);assert.match(step,/IN\.tap&&\(hit\(0\)/);assert.match(step,/inScroll\(/);
+ const r=run(`(()=>{const d=IN.dev;IN.ps=0;IN.dev='gp';const a=[pxHint('tear'),pxHint('tap')];IN.dev='touch';const b=pxHint('tap');IN.dev=d;return[...a,b]})()`);
+ assert.deepEqual([...r],['Hold A to tear it open','Press A to continue','Tap to continue']);
+});
