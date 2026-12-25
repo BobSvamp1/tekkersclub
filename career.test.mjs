@@ -30,6 +30,7 @@ test('fifteen seasons: the divisions keep their level, squads stay whole, the cu
 });
 /* somebody who plays decently: runs at goal, passes on, asks for the ball and tackles when he is close */
 run(`globalThis.bot=(C,E,i,s)=>{const me=C.me,o=E.own;C.press=E.dead?(i%40?null:'b'):null;C.jx=C.jy=0;if(!me||E.dead)return;
+ /* without anything better to do he walks to his place */{const[x,y]=e2Base(me),dx=x+(E.ball.x-34)*.35-me.e.x,dy=y+(E.ball.y-52.5)*.45-me.e.y,d=Math.hypot(dx,dy);if(d>3){C.jx=dx/d*.7;C.jy=dy/d*.7}}
  if(o===me){const gx=34-me.e.x,gy=-me.e.y,l=Math.hypot(gx,gy)||1;C.jx=gx/l*.6+Math.sin(E.t)*.4;C.jy=gy/l;const h=E.t-(me.e.got||0);if(l<20&&h>.4)C.press='b';else if(h>1.3)C.press='a'}
  else if(o&&o.side===0){if(E.t-(s.c||-9)>2.5&&!e2IsOff(E,me)){C.press=me.e.y<40?'b':'a';s.c=E.t}}
  else if(o){const dx=o.e.x-me.e.x,dy=o.e.y+1-me.e.y,d=Math.hypot(dx,dy)||1;if(d<14){C.jx=dx/d;C.jy=dy/d}if(d<1.6&&E.t-(s.p||-9)>1.2){C.press='a';s.p=E.t}}};
@@ -89,4 +90,18 @@ test('careers from both earlier versions carry on, the save has one place for ea
  const w=born(9,1);let n=0;const G=new Set();for(const p of['ST','CB','CAM','RB']){w.pl[w.me].p=p;for(let t=0;t<40;t++)for(const s of[true,false]){const L=K.goalsFor(t,s);if(L.length!==3||new Set(L.map(String)).size!==3)n++;L.forEach(q=>{G.add(q[0]);const x={rat:9,g:2,a:2,won:9,ok:30,key:5,sh:6,w:1,over:1,ga:0};if(!K.glOk(q,x)||K.glOk(q,{rat:5,g:0,a:0,won:0,ok:0,key:0,sh:0,w:0,over:1,ga:2}))n++})}}
  return{out,n,G:G.size}`);console.log(JSON.stringify(r.out));
  for(const x of r.out){assert.ok(x.ok&&x.o&&!x.top&&x.hu===1&&x.tr&&x.ct&&x.again&&x.lg0===22&&x.m===5&&x.sp===undefined,JSON.stringify(x));assert.equal(x.ag,null)}assert.equal(r.n,0);assert.ok(r.G>=7);
+});
+
+/* his feet and yours: g(C,E,me) is the thumb */
+run(`globalThis.walk=(seed,g,sec=150)=>{const w=born(300+seed,seed%5,'CM');w.trust=95;w.pl[w.me].o+=8;K.next();K.kick();M.q.at(-1).fn();M.paused=0;const R={still:0,n:0,to:0,got:0,mate:0,opp:0};let wait=null,pr=null;for(let i=0;i<60*sec&&!M.over;i++){const E=M.e2,C=M.ctl;if(E.dead&&E.dead.k==='ht')break;C.jx=C.jy=0;C.press=E.dead?(i%40?null:'b'):null;const me=C.me;if(me&&!E.dead)g(C,E,me,i);const x=me&&me.e.x,y=me&&me.e.y,dd=!!E.dead,to=me&&E.pass&&E.pass.live&&E.pass.to===me&&!E.own;
+ if(to&&!wait)wait=E.t;if(wait&&(E.own||E.dead)){if(E.own){R.to++;R[E.own===me?'got':E.own.side?'opp':'mate']++}wait=null}
+ e2Tick(1000/60,1000+i*16.67);if(me&&!dd&&!M.e2.dead&&!to&&E.own!==me&&!C.jx&&!C.jy&&!e2Locked(me)){const d=e2h(me.e.vx,me.e.vy);pr=pr==null?0:pr+1;if(pr>50){R.n++;if(d>.6)R.still++}}else pr=null}CR.unload();M=null;return R}`);
+test('let go of the stick and he stands; a pass he has asked for can be met while you steer',()=>{
+ const r=J(`const none=walk(1,()=>{}),S={to:0,got:0,mate:0};for(const sd of[2,3,4,5])for(const k of[0,1]){const q=walk(sd*7+k,(C,E,me,i)=>{const o=E.own,b=E.ball,p=E.pass&&E.pass.live&&E.pass.to===me&&!o;if(p||o&&o.side===1){const dx=b.x-me.e.x,dy=b.y-me.e.y,l=Math.hypot(dx,dy)||1;C.jx=dx/l;C.jy=dy/l}else{C.jx=Math.sin(E.t*.8)*.8;C.jy=-.6}if(o===me&&E.t-me.e.got>1)C.press='a';else if(o&&o.side===0&&o!==me&&i%200===0)C.press='a'});S.to+=q.to;S.got+=q.got;S.mate+=q.mate}return{none,S}`);
+ assert.ok(r.none.n>500&&r.none.still/r.none.n<.06,JSON.stringify(r));assert.ok(r.S.to>=12&&r.S.got/r.S.to>.28&&r.S.mate/r.S.to<.3,JSON.stringify(r));
+});
+test('two cameras: with the ball, or with you and just as far away',()=>{
+ const r=J(`const w=born(400,1,'ST');w.trust=95;w.pl[w.me].o+=8;K.next();K.kick();M.q.at(-1).fn();M.paused=0;M.geo={W:390,H:780,dpr:1};M.cam={x:34,y:52,k:5};for(let i=0;i<120;i++)e2Tick(1000/60,9e4+i*16);const me=M.ctl.me;M.intro=M.preIntro=null;const go=()=>{M.e2.dead=null;me.x=.5;me.y=.62;M.ball.x=.3;M.ball.y=.3;for(let i=0;i<500;i++)camStep(16);return{k:M.cam.k,me:Math.hypot(M.cam.x-me.x*68,M.cam.y-me.y*105),ball:Math.hypot(M.cam.x-M.ball.x*68,M.cam.y-M.ball.y*105)}};
+ const n=1;const a=go();ACT.camMode();const b=go(),on=camMe();M.e2.dead={k:'corner',s:0,t:0};const off=camMe();ACT.camMode();CR.unload();M=null;return{n,a,b,on,off}`);
+ assert.ok(r.b.me<11&&Math.abs(r.a.k-r.b.k)<.2&&r.a.ball<r.b.ball&&r.on&&!r.off,JSON.stringify(r));
 });

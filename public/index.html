@@ -1627,6 +1627,7 @@ body.mdon #app,body.mdon #tour,body.mdon #cr,body.cron #app,body.cron #tour{visi
 .crg{margin-bottom:18px;padding:14px 16px;border-radius:10px;background:var(--p1);text-align:left;font-size:15px}.crg>div:first-child{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}.crg i{height:7px;border-radius:4px;background:#29324c;overflow:hidden}.crg s{display:block;height:7px;background:var(--gold)}.crg em{font-style:normal;font-weight:700;color:var(--acc)}.crg em.dn{color:#ff8a8a}.crg .ov{display:flex;align-items:baseline;gap:10px;margin-top:12px}.crg .ov strong{font:700 26px/1 var(--hd)}.crg .up{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:#d5dcee}
 @media(min-width:700px) and (max-aspect-ratio:1/1){.mdx i{font-size:22px;right:37%;top:6%}.mdx .c1{right:49%;top:9%}.mdx .c2{right:25%;top:9%}.mdt b{font-size:72px}.mdt em{font-size:20px}.mdt u{font-size:18px}.mdt{left:30px;bottom:26px}#md header{font-size:28px}}
 /* ---------- making your player ---------- */
+.camb{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);z-index:56;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:8px;background:rgba(9,14,28,.74);color:#fff;font:600 14px/1 var(--bd);opacity:0;pointer-events:none;transition:opacity .3s}.camb svg{width:19px;height:19px}.mx.ctlon.play .camb{opacity:1;pointer-events:auto}.mx:is(.cine,.intr,.cel) .camb,.mx:has(.rpl.on) .camb{opacity:0;pointer-events:none}@media(max-width:409px){.camb{top:calc(env(safe-area-inset-top) + 54px)}}
 .cs{flex:1;min-height:0;display:flex;flex-direction:column}.cs-v{position:relative;flex:none;height:38%;min-height:190px;background:#0e1426;overflow:hidden}.cs-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .cs-fb{position:absolute;inset:0;display:none;place-items:center}.no3d .cs-fb{display:grid}.cs-fb .photo{position:relative!important;width:min(74%,250px);aspect-ratio:1}.cs-fb img{position:absolute}
 .cs-rn{position:absolute;right:12px;bottom:12px;min-height:38px;padding:0 14px;border-radius:8px;background:rgba(27,36,64,.92);font:600 14px/1 var(--bd)}
@@ -3704,7 +3705,7 @@ function startMatch(A,B,opt,cb){
  const ink=i=>lum(el.style.getPropertyValue(i?'--kbl':'--kal').trim()||'#000000')>.56?'#0b1129':'#fff';
  el.innerHTML=`<div class="mtitle">${esc(opt.title)}</div><div class="sb"><div class="clk"><b id="clk"></b><em id="clkx"></em></div><div class="tm a" style="--kc:var(--kal);--ki:${ink(0)}">${crest(A)}<span>${esc(A.ab)}</span><u></u></div><div class="scb"><b id="g0">0</b><b id="g1">0</b></div><div class="tm b" style="--kc:var(--kbl);--ki:${ink(1)}">${crest(B)}<span>${esc(B.ab)}</span><u></u></div></div>
  <div class="pbar"><s id="pb" style="width:50%"></s></div>
- <div class="stage" id="stg" data-a="rskip"><canvas></canvas><div class="wxl">${wxName(M)}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
+ <div class="stage" id="stg" data-a="rskip"><canvas></canvas>${opt&&opt.cr?`<button class="camb" data-a="camMode" aria-label="Change camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>${camTxt()}</span></button>`:''}<div class="wxl">${wxName(M)}</div><div class="rpl"><b><i></i>Replay</b><span>Tap to skip</span></div><div class="gol"></div><div class="ban"></div><div class="pen"></div>
  <div class="vs"><div>${crest(A)}${esc(A.name)}<small>Rating ${TA.rating}</small><small class="vtac">${tacName(M.tc[0])}</small></div><b>VS</b><div>${crest(B)}${esc(B.name)}<small>Rating ${TB.rating}</small><small class="vtac">${tacName(M.tc[1])}</small></div><div class="vsr">${[['Attack','att'],['Midfield','mid'],['Defence','def'],['Keeper','gk'],['Pace','pac']].map(([n,k])=>{const a=Math.min(99,Math.round(TA[k])),b=Math.min(99,Math.round(TB[k]));return`<p><b class="${a>b?'hi':''}">${a}</b><span>${n}</span><b class="${b>a?'hi':''}">${b}</b></p>`}).join('')}</div></div></div>
  <div class="feed"></div><div class="mctl"><button class="btn2" style="grid-column:1/-1" data-a="mpause">❚❚ Team</button><button class="btn2 fsb" data-a="fs" aria-label="Full screen" title="Full screen (F)">⛶</button></div>`;if(fsCan())el.classList.add('fson');
  el.insertAdjacentHTML('beforeend','<div class="pmx"></div>');M.paused=1;
@@ -6351,6 +6352,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  M.aimS=null;{const C=M.ctl,D=M.e2&&M.e2.dead;if(C)e2AimSee(C);const me=C&&C.charge!=null&&C.mode==='att'?D&&D.taker||C.me:null;if(me&&!me.gone&&!M.shot&&!M.aimP&&(me.y*105)<40){const A=e2AimOf(C),X=e2ShotAim(0,me.x*68,me.y*105,A[0],A[1]);if(X!=null)M.aimS={x:X,z:e2ShotZ(Math.max(.3,Math.min(1,(now-C.charge)/900)))}}}
  /* where your corner comes down */
  if(M.corA&&M.ctl&&M.e2&&M.e2.dead&&M.e2.dead.k==='corner'){const A=M.corA,q=g3W(A.x,0,A.y),r=q.s*1.5;c.save();for(const[w,k]of[[5,'rgba(4,8,26,.6)'],[2.5,'#ffd24a']]){c.lineWidth=w;c.strokeStyle=k;c.beginPath();c.ellipse(q.X,q.Y,r,r*.62,0,0,7);c.stroke()}c.fillStyle='#ffd24a';c.beginPath();c.ellipse(q.X,q.Y,r*.2,r*.13,0,0,7);c.fill();c.restore()}
+ /* the career: a ring on the grass where the pass to you can be met */if(M.meet&&M.e2&&!M.e2.dead&&!M.e2.rep&&!M.e2.own&&M.e2.pass&&M.e2.pass.live&&M.ctl&&M.e2.pass.to===M.ctl.me){const A=M.meet,q=g3W(A.x,0,A.y),r=q.s*.85;c.save();for(const[w,k]of[[4.5,'rgba(4,8,26,.55)'],[2.2,'#ffd24a']]){c.lineWidth=w;c.strokeStyle=k;c.beginPath();c.ellipse(q.X,q.Y,r,r*.62,0,0,7);c.stroke()}c.restore()}
  if((M.aimP||M.aimS)&&M.ctl){const A=M.aimP||M.aimS,q=g3W(A.x,A.z,0),r=Math.max(7,q.s*.3),over=A.z>E2C.GH-.1;c.save();c.lineWidth=5;c.strokeStyle='rgba(4,8,26,.65)';c.beginPath();c.arc(q.X,q.Y,r,0,7);c.stroke();c.lineWidth=2.5;c.strokeStyle=over?'#ff7b7b':'#ffd24a';c.beginPath();c.arc(q.X,q.Y,r,0,7);c.moveTo(q.X-r*.45,q.Y);c.lineTo(q.X+r*.45,q.Y);c.moveTo(q.X,q.Y-r*.45);c.lineTo(q.X,q.Y+r*.45);c.stroke();c.restore()}
  /* the player on the ball */
  /* (only your own men, and never the one you steer: he has his star) */const ca=M.shot||M.carrier&&(M.carrier.side||M.ctl&&M.ctl.me===M.carrier)?null:M.carrier;if(ca&&!ca.tag&&!ca.ref){const r=rigs.find(r=>r.p===ca);if(r){const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),pp=P[ca.id],fs=Math.max(10,Math.min(13,q.s*.52));c.font=`700 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';const tt=pp.last,tw=c.measureText(tt).width,rw=fs*1.5,bw=tw+rw+10,bh=fs*1.25,/* a name never covers the ball or the player you steer: then it goes under his feet or beside him instead */over=(y,x0)=>{const box=(X,Y,w,h)=>X+w>x0&&X-w<x0+bw&&Y>y&&Y-h<y+bh,lb=g.lb&&g3W(g.lb[0],g.lb[1],g.lb[2]),me=M.ctl&&M.ctl.me,m=me&&me!==ca&&g3W(me.x*68,0,me.y*105);return lb&&box(lb.X,lb.Y+3,4,7)||m&&box(m.X,m.Y,m.s*.6,m.s*2.5)},ft=g3W(ca.x*68,0,ca.y*105),ym=(q.Y+ft.Y)/2-bh/2,sx=q.s*.75+5,at=[[q.X-bw/2,q.Y-fs*1.4],[q.X-bw/2,ft.Y+fs*.55],[q.X+sx,ym],[q.X-sx-bw,ym]],T=g.tgP&&g.tgP.p===ca?g.tgP:g.tgP={p:ca,i:0,t:0};/* once moved it stays there for a moment, so it does not hop about */if(over(at[T.i][1],at[T.i][0])||T.i&&now-T.t>900){const i=at.findIndex(a=>!over(a[1],a[0]));T.i=i<0?0:i;T.t=now}const[x0,y0]=at[T.i];
@@ -6358,7 +6360,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  /* tags for PlayStyle moments float over the head */
  /* the marker over the man you steer: a small arrow in the colour of his ring */
  /* the career: an arrow at the edge when your man is outside the picture */
- if(M.ctl&&M.ctl.lock!=null&&!M.shot&&!M.intro&&!M.rep&&!M.over&&M.ctl.me){const p=M.ctl.me,q=g3W(p.x*68,1,p.y*105),l=22,t=74,r=W-22,b=H-(M.el.dataset.dev==='key'||M.el.dataset.dev==='gp'?40:150),bad=q.w<=0;if(bad||q.X<4||q.X>W-4||q.Y<t-16||q.Y>H-4){let x=bad?W-q.X:q.X,y=bad?b:q.Y;const X=clamp(x,l,r),Y=clamp(y,t,b),a=Math.atan2(y-Y,x-X)||0;c.save();c.translate(X,Y);c.rotate(a);c.fillStyle='#ffd24a';c.strokeStyle='rgba(4,8,26,.75)';c.lineWidth=2.5;c.beginPath();c.moveTo(13,0);c.lineTo(-7,-10);c.lineTo(-2,0);c.lineTo(-7,10);c.closePath();c.stroke();c.fill();c.restore()}}
+ if(M.ctl&&M.ctl.lock!=null&&!M.shot&&!M.intro&&!M.rep&&!M.over&&M.ctl.me){const cm=camMe(),p=cm?M.ball:M.ctl.me,q=g3W(p.x*68,cm?.3:1,p.y*105),l=22,t=74,r=W-22,b=H-(M.el.dataset.dev==='key'||M.el.dataset.dev==='gp'?40:150),bad=q.w<=0;if(bad||q.X<4||q.X>W-4||q.Y<t-16||q.Y>H-4){let x=bad?W-q.X:q.X,y=bad?b:q.Y;const X=clamp(x,l,r),Y=clamp(y,t,b),a=Math.atan2(y-Y,x-X)||0;c.save();c.translate(X,Y);c.rotate(a);c.fillStyle=cm?'#fff':'#ffd24a';c.strokeStyle='rgba(4,8,26,.75)';c.lineWidth=2.5;c.beginPath();c.moveTo(13,0);c.lineTo(-7,-10);c.lineTo(-2,0);c.lineTo(-7,10);c.closePath();c.stroke();c.fill();c.restore()}}
  if(!M.shot&&M.ctl){const me=M.ctl.me,r=me&&(!me.tag||me.tag.t==='You')&&rigs.find(r=>r.p===me);if(r&&r.on&&(me.tag||M.ctl.charge!=null)){const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]);{const w=clamp(q.s*.24,5,8),y=q.Y-3-Math.sin(now*.0045)*1.3;meMark(c,q.X,y,w);if(M.yc&&M.yc[me.side+'-'+me.id]){c.save();c.translate(q.X+w*2.15,y-w*.62);c.rotate(.14);c.fillStyle='rgba(4,8,26,.55)';c.fillRect(-w*.52-1,-w*.74-1,w*1.04+2,w*1.48+2);c.fillStyle='#ffd21f';c.fillRect(-w*.52,-w*.74,w*1.04,w*1.48);c.restore()}}}}
  for(const r of rigs){const p=r.p;if(!p.tag||!r.on||M.shot||p.tag.t==='You')continue;const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),a=Math.min(1,p.tag.life/300),fs=Math.max(11,Math.min(14,q.s*.6)),tt=p.tag.t.toUpperCase();c.globalAlpha=a;c.font=`800 ${fs}px Barlow Condensed,sans-serif`;c.textAlign='center';c.textBaseline='middle';const tw=c.measureText(tt).width,y=q.Y-fs*.9-(1-a)*6;
   c.fillStyle='rgba(6,10,30,.85)';c.beginPath();c.roundRect?c.roundRect(q.X-tw/2-7,y-fs*.68,tw+14,fs*1.36,fs*.3):c.rect(q.X-tw/2-7,y-fs*.68,tw+14,fs*1.36);c.fill();c.strokeStyle=p.tag.c;c.lineWidth=1.5;c.stroke();c.fillStyle=p.tag.c;c.fillText(tt,q.X,y+1);c.globalAlpha=1}
@@ -6394,8 +6396,8 @@ const e2Hard=s=>s===1&&M.ctl&&!M.ctl2?M.hard||0:0;
 /* people on the pitch: M.ctl plays side 0 (this device), M.ctl2 side 1 (a friend, online). Everything below works for either side */
 const e2CtlOf=s=>(s?M.ctl2:M.ctl)||null,e2Hu=p=>{const C=p?e2CtlOf(p.side):null;return!!C&&C.me===p};
 /* in the career you are one man for the whole match (C.lock is his id) and the computer plays the other ten. e2Mine: the control that speaks for this player,
-   null when he thinks for himself. e2Lone: the man you are, while your thumb is on the stick: nobody counts on him to do a job */
-const e2Mine=p=>{const C=p?e2CtlOf(p.side):null;return C&&(C.lock==null||C.me===p)?C:null},e2Lone=p=>{const C=e2CtlOf(p.side);return!!C&&C.lock!=null&&C.me===p&&e2h(C.jx,C.jy)>.15};
+   null when he thinks for himself. e2Lone: the man you are, while the ball is in play: nobody counts on him to do a job */
+const e2Mine=p=>{const C=p?e2CtlOf(p.side):null;return C&&(C.lock==null||C.me===p)?C:null},e2Lone=p=>{const C=e2CtlOf(p.side);return!!C&&C.lock!=null&&C.me===p&&!(M.e2&&M.e2.dead)};
 function e2Start(s){M.hard=M.opt&&M.opt.hard||0;M.posC=[0,0];const E=M.e2={on:1,rem:0,ps:[[0,0],[0,0]],tid:0,t:0,mt:0,half:1,stop:0,own:null,lt:null,lts:s,ball:{x:34,y:52.5,z:0,vx:0,vy:0,vz:0},dead:null,poss:[0,0],chain:[],cool:0,ev:[],shot:null,lastPass:null,ref:{x:40,y:55}};
  M.q=[];M.act=null;M.carrier=null;M.loose=null;M.setup=0;
  for(const p of M.pl){p.e={x:p.x*68,y:p.y*105,vx:0,vy:0,role:e2Role(p.side,p.slot),cd:0,beat:0,tk:0,wait:0};p.force=null;p.pose=null;p.sprint=0;p.walk=0}
@@ -6638,8 +6640,9 @@ const e2Locked=p=>p.pose==='slide'||p.pose==='fall'||p.pose==='dive'||p.pose==='
 const e2Committed=p=>e2Locked(p)||p.pose==='stagger'||p.pose==='lunge'||p.pose==='header'||p.e.beat>0;
 const e2Press=(o)=>{let d=99;for(const r of M.pl)if(!r.gone&&r.side!==o.side&&r.slot>0)d=Math.min(d,e2h(r.e.x-o.e.x,r.e.y-o.e.y));return e2cl(1-(d-1)/5,0,1)};
 function e2Think(E,dt){if(M.km)return;E.ai=(E.ai||0)-dt;if(E.ai<=0){E.ai=.1;e2Targets(E)}const o=E.own,me=e2Ctl(E,0),me2=M.ctl2?e2Ctl(E,1):null;
+ /* somebody has asked for it: he looks up again at once */if(o&&M.ctl&&M.ctl.lock!=null&&M.ctl.call&&E.t<M.ctl.call.t&&o.side===0&&o!==me&&!o.e.skill)o.e.cd=Math.min(o.e.cd,.12);
  if(o&&o.e.skill){e2SkillRes(E,o);if(E.own!==o)return}
- if(o&&o!==me&&o!==me2&&o.e.cd<=0&&!E.kick&&!e2Locked(o)&&!o.e.skill&&(E.dead||!o.slot||e2Near(E,o,1.45)||e2h(E.ball.vx,E.ball.vy)>9)){if(o.e.kmRun&&e2KmRun(E,o))return;if(me&&!M.ctl2&&o.side===1&&e2Evade(E,o,me))return;if(e2KmWant(E,o))e2KmOpen(E,o);else e2Act(E,o,e2Decide(E,o))}
+ if(o&&o!==me&&o!==me2&&o.e.cd<=0&&!E.kick&&!e2Locked(o)&&!o.e.skill&&(E.dead||!o.slot||e2Near(E,o,1.45)||e2h(E.ball.vx,E.ball.vy)>9)){if(o.e.kmRun&&e2KmRun(E,o))return;if(me&&!M.ctl2&&o.side===1&&e2Evade(E,o,me))return;const hd=e2Heed(E,o);if(hd)e2Act(E,o,hd);else if(e2KmWant(E,o))e2KmOpen(E,o);else{let c=e2Decide(E,o);/* he has heard you but cannot reach you yet: he keeps it a moment while you move, unless somebody is on him */const q=o.side===0&&M.ctl&&M.ctl.lock!=null&&M.ctl.call;if(q&&E.t<q.t0+1.4&&o.slot&&c.k==='pass'&&!c.cross&&c.to!==M.ctl.me&&e2Press(o)<.6)c={k:'hold',u:0};e2Act(E,o,c)}}
  if(o)e2KdSteer(E,o);
  if(o&&o.side===1&&!E.kick&&e2KdWant(E,o)){e2KdOpen(E,o);return}
  if(o)e2Tackles(E,dt)}
@@ -6674,13 +6677,19 @@ function e2Outlet(E,p,style){
   (style==='long'&&pos==='ST')||
   (style==='counter'&&e2Break(E,p.side)&&p.e.role==='ATT');
 }
+/* where a man can meet the ball. With a stick (ux,uy) he meets it where he is heading: pushed forward he lets it run on, pulled back he comes to it */
+function e2Meet(E,p,ux=0,uy=0){const e=p.e,A=E.pass&&E.pass.live&&E.pass.air&&E.t<E.pass.air.t+.2?E.pass.air:null;if(A)return{x:A.x,y:A.y,t:Math.max(0,A.t-E.t),c:null};const v=(5.2+e2At(p).pac/100*4.8)*E2SPD;let b=null,bu=-9,l=null;
+ for(let i=0;i<=24;i++){const t=i*.1,q=e2Pred(E,t);l=q;if(q.z>1.7||q.x<.5||q.x>67.5||q.y<.5||q.y>104.5)continue;const dx=q.x-e.x,dy=q.y-e.y,d=e2h(dx,dy);if(d>.6+v*Math.max(0,t-.1))continue;const c=d<.9?.6:(dx*ux+dy*uy)/d,u=c*.75-t;if(u>bu){bu=u;b={x:q.x,y:q.y,t,c}}}
+ return b||{x:l.x,y:l.y,t:3,c:null}}
 function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pass.s:E.lts;
  for(const p of M.pl){if(p.gone){p.e.tx=-10;p.e.ty=52.5;continue}if(p===o)continue;p.e.run=0;p.e.jog=1;p.e.role2=null}
  /* a free ball: each side sends whoever gets there first */
  if(!o){const pts=[];for(let i=0;i<=22;i++){const t=i*.11;pts.push([t,e2Pred(E,t)])}
   for(const s of[0,1]){let best=null,bt=9,bp=null;for(const p of e2Team(s)){if(e2Locked(p)||e2Lone(p)||E.pass&&E.pass.live&&E.pass.off&&E.pass.to!==p&&E.pass.off.includes(p))continue;const a=e2At(p),gk=p.slot===0,v=(5.2+a.pac/100*4.8)*(gk?1:E2SPD);
     for(const[t,q]of pts){if(q.z>(gk?2.5:1.9))continue;if(gk&&(Math.abs(q.y-e2oy(s))>16.5||Math.abs(q.x-34)>20))continue;if(e2h(q.x-p.e.x,q.y-p.e.y)<=.7+v*Math.max(0,t-.12)){const tt=t*(E.pass&&E.pass.to===p?.6:1);if(tt<bt){bt=tt;best=p;bp=q}break}}}
-   if(!best){let d=99;for(const p of e2Team(s)){if(p.slot===0)continue;const dd=e2h(p.e.x-b.x,p.e.y-b.y);if(dd<d){d=dd;best=p;bp=b}}}
+   /* a pass meant for you, with your thumb on the stick: it is yours, the others stay away unless you have no chance of it */
+   {const q=E.pass&&E.pass.live&&E.pass.s===s?E.pass.to:null;if(q&&!q.gone&&e2Lone(q)&&!e2Locked(q)){const w=e2Meet(E,q),C=e2CtlOf(s);if((e2h(C.jx,C.jy)>.15||e2h(w.x-q.e.x,w.y-q.e.y)<3.5)&&w.t<(best&&best.slot?bt:9)+1.1)continue}}
+   if(!best){let d=99;for(const p of e2Team(s)){if(p.slot===0||e2Lone(p))continue;const dd=e2h(p.e.x-b.x,p.e.y-b.y);if(dd<d){d=dd;best=p;bp=b}}}
    if(best){best.e.tx=bp.x;best.e.ty=bp.y;best.e.run=1;best.e.jog=0;best.e.role2='chase'}}}
  /* a ball swung in to a spot: the man it is meant for and the nearest defender go and meet it there. The keeper only comes for one close to his line */
  if(!o&&E.pass&&E.pass.live&&E.pass.air&&E.t<E.pass.air.t+.35){/* once it has come down and nobody met it, it is a loose ball like any other */const q=E.pass,A=q.air,dn=Math.abs(A.y-e2gy(q.s));for(const p of M.pl)if(p.e.role2==='chase'&&(p.slot||dn>5.5||p.side===q.s))p.e.role2=null;
@@ -6867,7 +6876,7 @@ function e2Decide(E,o,only){const e=o.e,a=e2At(o),s=o.side,dir=e2dir(s),opp=e2Te
    for(const r of opp){const rx=r.e.x,ry=r.e.y,rv=r.slot===0?6:(5.2+e2At(r).pac/100*4.8*.9)*E2SPD;
     if(mode==='g'){const ux=tx-e.x,uy=ty-e.y,L2=ux*ux+uy*uy,u=e2cl(((rx-e.x)*ux+(ry-e.y)*uy)/L2,0,1),px=e.x+ux*u,py=e.y+uy*u,t=u*tb,m=e2h(rx-px,ry-py)-(.75+rv*Math.max(0,t-.2));if(m<mm)mm=m}
     const to=e2h(rx-tx,ry-ty)/rv,m2=(to+(r.slot?rl:0)-Math.max(tr,mode==='g'?0:tb))*5.5+(mode==='g'?1.2:0);if(m2<mm)mm=m2}
-   if(mode!=='g'&&tr>tb+.8)continue;if(mm<-.6&&press<.75&&!gk&&!(e2Hu(o)))continue;
+   if(mode!=='g'&&tr>tb+.8)continue;if(mm<-.6&&press<.75&&!gk&&!(e2Hu(o))&&!(mm>-1.5&&M.ctl&&M.ctl.call&&M.ctl.me===q&&s===0))continue;
    const acc=1-(100-a.pas)/100*d/(mode==='l'?55:80)-press*(.04+.3*(1-a.pas/100)),ps=e2cl(.5+mm*.3,.02,.97)*e2cl(acc,.3,1);
    let dOp=9;for(const r of opp)dOp=Math.min(dOp,e2h(r.e.x-tx,r.e.y-ty));const pr=e2cl(1-(dOp-1)/6,0,1);
    const va=e2V(s,tx,ty)*(1-.35*pr)*(mode==='t'?1.2:1)+(q.slot===0?-.01:0)+(ty-e.y)*dir*.0014*(1+1.3*hd),u=ps*(va+(mode==='l'?0:box(tx,ty)))-(1-ps)*lose(tx,ty)+nz()-(mode==='l'?.012:0)-(gk&&mode==='l'&&d>40?.004:0);
@@ -7568,7 +7577,7 @@ function inPause(){if(!M||M.over)return;if(inPlay()){ACT.mpause();setTimeout(()=
 const IN_DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},IN_BT={KeyJ:'a',KeyK:'b',KeyL:'c'};
 function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.jx=x/m;C.jy=y/m}
 const inType=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable=true]'));
-function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur();return}if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;
+function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur();return}if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;if(c==='KeyV'&&!e.repeat&&inPlay()&&M.cr){ACT.camMode();return}
  if(c==='KeyF'&&M&&!e.repeat&&fsCan()){e.preventDefault();ACT.fs();return}
  if(c==='Escape'){if(e.repeat)return;if(M){if(inPlay()||M.paused&&M.pmode==='pause'){e.preventDefault();inPause()}}else inBack();return}
  if(inPlay()){const mv=IN_DIR[c],b=IN_BT[c];if(!mv&&!b){if(c==='Space'||c==='Enter'){e.preventDefault();if(!e.repeat&&M.e2&&(M.e2.rep||M.shot))ACT.rskip()}return}
@@ -7608,7 +7617,7 @@ function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];i
  let x=g.axes[0]||0,y=g.axes[1]||0,m=Math.hypot(x,y);if(m<.2)x=y=0;else{const k=Math.min(1,(m-.2)/.7)/m;x*=k;y*=k}
  const dx=(cur[15]?1:0)-(cur[14]?1:0),dy=(cur[13]?1:0)-(cur[12]?1:0);if(dx||dy){const k=Math.hypot(dx,dy);x=dx/k;y=dy/k}
  const any=cur.some((v,i)=>v&&!was[i])||x||y;if(any&&IN.dev!=='gp'){IN.ps=/054c|playstation|dualshock|dualsense|wireless controller/i.test(g.id)?1:0;inDev('gp')}
- if(IN.dev!=='gp')return;if(hit(9)){inPause();return}
+ if(IN.dev!=='gp')return;if(hit(9)){inPause();return}if(hit(8)&&inPlay()&&M.cr){ACT.camMode();return}
  if(inPlay()){const C=M.ctl;C.jx=x;C.jy=y;if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
   if(hit(0))inDown('a');if(hit(1))inDown('b');if(off(1))inUp('b');if(hit(2)||hit(3))inDown('c');if(off(2)||off(3))inUp('c');if((hit(4)||hit(5))&&C.mode==='def')inDown('b');return}
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')){if(hit(0)||hit(1))ACT.rskip();return}
@@ -7637,10 +7646,13 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  if(!me)return null;if(!sd&&C.tagd&&C.tagd!==me&&C.tagd.tag&&C.tagd.tag.t==='You')C.tagd.tag=null;C.tagd=me;C.me=me;e2AimSee(C);const e=me.e,m=Math.hypot(C.jx,C.jy),att=me===o,/* a team-mate has it: the buttons ask him for the ball */mate=C.lock!=null&&!att&&!recv&&(o?o.side===sd:E.lts===sd);
  if(att&&m>.4){const ux=C.jx/m,uy=C.jy/m;if(C.hx==null||C.hp!==me){C.hx=ux;C.hy=uy;C.hp=me}else{if(ux*C.hx+uy*C.hy<.72&&E.t-(C.cutT??-9)>1.1){C.cutT=E.t;C.hx=ux;C.hy=uy}C.hx+=(ux-C.hx)*.12;C.hy+=(uy-C.hy)*.12}}else C.hx=null;
  e2CtlLabels(mate?'mate':att||!!recv,C);if(!sd){const b=M.el.querySelector('.pad [data-c=c]');if(b)b.classList.toggle('wt',att&&E.t<(C.skT||0))}
- if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=m>.75?1:0;e.jog=e.run?0:1}
+ if(!sd)M.meet=recv&&C.lock!=null?e2Meet(E,me,m>.15?C.jx/m:0,m>.15?C.jy/m:0):null;
+ if(recv&&C.lock!=null&&!e2Locked(me)&&m>.15)e2Recv(E,me,C.jx/m,C.jy/m,m);
+ else if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=m>.75?1:0;e.jog=e.run?0:1}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}}
  for(const p of e2Team(sd))p.e.slow=0;
- if(m<=.15&&C.lock!=null){/* let go: he keeps his place in the team by himself */if(!att)e.dd=null}
+ /* asked, and nobody found a way: say why nothing came */if(C.call&&E.t>C.call.t){C.call=null;if(mate&&!sd&&o)me.tag={t:'Covered',c:'#ffb08a',life:800,mv:1}}
+ if(m<=.15&&C.lock!=null){/* let go: he stops and waits. Only a pass to his feet makes him take the last steps to it */if(!att&&!e2Locked(me)){const w=recv?e2Meet(E,me):null,d=w?e2h(w.x-e.x,w.y-e.y):9;e.dd=null;if(d<3.5){e.tx=w.x;e.ty=w.y;e.run=d/Math.max(.12,w.t)>3?1:0;e.jog=1-e.run}else{e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1}}}
  else if(m<=.15){e2Contain(E,sd,me);if(!att&&!recv&&!e2Locked(me)&&!e.kmT&&!e.csl){/* the man you steer trots towards the ball and stops a step short of whoever has it */const dx=b.x-e.x,dy=b.y-e.y,d=e2h(dx,dy)||1,g=Math.max(0,d-(o?1.1:0));e.tx=e.x+dx/d*g;e.ty=e.y+dy/d*g;e.slow=1;e.run=0;e.jog=1;e.dd=null}}
  if(att&&e.skill&&e.skill.hu){const k=e.skill,f=k.hu==='turn'?0:2.4;e.tx=e.x+k.fx*f;e.ty=e.y+k.fy*f;e.run=0;e.jog=1}
  else if(att&&C.burst&&E.t<C.burst.t&&!e2Locked(me)){const u=C.burst;e.dd=[u.ux,u.uy];e.tx=e.x+u.ux*6;e.ty=e.y+u.uy*6;e.run=1;e.jog=0}
@@ -7711,7 +7723,16 @@ function e2SwingTo(s,tk,x,y){const v=p=>e2h(p.e.x-x,p.e.y-y)-(P[p.id].st[5]-70)*
 function e2Swing(E,tk,x,y){const s=tk.side,g=e2gy(s),dx=x-tk.e.x,dy=y-tk.e.y;/* which way is goalwards, seen along the flight */const bend=Math.sign(dx*(g-y)-dy*(34-x))||1;
  e2Act(E,tk,{k:'pass',mode:'l',cross:1,air:1,bend,to:e2SwingTo(s,tk,x,y),tx:x,ty:y,d:e2h(dx,dy)})}
 /* call for the ball: to feet, into space or over the top. The man on the ball plays it if he can, and does not think long about it */
-function e2Call(E,me,C,k){if(E.t<(C.callT||0))return;C.callT=E.t+1;C.call={k:k==='b'?'t':k==='a'?'g':'l',t:E.t+2.4};me.tag={t:k==='b'?'Through!':k==='a'?'Here!':'Over the top!',c:'#ffd24a',life:900,mv:1};if(E.own)E.own.e.cd=Math.min(E.own.e.cd,.06);SFX.tap&&SFX.tap()}
+/* the ball is on its way to you and your thumb is on the stick: you run where you point, and are helped the last bit onto the ball.
+   Point clearly away from it and you leave it */
+function e2Recv(E,me,ux,uy,m){const e=me.e,w=e2Meet(E,me,ux,uy),dx=w.x-e.x,dy=w.y-e.y,d=e2h(dx,dy),bd=e2h(E.ball.x-e.x,E.ball.y-e.y),c=d>.01?(dx*ux+dy*uy)/d:1;
+ const near=1-e2cl((w.t-.25)/1.1,0,1),k=d<1.1?1:c>.25?.62+.38*near:c>-.45?.42+.5*near:bd<5?.45*near:0;if(k<=0){e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=m>.75?1:0;e.jog=1-e.run;return}
+ let vx=ux*(1-k)+dx/(d||1)*k,vy=uy*(1-k)+dy/(d||1)*k;const l=e2h(vx,vy)||1;vx/=l;vy/=l;const L=k>.8?d:6;e.tx=e.x+vx*L;e.ty=e.y+vy*L;/* he runs if he has to */const hurry=d/Math.max(.12,w.t)>3;e.run=(hurry||m>.75&&d>1.2)?1:0;e.jog=1-e.run;e.dd=d<1.1?null:[vx,vy]}
+/* a team-mate with the ball who hears you: he plays it if it can be done at all, the way you asked for first, otherwise the best way there is.
+   The longer you have waited the more he dares */
+function e2Heed(E,o){const C=e2CtlOf(o.side);if(!C||C.lock==null||!C.call||E.t>C.call.t)return null;const me=C.me;if(!me||me===o||me.gone||e2Locked(me)||!o.slot&&E.dead)return null;const col=E.col;E.col=[];e2Decide(E,o,'pass');const L=E.col.filter(c=>c.k==='pass'&&c.to===me&&!c.off);E.col=col;if(!L.length)return null;
+ const w=C.call.k,late=(E.t-C.call.t0)/3,q=c=>c.ps+(c.mode===w?.24:0)-(c.mode==='l'&&w!=='l'?.12:0)-(c.cross?.1:0);L.sort((a,b)=>q(b)-q(a));const c=L[0];if(c.ps<.36-.22*late)return null;C.call=null;return c}
+function e2Call(E,me,C,k){if(E.t<(C.callT||0))return;C.callT=E.t+1;C.call={k:k==='b'?'t':k==='a'?'g':'l',t:E.t+3,t0:E.t};me.tag={t:k==='b'?'Through!':k==='a'?'Here!':'Over the top!',c:'#ffd24a',life:900,mv:1};if(E.own)E.own.e.cd=Math.min(E.own.e.cd,.06);SFX.tap&&SFX.tap()}
 function e2CallBias(q,mode,ps){const C=e2CtlOf(q.side);if(!C||C.lock==null||C.me!==q)return 0;const c=C.call;return ps*(.014+(c&&M.e2.t<c.t?.075+(c.k===mode?.03:0):0))}
 function e2CtlLabels(att,C=M.ctl){if(!C)return;const mode=att==='cor'||att==='mate'?att:att?'att':'def',lock=C.lock!=null;if(C.mode===mode)return;C.mode=mode;C.charge=null;C.skD=null;if(C!==M.ctl)return;const bs=M.el.querySelectorAll('.pad .pbt button');if(bs.length){bs[0].firstChild.textContent=mode==='cor'?'Cross':mode==='mate'?'Through':att?'Shoot':lock?'Press':'Switch';bs[1].textContent=mode==='mate'?'High':att?'Skill':'Slide';bs[2].textContent=mode==='cor'?'Short':mode==='mate'?'Call':att?'Pass':'Tackle'}}
 /* the last three seconds are counted down over his head */
@@ -7887,9 +7908,10 @@ function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G|
   const leadY=fw*(M.ctl&&M.carrier&&M.carrier.side===0?5.5:3)+(free?clamp(E.ball.vy*.15,-4,4):0);
   /* the career: lean towards the man you are, so that you see him more often */
   const mn=M.ctl&&M.ctl.lock!=null&&M.ctl.me&&M.carrier!==M.ctl.me&&!E.dead?M.ctl.me:null,mx=mn?clamp((mn.x*68-tx)*.3,-6,6):0,my=mn?clamp((mn.y*105-ty)*.25,-8,8):0;
-  C.leadX=(C.leadX??0)*(1-gain)+(leadX+mx)*gain;
+  if(camMe()){/* you in the middle, leaning a little towards the ball. As far away as always */const p=M.ctl.me,px=p.x*68,py=p.y*105,lx=clamp((b.x*68-px)*.3,-5,5),ly=clamp((b.y*105-py)*.3,-9,9);C.leadX=(C.leadX??0)*(1-gain)+(lx+M.ctl.jx*1.5)*gain;C.leadY=(C.leadY??0)*(1-gain)+(ly+M.ctl.jy*1.5)*gain;tx=px+C.leadX;ty=py+C.leadY}
+  else{C.leadX=(C.leadX??0)*(1-gain)+(leadX+mx)*gain;
   C.leadY=(C.leadY??0)*(1-gain)+(leadY+my)*gain;
-  tx+=C.leadX;ty+=C.leadY-fw*3;
+  tx+=C.leadX;ty+=C.leadY-fw*3}
   kt*=1-(speed>=8?.23:speed>=4?.15:speed>=2?.06:0);
  }
  if(!live)C.leadX=C.leadY=0;
@@ -7901,12 +7923,16 @@ function camStep(dt){const G=M.geo,C=M.cam,b=M.ball,now=performance.now();if(!G|
     if(V.cut){V.cut=0;C.k=kb;C.x=L?11:57;C.y=ty;V.t0=E.t}if(cd&&E.t-V.t0<.42)tx=L?11:57}}}else M.corV=null;
  const f=1-Math.exp(-dt*(M.rep?.006:.0032*Math.sqrt(speed)));C.k+=(kt-C.k)*(1-Math.exp(-dt*.003));const hw=G.W/2/C.k;
  const cx=cor?tx:hw*2>80?34:clamp(tx,hw-9,68-hw+9),/* a tall screen near your own goal: stop earlier, or the lower half is only the back of the stand */cy=clamp(ty,2,G.H>G.W*1.3?Math.min(103,105-.24*G.H/kb):103);C.x+=(cx-C.x)*f;C.y+=(cy-C.y)*f;
- if((live||M.rep)&&!M.km&&!cor&&!run){
+ if((live||M.rep)&&!M.km&&!cor&&!run&&!camMe()){
   const marginX=hw*.63,marginY=G.H*.29/C.k;
   const x=b.x*68,y=b.y*105-b.z*2;
   C.x=clamp(C.x,x-marginX,x+marginX);C.y=clamp(C.y,y-marginY,y+marginY);
  }
 }
+/* the career has two cameras: one goes with the ball, the other with you. The choice is remembered. Set pieces are always shown with the ball */
+let CAMK=0;try{CAMK=localStorage.getItem('tekkers-cam')==='me'?1:0}catch(e){}
+const camMe=()=>!!(CAMK&&M&&M.ctl&&M.ctl.lock!=null&&M.ctl.me&&!M.ctl.me.gone&&M.e2&&!M.e2.dead&&!M.rep&&!M.over),camTxt=()=>CAMK?'Follow me':'Follow ball';
+ACT.camMode=()=>{if(!M||!M.cr)return;CAMK=CAMK?0:1;try{localStorage.setItem('tekkers-cam',CAMK?'me':'ball')}catch(e){}const b=M.el.querySelector('.camb span');if(b)b.textContent=camTxt()};
 let CAMX0=13,CAMX1=44;
 function softCut(x,X0,Y0,W,H){const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
  let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41),L=new Float32Array(4096).map(()=>r()-.5);
@@ -9044,7 +9070,7 @@ function endHTML(){const{row,off}=C.end,m=meP(),nd=cl(row.d+(row.up?-1:row.dn?1:
 function legendHTML(){const H=C.hist,m=meP(),s=k=>H.reduce((a,x)=>a+x[k],0),aw=H.flatMap(x=>x.aw).filter(x=>x!==RVA),cl2=[...new Set(H.map(x=>x.n))];return`<header class="cr-h">${cb(C.my)}<div><b>${esc(m.f)} ${esc(m.l)}</b><span>${H.length} seasons, ${cl2.length} club${cl2.length>1?'s':''}</span></div><button class="cr-m" data-a="mode">Club or Career</button></header><div class="cr-v"><section class="cr-en"><div class="cr-cd big">${card({...pm(C.me,C.my),ovr:Math.max(...H.map(x=>x.o)),sp:1})}</div><h1>A career to remember</h1><p>${cl2.map(esc).join(', ')}</p><div class="cr-ss">${[['Matches',s('m')],['Goals',s('g')],['Assists',s('a')],['Trophies',aw.length]].map(([n,v])=>`<p><b>${v}</b>${n}</p>`).join('')}</div></section><section class="cr-dg"><button class="btn w" data-a="crDel">Start a new career</button></section></div>`}
 /* before kick-off and in the break */
 function pre(M){const I=M.crI||{},A=M.sq[0],B=M.sq[1],on=M.min>0;return`<div class="pmc cr-pre"><small class="pmt">${esc(M.opt.title)}</small><div class="cr-vs"><div><i class="cr-c xl">${crest(A)}</i><b>${esc(A.name)}</b><span>${M.T[0].rating}</span></div><span>${on?`${M.g[0]}–${M.g[1]}<small>${M.min}'</small>`:'vs'}</span><div><i class="cr-c xl">${crest(B)}</i><b>${esc(B.name)}</b><span>${M.T[1].rating}</span></div></div>
- <div class="cr-in">${card(P[M.cr.id])}<div><h2>${on?'You come on':'You start'} as ${slotPos(A,A.xi.indexOf(M.cr.id))}</h2><p>${esc(I.ro?I.ro.why:'')}</p><h3>Challenges, if you want them</h3>${glList(null)}</div></div>${C.deb?'':`<div class="cr-hw"><p><b>Without the ball:</b> tap Call, Through or High to ask for it.</p><p><b>In defence:</b> Tackle, Slide, or Press to send the team forward.</p><p><b>Let go of the stick</b> and he keeps his place.</p></div>`}<button class="btn w" data-a="pmGo">${M.kept&&M.kept.id?'Continue':on?'Come on':'Kick off'}</button></div>`}
+ <div class="cr-in">${card(P[M.cr.id])}<div><h2>${on?'You come on':'You start'} as ${slotPos(A,A.xi.indexOf(M.cr.id))}</h2><p>${esc(I.ro?I.ro.why:'')}</p><h3>Challenges, if you want them</h3>${glList(null)}</div></div>${C.deb?'':`<div class="cr-hw"><p><b>Without the ball:</b> tap Call, Through or High to ask for it.</p><p><b>In defence:</b> Tackle, Slide, or Press to send the team forward.</p><p><b>Let go of the stick</b> and he stops.</p></div>`}<button class="btn w" data-a="pmGo">${M.kept&&M.kept.id?'Continue':on?'Come on':'Kick off'}</button></div>`}
 function pause(M){const md=M.pmode,x=live(),D='BSD'.includes(RG[meP().p]);return`<div class="htc"><small>${md==='ht'?'Half time':`Paused, ${M.min}'`}</small>${hsbHTML(M,md==='ht'?'HT':M.min+"'")}<div class="crm"><div class="crm-r t-${tone(x.rat)}"><b>${x.rat.toFixed(1)}</b><span>Your rating</span></div><div class="crm-n">${[[M.cr.touch,'Touches'],[`${x.ok}/${x.ps}`,'Passes'],[x.key,'Key passes'],[x.int+x.tk,'Balls won']].map(([v,n])=>`<p><b>${v}</b>${n}</p>`).join('')}</div></div><p class="cr-tip">${tip(x)}</p>${glList(x)}${statsHTML(M,0)}<button class="btn w" data-a="htGo" style="margin-top:16px">${md==='ht'?'Start second half':'Resume'}</button></div>`}
 /* what lifts or lowers his rating right now, in one line */
 const tip=x=>{const g=RG[meP().p],pd=x.pd>10?x.pg/x.pd:.7,rd=x.rd>10?x.rg/x.rd:.5;return pd<.5&&g!=='F'?'You are often far from your place when they have the ball. It costs you.':x.ps>5&&x.ok/x.ps<.6?'Too many passes go astray. Take the easy one now and then.':rd<.35&&g!=='B'?'You are hard to find. Move away from your marker.':pd>.8&&'BSDM'.includes(g)?'Your positioning is excellent.':rd>.6&&g!=='B'?'You find space all the time. Keep asking for the ball.':'A steady match so far.'};
