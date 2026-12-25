@@ -249,6 +249,7 @@ export class Store extends DurableObject {
         email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS saves(uid TEXT PRIMARY KEY, data TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS careers(uid TEXT PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS resets(th TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS friends(a TEXT NOT NULL, b TEXT NOT NULL, st INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(a,b));
       CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
@@ -473,8 +474,9 @@ export class Store extends DurableObject {
       const s = this.one("SELECT data,updated FROM saves WHERE uid=?", u.id), fl = this.friendList(u.id);
       const games = this.sql.exec("SELECT a,b,ga,gb,at FROM friendlies WHERE a=? OR b=? ORDER BY id", u.id, u.id).toArray();
       const nm = (id) => (this.one("SELECT username FROM users WHERE id=?", id) || {}).username || "(deleted account)";
+      const cr = this.one("SELECT data FROM careers WHERE uid=?", u.id);
       return json({
-        exported: new Date().toISOString(),
+        exported: new Date().toISOString(), career: cr ? JSON.parse(cr.data) : null,
         account: { username: u.username, email: u.email, created: new Date(u.created).toISOString(), lastSeen: u.seen ? new Date(u.seen).toISOString() : null },
         friends: fl.friends.map((f) => f.username), friendRequestsReceived: fl.incoming.map((f) => f.username), friendRequestsSent: fl.outgoing.map((f) => f.username),
         friendlies: games.map((g) => ({ playedBy: g.a === u.id ? u.username : nm(g.a), againstTeamOf: g.b === u.id ? u.username : nm(g.b), score: g.ga + "-" + g.gb, at: new Date(g.at).toISOString() })),
@@ -493,6 +495,21 @@ export class Store extends DurableObject {
     if (route === "GET save") {
       const s = this.one("SELECT data,rev,updated,dev FROM saves WHERE uid=?", u.id);
       return json(s ? { data: JSON.parse(s.data), rev: s.rev, updated: s.updated, dev: s.dev } : { data: null, rev: 0 });
+    }
+
+    /* the player career: a plain copy of what the phone keeps. It is only for fun and never touches coins, cards or packs, so nothing in it is checked */
+    if (route === "GET career") {
+      const c = this.one("SELECT data FROM careers WHERE uid=?", u.id);
+      return json({ data: c ? JSON.parse(c.data) : null });
+    }
+    if (route === "PUT career") {
+      if (this.limited(u.id, "career", 60, 6e4)) return json({ error: "slow_down" }, 429);
+      if (!isObj(b.data)) { if (b.data !== null) return json({ error: "bad_save" }, 400); this.sql.exec("DELETE FROM careers WHERE uid=?", u.id); return json({ ok: 1 }); }
+      const data = JSON.stringify(b.data), at = Math.min(Date.now() + 864e5, Number(b.at) || 0), cur = this.one("SELECT at FROM careers WHERE uid=?", u.id);
+      if (data.length > 600_000) return json({ error: "too_large" }, 413);
+      if (cur && cur.at > at) return json({ error: "older" }, 409); // another device has played on since
+      this.sql.exec("INSERT INTO careers(uid,data,at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,at=excluded.at", u.id, data, at);
+      return json({ ok: 1 });
     }
 
     if (route === "PUT save") {
@@ -777,7 +794,7 @@ export class Store extends DurableObject {
   // removes an account and everything that belongs to it
   forget(id, username) {
     for (const { lid } of this.sql.exec("SELECT lid FROM league_members WHERE uid=?", id).toArray()) this.lgForget(lid, id);
-    for (const t of ["sessions", "saves", "resets", "notes", "wallets", "receipts", "push", "league_members"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+    for (const t of ["sessions", "saves", "careers", "resets", "notes", "wallets", "receipts", "push", "league_members"]) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
     this.sql.exec("DELETE FROM notes WHERE k IN ('freq','fok','fr','live','lg') AND json_extract(data,'$.from')=?", username); // nothing left to answer
     this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", id, id);
     this.sql.exec("DELETE FROM friendlies WHERE a=? OR b=?", id, id);

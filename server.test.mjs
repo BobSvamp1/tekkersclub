@@ -397,3 +397,16 @@ test('the letters on the badge come from the letters of the name, also with emoj
   const {run}=client(),f=n=>run('abbr('+JSON.stringify(n)+')');
   assert.deepEqual(['Åre Älvsborg 🏔️','Tekkers FC','Ravens',"O'Brien XI",'⚽🔥','东京 FC'].map(f),['ÅÄ','TF','RAV','OX','FC','东F']);
 });
+test('a career is kept on the account: the newest wins, one player never sees another, and it leaves with the account',async t=>{
+  const {db,store,join}=world(t),a=await join('Anna'),b=await join('Bertil'),W0=JSON.stringify((await a.me('me',{},'GET')).w);
+  assert.equal((await a.me('career',{},'GET')).data,null);
+  assert.equal((await a.me('career',{data:{v:1,season:2},at:200},'PUT')).status,200);
+  assert.equal((await a.me('career',{data:{v:1,season:1},at:100},'PUT')).status,409);
+  assert.equal((await a.me('career',{},'GET')).data.season,2);assert.equal((await b.me('career',{},'GET')).data,null);
+  assert.equal((await a.me('career',{data:'x',at:300},'PUT')).status,400);
+  assert.equal((await a.me('career',{data:{x:'y'.repeat(600001)},at:300},'PUT')).status,413);
+  assert.equal((await a.me('export',{},'GET')).career.season,2);
+  assert.equal(JSON.stringify((await a.me('me',{},'GET')).w),W0,'the wallet is not touched');
+  assert.equal((await a.me('career',{data:null,at:1},'PUT')).status,200);assert.equal((await a.me('career',{},'GET')).data,null);
+  await a.me('career',{data:{v:1},at:400},'PUT');store.forget(a.id,'anna');assert.equal(db.prepare('SELECT COUNT(*) n FROM careers').get().n,0);
+});
