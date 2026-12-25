@@ -168,7 +168,7 @@ if(!count){
     for(let i=0;i<110&&!res;i++){const b={...E.ball};e2Tick(16.67,i*16);if(E.shot)sh=E.shot;const c=E.ball;if(!Number.isFinite(c.x+c.vx+K.e.x+K.e.vx))R.nan++;
      if(sh&&sh.done)res=sh.res;else if(K.pose!=='dive'&&c.z<1.8){const vx=c.x-b.x,vy=c.y-b.y,l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((K.e.x-b.x)*vx+(K.e.y-b.y)*vy)/l));if(Math.hypot(b.x+vx*t-K.e.x,b.y+vy*t-K.e.y)<.3)hit=1}}
     if(res==='goal'){R.goal++;if(hit)R.through++}
-    if(res==='save'){R.save++;if(E.own!==K&&K.pose!=='dive'&&K.pose!=='tip'&&E.ball.vy<0)R.back++}}
+    if(res==='save'){R.save++;if(E.own!==K&&!/^(dive|tip|low|reach)$/.test(K.pose||'')&&E.ball.vy<0)R.back++}}
    for(let n=0;n<60;n++){window.setup(700+n,75,75,1);e2Restart('pen',n%2,34,n%2?94:11,pl(n%2,9));for(let i=0;i<420;i++){e2Tick(16.67,i*16);if(!M.pl.every(p=>Number.isFinite(p.e.x+p.e.y))||!Number.isFinite(M.e2.ball.x))R.nan++}}
    return R})()`);
   assert.ok(r.goal>25&&r.save>100,JSON.stringify(r));assert.equal(r.through,0,JSON.stringify(r));assert.equal(r.back,0,JSON.stringify(r));assert.equal(r.nan,0,JSON.stringify(r));
@@ -545,7 +545,7 @@ if(!count){
   for(const k of h.bones)assert.ok(O.includes(k),k);
  });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<340*1024);
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<348*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
@@ -1394,4 +1394,14 @@ test('the computer uses its shoulder before its feet: a man who runs with the ba
  const r=run(`(()=>{let own=0,tk=0,du=0;for(let z=0;z<8;z++){window.setup(500+z,80,80,1);const E=M.e2,C=M.ctl={jx:0,jy:-1,me:null,press:null,mode:''},P=new Map();let ld=null;for(let i=0;i<60*150&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own;C.press=E.dead?'a':null;if(o&&o.side===0){const gx=34-o.e.x,gy=e2gy(0)-o.e.y,l=Math.hypot(gx,gy)||1;C.jx=gx/l;C.jy=gy/l;if(l<20&&!E.dead&&!E.kick)C.press='b'}else if(C.me&&o){const dx=o.e.x-C.me.e.x,dy=o.e.y-C.me.e.y,l=Math.hypot(dx,dy)||1;C.jx=dx/l;C.jy=dy/l}
   e2Tick(1000/60/1.4,1000+i*12);if(E.own&&E.own.side===0&&!E.dead)own++;for(const p of M.pl)if(p.side===1){if(p.pose!==P.get(p)&&/lunge|slide|barge/.test(p.pose||'')&&o&&o.side===0)tk++;P.set(p,p.pose)}const D=E.du;if(D&&D.o.side===0&&D.k==='run'){if(!ld||ld.q!==D.q)du++;ld=D}else ld=null}M.ctl=null}const m=own/3600;return[tk/m,du/m]})()`);
  assert.ok(r[0]<24&&r[1]>8,JSON.stringify([...r]));
+});
+test('the keeper picks the save after the shot, is on time, and his hands are at the ball',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out={};
+  for(const side of[0,1])for(const[nm,off,z,d,v]of[['low',.85,.15,16,20],['scoop',.1,.15,16,19],['catch',.1,1.1,16,19],['reach',.95,1.1,16,20],['up',.1,2.1,18,20],['dive',2.4,.3,18,20]]){let hand=[],kinds=new Set();for(let z0=0;z0<24;z0++){window.setup(900+z0,78,78,1);M.ctl=null;const E=M.e2,g=pl(1-side,0),gy=e2oy(1-side),dir=gy<52?1:-1,sg=z0%2?1:-1;E.dead=E.kick=E.pass=E.shot=E.own=null;const clear=()=>{for(const o of M.pl)if(o!==g){o.e.x=o.side?4:64;o.e.y=20+o.slot*6}};clear();
+    const t=d/v;Object.assign(g.e,{x:34,y:gy+dir*1.6,vx:0,vy:0,rush:null});g.pose=null;Object.assign(E.ball,{x:34,y:g.e.y+dir*d,z:.1,vx:off*sg/t,vy:-dir*v*1.12,vz:(z-.1+.5*E2C.G*t*t)/t*1.04,cu:0});E.lt=pl(side,9);E.lts=side;E.tid++;E.shot={s:side,sh:9,t:E.t,x0:34,y0:E.ball.y,xg:.2,ty:'shot'};e2Plan(E);const p=E.shot.plan;if(!p||!p.on)continue;p.save=true;p.lean=0;
+    let now=1000;for(let i=0;i<110;i++){clear();const live=E.shot&&!E.shot.done,q=[E.ball.x,E.ball.y,E.ball.z],k0=g.pose;e2Tick(1000/60/1.4,now);now+=11.9;const O=g3Rig(g,g3Pose(g,now,11.9));for(const k in O)for(const v of O[k])if(!Number.isFinite(v))throw Error('nan '+k);if(live&&(!E.shot||E.shot.done)){kinds.add(k0);hand.push(Math.min(...['hnL','hnR'].map(k=>{const m=O[k];return Math.hypot(m[12]-m[4]*.1-q[0],m[13]-m[5]*.1-q[2]-.14,m[14]-m[6]*.1-q[1])})));break}}}
+   hand.sort((a,b)=>a-b);out[nm+side]=[[...kinds].join(),hand.length,+(hand[hand.length>>1]||9).toFixed(2)]}MVLIB=null;return JSON.stringify(out)})()`)),m=JSON.stringify(r);
+ for(const s of[0,1]){assert.match(r['low'+s][0],/low/,m);assert.match(r['scoop'+s][0],/scoop/,m);assert.match(r['catch'+s][0],/catch/,m);assert.match(r['reach'+s][0],/reach/,m);assert.match(r['up'+s][0],/catchHigh|tip|punch/,m);assert.match(r['dive'+s][0],/dive/,m)}
+ for(const k in r)assert.ok(r[k][1]>8&&r[k][2]<1.05,k+m);
 });
