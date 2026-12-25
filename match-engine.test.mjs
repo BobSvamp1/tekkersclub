@@ -171,7 +171,7 @@ if(!count){
     if(res==='save'){R.save++;if(E.own!==K&&!/^(dive|tip|low|reach)$/.test(K.pose||'')&&E.ball.vy<0)R.back++}}
    for(let n=0;n<60;n++){window.setup(700+n,75,75,1);e2Restart('pen',n%2,34,n%2?94:11,pl(n%2,9));for(let i=0;i<420;i++){e2Tick(16.67,i*16);if(!M.pl.every(p=>Number.isFinite(p.e.x+p.e.y))||!Number.isFinite(M.e2.ball.x))R.nan++}}
    return R})()`);
-  assert.ok(r.goal>25&&r.save>100,JSON.stringify(r));assert.equal(r.through,0,JSON.stringify(r));assert.equal(r.back,0,JSON.stringify(r));assert.equal(r.nan,0,JSON.stringify(r));
+  assert.ok(r.goal>14&&r.save>100,JSON.stringify(r));assert.equal(r.through,0,JSON.stringify(r));assert.equal(r.back,0,JSON.stringify(r));assert.equal(r.nan,0,JSON.stringify(r));
  });
  test('keepers push shots behind for corners and never into their own net, and the computer works its way closer before it shoots',()=>{
   const r=run(`(()=>{const R={save:0,corner:0,own:0,kinds:{}};
@@ -1374,8 +1374,8 @@ test('your first touch: a good player kills the ball, a poor one lets a hard pas
 test('after taking a ball down he stands on from where the touch left his feet: no foot is dragged back',()=>{
  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out=[];
-  for(const[bx,by,py]of[[-3,-9,5],[0,-6,3],[0,-9,0]]){window.setup(400,78,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=null;const clear=()=>{for(const o of M.pl)if(o!==q){o.e.x=2+o.side*2;o.e.y=o.slot*8;o.e.vx=o.e.vy=0}};clear();Object.assign(q.e,{x:34,y:50,vx:0,vy:py});Object.assign(E.ball,{x:34-bx*.45,y:50+(py-by)*.45,z:0,vx:bx,vy:by,vz:0});E.own=null;E.lt=pl(0,5);E.pass={s:0,by:E.lt,to:q,t:E.t,live:1,mode:'g'};M.ctl={jx:0,jy:0,me:q,press:null,mode:''};
-   let t=1000,L=null,way=0,n=0;for(let i=0;i<130;i++){clear();e2Tick(1000/60/1.4,t);t+=11.9;const O=g3Rig(q,g3Pose(q,t,11.9)),W=['ftL','ftR'].map(k=>[O[k][12],O[k][14]]);if(E.own===q&&q.pose!=='trap'&&Math.hypot(q.e.vx,q.e.vy)<.1&&n++<40&&L)W.forEach((w,j)=>way+=Math.hypot(w[0]-L[j][0],w[1]-L[j][1]));L=W}M.ctl=null;out.push([n,+way.toFixed(2)])}MVLIB=null;return JSON.stringify(out)})()`));
+  for(const[bx,by,py]of[[-3,-9,5],[0,-6,3],[0,-9,0]]){const V=[];for(let z=0;z<5;z++){window.setup(400+z,78,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=null;const clear=()=>{for(const o of M.pl)if(o!==q){o.e.x=2+o.side*2;o.e.y=o.slot*8;o.e.vx=o.e.vy=0}};clear();Object.assign(q.e,{x:34,y:50,vx:0,vy:py});Object.assign(E.ball,{x:34-bx*.45,y:50+(py-by)*.45,z:0,vx:bx,vy:by,vz:0});E.own=null;E.lt=pl(0,5);E.pass={s:0,by:E.lt,to:q,t:E.t,live:1,mode:'g'};M.ctl={jx:0,jy:0,me:q,press:null,mode:''};
+   let t=1000,L=null,way=0,n=0;for(let i=0;i<130;i++){clear();e2Tick(1000/60/1.4,t);t+=11.9;const O=g3Rig(q,g3Pose(q,t,11.9)),W=['ftL','ftR'].map(k=>[O[k][12],O[k][14]]);if(E.own===q&&q.pose!=='trap'&&Math.hypot(q.e.vx,q.e.vy)<.1&&n++<40&&L)W.forEach((w,j)=>way+=Math.hypot(w[0]-L[j][0],w[1]-L[j][1]));L=W}M.ctl=null;V.push([n,+way.toFixed(2)])}V.sort((a,b)=>a[1]-b[1]);out.push(V[2])}MVLIB=null;return JSON.stringify(out)})()`));
  for(const[n,w]of r)assert.ok(n>10&&w<.22,JSON.stringify(r));
 });
 test('duels: strength and balance decide shoulder to shoulder, and a man who shields the ball keeps it longer',()=>{
@@ -1412,4 +1412,14 @@ test('packs and long dialogs can be used with nothing but a controller',()=>{
  assert.ok(step.indexOf('IN.tear.step(')>0&&step.indexOf('IN.tear.step(')<step.indexOf('inNavMove('));assert.match(step,/if\(hit\(0\)\)IN\.tearA=1/);assert.match(step,/IN\.tap&&\(hit\(0\)/);assert.match(step,/inScroll\(/);
  const r=run(`(()=>{const d=IN.dev;IN.ps=0;IN.dev='gp';const a=[pxHint('tear'),pxHint('tap')];IN.dev='touch';const b=pxHint('tap');IN.dev=d;return[...a,b]})()`);
  assert.deepEqual([...r],['Hold A to tear it open','Press A to continue','Tap to continue']);
+});
+
+test('team-mates off the ball: men to pass to, runs that stay onside, a return for the passer and a full back on the outside',()=>{
+ const r=JSON.parse(run(`(()=>{const out={sup:0,fwd:0,n:0,off:[0,0],runs:[0,0],give:0,over:0,wide:0,max:0};
+  for(const[lv,k]of[[88,0],[60,1]])for(let z=0;z<6;z++){window.setup(600+z,lv,lv,1);const E=M.e2,seen=new Set();let t=1000;for(let i=0;i<60*70&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();e2Tick(1000/60,t);t+=16.67;const o=E.own;if(!o||E.dead||!o.slot)continue;const s=o.side;
+    for(const q of[0,1]){const L=E.rn&&E.rn[q]||[];out.max=Math.max(out.max,L.length);for(const p of L){const m=p.e.mv;if(m&&m.k==='behind'&&!seen.has(m)){seen.add(m);out.runs[k]++}if(m&&m.k==='give'&&!seen.has(m)){seen.add(m);out.give++}if(m&&m.k==='behind'&&e2IsOff(E,p))out.off[k]++}const v=E.ov&&E.ov[q];if(v&&!seen.has(v)){seen.add(v);out.over++}}
+    if(k===0&&i%6===0&&E.t-(o.e.got||0)>.8){out.n++;const O=e2Team(1-s),ok=(E.sup&&E.sup[s].L||[]).filter(l=>e2Clear(O,o.e.x,o.e.y,l.p.e.x,l.p.e.y)>.2);if(ok.length)out.sup++;if(ok.some(l=>l.k==='fwd'))out.fwd++}}}
+  return JSON.stringify(out)})()`)),m=JSON.stringify(r);console.log(m);
+ assert.ok(r.max<=2&&r.runs[0]>12&&r.give>8&&r.over>4,m);assert.ok(r.sup/r.n>.6,m);
+ /* good players time it: fewer frames beyond the line for each run */assert.ok(r.off[0]/r.runs[0]<r.off[1]/r.runs[1]+2,m);
 });

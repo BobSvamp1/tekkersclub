@@ -6604,16 +6604,15 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
    for(const p of free){const dx=p.e.tx-o.e.x,dy=p.e.ty-o.e.y,l=e2h(dx,dy);if(l<6){const vx=l>.3?dx/l:p.slot%2?1:-1,vy=l>.3?dy/l:0;p.e.tx=e2cl(o.e.x+vx*6,3,65);p.e.ty=e2cl(o.e.y+vy*6,1,104)}}}
   {const ds=1-o.side,avg=e2Team(ds).reduce((t,p)=>t+(P[p.id].ovr||65),0)/Math.max(1,e2Team(ds).length),tac=(M.tc&&M.tc[ds])||{},hi=tac.m==='att'||(tac.m!=='def'&&avg>=74),inHalf=Math.abs(o.e.y-e2oy(o.side))<52;
    if(hi&&inHalf){const opts=e2Team(o.side).filter(p=>p!==o&&p.slot>0).sort((p,q)=>e2h(p.e.x-o.e.x,p.e.y-o.e.y)-e2h(q.e.x-o.e.x,q.e.y-o.e.y)).slice(0,avg>=82?3:2),free=D.slice(1).filter(p=>!p.e.role2);
-    opts.forEach((m,i)=>{const d=free.sort((p,q)=>e2h(p.e.x-m.e.x,p.e.y-m.e.y)-e2h(q.e.x-m.e.x,q.e.y-m.e.y))[0];if(!d)return;free.splice(free.indexOf(d),1);const ux=o.e.x-m.e.x,uy=o.e.y-m.e.y,ul=e2h(ux,uy)||1;d.e.tx=m.e.x+ux/ul*1.6;d.e.ty=m.e.y+uy/ul*1.6;d.e.run=1;d.e.jog=0;d.e.role2='mark'})}}
+    opts.forEach((m,i)=>{const d=free.sort((p,q)=>e2h(p.e.x-m.e.x,p.e.y-m.e.y)-e2h(q.e.x-m.e.x,q.e.y-m.e.y))[0];if(!d)return;free.splice(free.indexOf(d),1);const ux=o.e.x-m.e.x,uy=o.e.y-m.e.y,ul=e2h(ux,uy)||1;/* goal side and a step towards the ball: close enough to go with him, but not glued to the pass */const vx=34-m.e.x,vy=gy-m.e.y,vl=e2h(vx,vy)||1;d.e.tx=m.e.x+ux/ul*.7+vx/vl*1.7;d.e.ty=m.e.y+uy/ul*.7+vy/vl*1.7;d.e.run=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y)>1.5?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'})}}
   e2BoxRuns(o);
-  /* Other team-mates offer passing angles without cancelling box runs. */
-  const style=M.tc[o.side].s;
-  const M2=e2Team(o.side).filter(p=>p!==o&&p.slot>0&&!e2Outlet(E,p,style)&&!p.e.role2&&!e2Locked(p)&&p.e.role!=='DEF').sort((p,q)=>e2h(p.e.x-o.e.x,p.e.y-o.e.y)-e2h(q.e.x-o.e.x,q.e.y-o.e.y)).slice(0,2);
-  const dir=e2dir(o.side);M2.forEach((p,i)=>{let bs=-9,bx=p.e.tx,by=p.e.ty;for(const an of[-1.3,-.6,0,.6,1.3,2.3,-2.3]){const a2=an+(i?.15:-.15),r=(style==='poss'?8:10)+i*3,x=e2cl(o.e.x+Math.sin(a2)*r,3,65),y=e2cl(o.e.y+dir*Math.cos(a2)*r,3,102);let md=9;for(const q of e2Team(1-o.side))md=Math.min(md,e2h(q.e.x-x,q.e.y-y));
-    const sc=md*.5+(o.e.y-y)*-dir*.05-e2h(x-p.e.x,y-p.e.y)*.08;if(sc>bs){bs=sc;bx=x;by=y}}p.e.tx=bx;p.e.ty=by;p.e.run=e2h(bx-p.e.x,by-p.e.y)>6?1:0;p.e.jog=!p.e.run;p.e.role2='sup'});
+  /* the others: runs, overlaps and three men to pass to, without cancelling the box runs */
+  const dir=e2dir(o.side);e2Mates(E,o);
   /* a team-mate never runs on top of the man you steer: he pulls away to the side */
-  if(hu)for(const p of e2Team(o.side)){if(p===o||!p.slot||e2Locked(p))continue;const dx=p.e.x-o.e.x+(p.e.vx-o.e.vx)*.3,d=e2h(dx,p.e.y-o.e.y);if(d<5){p.e.tx=e2cl(o.e.x+(dx<0?-1:1)*8,3,65);p.e.ty=e2cl(o.e.y+dir*2.5,3,102);p.e.run=1;p.e.jog=0}}
-  e2Onside(E,o.side)}}
+  if(hu)for(const p of e2Team(o.side)){if(p===o||!p.slot||e2Locked(p)||p.e.role2==='over'&&Math.abs(p.e.x-o.e.x)>2.5||p.e.role2==='run'&&(p.e.y-o.e.y)*dir>1)continue;const dx=p.e.x-o.e.x+(p.e.vx-o.e.vx)*.3,d=e2h(dx,p.e.y-o.e.y);if(d<5){p.e.tx=e2cl(o.e.x+(dx<0?-1:1)*8,3,65);p.e.ty=e2cl(o.e.y+dir*2.5,3,102);p.e.run=1;p.e.jog=0}}
+  e2Onside(E,o.side)}
+ /* they do not stand and watch while a pass is on its way: they are already moving for the man who gets it */
+ else{const q=E.pass,c=q&&q.live&&!q.air&&!q.throw&&q.to;if(c&&!c.gone&&c.slot&&!E.dead){e2Mates(E,c);e2Onside(E,c.side)}}}
 /* the team as a block: the back line steps up and drops with the ball, the shape stretches about 35 m in front of it */
 /* offside: beyond the ball and the second-last opponent, in their half. Returned as a distance from the defending goal */
 function e2OffLine(E,s){const gy=e2gy(s),ds=[];for(const q of M.pl)if(!q.gone&&q.side!==s)ds.push(Math.abs(q.e.y-gy));ds.sort((a,b)=>a-b);const bl=Math.min(Math.abs(E.ball.y-gy),E.own&&E.own.side===s?Math.abs(E.own.e.y-gy):99);return Math.min(52.5,bl,ds.length>1?ds[1]:0)}
@@ -6649,12 +6648,7 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
   if(tac.s==='counter'&&e.role==='ATT'&&e2Break(E,s)){ty+=dir*9;e.run=1;e.jog=0}
  }
  /* attackers stay level with the last defender, ready to run in behind */
- if(att&&(e.role==='ATT'||sl.y<30)){const ln=e2Line(E,1-s),lineY=e2gy(s)-e2dir(s)*ln;if((ty-lineY)*dir>-1.6)ty=lineY-dir*1.6;
-  /* movement: now and then a run in behind or a dash towards the ball to create an angle */
-  if(E.own&&E.own.side===s&&E.own!==p){if(!e.mv||E.t>e.mv.until){e.mv=null;if(!(e.mvT>E.t)&&Math.random()<.03+.04*e2Hard(p.side))e.mv={k:Math.random()<.6?'behind':'short',until:E.t+2+Math.random()*1.4}}
-   if(e.mv&&e.mv.k==='behind'&&e2IsOff(E,p)){/* went too early: a moment before he notices */if(!e.mv.off)e.mv.off=E.t;else if(E.t-e.mv.off>.6){e.mv=null;e.mvT=E.t+1.5}}
-   if(e.mv&&e.mv.k==='behind'){ty=e2cl(lineY+dir*10,3,102);tx=tx+(34-tx)*.25;e.run=1;e.jog=0}
-   else if(e.mv&&e.mv.k==='short'){ty=ty+(E.own.e.y-ty)*.45;tx=tx+(E.own.e.x-tx)*.3;e.run=1;e.jog=0}}else e.mv=null}
+ if(att&&(e.role==='ATT'||sl.y<30)){const ln=e2Line(E,1-s),lineY=e2gy(s)-e2dir(s)*ln;if((ty-lineY)*dir>-1.6)ty=lineY-dir*1.6;}
  if(!att&&e.role==='DEF'){const sg=Math.sign(oy-b.y)||1;if((ty-b.y)*sg<2.5&&Math.abs(oy-b.y)>4)ty=b.y+sg*Math.min(2.5,Math.abs(oy-b.y)*.5)}
  tx=e2cl(tx,3,65);ty=e2cl(ty,2,103);
  /* defending: pick up a runner in your zone, goal side */
@@ -6662,8 +6656,75 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
   if(m){const ux=34-m.e.x,uy=oy-m.e.y,ul=e2h(ux,uy)||1,mx=m.e.x+ux/ul*1.6,my=m.e.y+uy/ul*1.6,w=(e.role==='DEF'?.3:.18)*(Math.abs(b.y-oy)<32?1.5:1);tx+=(mx-tx)*w;ty+=(my-ty)*w;if(e2h(tx-e.x,ty-e.y)>5){e.run=1;e.jog=0}}}
  if(e2h(tx-e.x,ty-e.y)>(e2h(b.x-e.x,b.y-e.y)>30?17:12)){e.run=1;e.jog=0}
  e.tx=tx;e.ty=ty}
+/* ---------- team-mates off the ball: the same rules for both sides ---------- */
+/* how well he reads the game. It decides how soon he sees a gap, how well he times his run and how good a place he finds */
+const e2Read=p=>{const a=e2At(p);return e2cl((a.ovr*.6+a.pas*.2+a.dri*.2-50)/40,.05,1)};
+const E2FB=/^[LR]W?B$/;
+/* metres to spare for a pass along the ground from x0,y0 to x,y: against a foot in the way and against the man who marks the spot. A defender needs a moment to react and is seldom already running the right way */
+function e2Clear(O,x0,y0,x,y){const ux=x-x0,uy=y-y0,L2=ux*ux+uy*uy||1,L=Math.sqrt(L2),T=L/(e2cl(8.5+L*.36,9,24)*.78);let m=4;
+ for(const r of O){const u=e2cl(((r.e.x-x0)*ux+(r.e.y-y0)*uy)/L2,0,1),d=u*L<.5?9:e2h(r.e.x-x0-ux*u,r.e.y-y0-uy*u)-Math.min(.75,.3+.25*u*L)-4.6*Math.max(0,u*T-.3),n=e2h(r.e.x-x,r.e.y-y)*.75-1.2;if(d<m)m=d;if(n<m)m=n}return m}
+/* the man on the ball, or the man about to get it, always has somebody to give it to. Two at most run at a time, one overlaps, and three show for the ball */
+function e2Mates(E,c){const s=c.side,O=e2Team(1-s),T=e2Team(s).filter(p=>p!==c&&p.slot&&!e2Locked(p));
+ e2Runs(E,c,O,T);if(c.slot)e2Overlap(E,c,O,T);e2Support(E,c,O,T)}
+/* runs in behind: when the man on the ball faces forward (less often with a man on him) and there is a gap to run into. He starts short of the line so that he
+   crosses it at speed; if the ball does not come he bends away along the line and comes back onside */
+function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s),ly=gy-dir*ln,A=E.rn||(E.rn=[[],[]]);
+ const L=A[s]=A[s].filter(p=>{const m=p.e.mv,ok=m&&m.tid!=null&&!p.gone&&p!==c&&p.side===s&&E.t<m.until&&!e2Locked(p);if(!ok&&m)p.e.mv=null;return ok});
+ E.rnT=E.rnT||[0,0];
+ if(c.slot&&E.own===c&&L.length<2&&E.t>E.rnT[s]&&ln>13&&E.t-(c.e.got||0)>.12&&c.e.vy*dir>-1.5){
+  const D=O.filter(r=>r.slot&&Math.abs(Math.abs(r.e.y-gy)-ln)<9).map(r=>r.e.x).sort((a,b)=>a-b),G=[];
+  if(D.length){if(D[0]>11)G.push([D[0]-5.5,D[0]-3]);for(let i=1;i<D.length;i++){const w=D[i]-D[i-1];if(w>6.5)G.push([(D[i]+D[i-1])/2,w])}const z=D[D.length-1];if(z<57)G.push([z+5.5,65-z])}
+  let bp=null,bg=0,bs=0;
+  for(const p of T){const e=p.e,q=(ly-e.y)*dir;if(e.role2==='chase'||e.mv||(e.role!=='ATT'&&e.role!=='MID')||q<.3||q>(e.role==='ATT'?9:12)||e2h(e.x-c.e.x,e.y-c.e.y)>42)continue;
+   const rd=e2Read(p),pc=e2At(p).pac;
+   for(const[gx,w]of G){const lat=Math.abs(gx-e.x);if(lat>13||L.some(r=>Math.abs(r.e.mv.x-gx)<9))continue;const y=ly+dir*7,m=e2Clear(O.filter(r=>r.slot&&(r.e.y-ly)*dir<3),c.e.x,c.e.y,gx,y);
+    const sc=.25*e2cl(m,-2,3)+.09*Math.min(12,w)-.05*lat+(pc-70)/60+e2V(s,gx,y)*4+(q>1.5&&q<6?.2:0)-(1-rd)*.35*Math.random();if(sc>bs){bs=sc;bp=p;bg=gx}}}
+  if(bp){const rd=e2Read(bp);if(bs>.4&&Math.random()<(.05+.4*rd)*(1-.55*e2Press(c))){bp.e.mv={k:'behind',x:bg,t:E.t,until:E.t+2.8,tid:1,lag:(1-rd)*(.1+.45*Math.random())};L.push(bp);E.rnT[s]=E.t+.7+Math.random()*1.2}}}
+ for(const p of L){const e=p.e,m=e.mv,q=(ly-e.y)*dir;if(e.role2==='chase')continue;e.role2='run';e.run=1;e.jog=0;
+  /* the ball is on its way or about to be played to him: go */
+  if(E.kick&&E.kick.to===p||E.pass&&E.pass.live&&E.pass.to===p){e.tx=m.x;e.ty=e2cl(e.y+dir*8,3,102);continue}
+  if(m.k==='give'&&(m.y-e.y)*dir<1){m.until=0;continue}
+  if(q>.35+Math.max(0,e.vy*dir)*.13){m.at=0;e.tx=m.x;e.ty=e2cl(m.k==='give'?(m.y-ly)*dir>0?ly+dir*5:m.y+dir*2:ly+dir*6,3,102)}
+  else{/* at the line: the sharp ones hold it, the others go a moment too early */if(!m.at){m.at=E.t;m.until=Math.min(m.until,E.t+1.1)}
+   if(E.t-m.at<m.lag){e.tx=m.x;e.ty=ly+dir*4}else{e.tx=e2cl(m.x+Math.sign(m.x-34||e.vx||1)*-2.5,4,64);e.ty=ly-dir*.7;e.run=q<0||e2h(e.vx,e.vy)>4?1:0;e.jog=1-e.run}}}}
+/* pass and move: he plays it and goes for the return, round the far side of the man in front of him */
+function e2Give(E,o,k,d,uy){const e=o.e,s=o.side,dir=e2dir(s),q=k.to,hu=e2Hu(o);if(!q||!o.slot||!q.slot||d>22||uy*dir<-.5||e.role==='DEF'&&!E2FB.test(FORM[o.f][o.slot].p)||Math.abs(e.y-e2gy(s))<14)return;
+ const v=e.vy*dir;if(hu?v<2:!(Math.random()<(v>2?.12:0)+(uy*dir>.2?.3:.12)*e2Read(o)))return;
+ let D=null,dd=9;for(const r of M.pl)if(!r.gone&&r.side!==s&&r.slot&&(r.e.y-e.y)*dir>-1){const l=e2h(r.e.x-e.x,r.e.y-e.y);if(l<dd){dd=l;D=r}}
+ const away=Math.sign(e.x-q.e.x)||1,x=e2cl(D?D.e.x+away*3.2:e.x+away,4,64),A=E.rn||(E.rn=[[],[]]);
+ if(A[s].length>1)A[s].shift().e.mv=null;e.mv={k:'give',x,y:e2cl(e.y+dir*15,5,100),t:E.t,until:E.t+2.6,tid:1,lag:(1-e2Read(o))*.3*Math.random()};A[s].push(o)}
+/* the man on the ball sees who is running */
+function e2RunBias(E,q,mode,ps,fwd){const m=q.e.mv;if(fwd<2||ps<.45)return 0;if(!m||m.tid==null)return q.e.role2==='over'?.02*ps:0;return ps*(m.k==='give'?.042:mode==='t'?.036:.008)}
+/* the full back goes round the outside when the winger has it, or inside him if he is on the touchline, and a midfielder drops in behind */
+function e2Overlap(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),W=c.e.x-34,sg=Math.sign(W),A=E.ov||(E.ov=[null,null]);let v=A[s];
+ const on=Math.abs(W)>14&&Math.abs(c.e.y-gy)<64&&Math.abs(c.e.y-gy)>9&&c.e.role!=='DEF';
+ if(v&&(!on||v.sg!==sg||E.t>v.until||v.p===c||v.p.gone||!T.includes(v.p))){A[s]=v=null;E.ovT=E.ovT||[0,0];E.ovT[s]=E.t+3}
+ if(!v&&on&&E.own===c&&!(E.ovT&&E.ovT[s]>E.t)&&!((M.tc[s]||{}).m==='def')){
+  const p=T.find(p=>E2FB.test(FORM[p.f][p.slot].p)&&(p.e.x-34)*sg>4&&!p.e.role2);
+  if(p){const b=(c.e.y-p.e.y)*dir;if(b>-1&&b<24&&Math.random()<.015+.11*e2Read(p))A[s]=v={p,sg,in:Math.abs(W)>26,until:E.t+4.6}}}
+ if(!v)return;const p=v.p,e=p.e;if(e.role2)return;const hx=e.tx,hy=e.ty,ln=e2OffLine(E,s);
+ e.tx=v.in?34+sg*Math.max(8,Math.abs(W)-10):34+sg*Math.min(31.5,Math.max(26,Math.abs(W)+7));e.ty=e2cl(c.e.y+dir*9,3,102);if((e.ty-(gy-dir*(ln+.8)))*dir>0)e.ty=gy-dir*(ln+.8);
+ e.run=e2h(e.tx-e.x,e.ty-e.y)>1.5?1:0;e.jog=1-e.run;e.role2='over';
+ let m=null,md=30;for(const q of T){if(q.e.role!=='MID'||q.e.role2)continue;const d=e2h(q.e.x-hx,q.e.y-hy)+(FORM[q.f][q.slot].p==='CDM'?-8:0);if(d<md){md=d;m=q}}
+ if(m){m.e.tx=34+(hx-34)*.8;m.e.ty=hy;m.e.role2='cov';m.e.run=e2h(m.e.tx-m.e.x,m.e.ty-m.e.y)>12?1:0;m.e.jog=1-m.e.run}}
+/* three men to pass to: one near, one to the side or behind, one further forward. Each moves until nobody stands in the way of the pass */
+const E2SUP=[['fwd',[0,.35,-.35,.7,-.7,1.05,-1.05],[11,14.5,18,22]],['near',[.55,-.55,1.05,-1.05,1.5,-1.5],[7.5,10.5,14]],['back',[1.65,-1.65,2.15,-2.15,2.7,-2.7],[8.5,12.5,17]]];
+function e2Support(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,A=E.sup||(E.sup=[{},{}]),S=A[s],style=M.tc[s].s,ln=e2OffLine(E,s),ly=e2gy(s)-dir*(ln+.9);
+ const free=T.filter(p=>!p.e.role2&&!e2Outlet(E,p,style));
+ if(S.c!==c||!(E.t<S.t)){const was=S.L||[],L=[];S.c=c;S.t=E.t+.35;
+  for(const[k,AN,RR]of E2SUP){let b=null,bs=-99;
+   for(const p of free){if(L.some(l=>l.p===p))continue;const e=p.e,def=e.role==='DEF',cb=def&&!E2FB.test(FORM[p.f][p.slot].p);if(k==='fwd'&&def||k==='near'&&cb||k==='back'&&e.role==='ATT')continue;if(e2h(e.x-X,e.y-Y)>(k==='fwd'?34:26))continue;
+    const old=was.find(l=>l.p===p&&l.k===k),rd=e2Read(p);
+    for(const an of AN)for(const r0 of RR){const r=style==='poss'?r0*.88:r0,x=X+Math.sin(an)*r;let y=Y+dir*Math.cos(an)*r;if(x<2.5||x>65.5||y<2||y>103)continue;if((y-ly)*dir>0){if((ly-Y)*dir<3)continue;y=ly}
+     const go=e2h(x-e.x,y-e.y);if(go>18||e2h(x-X,y-Y)<5.5)continue;const cl=e2Clear(O,X,Y,x,y);let sc=Math.min(2.2,cl)*(.75+.25*rd)-(cl<.4?.9*rd:0)-go*(k==='fwd'?.085:.12)-e2h(x-e.tx,y-e.ty)*(def?.16:.045)+(y-Y)*dir*.03;
+     for(const q of T)if(q!==p){const d=e2h(q.e.x-x,q.e.y-y);if(d<7)sc-=(7-d)*.22}for(const l of L){const d=e2h(X+l.x-x,Y+l.y-y);if(d<8)sc-=(8-d)*.35}
+     if(old)sc+=.5+(e2h(X+old.x-x,Y+old.y-y)<3?.6:0);sc+=(1-rd)*(Math.random()-.5)*1.2;
+     if(sc>bs){bs=sc;b={p,k,x:x-X,y:y-Y}}}}
+   if(b&&bs>-2.2)L.push(b)}
+  S.L=L}
+ for(const l of S.L){const p=l.p,e=p.e;if(p.gone||e.role2||e2Locked(p)||p===c)continue;e.tx=e2cl(X+l.x,2.5,65.5);e.ty=e2cl(Y+l.y,2,103);const d=e2h(e.tx-e.x,e.ty-e.y);e.run=d>5.5||e.supR&&d>2.5?1:0;e.supR=e.run;e.jog=1-e.run;e.role2='sup'}}
 /* nobody waits in an offside position: supporting runs stop level, and anyone caught comes back */
-function e2Onside(E,A){const o=E.own;if(!o||o.side!==A)return;const gy=e2gy(A),dir=e2dir(A),ln=e2OffLine(E,A),ly=gy-dir*(ln+.4);for(const p of e2Team(A)){if(p===o||p.slot===0||p.e.mv&&p.e.mv.k==='behind'&&p.e.role2==null)continue;if((p.e.ty-ly)*dir>0){p.e.ty=ly;if(e2IsOff(E,p,ln)){p.e.run=1;p.e.jog=0}}}}
+function e2Onside(E,A){const o=E.own;if(!o||o.side!==A)return;const gy=e2gy(A),dir=e2dir(A),ln=e2OffLine(E,A),ly=gy-dir*(ln+.4);for(const p of e2Team(A)){if(p===o||p.slot===0||p.e.role2==='run'&&p.e.mv||p.e.role2==='chase')continue;if((p.e.ty-ly)*dir>0){p.e.ty=ly;if(e2IsOff(E,p,ln)){p.e.run=1;p.e.jog=0}}}}
 /* ---------- the man on the ball decides ---------- */
 /* Score viable passes only. Style never bypasses interception or reach checks. */
 function e2PassBias(E,o,q,mode,x,y,d,ps){
@@ -6692,10 +6753,10 @@ function e2Decide(E,o,only){const e=o.e,a=e2At(o),s=o.side,dir=e2dir(s),opp=e2Te
    let d=e2h(tx-e.x,ty-e.y);if(d<4||d>(gk?62:mode==='g'?42:58))continue;if(mode==='l'&&d<16)continue;
    const v0=mode==='l'?e2cl(8+d*.33,11,25):e2cl(8.5+d*.36,9,24),tb=d/(mode==='l'?v0*.92:v0*.78);
    if(mode==='g'){tx=e2cl(q.e.x+q.e.vx*tb*.7,1,67);ty=e2cl(q.e.y+q.e.vy*tb*.7,1,104);d=e2h(tx-e.x,ty-e.y)}
-   const tr=e2h(tx-q.e.x,ty-q.e.y)/qv;let mm=9;
+   const tr=e2h(tx-q.e.x,ty-q.e.y)/qv,/* a defender has to turn when somebody goes past him at speed */rl=mode==='t'&&q.e.mv&&q.e.mv.tid?.25+.35*e2Read(q):0;let mm=9;
    for(const r of opp){const rx=r.e.x,ry=r.e.y,rv=r.slot===0?6:(5.2+e2At(r).pac/100*4.8*.9)*E2SPD;
     if(mode==='g'){const ux=tx-e.x,uy=ty-e.y,L2=ux*ux+uy*uy,u=e2cl(((rx-e.x)*ux+(ry-e.y)*uy)/L2,0,1),px=e.x+ux*u,py=e.y+uy*u,t=u*tb,m=e2h(rx-px,ry-py)-(.75+rv*Math.max(0,t-.2));if(m<mm)mm=m}
-    const to=e2h(rx-tx,ry-ty)/rv,m2=(to-Math.max(tr,mode==='g'?0:tb))*5.5+(mode==='g'?1.2:0);if(m2<mm)mm=m2}
+    const to=e2h(rx-tx,ry-ty)/rv,m2=(to+(r.slot?rl:0)-Math.max(tr,mode==='g'?0:tb))*5.5+(mode==='g'?1.2:0);if(m2<mm)mm=m2}
    if(mode!=='g'&&tr>tb+.8)continue;if(mm<-.6&&press<.75&&!gk&&!(e2Hu(o)))continue;
    const acc=1-(100-a.pas)/100*d/(mode==='l'?55:80)-press*(.04+.3*(1-a.pas/100)),ps=e2cl(.5+mm*.3,.02,.97)*e2cl(acc,.3,1);
    let dOp=9;for(const r of opp)dOp=Math.min(dOp,e2h(r.e.x-tx,r.e.y-ty));const pr=e2cl(1-(dOp-1)/6,0,1);
@@ -6703,7 +6764,7 @@ function e2Decide(E,o,only){const e=o.e,a=e2At(o),s=o.side,dir=e2dir(s),opp=e2Te
    /* Prefer a clear pull-back to a free runner over forcing a narrow shot. */
    const pull=mode==='g'&&q.e.role2==='cutback'&&Math.abs(e.x-34)>14&&
     (e.y-ty)*dir>1&&Math.abs(ty-e2gy(s))<17&&Math.abs(tx-34)<10&&mm>0;
-   take({k:'pass',mode,off:qoff,to:q,tx,ty,u:u+e2PassBias(E,o,q,mode,tx,ty,d,ps)+(pull?.085*ps*(1-pr):0)+Math.min(.012,(E.t-(e.got||E.t))*.004),d,ps})}}
+   take({k:'pass',mode,off:qoff,to:q,tx,ty,u:u+e2PassBias(E,o,q,mode,tx,ty,d,ps)+e2RunBias(E,q,mode,ps,(ty-e.y)*dir)+(pull?.085*ps*(1-pr):0)+Math.min(.012,(E.t-(e.got||E.t))*.004),d,ps})}}
  if(!gk&&(e.x<14||e.x>54)&&Math.abs(e.y-e2gy(s))<32){for(const q of mates){if(q.slot===0||e2Locked(q)||!noOff&&e2IsOff(E,q,oln))continue;const qy=Math.abs(q.e.y-e2gy(s)),qx=Math.abs(q.e.x-34);if(qy>17||qx>13)continue;let dOp=9;for(const r of opp)dOp=Math.min(dOp,e2h(r.e.x-q.e.x,r.e.y-q.e.y));const qa=e2At(q),win=e2cl(.35+(dOp-1)*.12+(qa.phy-70)/150+(hasPS(P[q.id],'aer')?.12:0),.08,.8),xg=e2Xg(s,q.e.x,q.e.y)*.55;
    take({k:'pass',mode:'l',cross:1,to:q,tx:q.e.x+(Math.random()-.5)*1.5,ty:q.e.y,d:e2h(q.e.x-e.x,q.e.y-e.y),u:win*(xg*2.1+.045+(M.tc[s].s==='wing'?.045:0))+(1-win)*.02-(1-win)*lose(e.x,e.y)*.3+nz()})}}
  if(!gk&&only!=='pass'){const g=Math.atan2(34-e.x,(e2gy(s)-e.y));for(const off of[0,-.55,.55,-1.15,1.15,-1.9,1.9]){const an=g+off,ux=Math.sin(an),uy=Math.cos(an),L=5,x=e2cl(e.x+ux*L,1.5,66.5),y=e2cl(e.y+uy*L,1,104);
@@ -7020,7 +7081,7 @@ function e2Launch(E,k){const c0=k.k,rk=E.rsK;E.rsK=null;const o=k.by,b=E.ball,a=
  const hd=1-.45*e2Hard(s),d0=e2h(k.tx-b.x,k.ty-b.y)||1,err=.01+hd*(Math.pow((100-a.pas)/100,1.3)*.17+press*(.015+.13*(1-a.pas/100))+(k.mode==='l'?.02:0)),an=e2rn()*err,c=Math.cos(an),sn=Math.sin(an),ux0=(k.tx-b.x)/d0,uy0=(k.ty-b.y)/d0,ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c,vk=1+e2rn()*hd*(.03+Math.pow((100-a.pas)/100,1.3)*.16);
  if(k.mode==='l'||k.throw||k.cross){const vh=(k.throw?e2cl(6+d0*.4,7,14):e2cl(8+d0*.33,11,25))*vk,T=d0/vh*(1+.0035*d0);if(k.air){const da=d0*(1+(vk-1)*.35),V=e2Lob(da,z0);k.air={x:e2cl(b.x+ux*da,1,67),y:e2cl(b.y+uy*da,1,104),t:E.t+V[2]};/* where it really comes down: everyone can read the flight *//* bends in towards the goal */const w=k.bend?k.bend*.24:0,B={tid:1,ball:{x:0,y:0,z:z0,vx:V[0],vy:0,vz:V[1],cu:w,ct:1}};if(w)for(let t=0;t<V[2];t+=1/60)e2Ball(B,1/60);const tn=w?-Math.atan2(B.ball.y,B.ball.x):0,cs=Math.cos(tn),sn2=Math.sin(tn);b.vx=(ux*cs-uy*sn2)*V[0];b.vy=(ux*sn2+uy*cs)*V[0];b.vz=V[1];b.cu=w;b.ct=E.tid}else{b.vx=ux*vh;b.vy=uy*vh;b.vz=(E2C.G*T/2)*(k.cross?.82:1)-(z0-0)/T*.5}}
  else{const v0=e2cl(8.5+d0*.36,9,24)*vk;b.vx=ux*v0;b.vy=uy*v0;b.vz=0}
- E.pass={s,by:o,to:k.to||null,t:E.t,live:1,air:k.air||0,mode:k.mode,throw:k.throw&&o.slot>0?1:0,ko:k.ko,off:e2OffList(E,o,rk)};E.ps=E.ps||[[0,0],[0,0]];E.ps[s][0]++;E.pend=s;E.lastPass={by:o,t:E.t};SFX.kick(k.mode==='l'?1:.6);
+ E.pass={s,by:o,to:k.to||null,t:E.t,live:1,air:k.air||0,mode:k.mode,throw:k.throw&&o.slot>0?1:0,ko:k.ko,off:e2OffList(E,o,rk)};E.ps=E.ps||[[0,0],[0,0]];E.ps[s][0]++;E.pend=s;E.lastPass={by:o,t:E.t};if(!rk&&k.mode!=='l'&&!k.throw&&!k.cross)e2Give(E,o,k,d0,uy);SFX.kick(k.mode==='l'?1:.6);
  if(k.mode==='t')psTag(o,'inc');if(k.mode==='l'&&d0>35&&Math.random()<.5)psTag(o,'lng')}
 /* how the striker hits it: laces for a power shot, side-foot curl for a placed finish, or a plain strike */
 function e2ShotStyle(o,k){if(k.head)return'shot';const a=e2At(o),b=M.e2.ball,d=e2h(k.tx-b.x,k.ty-b.y);if(d>20&&a.sho+a.phy>150)return'power';if(a.sho>=80&&d>12)return'placed';return d>18?'power':'shot'}
