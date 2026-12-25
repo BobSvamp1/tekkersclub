@@ -545,7 +545,7 @@ if(!count){
   for(const k of h.bones)assert.ok(O.includes(k),k);
  });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<310*1024);
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<340*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
@@ -1352,4 +1352,22 @@ test('weather and time of day: a saved match keeps both, and the test menu is no
 test('sunset comes up by itself in ordinary matches, always dry, and a match sent as sunset is one',()=>{
  const r=run(`(()=>{const a=aiTeam(CLUBS[0],70),b=aiTeam(CLUBS[1],70),n={};for(let i=0;i<1500;i++){const m=newMS(a,b,1,{}),k=m.wx+'/'+m.tod;n[k]=(n[k]||0)+1}const d=newMS(a,b,1,{wx:'dusk'}),o=newMS(a,b,1,{wx:'day'});return[Object.keys(n).sort().join(),n['day/dusk']/1500,d.wx,d.tod,o.tod,wxName(d)]})()`);
  assert.equal(r[0],'day/day,day/dusk,night/night,rain/day,snow/day');assert.ok(r[1]>.13&&r[1]<.23,r[1]);assert.deepEqual([...r].slice(2,5),['day','dusk','day']);assert.match(r[5],/Sunset/);
+});
+test('setting off, pulling up and turning are recorded movements that start, end and never touch the match',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);window.setup(400,80,80,1);const q=pl(0,9),out={};
+  const go=(name,V)=>{Object.assign(q,{x:.5,y:.5,g3:null,pose:null,drive:0,cut:0});M.carrier=q;M.ball.x=.5;M.ball.y=name==='start'?.45:.55;const S=[];let vx=0,vy=0,t=1000,nan=0,gap=0,max=0;for(const[n,wx,wy]of V)for(let i=0;i<n;i++){const ox=vx,oy=vy,ax=wx-vx,ay=wy-vy,a=Math.hypot(ax,ay),l=.25;if(a>l){vx+=ax/a*l;vy+=ay/a*l}else{vx=wx;vy=wy}
+    e2Balance(q,ox,oy,vx,vy,Math.hypot(vx,vy),1/60,false,1-Math.exp(-12/60));q.ph=(q.ph||0)+Math.hypot(vx,vy)/60/strideLength(Math.hypot(vx,vy))*6.283;q.vx=vx/68000;q.vy=vy/105000;q.x+=vx/60/68;q.y+=vy/60/105;t+=11.9;const k=JSON.stringify([q.x,q.y,q.ph,M.e2.ball.x]);
+    const J=g3Pose(q,t,11.9),O=g3Rig(q,J);if(JSON.stringify([q.x,q.y,q.ph,M.e2.ball.x])!==k)throw Error('match changed');for(const k in O)for(const v of O[k])if(!Number.isFinite(v))nan++;const T=q.g3.tr;if(T){gap++;max=Math.max(max,gap);if(S[S.length-1]!==T.k)S.push(T.k)}else gap=0}out[name]=[S,nan,max,!!q.g3.tr]};
+  go('start',[[20,0,0],[90,0,-6]]);go('stop',[[60,0,6.5],[90,0,0]]);go('turn',[[60,0,6.5],[90,6.5,0]]);go('half',[[60,0,6.5],[110,0,-6.5]]);go('straight',[[60,0,6]]);MVLIB=null;return JSON.stringify(out)})()`));
+ for(const k in r){assert.equal(r[k][1],0);assert.equal(r[k][3],false,k);assert.ok(r[k][2]<75,k+r[k][2])}
+ const m=JSON.stringify(r);assert.match(r.start[0].join(),/st[AB]/,m);assert.match(r.stop[0].join(),/spA/,m);assert.match(r.turn[0].join(),/tu[AB]/,m);assert.match(r.half[0].join(),/tuC/,m);
+});
+test('the computer touches the ball in step with the boot that swings through',()=>{
+ const r=run(`(()=>{window.setup(412,80,80,1);const E=M.e2;let ok=0,n=0;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own,t=o&&o.e.tapAt;e2Tick(1000/60/1.4,i*11.9);if(o&&E.own===o&&o.slot&&!e2Hu(o)&&t!=null&&o.e.tapAt!==t&&o.e.tapAt!=null){n++;const a=o.ph/Math.PI-.05,f=a-Math.floor(a);if(f<.35)ok++}}return[n,ok/n]})()`);
+ assert.ok(r[0]>60&&r[1]>.7,JSON.stringify([...r]));
+});
+test('your first touch: a good player kills the ball, a poor one lets a hard pass run, and it is the same every time',()=>{
+ const r=run(`(()=>{const f=(ovr,v)=>{window.setup(400,ovr,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=E.pass=null;for(const o of M.pl)if(o!==q){o.e.x=2;o.e.y=o.slot*8}Object.assign(q.e,{x:34,y:52,vx:0,vy:0});Object.assign(E.ball,{x:33.6,y:52,z:0,vx:v,vy:0,vz:0});E.own=null;M.ctl={jx:0,jy:-1,me:q,press:null,mode:''};e2Gain(E,q,false);const x=q.e.ft?q.e.ft.x:0,k=q.trk;M.ctl=null;return[x,k]};return[f(90,20)[0],f(75,20)[0],f(58,20)[0],f(58,8)[0],f(58,20)[0],f(75,14)[1]]})()`);
+ const m=JSON.stringify([...r]);assert.ok(r[0]===0&&r[1]>.1&&r[2]>r[1]&&r[3]<r[2]&&r[2]===r[4]&&r[2]<=1,m);assert.equal(r[5],3,m);
 });
