@@ -1345,3 +1345,7 @@ test('the ball stays with the man who has it, yours and theirs, while he runs, t
  const r=run(`(()=>{const D=[[],[]];for(let z=0;z<8;z++){window.setup(400+z,80,80,1);const E=M.e2;M.ctl={jx:0,jy:-1,me:null,press:null,mode:''};let an=0;for(let i=0;i<60*150&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();if(i%35===0)an+=(Math.random()-.5)*(i%3?2:6);const q=i%300<40?0:1;M.ctl.jx=Math.sin(an)*q;M.ctl.jy=Math.cos(an)*q;M.ctl.press=E.dead?'a':null;const o0=E.own;e2Tick(1000/60/1.4,i*11.9);const o=E.own;if(E.dead||!o||o!==o0||!o.slot)continue;D[o.side].push(e2h(E.ball.x-o.e.x,E.ball.y-o.e.y))}}M.ctl=null;return D.map(d=>{d.sort((a,b)=>a-b);return[d.length,d[d.length>>1],d[d.length*.9|0],d[d.length*.98|0]].map(v=>+v.toFixed(2))})})()`);
  const m=JSON.stringify(r.map(q=>[...q]));assert.ok(r[0][0]>5000&&r[0][2]<1&&r[0][3]<1.4,m);assert.ok(r[1][0]>5000&&r[1][1]<.9&&r[1][2]<2&&r[1][3]<2.8,m);
 });
+test('weather and time of day: a saved match keeps both, and the test menu is not in the real game',()=>{
+ const r=run(`(()=>{const a=aiTeam(CLUBS[0],70),b=aiTeam(CLUBS[1],70),f=o=>{const m=newMS(a,b,1,o);return[m.wx,m.tod]};S.mod={tod:'dusk',wx:'snow'};const q=[f({wx:'rain',tod:'night'}),f({wx:'night'}),f({wx:'day',tod:'dusk'})];let odd=0;for(let i=0;i<60;i++)if(f({})[1]==='dusk')odd++;const c=S.coins;ACT.modSet('tod:day');q.push([S.mod.tod,odd]);S.mod=null;return q})()`);
+ assert.deepEqual(r.map(q=>[...q]),[['rain','night'],['night','night'],['day','dusk'],['dusk',0]]);
+});
