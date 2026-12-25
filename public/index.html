@@ -4659,8 +4659,8 @@ function g3Contact(p,J){
 // A running arm can reach past the simulation's collision radius. Fold it
 // before shoulder contact, using the same pitch positions in a replay.
 function g3Duel(p,J){
- const cs=Math.cos(J.yaw),sn=Math.sin(J.yaw),carrier=p===M.carrier;
- let left=0,right=0,front=0,back=0;
+ const cs=Math.cos(J.yaw),sn=Math.sin(J.yaw),carrier=p===M.carrier,own=Math.hypot(p.vx*68000,p.vy*105000);
+ let left=0,right=0,front=0,back=0,run=0;
  for(const q of M.pl){
   if(q.side===p.side||q.gone||q.pose==='slide'||q.pose==='fall'||q.pose==='dive')continue;
   const dx=(q.x-p.x)*68;
@@ -4673,20 +4673,24 @@ function g3Duel(p,J){
   left=Math.max(left,pressure*clamp(2*lateral,0,1));
   right=Math.max(right,pressure*clamp(-2*lateral,0,1));
   front=Math.max(front,pressure*forward);back=Math.max(back,-pressure*forward);
+  /* side by side at speed, one of them on the ball: they lean on each other from the hips */
+  if(own>2.6&&(carrier||q===M.carrier)&&Math.abs(forward)<.75){const v=Math.hypot(q.vx*68000,q.vy*105000),c=v>2?(p.vx*q.vx*4.624e9+p.vy*q.vy*1.1025e10)/(own*v):0;if(c>.55)run+=Math.sign(lateral)*pressure*g3Ramp(c,.55,.85)*(.08+1.25*clamp(d-.72,0,.12))/* no closer than their shoulders allow */}
  }
  const w=Math.max(left,right,front,back);
  if(!w)return;
  const side=left-right;
  J.drop=Math.max(J.drop,(carrier?.14:.11)*w);
  J.lift*=1-.55*w;
- J.roll+=(.12*side-J.roll)*w*.85;
+ J.roll+=(.12*side-J.roll)*w*.85;if(run){run=clamp(run,-.24,.24);J.roll-=run;J.hipRoll=(J.hipRoll||0)+.2*run;J.drop+=.12*Math.abs(run)}
+ /* holding a man off with his back: feet wide, low, an arm out to feel where he is */
+ if(carrier&&own<2.2&&back>.05){const k=clamp(back*1.6,0,1);J.drop=Math.max(J.drop,.17*k);J.lean+=.10*k;J.tlr+=.13*k;J.trr+=.13*k}
  J.tw+=(carrier?.24:-.16)*side;
  J.hy=clamp(J.hy+.15*side,-1.05,1.05);
  // Check a forward lean when opponents meet head on. A player protecting
  // the ball can still lean forward into space when pressured from behind.
  J.lean+=(-.17-J.lean)*front+.10*back;
  const nearL=Math.max(left,front),nearR=Math.max(right,front);
- J.abL+=(.055-J.ab-J.abL)*nearL;J.abR+=(.055-J.ab-J.abR)*nearR;
+ J.abL+=(.055-J.ab-J.abL)*nearL;J.abR+=(.055-J.ab-J.abR)*nearR;if(carrier&&own<2.2&&back>.05){const k=clamp(back*1.6,0,1)*(1-front);J.abL=Math.max(J.abL,.85*k);J.abR=Math.max(J.abR,.85*k);J.al+=(.35-J.al)*k;J.ar+=(.35-J.ar)*k}
  J.tuckL=.34*left;J.tuckR=.34*right;
  const guard=carrier?-.36:-.18;
  J.al+=(guard+.48*front-J.al)*nearL;J.ar+=(guard+.48*front-J.ar)*nearR;
@@ -4695,26 +4699,26 @@ function g3Duel(p,J){
 // Use the ball from the current frame (also in replays). The boot can
 // reach the ball, but it cannot drag the simulation or stretch the leg.
 function g3Carry(p,J,u,side,ball){
- const dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105;
+ const pz=p.pose==='wobble'?null:p.pose,dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105;
  const dist=Math.hypot(dx,dz),reach=clamp((.96-dist)/.32,0,1);
  if(!reach||ball.z>.1)return;
  const sn=Math.sin(J.yaw),cs=Math.cos(J.yaw);
  let tap=p.tap||0;const st=p.g3;
  /* you steer him: a touch every step, just as the foot swings through. Everyone else: the simulation says when, the leg gets there smoothly */
- if(st&&!p.pose){if(e2CtlOf(p.side)&&p.slot){const a=p.ph/Math.PI,n=Math.floor(a+.2),f=(a-n)*Math.PI;tap=Math.hypot(p.vx*68000,p.vy*105000)>1.2?(n&1?-1:1)*g3Ramp(f,-.6,.35)*(1-g3Ramp(f,.55,1.5)):0;/* the big touch of a sharp turn */const q=p.tap||0;if(Math.abs(q)>1.05)tap=Math.sign(q)*Math.max(tap*q>0?Math.abs(tap):0,Math.min(1,(Math.abs(q)-1.05)/.6));tap=st.tp2=(st.tp2||0)+(tap-(st.tp2||0))*(1-Math.exp(-(st.mvdt||.016)/.025))}
+ if(st&&!pz){if(e2CtlOf(p.side)&&p.slot){const a=p.ph/Math.PI,n=Math.floor(a+.2),f=(a-n)*Math.PI;tap=Math.hypot(p.vx*68000,p.vy*105000)>1.2?(n&1?-1:1)*g3Ramp(f,-.6,.35)*(1-g3Ramp(f,.55,1.5)):0;/* the big touch of a sharp turn */const q=p.tap||0;if(Math.abs(q)>1.05)tap=Math.sign(q)*Math.max(tap*q>0?Math.abs(tap):0,Math.min(1,(Math.abs(q)-1.05)/.6));tap=st.tp2=(st.tp2||0)+(tap-(st.tp2||0))*(1-Math.exp(-(st.mvdt||.016)/.025))}
   else{tap=clamp(tap,-1,1);const q=st.tp||0,k=1-Math.exp(-(st.mvdt||.016)/(Math.abs(tap)>Math.abs(q)?.028:.06));tap=st.tp=q&&tap&&q*tap<0&&Math.abs(q)>.15?q*.5:q+(tap-q)*k}}
  let foot=Math.sign(tap),w=Math.abs(tap),height=.105,back=.34,lateral=.045;
- if(p.pose==='drag'){
+ if(pz==='drag'){
   foot=side;w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
- }else if(p.pose==='stepover'){
+ }else if(pz==='stepover'){
   const t=(u*2)%1;foot=u<.5?side:-side;w=Math.sin(Math.PI*t);
   lateral=.33*(2*t-1);height=.14+.31*w;back=.16;
- }else if(p.pose==='body'||p.pose==='skill'){
+ }else if(pz==='body'||pz==='skill'){
   foot=side;w=.8*Math.sin(Math.PI*u);back=.27;
- }else if(p.pose||!foot)return;
+ }else if(pz||!foot)return;
  if(dx*sn+dz*cs<-.1)return;
  const weight=w*reach;
- const surf=p.pose?1:(p.surf||1);if(surf<0)lateral=.075;
+ const surf=pz?1:(p.surf||1);if(surf<0)lateral=.075;
  J.carry={foot,weight,turn:surf>0?-foot*.55:foot*.42,x:ball.x*68-back*sn+foot*lateral*cs,
   y:height+ball.z*3.2,z:ball.y*105-back*cs-foot*lateral*sn};
  J.drop=Math.max(J.drop,.08*weight);
@@ -4890,7 +4894,7 @@ function g3Vary(p,st,pose,sp){if(typeof window!=='undefined'&&window.__vr!=null)
  if(pose==='kick'&&p.slot&&p.kickTo){const y=p.kickTo.style,[tl,tf]=R(p.kickTo.x,p.kickTo.y),a=Math.abs(Math.atan2(tl,tf));if(y==='short'&&a>2.15&&sp<5.5)return'heel';
   if(y==='shot'||y==='power'||y==='placed')return q&&d<1.9&&f>.2&&Math.abs(l)<f?'toe':q&&d<1.5?'fend':go('k',['hop',0])}
  return 0}
-function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,pose=p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=Math.hypot(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=Math.hypot((b.x-p.x)*68,(b.y-p.y)*105);
+function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,wob=p.pose==='wobble',pose=wob?null:p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=Math.hypot(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=Math.hypot((b.x-p.x)*68,(b.y-p.y)*105);
  /* heading */if(st.spn&&pose!=='spin'){/* stopped halfway round: go on from there */st.yaw+=st.spn;st.spn=0}
  if(pose&&(pose!==st.vp||(p.pt||0)<(st.vpt||0)-120)){st.vr=M.rep&&p.rvr!=null?p.rvr:g3Vary(p,st,pose,sp);if(st.vr==='heel')st.hy0=st.yaw}st.vp=pose||null;st.vpt=p.pt||0;const vr=pose?st.vr:0;
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
@@ -5078,10 +5082,12 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  /* eyes first, then the shoulders, and the hips last */
  {const lead=live&&!lock&&!gk&&(!pose||pose==='trap')&&!p.walk?clamp(dyw,-1.6,1.6)*g3Ramp(Math.abs(dyw),.15,.7):0;st.ld=(st.ld||0)+(lead-(st.ld||0))*(1-Math.exp(-elapsed/70));if(Math.abs(st.ld)>.01){J.tw+=.24*st.ld;J.hy=clamp(J.hy+.30*st.ld,-1.15,1.15);J.drop+=.035*Math.min(1,Math.abs(st.ld))}}
  if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);
+ /* off balance: his arms go out, he tips over to one side and back again and catches himself with his feet, still running */
+ if(wob){const k=Math.sin(Math.PI*Math.min(1,u*1.12)),w=Math.sin(u*7.5)*(1-u);J.roll-=dd*(.34*k*(1-u)+.10*w);J.lean+=.30*k;J.tw+=dd*.26*w;J.drop+=.10*k;J.abL=Math.max(J.abL,(dd>0?.95:.55)*k);J.abR=Math.max(J.abR,(dd>0?.55:.95)*k);J.al=J.al*(1-k)+(-.35+.75*w)*k;J.ar=J.ar*(1-k)+(-.35-.75*w)*k;J.el=J.er=J.el*(1-k)+.45*k;J.tuckL=J.tuckR=0}
  if(live&&p===M.carrier&&!gk&&!p.walk)g3Carry(p,J,u,dd,b);
  if(live&&!p.walk&&!p._hb&&(!pose||pose==='lunge'||pose==='barge'||pose==='stagger')){
   g3Contact(p,J);
-  if(!gk)g3Duel(p,J);
+  if(!gk&&!wob)g3Duel(p,J);
  }
  if(J.plant){
   if(st.supportPose!==pose||st.supportTime>p.pt||st.supportSide!==J.plant){
@@ -6439,8 +6445,46 @@ function e2Move(E,dt){
   e2Balance(p,prevX,prevZ,e.vx,e.vy,speed,dt,locked,balanceGain);
   if(!locked)p.ph+=speed*dt/strideLength(speed,p.drive,p.cut)*Math.PI*2;
   e.x=e2cl(e.x+e.vx*dt,-3.7,71.7);e.y=e2cl(e.y+e.vy*dt,-3.7,108.7);/* the boards stop him */if(e.x===-3.7||e.x===71.7)e.vx=0;if(e.y===-3.7||e.y===108.7)e.vy=0}
- e2Contacts(E,dt);
+ e2Contacts(E,dt);e2Duel(E,dt);
 }
+/* ---------- duels, body against body ----------
+   run: two men side by side at speed lean on each other. Every half second or so one of them puts his shoulder in, and strength decides, with balance
+   (his dribbling) on the side of the man on the ball: he shrugs it off, stumbles and keeps it, or loses it. Steer into the shoulder and you put your weight behind it.
+   shield: he has slowed down with a man close to him. He turns his back on him and holds the ball on the far side, for as long as he is strong enough. */
+const e2Weight=(p,ball)=>{const a=e2At(p);return ball?a.phy*.65+a.dri*.35:a.phy*.75+a.def*.25+4*hasPS(P[p.id],'bru')};
+/* how much a man you steer leans towards the other: 1 straight into him, -1 away */
+function e2Into(p,q){const C=e2CtlOf(p.side);if(!C||C.me!==p)return .15;const m=e2h(C.jx,C.jy);if(m<.2)return 0;const dx=q.e.x-p.e.x,dy=q.e.y-p.e.y,d=e2h(dx,dy)||1;return(C.jx*dx+C.jy*dy)/(m*d)}
+const e2Wobble=(p,dir,ms)=>{if(!p.pose||p.pose==='trap')setPose(p,'wobble',ms||620,dir||1)};
+function e2Duel(E,dt){const o=E.own;let D=E.du;if(!o||!o.slot||E.dead||E.kick||E.so||o.e.skill||e2Locked(o)||o.pose==='stagger'){E.du=null;return}
+ const vo=e2h(o.e.vx,o.e.vy);let q=null,bd=2.7;for(const p of e2Team(1-o.side)){const kp=D&&D.q===p&&D.k==='shield';if(p.gone||!p.slot||(kp?e2Locked(p):e2Committed(p))||e2Idle(p)||p.e.rob>E.t||p.e.csl)continue;const d=e2h(p.e.x-o.e.x,p.e.y-o.e.y)-(D&&D.q===p?.25:0);if(d<bd){bd=d;q=p}}
+ if(!q){E.du=null;return}
+ const dx=q.e.x-o.e.x,dy=q.e.y-o.e.y,d=e2h(dx,dy)||.01,vq=e2h(q.e.vx,q.e.vy),fx=vo>.3?o.e.vx/vo:0,fy=vo>.3?o.e.vy/vo:0,along=dx*fx+dy*fy,same=vq>.3?(q.e.vx*fx+q.e.vy*fy)/vq:0,on=D&&D.o===o&&D.q===q;
+ let k=null;if(vo>2.3&&vq>2&&same>.55&&d<(on&&D.k==='run'?1.4:1.15)&&Math.abs(along)<.85)k='run';else if(vo<(on&&D.k==='shield'?2.2:1.6)&&d<(on&&D.k==='shield'?2.7:2.4)&&!(E.t-(o.e.shT||-9)<2.5&&!(on&&D.k==='shield')))k='shield';
+ if(!k){E.du=null;return}
+ if(!on||D.k!==k){D=E.du={k,o,q,t:0,nb:k==='run'?.22+Math.random()*.15:.35,n:0};if(k==='shield'){const w=e2Weight(o,1)-e2Weight(q);D.max=1.3+1.5*e2cl((w+22)/44,0,1);D.w=w;/* he has to get round him first */q.e.tk=Math.max(q.e.tk,.45)}}
+ if(k==='run'||d<1.9)D.t+=dt;const ux=dx/d,uy=dy/d,C=e2CtlOf(o.side);
+ if(k==='shield'){/* round goes the ball, away from him */const f=o.e.lf||(o.e.lf=[-ux,-uy]),h=Math.atan2(f[0],f[1]),w=Math.atan2(-ux,-uy);let a=Math.atan2(Math.sin(w-h),Math.cos(w-h));a=e2cl(a,-7*dt,7*dt);f[0]=Math.sin(h+a);f[1]=Math.cos(h+a);
+  if(D.t>D.max){o.e.shT=E.t;E.du=null;return}
+  /* the man behind him leans in and gets an elbow back */
+  if(D.t>D.nb&&d<1.05){D.nb=D.t+.5+Math.random()*.25;D.n++;const i=.32+.2*e2cl(-D.w/30,0,1),j=.32+.2*e2cl(D.w/30,0,1);o.e.loadX-=ux*i;o.e.loadY-=uy*i;q.e.loadX+=ux*j;q.e.loadY+=uy*j;o.e.vx-=ux*i*1.1;o.e.vy-=uy*i*1.1;q.e.vx+=ux*j*1.4;q.e.vy+=uy*j*1.4;if(M.ctl&&(M.ctl.me===o||M.ctl.me===q))vib(8)}
+  return}
+ /* shoulder to shoulder: both lose a little pace while it lasts */
+ const drag=Math.exp(-dt*.55);o.e.vx*=drag;o.e.vy*=drag;q.e.vx*=drag;q.e.vy*=drag;
+ if(d<.84){const m=(.84-d)*.5*Math.min(1,dt*14);o.e.x-=ux*m;o.e.y-=uy*m;q.e.x+=ux*m;q.e.y+=uy*m}
+ if(D.t<D.nb||d>1.2)return;D.nb=D.t+.42+Math.random()*.22;D.n++;
+ const lx=-fy,ly=fx,sg=Math.sign(dx*lx+dy*ly)||1,sx=lx*sg,sy=ly*sg,/* from o towards q, square to the run */
+  edge=e2cl((e2Weight(q)-e2Weight(o,1))/38,-.9,.9)+.28*e2Into(q,o)-.28*e2Into(o,q)+.10*e2Hard(q.side)-.10*e2Hard(o.side),r=edge+(Math.random()-.5)*1.0,hit=.35+.3*Math.min(1,Math.abs(r)),mine=M.ctl&&(M.ctl.me===o||M.ctl.me===q),side=-e2TackleSide(q,o);
+ SFX.kick(.25);if(mine)vib(r>.3?22:10);
+ if(r<-.42){/* he bounces off */q.e.vx+=sx*2.6;q.e.vy+=sy*2.6;q.e.vx*=.72;q.e.vy*=.72;q.e.loadX+=sx*.9;q.e.loadY+=sy*.9;setPose(q,'stagger',440,-side);q.e.beat=.45+.3*Math.random();q.e.tk=.9;tagP(o,'Strength');rt(M,o.side,o.slot,.03);E.du=null;return}
+ o.e.loadX-=sx*hit*Math.max(.4,.6+r);o.e.loadY-=sy*hit*Math.max(.4,.6+r);q.e.loadX+=sx*hit*Math.max(.3,.6-r);q.e.loadY+=sy*hit*Math.max(.3,.6-r);
+ if(r<.24)return;
+ /* knocked out of his stride. With balance he stays on his feet with the ball a little further away, otherwise it is there to be won */
+ const push=1.1+1.6*r;o.e.vx-=sx*push;o.e.vy-=sy*push;o.e.vx*=.84;o.e.vy*=.84;q.e.tk=Math.max(q.e.tk,.35);
+ const bal=e2At(o).dri,keep=e2cl(.92-(r-.24)*1.25+(bal-75)/90,.05,.96);
+ if(Math.random()<keep){e2Wobble(o,sg,620);if(e2Hu(o))o.e.ft={t:E.t,x:.18+.3*e2cl((86-bal)/36,0,1),ux:fx,uy:fy,T:.45};return}
+ setPose(o,'stagger',460,side);o.e.rob=E.t+.8;E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];E.du=null;rt(M,q.side,q.slot,.07);rt(M,o.side,o.slot,-.03);psTag(q,'bru')||q.side===0&&tagP(q,'Won the duel');SFX.tackle();
+ /* the ball goes the way the winner is running */const b=E.ball;b.vx=q.e.vx*.95+sx*.9;b.vy=q.e.vy*.95+sy*.9;b.vz=0}
+const e2Shielding=(E,o,q)=>{const D=E.du;return!!D&&D.k==='shield'&&D.o===o&&D.q===q};
 /* how fast outfield players run, for both teams: 1 is the old speed */
 const E2SPD=.88;
 /* The simulation takes whole steps of 1/60 s but runs 1.4 times faster than the clock, so a picture falls between two steps:
@@ -6753,7 +6797,8 @@ function e2SkillBall(E,o,dt){
 function e2Dribble(E,dt){
  const o=E.own,e=o.e,b=E.ball,sp=e2h(e.vx,e.vy);
  if(E.dead&&E.dead.gkh)return;
- /* pulled up: the ball stays in front of him, the way he came */const lf=!e.dd&&e2Hu(o)?e.lf:null,fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
+ /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*.46,e.y+lf[1]*.46,11,4,dt);b.vx=e.vx;b.vy=e.vy;b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
+ const fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
  const x=e.x+fx*.42,y=e.y+fy*.42;
  if(e2h(b.x-x,b.y-y)>3.4||b.z>1.2){E.own=null;return}
  if(E.kick&&E.kick.by===o&&/^(corner|fk|pen|gk)$/.test(E.rsK||'')){/* it lies still by the flag until he strikes it, or it would roll out */b.vx=b.vy=0;return}
@@ -6899,8 +6944,8 @@ function e2Contain(E,sd,me){const o=E.own;if(!o||o.side===sd)return;const gx=34-
   let ux=gx/gl,uy=gy/gl;{const x=e.x-o.e.x,y=e.y-o.e.y,l=e2h(x,y)||1;ux+=x/l*.9;uy+=y/l*.9;const n=e2h(ux,uy);if(n>.2){ux/=n;uy/=n}else{ux=gx/gl;uy=gy/gl}}
   const r=Math.min(R,Math.max(1.2,gl*.6));e.tx=e2cl(o.e.x+ux*r+o.e.vx*.25,.5,67.5);e.ty=e2cl(o.e.y+uy*r+o.e.vy*.25,.5,104.5);e.run=e2h(e.tx-e.x,e.ty-e.y)>1.6||e2h(o.e.vx,o.e.vy)>4?1:0;e.jog=1-e.run;e.dd=null}}
 function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const oa=e2At(o);
- const hu=e2Hu(o);/* how long you have stood still on the ball */{const v=e2h(o.e.vx,o.e.vy);if(E.stO!==o){E.stO=o;E.stT=0}if(o.e.skill||v>2.4)E.stT=0;else if(v<1.4)E.stT+=dt}
- for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||e2Idle(q)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
+ const hu=e2Hu(o);/* how long you have stood still on the ball */{const v=e2h(o.e.vx,o.e.vy);if(E.stO!==o){E.stO=o;E.stT=0}if(o.e.skill||v>2.4)E.stT=0;else if(v<1.4)E.stT+=dt*(E.du&&E.du.k==='shield'?.3:1)}
+ for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||e2Idle(q)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;/* shoulder to shoulder he uses his body, not his feet */if(!kt&&E.du&&E.du.k==='run'&&E.du.q===q&&E.du.t<1.3)continue;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
 /* how a challenge comes out: won, beaten, or a foul */
 /* you on the ball: run straight at a man and he takes it off you; change direction or beat him with a trick at the right moment and he is wrong-footed.
    Long solo runs get steadily easier to stop */
@@ -6918,13 +6963,14 @@ function e2Card(M,q,ugly,thru,slide,behind){const k=q.side+'-'+q.id,n=(M.pf=M.pf
  if(ugly)return[thru?2:1,thru?'Slide tackle from behind, last man':'Slide tackle from behind'];if(thru)return[1,'Fouled the man through on goal'];if(n===3)return[1,'Third foul'];
  return[0,slide?'Late slide tackle':behind?'Tackle from behind':'Late tackle']}
 function e2TackleRes(E,q,o,oa,kt,hu){
-  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,vv=e2h(o.e.vx,o.e.vy),bk=vv>1&&((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<-.6*vv*(e2h(q.e.x-o.e.x,q.e.y-o.e.y)||1),slide=kt?kt==='slide':Math.random()<(bk?M.yc[q.side+'-'+q.id]?0:.1:.2),ugly=slide&&bk,still=hu?e2Still(E,o):0,shield=e2h(o.e.vx,o.e.vy)<2&&!still?.08:0,bru=hasPS(P[q.id],'bru');
+  const qa=e2At(q),behind=((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<0,vv=e2h(o.e.vx,o.e.vy),bk=vv>1&&((q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy)<-.6*vv*(e2h(q.e.x-o.e.x,q.e.y-o.e.y)||1),slide=kt?kt==='slide':Math.random()<(bk?M.yc[q.side+'-'+q.id]?0:.1:.2),ugly=slide&&bk,still=hu?e2Still(E,o):0,shd=e2Shielding(E,o,q),shield=(shd?.25+.006*e2cl(oa.phy-qa.phy,-25,30):0)+(e2h(o.e.vx,o.e.vy)<2&&!still?.08:0),bru=hasPS(P[q.id],'bru');
   const win=e2cl(.28+(qa.def-oa.dri)/100*1.5+(qa.phy-oa.phy)/100*.25-shield+(bru?.06:0)-(behind?.08:0)+(kt==='slide'?.1:0)+(hu?e2HuRisk(E,q,o,behind):0)-.16*e2Hard(o.side),.08,.85);const dd=e2TackleSide(q,o);
+  if(shd){E.du.max-=.35;E.du.t=Math.max(E.du.t,.13)}
   if(Math.random()<win){setPose(q,slide?'slide':bru?'barge':'lunge',slide?920:400,dd);dust(o.x,o.y,slide?7:3);SFX.tackle();if(M.ctl&&q===M.ctl.me)vib(28);else if(M.ctl&&o===M.ctl.me)vib(12);E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];if(hu)o.e.rob=E.t+(still?1.5:.8);rt(M,q.side,q.slot,.08);rt(M,o.side,o.slot,-.04);
    if(!slide&&Math.random()<(still?.92:.55)){E.own=q;e2Gain(E,q,0)}else{const b=E.ball;b.vx=(o.e.vx*.3+(Math.random()-.5)*6);b.vy=(o.e.vy*.3+(Math.random()-.5)*6);b.vz=Math.random()*1.2}
    if(slide&&Math.random()<.35)setPose(o,'fall',900,-dd);else setPose(o,'stagger',420,-dd);bru?psTag(q,'bru'):Math.random()<.5&&psTag(q,'int');if(Math.random()<.18)feed(M,`${nm(M,q.side,q.slot)} ${slide?'slides in and':'steps across and'} wins it.`,'fl');SFX.kick(.4);return}
   q.e.beat=hu?(.35+Math.random()*.25)*(1-.35*e2Hard(q.side)):.9+Math.random()*.5;setPose(q,slide?'slide':'lunge',slide?920:420,dd);if(o.side===0&&(!hu||e2h(o.e.vx,o.e.vy)>2.4)&&Math.random()<.3)psTag(o,'tech')||tagP(o,'Skinned him');rt(M,o.side,o.slot,.05);
-  const foul=ugly||Math.random()<((slide?.19:behind?.13:.06)+(oa.dri>82?.04:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.35:1)*(hu?still?.2:.55:1);if(kt==='slide'&&!foul)q.e.beat+=.6;
+  const foul=ugly||Math.random()<((slide?.19:behind?.13:.06)+(oa.dri>82?.04:0))*e2cl(1.45-qa.def/100,.5,1.1)*(kt==='slide'?1.35:1)*(hu?still?.2:.55:1)*(shd?1.5:1);/* touched, but still on his feet with the ball */if(!foul&&vv>2.6&&!slide&&Math.random()<.55)e2Wobble(o,-dd,560);if(kt==='slide'&&!foul)q.e.beat+=.6;
   if(foul){setPose(o,'fall',1100,-dd);if(Math.random()<.7)e2Later(E,.55,()=>{if(!e2Locked(q))setPose(q,'appeal',1600)});dust(o.x,o.y,8);SFX.whistle(1);const pen=Math.abs(o.e.y-e2oy(q.side))<16.5&&Math.abs(o.e.x-34)<20.16;M.fo[q.side]++;
    const [card,why]=e2Card(M,q,ugly,e2Thru(q,o),slide,behind);if(card)cardEv(M,q.side,q.slot,card===2);
    {const off=M.mods[q.side][q.slot]===0,wn=P[q.id].last,go=pen?`Penalty to ${o.side?M.B.ab:'you'}`:fkTo(o.side);note(card?off?'r':'y':'f',o.side,card?card===2?'Red card':off?'Second yellow: sent off':'Yellow card':pen?'Penalty':fkTo(o.side),card?`${wn}: ${why.toLowerCase()}. ${go}`:`${wn}: ${why.toLowerCase()}`,card?M.pl.indexOf(q):-1)}
