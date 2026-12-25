@@ -6808,7 +6808,7 @@ function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(E.t-k.t<skTime(k))return
  const s=o.side,dir=e2dir(s),g=Math.atan2(34-e.x,(e2gy(s)-e.y)),side=k.side;
  if(k.ok){/* past him: wrong-footed defender, burst away at an angle */const hu=k.hu;D.e.beat=hu?{tap:.8,spin:1.25,turn:.7}[hu]:1.3;D.e.tk=hu?D.e.beat:1.1;const falls=Math.random()<(hu?{tap:.08,spin:.3,turn:0}[hu]:.35);setPose(D,falls?'fall':'stagger',falls?1050:480,-side);rt(M,s,o.slot,.08);if(hu)return;
   const an=g+side*.75,ux=Math.sin(an),uy=Math.cos(an);e.dd=[ux,uy];e.tx=e.x+ux*8;e.ty=e.y+uy*8;e.run=1;e.jog=0;e.cd=.45;const b=E.ball;b.vx=ux*(e2h(e.vx,e.vy)+3.2);b.vy=uy*(e2h(e.vx,e.vy)+3.2);if(Math.random()<.3)feed(M,`${nm(M,s,o.slot)} ${pick(['leaves his man on the floor','dances past','skins','turns inside out'])} ${nm(M,D.side,D.slot)}.`,'fl')}
- else{/* read it: the defender nicks it */rt(M,s,o.slot,-.03);setPose(D,'lunge',400,side);E.own=null;E.lt=D;E.lts=D.side;E.tid++;E.chain=[];const b=E.ball;b.vx=(Math.random()-.5)*5+D.e.vx*.4;b.vy=(Math.random()-.5)*5+D.e.vy*.4;if(Math.random()<.6){E.own=D;e2Gain(E,D,0)}}}
+ else{/* read it: the defender nicks it */rt(M,s,o.slot,-.03);if(!e2CtlOf(D.side))setPose(D,'lunge',400,side);E.own=null;E.lt=D;E.lts=D.side;E.tid++;E.chain=[];const b=E.ball;b.vx=(Math.random()-.5)*5+D.e.vx*.4;b.vy=(Math.random()-.5)*5+D.e.vy*.4;if(Math.random()<.6){E.own=D;e2Gain(E,D,0)}}}
 /* ---------- on the ball: little touches ahead, or the ball kept at the feet ---------- */
 // Distances in metres, time in simulation seconds. More pace means a longer
 // touch in open grass. A nearby opponent shortens the touch and shifts it away.
@@ -7040,7 +7040,7 @@ function e2MayTackle(E,q,o,dt){const e=q.e,dx=e.x-o.e.x,dy=e.y-o.e.y,d=e2h(dx,dy
  return e.jk>.45-.15*hd}
 function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const oa=e2At(o);
  const hu=e2Hu(o);/* how long you have stood still on the ball */{const v=e2h(o.e.vx,o.e.vy);if(E.stO!==o){E.stO=o;E.stT=0}if(o.e.skill||v>2.4)E.stT=0;else if(v<1.4)E.stT+=dt*(E.du&&E.du.k==='shield'?.3:1)}
- for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||e2Idle(q)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;/* shoulder to shoulder he uses his body, not his feet */if(!kt&&!hu&&E.du&&E.du.k==='run'&&E.du.q===q&&E.du.t<1.3)continue;if(!kt&&hu){if(!e2MayTackle(E,q,o,dt))continue;E.tkT=E.t+(E.du&&E.du.k==='shield'?1.7:1.0)-.35*Math.min(1,e2Hard(q.side))+Math.random()*.5}q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
+ for(const q of e2Team(1-o.side)){const kt=q.e.kmT&&E.t<q.e.kmTo?q.e.kmT:null;if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;if(q.e.kmHold>E.t&&!kt)continue;if(q.slot===0||e2Committed(q)||(q.e.tk>0&&!kt)||!kt&&(q.e.rob>E.t||/* in a side you play yourself nobody puts a foot in unless you press Tackle or Slide: the others only stand in the way, lean in and pick up what runs loose */e2CtlOf(q.side)))continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d>(kt==='slide'?2.3:kt?1.8:hu?1.75:1.55))continue;/* shoulder to shoulder he uses his body, not his feet */if(!kt&&!hu&&E.du&&E.du.k==='run'&&E.du.q===q&&E.du.t<1.3)continue;if(!kt&&hu){if(!e2MayTackle(E,q,o,dt))continue;E.tkT=E.t+(E.du&&E.du.k==='shield'?1.7:1.0)-.35*Math.min(1,e2Hard(q.side))+Math.random()*.5}q.e.tk=hu?.25+Math.random()*.25:.35+Math.random()*.4;if(!kt&&!hu&&Math.random()>(Math.abs(o.e.y-e2oy(q.side))<30?.5:.3)+e2cl((e2At(q).def-62)/100,0,.3))continue;q.e.kmT=null;e2TackleRes(E,q,o,oa,kt,hu);return}}
 /* how a challenge comes out: won, beaten, or a foul */
 /* you on the ball: run straight at a man and he takes it off you; change direction or beat him with a trick at the right moment and he is wrong-footed.
    Long solo runs get steadily easier to stop */
@@ -7534,11 +7534,13 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  if(recv){if(C.press==='a'||C.press==='b')C.buf={k:C.press,t:E.t};C.press=null}else if(C.buf){if(att&&E.t-C.buf.t<1.3&&!C.press)C.press=C.buf.k;C.buf=null}
  if(att&&C.skD!=null&&!C.press&&performance.now()-C.skD>SK_HOLD){C.skD=null;C.skUp=0;C.press='c3'}
  if(C.late){if(E.t-C.late.t>.6||!att)C.late=null;else if(!C.press&&!E.kick&&!e2Locked(me)&&!e.skill){C.press=C.late.k;C.late=null}}
+ /* the same buttons mean Pass and Skill with the ball: pressed just as you lose it, or while your own pass is on its way, they are not a tackle */
+ if(att||recv)C.hadT=E.t;
  if(C.press){const k=C.press;C.press=null;
   if(att&&(k==='a'||k==='b')&&!E.kick&&(e.skill||e2Locked(me)))C.late={k,t:E.t};
   if(att&&k==='c2'&&e.skill&&e.skill.hu==='tap')e2CtlSpin(E,me);
   else if(att&&!E.kick&&!e2Locked(me)&&!e.skill){if(k==='a'){if(!sd)vib(7);e2CtlPass(E,me,C)}else if(k[0]==='c')e2CtlSkill(E,me,k==='c'?'tap':k==='c2'?'spin':'turn');else if(k==='b'){if(!sd)vib(18);e2Act(E,me,{k:'shot',xg:e2Xg(sd,e.x,e.y),pw:C.pw!=null?C.pw:.6,aim:e2AimOf(C)[0],aimY:e2AimOf(C)[1]});C.pw=null}}
-  else if(!att){if(k==='s'||k==='c')e2CtlSlide(E,me,C);else if(k==='a'){const o=E.own;if(o&&o.side!==sd&&e2h(o.e.x-e.x,o.e.y-e.y)<2.8&&!e2Committed(me)){e.kmT='lunge';e.kmTo=E.t+.7;e.tk=0;e.beat=0}else if(!e2Committed(me))setPose(me,'lunge',380,1)}else if(k==='b')C.sw=1}}
+  else if(!att&&!recv&&!((k==='a'||k==='c')&&E.t-(C.hadT??-9)<.4)){if(k==='s'||k==='c')e2CtlSlide(E,me,C);else if(k==='a'){const o=E.own;if(o&&o.side!==sd&&e2h(o.e.x-e.x,o.e.y-e.y)<2.8&&!e2Committed(me)){e.kmT='lunge';e.kmTo=E.t+.7;e.tk=0;e.beat=0}else if(!e2Committed(me))setPose(me,'lunge',380,1)}else if(k==='b')C.sw=1}}
  if(e.csl)e2CtlSlideHit(E,me)
  return me}
 /* your slide: down he goes the moment you press, along the stick (or at the ball), and whatever he meets on the way is the tackle */

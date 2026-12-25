@@ -1275,13 +1275,13 @@ test('the whistle waits for the attack to be played out, but not for ever, and g
  for(const[mid,att,ever]of[r.slice(0,3),r.slice(3)]){assert.ok(mid[0]<80,'midfield '+mid);assert.ok(att[0]>300&&att[0]<380,'attack '+att);assert.ok(ever[0]>1200&&ever[0]<2100,'limit '+ever)}
 });
 
-test('thumb off the stick: nobody in your team goes in for a tackle, and Tackle still works',()=>{
+test('nobody in your team tackles unless you press the button, with the stick at rest or not, and Tackle still works',()=>{
  const sim=idle=>run(`(()=>{let tk=0,own=0,near=0,n=0,close=0;for(const sd of[3,8,21,34,55]){window.setup(sd,78,78,1);const old=e2TackleRes;
    e2TackleRes=function(E,q,o,oa,kt,hu){if(q.side===0&&!kt)tk++;return old(E,q,o,oa,kt,hu)};
    M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;for(let i=0;i<60*70;i++){const o=E.own;if(o&&o.side===1&&!E.dead){own++;const me=M.ctl.me;if(${idle}){M.ctl.jx=M.ctl.jy=0;M.ctl.press=null}else if(me){const x=o.e.x-me.e.x,y=o.e.y-me.e.y,l=Math.hypot(x,y)||1;M.ctl.jx=x/l;M.ctl.jy=y/l}
      if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){E.own=pl(1,8);e2Gain(E,pl(1,8),0)}}}e2Tick(1000/60,i*1000/60)}e2TackleRes=old}
    return [tk,own,close/Math.max(1,n)]})()`);
- const a=sim(true),b=sim(false);assert.ok(a[1]>2000);assert.equal(a[0],0);assert.ok(b[0]>5);assert.ok(b[2]>a[2]*1.4);
+ const a=sim(true),b=sim(false);assert.ok(a[1]>2000);assert.equal(a[0],0);assert.equal(b[0],0,'nor while you steer');assert.ok(b[2]>a[2]*1.4);
  const p=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
   o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TackleRes;e2TackleRes=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TackleRes=old;return n})()`);
  assert.equal(p,1);
@@ -1422,4 +1422,11 @@ test('team-mates off the ball: men to pass to, runs that stay onside, a return f
   return JSON.stringify(out)})()`)),m=JSON.stringify(r);console.log(m);
  assert.ok(r.max<=2&&r.runs[0]>12&&r.give>8&&r.over>4,m);assert.ok(r.sup/r.n>.6,m);
  /* good players time it: fewer frames beyond the line for each run */assert.ok(r.off[0]/r.runs[0]<r.off[1]/r.runs[1]+2,m);
+});
+
+test('Pass or Skill pressed just as you lose the ball, or while your pass is on its way, is not a tackle or a slide',()=>{
+ const r=run(`(()=>{const out=[];for(const k of['a','c'])for(const wait of[.1,.6]){window.setup(9,75,75,1);M.ctl={jx:.5,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
+  Object.assign(o.e,{x:34,y:45,tk:0,beat:0});Object.assign(q.e,{x:34,y:43.6});E.dead=E.kick=E.pass=null;E.own=o;e2Ctl(E,0);E.own=q;E.t+=wait;M.ctl.press=k;e2Ctl(E,0);out.push(o.e.kmT||(o.pose==='slide'?'slide':'-'));o.e.kmT=o.e.csl=null}
+  const E=M.e2,o=pl(0,9);o.pose=null;E.own=null;E.pass={s:0,by:pl(0,8),to:o,t:E.t,live:1,mode:'g'};M.ctl.press='c';e2Ctl(E,0);out.push(M.ctl.me===o&&o.pose!=='slide');M.ctl=null;return out.join()})()`);
+ assert.equal(r,'-,lunge,-,slide,true');
 });
