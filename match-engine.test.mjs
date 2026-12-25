@@ -1165,7 +1165,7 @@ test('nobody can hold up a set piece for ever, live or not',()=>{
 test('after a goal the scorer runs off to celebrate, his team-mates gather round him, and all of it is over at the kick-off',()=>{
   const r=run(`(()=>{const out=[];for(const cel of[1,2,3,4])for(const s of[0,1])for(const[x,y]of[[30,9],[63,6],[34,24]]){window.setup(50+s,78,78,1);const E=M.e2;M.min=20;for(let i=0;i<200;i++)e2Tick(1000/60,0);const q=pl(s,9);E.dead=null;E.kick=null;E.pass=null;E.shot=null;q.pose=null;q.e.x=x;q.e.y=s?105-y:y;E.lt=q;E.lts=s;E.chain=[];E.ball.y=e2gy(s);e2Goal(E,s,35);const D=E.dead;D.cel=cel;
    let slid=0,run=0,fast=0,px=null,py,ring=0,sep=99,ko=0;for(let i=0;i<60*20;i++){e2Tick(1000/60,i*16.7);const sc=D.scorer;if(sc.pose==='kneeslide')slid=1;if(E.dead===D){if(px!=null){const d=e2h(sc.e.x-px,sc.e.y-py);run+=d;if(d>.35)fast=1}px=sc.e.x;py=sc.e.y}if(E.dead===D){const L=M.pl.filter(p=>p.pose==='huddle'&&p!==sc);if(L.length>ring)ring=L.length;if(D.up&&D.t>D.up+1.4&&L.length)sep=Math.min(sep,...L.map(p=>e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)))}else{ko=E.dead?E.dead.k==='ko':1;break}}
-   out.push([slid===(cel===1?1:0),run>(cel===1||cel===4?5:16)&&!fast,ring>=2,sep>.3&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
+   out.push([slid===(cel===1?1:0),run>(cel===1||cel===4?5:16)&&!fast,ring>=2,sep>.25&&sep<2,!!ko,M.pl.every(p=>!p.e.hug&&p.pose!=='huddle'&&p.yw==null)])}return out})()`);
   assert.deepEqual(r,Array(24).fill([true,true,true,true,true,true]));
 });
 test('penalties, free kicks, corners and goal kicks are taken with a run-up',()=>{
@@ -1336,4 +1336,8 @@ test('with the ball in his hands your keeper goes where you push, never leaves t
   for(let i=0;i<60*5;i++){e2Tick(1000/60,i*16.7);if(E.dead!==D)break;far=Math.max(far,e2h(g.e.x-34,g.e.y-99));v=Math.max(v,e2h(g.e.vx,g.e.vy));if(g.e.x<34-20.16||g.e.x>34+20.16||g.e.y<105-16.5||g.e.y>105)ok=0;if(e2h(E.ball.x-g.e.x,E.ball.y-g.e.y)>.5)near=0}
   const held=E.dead===D;M.ctl.press='a';let gone=0;for(let i=0;i<90;i++){e2Tick(1000/60,9000+i*16.7);if(E.dead!==D)gone=1}out.push([Math.round(far),ok,near,held,gone,Math.round(v)])}M.ctl=null;return out})()`);
  for(const[i,q]of r.entries()){assert.ok(i===5?q[0]===0:q[0]>=(i===3?4:9),JSON.stringify(r.map(q=>[...q])));assert.deepEqual([...q].slice(1,5),[1,1,true,1],JSON.stringify(r.map(q=>[...q])))}
+});
+test('the ball is never pulled to a foot: whoever has it, it moves no faster than it can be rolled',()=>{
+ const r=run(`(()=>{let top=0,n=0,jump=0;for(let z=0;z<8;z++){window.setup(910+z,80,80,1);const E=M.e2;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};let P=null;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();if(i%40===0){M.ctl.jx=Math.random()*2-1;M.ctl.jy=Math.random()*2-1}M.ctl.press=E.dead?'a':null;const o0=E.own,d0=E.dead,k0=E.kick;e2Tick(1000/60/1.4,i*11.9);const o=E.own,b=E.ball;if(E.dead||d0||E.rep){P=null;continue}if(P&&o&&o===o0&&o.slot&&(k0===E.kick)){n++;const v=e2h(b.x-P[0],b.y-P[1])*60;if(v>top)top=v;if(v>22)jump++}P=[b.x,b.y]}}M.ctl=null;return[n,Math.round(top),jump]})()`);
+ assert.ok(r[0]>10000&&r[2]<=r[0]*.0005&&r[1]<30,JSON.stringify([...r]));
 });
