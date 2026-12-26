@@ -131,3 +131,13 @@ test('loans, the stands, the substitution and the talks',()=>{
  let yes=0,no=0,gone=0,big=0;for(let i=0;i<300;i++){const v=born(14,1),k=v.div[2][i%2?1:2]===v.my?v.div[2][3]:v.div[2][i%2?1:2];v.int[k]=i%2?90:56;const q=K.terms(k,K.seen());v.off=[q];const w0=q.w;let g=0;while(!q.neg&&g++<9){const A=K.asks(q);const t=K.ask(q,A.includes('w')?'w':A[0],0);if(t.gone)gone++;if(t.ok)i%2?yes++:no++}if(q.w>w0*1.3)big++}o.talk=[yes,no,gone,big];return o`);
  assert.ok(r.ln>=2&&r.lok&&r.dup===0,JSON.stringify(r));assert.ok(r.good>52&&r.bad<34,JSON.stringify(r));assert.ok(r.hk[0]===null&&r.hk[1]>.3&&r.hk[2]>.3&&r.hk[3]<r.hk[1]&&r.hk[4]===null,JSON.stringify(r));assert.ok(r.talk[0]>r.talk[1]*1.3&&r.talk[1]>0&&r.talk[3]===0&&r.talk[2]<150,JSON.stringify(r));
 });
+
+test('the national team: the best in form go, everybody else watches, and every second summer there is a championship',()=>{
+ const r=J(`const out=[];for(const[sd,q,p]of[[90,8,'ST'],[91,5.6,'CM'],[92,7.6,'CB']]){const{w}=life(sd,q,p,9,{move:1,act:1});out.push({cap:w.cap,h:w.nt.h.length,r:w.nt.r.length,ok:w.nt.h.every(h=>/World|Continental/.test(h[1])&&h[2]),caps:w.mo.filter(x=>x.k==='cap').length,o:Math.round(w.pl[w.me].o)})}const v=born(93,1),m=v.pl[v.me],a=K.ntRank().ahead;m.o=95;const b=K.ntRank().ahead;return{out,a,b}`);console.log(JSON.stringify(r));
+ assert.ok(r.a>=6&&r.b===0,JSON.stringify(r));assert.ok(r.out.every(x=>x.h===4&&x.ok&&x.caps<=1&&x.cap[1]<=x.cap[0]*3),JSON.stringify(r));assert.ok(r.out[0].cap[0]>4&&r.out[1].cap[0]<r.out[0].cap[0],JSON.stringify(r));
+});
+
+test('ready for a second human: he has his own man, contract and club in the same world, and the clubs never sell, lend or retire him',()=>{
+ const r=J(`const w=born(94,1),k2=w.div[2][7],b=JSON.parse(JSON.stringify(w.hu[0]));const id=K.addMan(w,k2,K.newMe({f:'Friend',l:'Two',n:3,p:'CM',fc:9,num:8}));w.hu.push({...b,me:id,my:k2,mo:[],log:[],sup:{},mk:{},trust:61});for(let s=0;s<3;s++){while(K.next())K.auto(7.4,{g:1});K.finish();K.turn(w.end.old?w.end.ren?'ren':0:null)}const two=w.hu[1];return{in:w.cl[k2].sq.includes(id),once:w.cl.filter(c=>c.sq.includes(id)).length,alive:!!w.pl[id],age:w.pl[id].a,hi:w.hi,me:w.me!==id,log:two.log.length,t:two.trust!==w.trust,nt:!!two.nt,save:!!K.okSave(JSON.parse(JSON.stringify(w)))}`);
+ assert.deepEqual([r.in,r.once,r.alive,r.age,r.hi,r.me,r.log,r.t,r.nt,r.save],[true,1,true,20,0,true,0,true,true,true],JSON.stringify(r));
+});
