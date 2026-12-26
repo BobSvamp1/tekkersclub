@@ -4618,7 +4618,7 @@ function g3FaceMesh(){
  for(const d of[-1,1]){/* ears, in the plain skin at the foot of the picture */const E=g3Sph(.02,10,0,Math.PI,1.6,1);for(let i=0;i<E.p.length;i+=3){E.p[i]*=.42;E.p[i]+=.006*g3Gs(E.p[i+2],.01)*-d}E.u=E.u.map((v,i)=>i%2?.985:.2);const m=g3M();g3T(m,d*.0935,-.016,-.008);g3RY(m,d*.35);g3RZ(m,-d*.12);g3Add(G,E,m,[.97,.97,.97])}
  return G}
 /* hair grows out of the same skull. top, side: thickness; n: how curly; low: how far down the neck; fr: fringe */
-const G3HS={a:{t:.019,s:.005,n:.0045},c:{t:.034,s:.009,n:.0115},C:{t:.036,s:.027,n:.0125,low:.02,ear:1},s:{t:.028,s:.012,n:.004,sw:1},w:{t:.03,s:.021,n:.006,low:.03,ear:1,sw:.6},q:{t:.025,s:.008,n:.004,q:.024},k:{t:.014,s:.01,n:.0025,low:.012},f:{t:.022,s:.005,n:.0090},o:{t:.058,s:.05,n:.009,low:.012,ear:1},h:{t:.040,s:.006,n:.0095},m:{t:.027,s:.014,n:.005,fr:.036,low:.012},r:{t:.011,s:.009,n:0,rd:.0055,low:.01},t:{t:.03,s:.01,n:.017},d:{t:.016,s:.012,n:.006,fr:.004,ear:1},l:{t:.026,s:.022,n:.004,ear:1,low:.02},L:{t:.034,s:.034,n:.012,ear:1,low:.02},u:{t:.013,s:.01,n:.0025,low:.01},z:{t:.003,s:.002,n:0,mo:.055}};
+const G3HS={a:{t:.019,s:.005,n:.0045},c:{t:.034,s:.009,n:.0115},C:{t:.036,s:.027,n:.0125,low:.02,ear:1},s:{t:.028,s:.012,n:.004,sw:1},w:{t:.03,s:.021,n:.006,low:.03,ear:1,sw:.6},q:{t:.025,s:.008,n:.004,q:.024},k:{t:.014,s:.01,n:.0025,low:.012},f:{t:.022,s:.005,n:.0090},o:{t:.058,s:.05,n:.009,low:.012,ear:1},h:{t:.040,s:.006,n:.0095},m:{t:.027,s:.014,n:.005,fr:.036,low:.012},r:{t:.011,s:.009,n:0,rd:.0055,low:.01},t:{t:.03,s:.01,n:.017},d:{t:.016,s:.012,n:.006,fr:.004,ear:1},l:{t:.026,s:.022,n:.004,ear:1,low:.02},L:{t:.034,s:.034,n:.012,ear:1,low:.02},u:{t:.013,s:.01,n:.0025,low:.01},z:{t:.003,s:.002,n:0,mo:.055},e:{t:.026,s:.007,n:.008},E:{t:.022,s:.005,n:.004,fr:.022},p:{t:.026,s:.003,n:.003,q:.014},v:{t:.027,s:.018,n:.004,fr:.010,low:.006},g:{t:.026,s:.011,n:.006,low:.045},A:{t:.028,s:.024,n:.009},T:{t:.012,s:.003,n:.002},i:{t:.030,s:.016,n:.009,low:.008}};
 function g3HairMesh(st){const h=G3HS[st];if(!h)return null;
  const n=47,rows=17,line=a=>{const b=Math.abs(a);return g3Ip(b,[0,.7,1.1,1.45,1.75,2.2,Math.PI],[.094-(h.fr||0)*.9,.082-(h.fr||0)*.75,.044,h.ear?-.02:-.004,h.ear?-.038:.012,-.066-(h.low||0),-.084-(h.low||0)])};
  const G=g3Grid(rows,n,(j,k)=>{const a=g3Az(k,n),t=j/(rows-1),lo=line(a)+(.0045*Math.sin(a*23)+.003*Math.sin(a*41+1))*g3Gs(a,1.1),y=.1349+(lo-.1349)*Math.pow(t,1.15),q=g3Skull(a,Math.max(-.128,y)),c=Math.cos(a),sn=Math.sin(a);
@@ -4633,12 +4633,12 @@ function g3HairMesh(st){const h=G3HS[st];if(!h)return null;
   if((st==='w'||st==='s'||st==='k')&&c<0)T+=.006*(1-u2);
   T*=1-.22*g3Gs(t,.16);const ed=clamp((1-t)/(c>.2?.5:.24),0,1);T=T*Math.pow(ed,c>.2?.8:.62)-(t===1?.007:0);
   const dx=q[0],dy=(y-.02)*.9,dz=q[2]+.006,l=Math.hypot(dx,dy,dz)||1;shade*=.8+.2*clamp(T/(h.t+.001),0,1)+.06*u2;
-  const X=q[0]+dx/l*T,Y2=q[1]+dy/l*T,Z=q[2]+dz/l*T;return[X,Y2,Z,...(st==='r'?[X*9.5,Z*2+Y2*2]:'coCLthd'.includes(st)?[X*6.5+Z*2.2,Y2*6.5+Z*3.1]:[a/(2*Math.PI)*5,(.16-y)*3.2+.12*sn]),shade]});
+  const X=q[0]+dx/l*T,Y2=q[1]+dy/l*T,Z=q[2]+dz/l*T;return[X,Y2,Z,...(st==='r'?[X*9.5,Z*2+Y2*2]:'coCLthdA'.includes(st)?[X*6.5+Z*2.2,Y2*6.5+Z*3.1]:[a/(2*Math.PI)*5,(.16-y)*3.2+.12*sn]),shade]});
  const add=(S0,m,c)=>g3Add(G,S0,m,[c,c,c]),rnd=mulberry(41);
  if(st==='l'||st==='L'){/* falls to the shoulders */const cur=st==='L'?1:0,R=9,K=31;for(const inn of[0,1]){const C=g3Grid(R,K,(j,k)=>{const v=j/(R-1),kk=inn?K-1-k:k,a=1.18+(2*Math.PI-2.36)*kk/(K-1),y=.045-.255*v,w=Math.sin(a*9+v*9)*.5+Math.sin(a*17-v*13)*.5,r=1+.16*Math.sin(v*2.2)-.1*v,th=(inn?-.004:.021+cur*.012)+(inn?0:w*(cur?.012:.005)),ex=(.092*r+th),ez=(.106*r+th);return[Math.sin(a)*ex*(v>.98?.9:1),y+(inn?0:.008*w),Math.cos(a)*ez-.004,(a/(2*Math.PI))*(cur?6:5),v*(cur?2.2:1.1),.92+.12*w-(.08*v)]});g3Add(G,C,g3M())}}
  if(st==='d'){/* locs, each hanging on its own */for(let i=0;i<34;i++){const a=(i<26?1.0+(2*Math.PI-2)*i/25:(i<30?-1:1)*(.5+.13*((i-26)%4))),front=i>=26,L0=front?.05+rnd()*.03:.15+rnd()*.05,y0=front?.085:.06+rnd()*.02,r0=.0105+rnd()*.003,off=front?.03:.02+rnd()*.012,q=g3Skull(a,y0),m=g3M();g3T(m,q[0]*(1+off/.09),y0,q[2]*(1+off/.1)-.002);g3RX(m,(front?-.28:.05)*Math.cos(a));g3RZ(m,Math.sin(a)*(.1+rnd()*.08));add(g3Limb(r0,r0*.72,L0,7),m,.74+rnd()*.26)}}
  if(st==='r')for(let i=0;i<7;i++){const x=(i-3)*.021,m=g3M();g3T(m,x,-.052,-.098+Math.abs(x)*.35);g3RX(m,.16);add(g3Limb(.0095,.006,.085+.012*(i%2),6),m,.8)}
- if(st==='u'){const m=g3M();g3T(m,0,.062,-.128);add(g3Sph(.036,12),m,.95);const m2=g3M();g3T(m2,0,.05,-.112);add(g3Sph(.022,8),m2,.6)}
+ if(st==='u'||st==='T'){const m=g3M();g3T(m,0,.062,-.128);add(g3Sph(.036,12),m,.95);const m2=g3M();g3T(m2,0,.05,-.112);add(g3Sph(.022,8),m2,.6)}
  return G}
 function g3BootMesh(){
  const G=g3Lathe([[.064,0,0],[.055,.042,.059],[.02,.05,.096],[.002,.053,.13],
@@ -4700,7 +4700,7 @@ function g3Face(g,L){const M2=g.face||(g.face=new Map()),rdy=HDON()&&hdFar.h&&L.
  if(L.id>=0&&typeof Image!=='undefined'&&(hdFar.x||!HDON())){const im=new Image();im.decoding='async';im.onload=()=>{if(g.gl.isContextLost()||M2.get(key)!==t)return;try{const n=g3Tex(g.gl,im);M2.set(key,n);g.gl.deleteTexture(t)}catch(e){}};im.src='/portraits/face/'+L.id+'.webp'}
  return t}
 /* strands, curls or braided rows: one small grey picture each, tinted with the player's hair colour */
-function g3HairTex(g,st){const k=st==='r'?'r':'coCLt'.includes(st)?'c':'s',M2=g.htex||(g.htex={});if(M2[k])return M2[k];const S=128,c=g3Cv(S,S),x=c.getContext('2d'),r=mulberry(k==='c'?5:k==='r'?6:7);x.fillStyle=k==='r'?'#8c8c8c':'#a2a2a2';x.fillRect(0,0,S,S);x.lineCap='round';
+function g3HairTex(g,st){const k=st==='r'?'r':'coCLtA'.includes(st)?'c':'s',M2=g.htex||(g.htex={});if(M2[k])return M2[k];const S=128,c=g3Cv(S,S),x=c.getContext('2d'),r=mulberry(k==='c'?5:k==='r'?6:7);x.fillStyle=k==='r'?'#8c8c8c':'#a2a2a2';x.fillRect(0,0,S,S);x.lineCap='round';
  const wrap=f=>{for(const a of[-S,0,S])for(const b of[-S,0,S]){x.save();x.translate(a,b);f();x.restore()}};
  if(k==='s')for(let i=0;i<260;i++){const X=r()*S,Y=r()*S,L=30+r()*60,b=(r()-.5)*9,v=r();x.strokeStyle=v<.45?`rgba(40,40,40,${.10+r()*.2})`:`rgba(255,255,255,${.08+r()*.24})`;x.lineWidth=.7+r()*1.6;wrap(()=>{x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+b,Y+L*.5,X+b*.3,Y+L);x.stroke()})}
  else if(k==='c')for(let i=0;i<150;i++){const X=r()*S,Y=r()*S,R0=4+r()*7,a=r()*6.3,v=r();for(const[o,col,w]of[[1.6,'rgba(60,60,60,.26)',3],[0,v<.6?'rgba(225,225,225,.34)':'rgba(140,140,140,.4)',2.2]])wrap(()=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(X+o,Y+o,R0,a,a+3.9);x.stroke()})}
@@ -5696,8 +5696,8 @@ layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) i
 uniform mat4 uB[16];uniform mat4 uVP,uLVP;uniform highp vec3 uPal[16];
 out vec3 vW,vN,vQ,vC;out vec2 vU;out vec4 vL;out vec2 vA;flat out int vM;
 #ifdef HAIR
-uniform vec4 uHead;uniform vec4 uT,uK,uF;uniform float uLn[7],uN,uH0;out vec3 vH;out float vD;out vec3 vT;
-float line(float a){float x[7]=float[7](0.,.7,1.1,1.45,1.75,2.2,3.1416);float r=uLn[6];for(int i=5;i>=0;i--)if(a<x[i+1])r=mix(uLn[i],uLn[i+1],clamp((a-x[i])/(x[i+1]-x[i]),0.,1.));return r;}
+uniform vec4 uHead;uniform vec4 uT,uK,uF;uniform float uLn[7],uN,uH0,uFd;out vec3 vH;out float vD;out vec3 vT;
+float line(float a){float x[7]=float[7](0.,.62,.95,1.22,1.55,2.35,3.1416);float r=uLn[6];for(int i=5;i>=0;i--)if(a<x[i+1])r=mix(uLn[i],uLn[i+1],clamp((a-x[i])/(x[i+1]-x[i]),0.,1.));return r;}
 float gs(float v,float s){return exp(-v*v/(s*s));}
 #endif
 
@@ -5713,7 +5713,7 @@ void main(){vec3 p=aP.xyz*2.,n=aN.xyz;float loB=0.,loS=0.,loH=0.;
  T+=uK.y*gs(p.x,.017)*clamp((y-.02)/.06,0.,1.)+uK.w*up*min(1.,length(q)/.05);
  if(uK.z>0.)T*=.45+.55*abs(sin(p.x*105.));
  float ed=clamp(d/(c>.2?.058:.026),0.,1.);T*=.05+.95*pow(ed,.8);
- float h=(float(gl_InstanceID)+uH0)/uN;vH=vec3(h,T,ed);vD=d;
+ float h=(float(gl_InstanceID)+uH0)/uN;vH=vec3(h,T,ed);/* the sides may fade away, the front never does */vD=uFd>0.?d*mix(1.,max(1.,uFd/.024),smoothstep(.35,.75,c)):d;
  vec3 o=normalize(vec3(p.x,(y-.012)*.95,q.y)),fl=normalize(mix(vec3(q.x,-.35-abs(y)*2.,q.y)*vec3(1.,1.,1.),vec3(p.x*2.,.05,-1.),uF.x*up)+1e-4);
  fl=normalize(fl-n*dot(fl,n));vT=fl;p+=(mix(n,o,.45)*h+fl*h*h*uF.y)*T;n=normalize(mix(n,o,.35)+fl*.25*h);
  /* two maps for the strands: around the whorl, or straight back */
@@ -5900,7 +5900,7 @@ let G3PVR=0,G3SET=null;/* everything on, checked on a Pixel 10 Pro XL; after a c
 /* from further away: the same face as a small flat picture, so nobody changes when the camera comes closer */
 let HDPX=null,HDHL=null,HDHN=null;const HDEU=.1133,HDEW=.4046;/* where the eyes are on the map: that far to each side of the middle, that far down */
 /* how much hair a point of the map carries: soft along the hairline, none on the ears */
-function hdLine(W,Hh,e0=.004){const o=new Float32Array(W*Hh);for(let X=0;X<W;X++){const a=Math.abs((X+.5)/W-.5)/.2666,l=g3Ip(a,[0,.7,1.1,1.45,1.75,2.2,3.15],[.084,.072,.036,-.01,-.025,-.07,-.088]),ear=a>1.50;for(let y=0;y<Hh;y++){let v=.1141-(y+.5)/Hh*.2813;v*=v>0?1.181:.92;o[y*W+X]=clamp((v-l)/.016+.3,0,1)*(ear?clamp((v-e0)/.012,0,1):1)}}return o}
+function hdLine(W,Hh,e0=.004){const o=new Float32Array(W*Hh);for(let X=0;X<W;X++){const a=Math.abs((X+.5)/W-.5)/.2666,l=hrLine({},a),ear=a>1.58&&a<2.08;for(let y=0;y<Hh;y++){let v=.1141-(y+.5)/Hh*.2813;v*=v>0?1.181:.92;o[y*W+X]=clamp((v-l)/.016+.3,0,1)*(ear?clamp((v-e0)/.012,0,1):1)}}return o}
 /* lips are the skin's own colour, a little redder and deeper: never lipstick */
 const hdLip=(S,l)=>S.map((v,k)=>v*[.84,.69,.67][k]*.74+l[k]*.26);
 function hdPaint(id,sk0,st,hr0,W,Hh,px,near,job){const c=hdCfg(id),cv=g3Cv(W,Hh),x=cv.getContext('2d'),im=x.createImageData(W,Hh),D=im.data,rg=k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)),n=W*Hh*4,bald=st==='x',r=mulberry(id*31+5);
@@ -5909,7 +5909,7 @@ function hdPaint(id,sk0,st,hr0,W,Hh,px,near,job){const c=hdCfg(id),cv=g3Cv(W,Hh)
    for(let k=0;k<3;k++){let v=sk[k]*tn;v+=(sk[k]/1.05-v)*nk;v+=(lp[k]-v)*li;v+=(hr[k]*.66+sk[k]*.10-v)*bd;v+=(hr[k]*.8-v)*br;v+=(hr[k]*1.4-v)*hh;D[i+k]=v}D[i+3]=255}
   x.putImageData(im,0,0);return cv}
  /* near: skin, lips, brows and every hair of the beard, as the head shader mixes them */
- const S=rg(sk0).map(v=>v/255),lu=(S[0]+S[1]+S[2])/3,dk=1-clamp((lu-.25)/.37,0,1),sk=S.map(v=>(lu*.1+v*.9)*(1.06+.08*dk)),h0=rg(c.hr||hr0).map(v=>v/255*.82),hc=h0.map(v=>(v*v*1.2+.03)*.6+v*.8*.4),lp=hdLip(S,rg(c.l).map(v=>v/255)),q=near,/* the scalp is darker under short hair, or a thin crop looks like a bald spot */bz=st==='x'||'dz'.includes(st)?null:HDHN||(HDHN=hdLine(W,Hh,.027)),bk=st==='b'?.40:.25;
+ const S=rg(sk0).map(v=>v/255),lu=(S[0]+S[1]+S[2])/3,dk=1-clamp((lu-.25)/.37,0,1),sk=S.map(v=>(lu*.1+v*.9)*(1.06+.08*dk)),h0=rg(c.hr||hr0).map(v=>v/255*.82),hc=h0.map(v=>(v*v*1.2+.03)*.6+v*.8*.4),lp=hdLip(S,rg(c.l).map(v=>v/255)),q=near,/* the scalp is darker under short hair, or a thin crop looks like a bald spot */bz=st==='x'||'dz'.includes(st)?null:HDHN||(HDHN=hdLine(W,Hh,.010)),bk=st==='b'?.40:.25;
  /* go(m) paints the next m rows and answers with the picture once it is whole */let Y=0;const go=m=>{for(const e=Math.min(Hh,Y+m);Y<e;Y++)for(let X=0,y=Y,i=y*W*4;X<W;X++,i+=4){const b=i+n,li=px[i]/255*.68,br=clamp(px[i+1]/255*c.b,0,1)*.86,tn=1+(px[i+2]/255-.502)*.55,hs=clamp((q[i]*c.bd[0]+q[i+1]*c.bd[1]+q[i+2]*c.bd[2])/255*(1.1+.7*dk),0,1)*.80,ht=clamp((px[b]*c.bd[0]+px[b+1]*c.bd[1]+px[b+2]*c.bd[2])/255*(1.1+.5*dk),0,1)*.74,z=r(),g=.97+.06*z,nk=hdSm(.80,.95,(y+.5)/Hh),hh=bz?bz[y*W+X]*(bk+.4*z):0;
   for(let k=0;k<3;k++){let v=sk[k]*tn*g;v+=(S[k]*g-v)*nk;v+=(lp[k]*(.9+.2*z)-v)*li;v+=((v*.6)*.55+hc[k]*.45-v)*hs;v+=(hc[k]*(.8+1.5*z)-v)*ht;v+=(hc[k]*.7+v*.45*.3-v)*br;if(hh)v+=(hc[k]*.8+.02-v)*hh;D[i+k]=v*255}D[i+3]=255}return Y<Hh?null:im};
  return job?go:go(Hh)}
@@ -5964,23 +5964,31 @@ function hdDrawB(g,rs){const K=g.sk,gl=g.gl,h=K.hd,U=K.m.U;gl.uniform1f(U.uNear,
    the locks are grown once per style and variant, kept off the skull, and drawn as thin ribbons of strands over a short undercoat */
 const HRN=3,HRZ=.0552,HREY=1.6911;
 /* undercoat: t top, s side thickness, fd height over which it fades into skin; low/ear: how far down it grows */
-const HRB={a:{t:.010,s:.0030,fd:.05},c:{t:.012,s:.0045,fd:.05},C:{t:.014,s:.012,fd:.022,low:.015,ear:1},s:{t:.010,s:.005,fd:.045},w:{t:.010,s:.009,fd:.02,low:.02,ear:1},q:{t:.010,s:.0042,fd:.05},k:{t:.007,s:.006,fd:.022,low:.006},f:{t:.015,s:.0024,fd:.075,n:.0095},o:{t:.022,s:.018,fd:.015,ear:1,n:.0095},h:{t:.034,s:.0024,fd:.075,n:.0095},m:{t:.010,s:.008,fd:.022,low:.012},r:{t:.0024,s:.0022,fd:.02,low:.006},t:{t:.011,s:.0035,fd:.06,n:.0075},d:{t:.009,s:.008,fd:.018,ear:1,n:.0075},l:{t:.009,s:.009,fd:.012,low:.02,ear:1},L:{t:.012,s:.011,fd:.012,low:.02,ear:1},u:{t:.0055,s:.0045,fd:.022,low:.006},z:{t:.0022,s:.0018,fd:.03},b:{t:.0040,s:.0022,fd:.085}};
+const HRB={a:{t:.010,s:.0030,fd:.05},c:{t:.012,s:.0045,fd:.05},C:{t:.014,s:.012,fd:.022,low:.015,ear:1},s:{t:.010,s:.005,fd:.045},w:{t:.010,s:.009,fd:.02,low:.02,ear:1},q:{t:.010,s:.0042,fd:.05},k:{t:.007,s:.006,fd:.022,low:.006},f:{t:.015,s:.0024,fd:.075,n:.0095},o:{t:.022,s:.018,fd:.015,ear:1,n:.0095},h:{t:.034,s:.0024,fd:.075,n:.0095},m:{t:.010,s:.008,fd:.022,low:.012},r:{t:.0024,s:.0022,fd:.02,low:.006},t:{t:.011,s:.0035,fd:.06,n:.0075},d:{t:.009,s:.008,fd:.018,ear:1,n:.0075},l:{t:.009,s:.009,fd:.012,low:.02,ear:1},L:{t:.012,s:.011,fd:.012,low:.02,ear:1},u:{t:.0055,s:.0045,fd:.022,low:.006},z:{t:.0030,s:.0020,fd:.085},e:{t:.010,s:.0034,fd:.06},E:{t:.010,s:.0026,fd:.075},p:{t:.007,s:.0022,fd:.09},v:{t:.009,s:.007,fd:.03},g:{t:.010,s:.0048,fd:.03,low:.022},A:{t:.016,s:.012,fd:.03,n:.0095},T:{t:.0045,s:.0020,fd:.09},i:{t:.010,s:.007,fd:.03,low:.006},b:{t:.0040,s:.0022,fd:.085}};
 /* locks: n how many, L length (top, side, back), w width, up how steeply they leave the scalp, g gravity, cr/cf curl radius and turns, fl which way they lie */
 const HRS={
- a:{n:1100,L:[.031,.013,.016],w:.010,up:.34,g:.35,cr:.0016,cf:1.0,fl:'crop',min:.02},
+ a:{n:1250,L:[.027,.012,.014],w:.0085,up:.30,g:.35,cr:.0006,cf:.8,fl:'crop',min:.02,jt:.28},
  c:{n:1050,L:[.060,.020,.024],w:.0092,up:.52,g:.55,cr:.0068,cf:1.7,fl:'crop',min:.015},
  C:{n:1250,L:[.076,.050,.040],w:.0090,up:.50,g:.75,cr:.0078,cf:2.1,fl:'crop'},
- s:{n:1250,L:[.070,.024,.026],w:.012,up:.20,g:1.1,cr:.0014,cf:.9,fl:'side',min:.005},
+ s:{n:1300,L:[.066,.018,.020],w:.0115,up:.27,g:.85,cr:.0010,cf:.8,fl:'side',min:.012,jt:.16},
  w:{n:1250,L:[.084,.054,.040],w:.012,up:.33,g:1.25,cr:.0044,cf:1.3,fl:'part'},
  q:{n:1100,L:[.052,.017,.022],w:.012,up:.44,g:.14,cr:.0020,cf:.8,fl:'back',min:.01,q:1},
- k:{n:1050,L:[.088,.056,.036],w:.013,up:.10,g:.75,cr:.0009,cf:.8,fl:'back'},
+ k:{n:1050,L:[.088,.056,.036],w:.013,up:.12,g:.6,cr:.0007,cf:.8,fl:'back',jt:.12},
  m:{n:1100,L:[.074,.050,.038],w:.012,up:.20,g:1.0,cr:.0013,cf:.7,fl:'crop',fr:1},
  f:{n:1500,L:[.018,.0,.0],w:.0046,up:.9,g:0,cr:.0026,cf:2,fl:'crop',min:.045},
  h:{n:1700,L:[.034,0,0],w:.0048,up:1,g:0,cr:.0028,cf:3,fl:'up',min:.04},
  o:{n:1500,L:[.062,.056,.056],w:.0070,up:1,g:.12,cr:.0052,cf:3.6,fl:'up'},
- l:{n:1150,L:[.225,.195,.20],w:.013,up:.36,g:1.0,cr:.0088,cf:2.9,fl:'part'},
- L:{n:1100,L:[.215,.20,.205],w:.0095,up:.40,g:1.15,cr:.0085,cf:4.2,fl:'part'},
+ l:{n:1250,L:[.215,.190,.195],w:.013,up:.20,g:1.15,cr:.0042,cf:1.5,fl:'part',jt:.2},
+ L:{n:1100,L:[.215,.20,.205],w:.0095,up:.30,g:1.15,cr:.0080,cf:4.2,fl:'part'},
  u:{n:900,L:[.12,.10,.075],w:.013,up:.06,g:0,cr:.0006,cf:.8,fl:'bun'},
+ e:{n:1300,L:[.046,.015,.018],w:.0092,up:.46,g:.4,cr:.0018,cf:.9,fl:'crop',min:.02,jt:.75},
+ E:{n:1600,L:[.049,.011,.013],w:.0118,up:.15,g:.7,cr:.0006,cf:.7,fl:'crop',min:.035,fr:1,jt:.16},
+ p:{n:1250,L:[.098,.012,.012],w:.0125,up:.30,g:.30,cr:.0010,cf:.8,fl:'back',min:.045,q:1,jt:.12},
+ v:{n:1350,L:[.094,.060,.038],w:.0115,up:.26,g:1.15,cr:.0018,cf:.8,fl:'part',jt:.16},
+ g:{n:1350,L:[.050,.020,.128],w:.0105,up:.36,g:.75,cr:.0022,cf:1.0,fl:'crop',jt:.5},
+ A:{n:1700,L:[.024,.020,.020],w:.0060,up:1,g:0,cr:.0036,cf:2.6,fl:'up'},
+ T:{n:800,L:[.12,.10,.075],w:.013,up:.06,g:0,cr:.0006,cf:.8,fl:'bun',top:.040},
+ i:{n:1300,L:[.064,.036,.034],w:.0110,up:.48,g:.8,cr:.0032,cf:1.1,fl:'crop',jt:.9},
  z:{n:700,L:[.050,0,.045],w:.010,up:.95,g:.02,cr:.0012,cf:1,fl:'up',moh:1}};
 let HRR=null;
 /* how far out the skull reaches in every direction, so that hair never sinks into it */
@@ -5988,13 +5996,15 @@ function hrSkull(h){if(HRR)return HRR;const A=72,E=40,R=new Float32Array(A*E);co
  for(let it=0;it<40;it++){let hole=0;const Q=R.slice();for(let e=0;e<E;e++)for(let a=0;a<A;a++)if(!R[e*A+a]){let s=0,c=0;for(const[u,v]of[[0,1],[0,-1],[1,0],[-1,0]]){const ee=e+u;if(ee<0||ee>=E)continue;const q=R[ee*A+(a+v+A)%A];if(q){s+=q;c++}}if(c)Q[e*A+a]=s/c;else hole=1}R.set(Q);if(!hole)break}
  for(let it=0;it<2;it++){const Q=R.slice();for(let e=0;e<E;e++)for(let a=0;a<A;a++){let s=0,c=0;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const ee=e+u;if(ee<0||ee>=E)continue;s+=Q[ee*A+(a+v+A)%A];c++}R[e*A+a]=Math.max(Q[e*A+a]*.5+s/c*.5,s/c)}}
  return HRR=(x,y,z)=>{const r=Math.hypot(x,y,z)||1e-6,a=((Math.atan2(x,z)/6.28318+1)%1)*A-.5,e=clamp((Math.asin(y/r)/Math.PI+.5)*E-.5,0,E-1.001),i=Math.floor(a),j=Math.floor(e),f=a-i,g=e-j,q=(u,v)=>R[Math.min(E-1,v)*A+(u+A)%A];return(q(i,j)*(1-f)+q(i+1,j)*f)*(1-g)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*g}}
-const hrLine=(b,a)=>g3Ip(Math.abs(a),[0,.7,1.1,1.45,1.75,2.2,Math.PI],[.083-(b.fr||0),.073,.037,b.ear?-.022:.004,b.ear?-.04:.006,-.066-(b.low||0),-.084-(b.low||0)]);
+/* where hair begins, seen round the head from the middle of the forehead: over the brow, in a little at the temple, down in front of the ear as a
+   short sideburn, behind the ear and across the neck. The painted scalp, the short hair and the locks all follow this one line */
+const HRA=[0,.62,.95,1.22,1.55,2.35,3.1416],HRY=b=>[.076-(b.fr||0),.074-(b.fr||0)*.8,.050-(b.fr||0)*.2,-.002,-.032-(b.ear?.006:0),-.076-(b.low||0)*.8,-.086-(b.low||0)],hrLine=(b,a)=>g3Ip(Math.abs(a),HRA,HRY(b));
 const hrN=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]},hrX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const hrGrow=(h,st,va)=>{const it=hrGrowing(h,st,va);let q;do q=it.next();while(!q.done);return q.value};
 function* hrGrowing(h,st,va){let cnt=0;const S=HRS[st],B=HRB[st],R=hrSkull(h),r=mulberry(st.charCodeAt(0)*31+va*977),cy=HREY+.022,P=[],N=[],T=[],U=[],Q=[],I=[];
  /* roots: even over the scalp */
  const sc=[],cum=[];let tot=0;for(let i=h.t;i<h.t+h.s;i+=3){const a=h.I[i]*3,b=h.I[i+1]*3,c=h.I[i+2]*3,p=k=>[h.P[k],h.P[k+1],h.P[k+2]],A=p(a),Bp=p(b),C=p(c),n=hrX([Bp[0]-A[0],Bp[1]-A[1],Bp[2]-A[2]],[C[0]-A[0],C[1]-A[1],C[2]-A[2]]),ar=Math.hypot(...n);tot+=ar;cum.push(tot);sc.push([A,Bp,C])}
- const roots=(n,ok)=>{const o=[];for(let i=0;i<n*6&&o.length<n;i++){const t=((i*.61803398875+va*.37)%1)*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=lo+hi>>1;cum[m]<t?lo=m+1:hi=m}const[A,Bp,C]=sc[lo];let u=r(),v=r();if(u+v>1){u=1-u;v=1-v}const p=[0,1,2].map(k=>A[k]+(Bp[k]-A[k])*u+(C[k]-A[k])*v),x=p[0],z=p[2]-HRZ,y0=p[1]-HREY,y=y0>0?y0:y0*.92,az=Math.atan2(x,z),d=y-hrLine(B,az);if(d<.002||ok&&!ok(x,y,z,az,d))continue;o.push({p,x,y,z,az,d})}return o};
+ const roots=(n,ok)=>{const o=[];for(let i=0;i<n*6&&o.length<n;i++){const t=((i*.61803398875+va*.37)%1)*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=lo+hi>>1;cum[m]<t?lo=m+1:hi=m}const[A,Bp,C]=sc[lo];let u=r(),v=r();if(u+v>1){u=1-u;v=1-v}const p=[0,1,2].map(k=>A[k]+(Bp[k]-A[k])*u+(C[k]-A[k])*v),x=p[0],z=p[2]-HRZ,y0=p[1]-HREY,y=y0>0?y0:y0*.92,az=Math.atan2(x,z),d=(y0>0?y0*1.181:y)-hrLine(B,az);if(d<.002||ok&&!ok(x,y,z,az,d))continue;o.push({p,x,y,z,az,d})}return o};
  const ribbon=(C,w,sh,rnd,twist,col,occ)=>{const b=P.length/3,K=C.length;for(let j=0;j<K;j++){const q=C[j],e=C[Math.min(j+1,K-1)],f=C[Math.max(j-1,0)],t=hrN([e[0]-f[0],e[1]-f[1],e[2]-f[2]]),o=hrN([q[0],q[1]-cy,q[2]-HRZ]);let s=hrN(hrX(t,o));if(twist){const c=Math.cos(twist),si=Math.sin(twist),u=hrX(t,s);s=[s[0]*c+u[0]*si,s[1]*c+u[1]*si,s[2]*c+u[2]*si]}
    const v=j/(K-1),W=w*(1-.45*v*v)*(j===0?.8:1)*.5,n=hrN(hrX(s,t)),nn=hrN([o[0]*.75+n[0]*.35*(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0?-1:1),o[1]*.75+n[1]*.35,o[2]*.75+n[2]*.35]),rad=Math.hypot(q[0],q[1]-cy,q[2]-HRZ),hh=rad-R(q[0],q[1]-cy,q[2]-HRZ),ao=clamp(hh/occ,0,1);
    for(const k of[-1,1]){P.push(q[0]+s[0]*W*k,q[1]+s[1]*W*k,q[2]+s[2]*W*k);N.push(...nn);T.push(...t);U.push((col+(k+1)*.5*.96+.02)/4,v);Q.push(ao,rnd,sh)}}
@@ -6009,11 +6019,11 @@ function* hrGrowing(h,st,va){let cnt=0;const S=HRS[st],B=HRB[st],R=hrSkull(h),r=
   else{/* away from the whorl at the crown: forward over the top, down the sides and the back */const w=[x-.012,y-.105,z+.058],l=Math.hypot(w[0],w[2])||.001;d=[w[0]/l*(.35+.7*(1-top)),-.05-1.0*(1-top),w[2]/l*.9+(z>-.03?.35*top:0)]}
   return d};
  if(S){const occ=S.up>.55?(S.L[0]*.75+.004):.020+S.cr*1.2,fn=S.fl;
-  const ok=(x,y,z,az,d)=>{const top=clamp((y-.03)/.05,0,1);if(S.moh&&Math.abs(x)>.020)return false;if(S.min&&top<1&&r()>.25+.75*top&&S.L[1]<.03)return true;return true};
-  for(const q of roots(S.n,ok)){if(++cnt%20===0)yield;const{p,x,y,z}=q,top=clamp((y-.030)/.055,0,1),tp=top*top*(3-2*top),bk=clamp(-z/.06,0,1);let L=(S.L[1]*(1-bk)+S.L[2]*bk)*(1-tp)+S.L[0]*tp;if(S.min&&y<S.min+.035)L*=clamp((y-S.min+.02)/.055,.0,1);if(L<.004)continue;
+  const ok=(x,y,z,az,d)=>{const top=clamp((y-.03)/.05,0,1);if(S.moh&&Math.abs(x)>.020)return false;if(S.fl==='bun'&&(y<-.035||z>-.012&&y<.012||S.top&&y<S.top))return false;if(S.min&&top<1&&r()>.25+.75*top&&S.L[1]<.03)return true;return true};
+  for(const q of roots(S.n,ok)){if(++cnt%20===0)yield;const{p,x,y,z}=q,top=clamp((y-.030)/.055,0,1),tp=top*top*(3-2*top),bk=clamp(-z/.06,0,1);let L=(S.L[1]*(1-bk)+S.L[2]*bk)*(1-tp)+S.L[0]*tp;if(st==='g')L=y<.015&&z<-.02?S.L[2]*(.55+.45*clamp((.015-y)/.05,0,1)):tp*S.L[0]+(1-tp)*S.L[1];if(S.min&&y<S.min+.035)L*=clamp((y-S.min+.02)/.055,.0,1);if(L<.004)continue;
    L*=.78+.44*r();const ed=clamp(q.d/.022,0,1);if(S.fr&&z>.03)L*=1.0;else if(S.fl!=='part'&&S.fl!=='bun')L*=.55+.45*ed;
    if(S.q)L*=1+.45*clamp(z/.06,0,1)*tp;if(st==='h')L=clamp(.158-y+.006*r(),.006,.06);if(S.moh)L*=1-.25*Math.abs(z+.0)/.09;
-   const nr=hrN([x,(y-.022)*1.0,z]),f0=flow(x,y,z,fn),dn=f0[0]*nr[0]+f0[1]*nr[1]+f0[2]*nr[2],f=hrN([f0[0]-nr[0]*dn+(r()-.5)*.45,f0[1]-nr[1]*dn+(r()-.5)*.35,f0[2]-nr[2]*dn+(r()-.5)*.45]);
+   const nr=hrN([x,(y-.022)*1.0,z]),f0=flow(x,y,z,fn),dn=f0[0]*nr[0]+f0[1]*nr[1]+f0[2]*nr[2],jt=S.jt??.45,f=hrN([f0[0]-nr[0]*dn+(r()-.5)*jt,f0[1]-nr[1]*dn+(r()-.5)*jt*.8,f0[2]-nr[2]*dn+(r()-.5)*jt]);
    let up=S.up*(.45+.55*tp)*(.8+.4*r());if(S.q)up=S.up*(.35+.65*tp)*(.7+.6*clamp((z+.02)/.08,0,1));if(S.fl==='up')up=S.up;if(st==='h'){nr[0]*=.35;nr[2]*=.45;nr[1]+=.5;const l=Math.hypot(...nr);nr[0]/=l;nr[1]/=l;nr[2]/=l}if(S.fl==='part'&&tp>.5)up*=1+.5*clamp(z/.06,0,1);
    let d=hrN([nr[0]*up+f[0]*(1-up*.72),nr[1]*up+f[1]*(1-up*.72),nr[2]*up+f[2]*(1-up*.72)]),c=[p[0]-nr[0]*.001,p[1]-nr[1]*.001,p[2]-nr[2]*.001];const K=S.cf>2?Math.min(16,Math.round(6+S.cf*2.6)):L>.12?12:L<.035?5:8,ds=L/(K-1),C=[c.slice()],lay=.0025+.010*r()*(S.up>.3?1:.55)+(S.fl==='bun'?-.0015:0),D=[d];
    if(S.fl==='bun'){/* combed tight over the skull to the knot */const a0=hrN([p[0],p[1]-cy,p[2]-HRZ]),b0=hrN([0,.050,-.115]),dt=clamp(a0[0]*b0[0]+a0[1]*b0[1]+a0[2]*b0[2],-1,1),om=Math.acos(dt)||.01,sw=(r()-.5)*.05;for(let j=1;j<K;j++){const v=j/(K-1),k0=Math.sin((1-v)*om)/Math.sin(om),k1=Math.sin(v*om)/Math.sin(om),e=[0,1,2].map(k=>a0[k]*k0+b0[k]*k1),sag=Math.sin(v*3.14)*(.006+sw*.1),rr=R(e[0],e[1],e[2])+.0016+lay*.45*Math.sin(Math.min(1,v*3)*1.57);C.push([e[0]*rr,(e[1]-sag)*rr+cy,e[2]*rr+HRZ]);D.push(d)}}
@@ -6021,7 +6031,7 @@ function* hrGrowing(h,st,va){let cnt=0;const S=HRS[st],B=HRB[st],R=hrSkull(h),r=
     const ox=c[0],oy=c[1]-cy,oz=c[2]-HRZ,rr=Math.hypot(ox,oy,oz),mn=R(ox,oy,oz)+Math.min(lay,.002+.006*j);if(rr<mn&&oy>-.13){const m=mn/rr;c=[ox*m,oy*m+cy,oz*m+HRZ]}
     /* below the jaw: keep off the neck */if(c[1]-HREY<-.045){const nz=c[2]-HRZ+.012,h2=Math.hypot(c[0],nz),m0=.067+lay*.5;if(h2<m0||p[2]-HRZ<.01&&nz>.01&&h2<.085){const m=Math.max(1,m0/h2);c=[c[0]*m,c[1],Math.min(p[2]-HRZ<.01?.012:9,nz*m)-.012+HRZ]}}
     /* nothing grows across an ear that is meant to show */if(!'lLCwo'.includes(st)&&Math.abs(c[0])>.071&&oy<-.004&&oy>-.075&&oz<.030&&oz>-.045)break;
-    /* short styles end above the collar and never cross the cheek */if('lL'.includes(st)&&c[1]-HREY<-.055&&Math.abs(c[0])<.052&&c[2]-HRZ>-.02)break;if(!'lL'.includes(st)&&(c[1]-HREY<(p[2]-HRZ<-.02?-.100:-.062)||c[1]-HREY<-.02&&c[2]-HRZ>.040)){if(C.length<4)C.length=0;break}
+    /* short styles end above the collar and never cross the cheek */if('lLg'.includes(st)&&c[1]-HREY<-.055&&Math.abs(c[0])<.052&&c[2]-HRZ>-.02)break;if(!'lLg'.includes(st)&&(c[1]-HREY<(p[2]-HRZ<-.02?-.100:-.062)||c[1]-HREY<-.02&&c[2]-HRZ>.040)){if(C.length<4)C.length=0;break}
     C.push(c.slice());D.push(d)}
    if(C.length<3)continue;
    if(S.cr>0){const ph=r()*6.283,tn=S.cf*(.8+.4*r())*6.283,cr=S.cr*(.7+.6*r());for(let j=0;j<C.length;j++){const v=j/(K-1),t=D[j],s=hrN(hrX(t,[.3,.9,.2])),u=hrX(t,s),a=ph+tn*v,m=cr*Math.min(1,v*2.4+.12);for(let k=0;k<3;k++)C[j][k]+=(s[k]*Math.cos(a)+u[k]*Math.sin(a))*m}
@@ -6090,7 +6100,7 @@ function hrWarm(g){const K=g.sk;if(!K||!K.hd||!M.pl)return;if(!K.hp){hrKit(K,g.g
  if(w.done){if(g.frame%60===0)g.hrw=null;return}const t=Date.now();for(;;){const q=w.it.next();if(q.done){hrMesh(g,w.st,w.v,q.value);g.hrw=null;return}if(Date.now()-t>=(M.paused||M.solo?24:4))return}}
 function hrKit(K,gl){K.hp=g3Prog(gl,[],HRFS,HRVS);K.htx=hrTex(gl)}
 function hrDraw(g,rs){const K=g.sk,gl=g.gl;if(!K.hp)hrKit(K,gl);const L=rs.map(r=>[r,g3LookOf(r.p)]).filter(([r,F])=>F.st!=='x').map(([r,F])=>[r,F,hrMesh(g,F.st,hrVar(F))]).filter(q=>q[2]);if(!L.length)return;const U=K.hp.U;gl.useProgram(K.hp.p);skCommon(g,U);gl.uniform1i(U.uTx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,K.htx);
- for(const[r,F,m]of L){{const B=skBones(K,r),t=K.h.bones.indexOf('torso')*16;gl.uniformMatrix4fv(U.uB,false,B.subarray(48,64));gl.uniformMatrix4fv(U.uC,false,B.subarray(t,t+16))}gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtru'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
+ for(const[r,F,m]of L){{const B=skBones(K,r),t=K.h.bones.indexOf('torso')*16;gl.uniformMatrix4fv(U.uB,false,B.subarray(48,64));gl.uniformMatrix4fv(U.uC,false,B.subarray(t,t+16))}gl.uniform3fv(U.uHc,g3Hex(hdCfg(F.id).hr||F.hr));const t=performance.now()*.001+r.p.k;gl.uniform3f(U.uSway,Math.sin(t*1.3)*.0016,0,Math.cos(t*1.1)*.0014);gl.bindVertexArray(m.vao);/* fewer locks on small heads and on Smooth */const k='dtruT'.includes(F.st)?1:clamp((r.hpx||900)/900,.45,1)*(g.q?1:.6);gl.drawElements(gl.TRIANGLES,Math.floor(m.n*k/3)*3,gl.UNSIGNED_INT,0)}gl.bindVertexArray(null)}
 function skInit(g){const m=M;/* the match may be left, or be the one Edit club borrows, before the files arrive */if(g.plain){hdFar.x=1;M.fcP=null}else hdLoad().then(h=>{g.hdH=hdFar.h=h;m.fcP=null});mvLoad();skLoad().then(h=>{const gl=g.gl;if(!h||gl.isContextLost()||g.sk)return;try{
  const K={h,x:{},m:g3Prog(gl,[],SKFS,SKVS),r:g3Prog(gl,['HAIR'],SKFS,SKVS),str:skStrands(gl)};
  K.vao=gl.createVertexArray();gl.bindVertexArray(K.vao);gl.bindBuffer(gl.ARRAY_BUFFER,K.vb=gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,h.v,gl.STATIC_DRAW);
@@ -6099,8 +6109,8 @@ function skInit(g){const m=M;/* the match may be left, or be the one Edit club b
  let o=0;K.lod=[...h.lod,...h.hair].map(n=>{const r=[o*2,n];o+=n;return r});g.shirt.forEach(t=>gl.deleteTexture(t));g.shirt.clear();g.sk=K}catch(e){g.skErr=String(e)}})}
 /* bone matrices of one player: the rig's pose times the inverse of the pose the body was built in */
 function skBones(K,r){if(r.bn)return r.bn;const h=K.h,O=r.O,B=r.bn=new Float32Array(256);for(let k=0;k<16;k++){const A=O[h.bones[k]],I=k*16;for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let i=0;i<4;i++)s+=A[i*4+r]*h.inv[I+c*4+i];B[I+c*4+r]=s}}return B}
-const SKLN={hair(h){const f=h.fr||0,l=h.low||0,e=h.ear;return[.083-f*1.15,.073-f*.9,.037-f*.2,e?-.022:.004,e?-.04:.006,-.066-l,-.084-l]}};
-function skHair(K,U,gl,st,h,cl){gl.uniform1f(U.uFd,cl?h.fd||.03:0);const T=(k,a)=>gl.uniform4fv(U[k],a);T('uT',[h.t,h.s,h.n||0,h.sw||0]);T('uK',[h.q||0,h.mo||0,h.rd?1:0,st==='h'?.012:0]);T('uF',['kuq'.includes(st)?1:'s'.includes(st)?.8:0,st==='b'?.3:h.n>.008?.15:.9,0,0]);gl.uniform1fv(U.uLn,SKLN.hair(h));T('uHead',[K.h.ey,.135/(K.h.hy-K.h.ey),K.h.hc,0])}
+const SKLN={hair:h=>HRY(h)};
+function skHair(K,U,gl,st,h,cl){gl.uniform1f(U.uFd,cl?h.fd||.03:0);const T=(k,a)=>gl.uniform4fv(U[k],a);T('uT',[h.t,h.s,h.n||0,h.sw||0]);T('uK',[h.q||0,h.mo||0,h.rd?1:0,st==='h'?.012:0]);T('uF',['kuqpT'.includes(st)?1:'s'.includes(st)?.8:0,st==='b'?.3:h.n>.008?.15:.9,0,0]);gl.uniform1fv(U.uLn,SKLN.hair(h));T('uHead',[K.h.ey,.135/(K.h.hy-K.h.ey),K.h.hc,0])}
 /* everyone on the pitch: bodies first, then hair in thin shells */
 function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=rigs.filter(r=>r.on);
  for(const r of on){const q=g3W(r.p.x*68,1.2,r.p.y*105),px=q.s*2.4*(g.dpr||1);r.hpx=px;{const x=r.p.x*68-g.eye[0],z=r.p.y*105-g.eye[2];r.ed=x*x+z*z}r.lod=M.solo||px>(g.q?330:520)?0:px>(g.q?120:220)?1:2}
@@ -6123,14 +6133,14 @@ function skDraw(g,rigs,use,dr){const K=g.sk,gl=g.gl,H=g3Hex;let U=null;const on=
  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);if(M.solo){gl.disable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
  use();for(const r of on){if(r.cl)continue;const F=g3LookOf(r.p);if(!(F.st in K.x)){const G=skExtra(F.st);K.x[F.st]=G?g3Mesh(gl,G):null}if(K.x[F.st])dr(K.x[F.st],r.O.head,{col:g3Hex(F.hr).map((v,i,A)=>Math.pow(v,A[0]>.4?1.42:1.1)*(A[0]>.4?1.42:1.25)),tex:g3HairTex(g,F.st==='t'?'d':F.st),spec:.10,gloss:16,rim:.03,wrap:g.W.lamps?.85:.35/* lit from four corners at night: never a black side */})}gl.enable(gl.CULL_FACE)}
 /* what hangs: locs, long locks, a bun, braided tails. Built once per style around the head bone */
-const SKXY=.055;function skExtra(st){if(!'dlLurt'.includes(st))return null;const G={p:[],n:[],u:[],c:[],i:[]},r=mulberry(77),RX=.078,RZ=.092,CZ=.052;
+const SKXY=.055;function skExtra(st){if(!'dlLurtT'.includes(st))return null;const G={p:[],n:[],u:[],c:[],i:[]},r=mulberry(77),RX=.078,RZ=.092,CZ=.052;
  const tube=(P,rad,tip,seg,sh,flat)=>{const b=G.p.length/3,K=seg+1;for(let j=0;j<P.length;j++){const q=P[j],e=P[Math.min(j+1,P.length-1)],f=P[Math.max(j-1,0)],d=[e[0]-f[0],e[1]-f[1],e[2]-f[2]],o=q[3]||[1,0,0],l=Math.hypot(...d)||1,t=d.map(v=>v/l);let s=[t[1]*o[2]-t[2]*o[1],t[2]*o[0]-t[0]*o[2],t[0]*o[1]-t[1]*o[0]],m=Math.hypot(...s)||1;s=s.map(v=>v/m);const v=j/(P.length-1),R=rad*(1-(1-tip)*Math.pow(v,flat?2.2:1.5))*(flat&&j===0?.6:1);
    for(let k=0;k<K;k++){const a=k/seg*2*Math.PI,cs=Math.cos(a),sn=Math.sin(a)*(flat||1);G.p.push(q[0]+s[0]*cs*R+o[0]*sn*R,q[1]+s[1]*cs*R+o[1]*sn*R,q[2]+s[2]*cs*R+o[2]*sn*R);const nx=s[0]*cs*(flat||1)+o[0]*Math.sin(a),ny=s[1]*cs*(flat||1)+o[1]*Math.sin(a),nz=s[2]*cs*(flat||1)+o[2]*Math.sin(a),nl=Math.hypot(nx,ny,nz)||1;G.n.push(nx/nl,ny/nl,nz/nl);G.u.push(flat?a/6.283*.35+sh:a/6.283*.5,v*(flat?1.1:P.len*22));const c=(.62+.38*Math.max(0,Math.sin(a)))*(.72+.4*sh);G.c.push(c,c,c)}}
   for(let j=0;j<P.length-1;j++)for(let k=0;k<seg;k++){const x=b+j*K+k;G.i.push(x,x+1,x+K,x+1,x+K+1,x+K)}};
  const root=(a,y,out)=>{const t=clamp((y+.02)/.125,-1,1),k=y>0?Math.sqrt(Math.max(.02,1-t*t*.92)):1-.25*clamp(-y/.09,0,1);return[Math.sin(a)*(RX*k+out),y-SKXY,Math.cos(a)*(RZ*k+out)+CZ,[Math.sin(a),0,Math.cos(a)]]};
  if(st==='d'||st==='t'){const S=st==='t',N=S?70:64;for(let i=0;i<N;i++){const y0=.105-.085*Math.sqrt(i/N)-r()*.012,a0=i*2.39996,a=((a0%6.283)+6.283)%6.283,fr=Math.cos(a)>.55,L=S?.03+r()*.015:fr?.055+r()*.03:.13+r()*.05,P=[],n=S?4:7;if(fr&&y0<.055)continue;for(let j=0;j<n;j++){const v=j/(n-1),y=y0-L*(v*v*.55+v*.45)+(S?.012*v:0),out=.012+.022*Math.sin(Math.min(1,v*1.6)*1.57)+(S?.012*v:0)+.004*r(),q=root(a+(r()-.5)*.03,Math.max(y0-.10,y),out);q[1]=y-SKXY;P.push(q)}P.len=L;tube(P,S?.0062:.0058,S?.55:.6,6,r())}}
  if(st==='l'||st==='L'){const cur=st==='L';for(let i=0;i<120;i++){const inn=i%3,a=1.12+(6.283-2.24)*((i*.61803)%1),y0=.075-.03*inn-r()*.03,L=(.245-.02*inn+r()*.04)*(Math.abs(a-3.1416)>1.6?.82:1),ph=r()*6.28,P=[];for(let j=0;j<10;j++){const v=j/9,y=y0-L*v,w=cur?.0085:.003,out=.026-.007*inn+.012*Math.sin(Math.min(1,v*2)*1.57)-.018*v*v*(Math.abs(a-3.1416)<1?.2:1)+w*Math.sin(v*(cur?15:7)+ph),q=root(a+w*5*Math.cos(v*(cur?14:6)+ph),Math.max(-.045,y),out);q[1]=y-SKXY;P.push(q)}P.len=L;tube(P,.0125,.25,6,r(),.4)}}
- if(st==='u'){const m=g3M();g3T(m,0,.062-SKXY,-.058);g3Add(G,g3Sph(.034,14),m,[.9,.9,.9])}
+ if(st==='u'||st==='T'){const m=g3M();g3T(m,0,.062-SKXY,-.058);g3Add(G,g3Sph(.034,14),m,[.9,.9,.9])}
  if(st==='r')for(let i=0;i<9;i++){const a=3.1416+(i-4)*.2,P=[],L=.07+.02*(i%2);for(let j=0;j<5;j++){const v=j/4,q=root(a,-.055,.006+.012*v);q[1]=-.055-L*v-SKXY;P.push(q)}P.len=L;tube(P,.0075,.6,6,.6)}
  return G}
 /* ---- the crowd: every supporter is one small picture that faces the camera, drawn from real bodies in six poses
@@ -8861,7 +8871,7 @@ function newMe(d){const r=rnd(Date.now()&0xfffffff),T=(TYP[d.p]||TYP.ST)[d.ty||0
 const SKN=['#efd0b9','#e3bd9f','#d9ab86','#cd9b75','#bf8963','#ac7651','#955f40','#7e4d33','#68402b','#543324','#42291d','#33201a'];
 const HRC=['#15110f','#2a1c15','#3f2a1c','#573a24','#6f4b2c','#8a6438','#a58a5c','#bfa679','#d9cba9','#8c4a22','#b4582a','#9b9b9b','#e8e6e1','#2f6fd0','#c23b57','#3f9a5b'];
 const EYC=['#6f93b0','#4f86b8','#7d8f86','#6d8a63','#8a6a3c','#5a3a20','#3f2717','#2a1911'];
-const HST=[['x','Shaved'],['b','Buzz cut'],['a','Short crop'],['f','Fade'],['c','Textured'],['s','Side part'],['q','Quiff'],['k','Slicked back'],['m','Fringe'],['w','Wavy'],['C','Curls'],['h','High top'],['o','Afro'],['t','Twists'],['r','Cornrows'],['d','Locs'],['z','Mohawk'],['u','Bun'],['l','Long'],['L','Long curls']];
+const HST=[['x','Shaved'],['b','Buzz cut'],['a','Short crop'],['E','French crop'],['e','Textured crop'],['s','Side part'],['q','Quiff'],['p','Slick undercut'],['k','Slicked back'],['i','Messy'],['m','Fringe'],['v','Curtains'],['w','Wavy'],['g','Mullet'],['c','Curly fade'],['C','Curls'],['l','Long'],['L','Long curls'],['T','Top knot'],['u','Bun'],['z','Mohawk'],['f','Skin fade'],['A','Short afro'],['o','Afro'],['h','High top'],['t','Twists'],['r','Cornrows'],['d','Locs']];
 const BRD=[[0,'Clean shaven'],[1,'Stubble'],[6,'Light beard'],[2,'Goatee'],[5,'Moustache'],[3,'Short beard'],[4,'Full beard']];
 /* sliders for the face: key in head.bin, name, least, most */
 const SHP=[['Head',[['fat','Fullness',-.9,.9],['jaw','Jaw',-1,1],['cw','Chin width',-1,1],['ch','Chin length',-.45,.5],['cp','Chin forward',-1,1],['cl','Chin dimple',0,1],['cb','Cheekbones',-1,1],['cv','Cheeks',-1,1],['age','Age',0,1]]],
@@ -8908,7 +8918,7 @@ const PHC=[[34.0,2.09,33.2],[34,2.055,30],13.4,.46],PHB=[[34,1.30,37.2],[34,1.15
 async function alive(){const m=C&&meP(),b=root&&root.querySelector('.cr-ev.live');if(!b||!m.lk||M||ST||phB||document.hidden)return;let st0=0;try{st0=localStorage.getItem('tekkers-still')}catch(e){}if(st0){photo();return}if(m.pk!==picKey()){await photo();return}if(!stOn(b,m.lk,{club:clubObj(C.my),l:m.l,num:m.num}))return;ST.md='hero';ST.cam=null;ST.cap=30;ST.base=-.42;const h=ST;for(let i=0;i<200&&ST===h&&!stReady();i++)await new Promise(q=>setTimeout(q,40));if(ST===h&&b.isConnected)setTimeout(()=>b.classList.add('on'),120)}
 /* a new club, a new shirt: his picture is taken again, quietly, when nothing else is going on */
 let phB=0;async function photo(){const m=C&&meP();if(!m||!m.lk||phB||M||ST||m.pk===picKey())return;phB=1;const k=picKey();try{if(stOn(null,m.lk,{club:clubObj(C.my),l:m.l,num:m.num})){const u=await stPhoto(),ub=u&&await stPhoto(PHB,440,760);stOff();if(u&&C&&meP()===m){m.pic=u;m.picB=ub||'';m.pk=k;keep();if(CR.on&&!M)render()}}}catch(e){stOff()}phB=0;if(CR.on&&!M&&tab==='player'&&!view&&!pz&&root&&!root.hidden)setTimeout(alive,80)}
-const picKey=()=>'5|'+C.my+'|'+JSON.stringify(meP().lk);
+const picKey=()=>'6|'+C.my+'|'+JSON.stringify(meP().lk);
 /* ---------- what kind of player he is ---------- */
 const TYP={ST:[['fin','Finisher','Lives in the box and rarely needs two chances.',[0,5,-2,0,0,-2]],['aer','Target man','Strong in the air and hard to move.',[-4,1,0,-2,2,7]],['rap','Runner','Always on the shoulder of the last defender.',[6,0,-2,1,-2,-2]],['tech','Technical striker','Drops deep and beats his man.',[0,1,2,5,-2,-4]]],
  LW:[['tech','Dribbler','Takes on his man again and again.',[1,-1,0,5,-2,-3]],['rap','Sprinter','Gone before the full-back has turned.',[6,-1,-1,1,-1,-1]],['inc','Creator','Looks for the pass inside the defence.',[-1,-1,6,1,-1,-3]],['fin','Inside forward','Cuts in and shoots.',[1,5,-1,1,-3,-2]]],
@@ -9249,10 +9259,10 @@ function faces(){const a=P.filter(p=>p.id<640&&p.nat===draft.n).map(p=>p.id);ret
 const sw=(L,on,a,lab)=>`<div class="cs-sw">${L.map((c,i)=>`<button class="${c===on?'on':''}" data-a="csSet" data-v="${a}|${c}" aria-label="${lab} ${i+1}" style="--c:${c}"></button>`).join('')}</div>`;
 const rg=(k,n,a,b,v,st=.02,t='')=>`<label class="cs-r"><span>${n}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${v}" data-cs="${k}"><em>${t}</em></label>`;
 const pk=(a,L,on)=>`<div class="cs-pk">${L.map(([v,n])=>`<button class="${String(v)===String(on)?'on':''}" data-a="csSet" data-v="${a}|${v}">${n}</button>`).join('')}</div>`;
-const cell=i=>`background-position:${(i%9)*12.5}% ${Math.floor(i/9)*50}%`;
+const cell=i=>`background-position:${(i%9)*12.5}% ${(Math.floor(i/9)*100/3).toFixed(2)}%`;
 function lookOpts(d){const k=d.k,t=d.tab;
- if(t==='hair')return`<div class="cs-g">${HST.map(([v,n],i)=>`<button class="${v===k.st?'on':''}" data-a="csSet" data-v="st|${v}"><i style="${cell(i)}"></i>${n}</button>`).join('')}</div><h4>Colour</h4>${sw(HRC,k.hr,'hr','Hair colour')}${'xbzut'.includes(k.st)?'':`<h4>The way it falls</h4>${pk('va',[[0,'One'],[1,'Two'],...(k.st==='d'?[]:[[2,'Three']])],k.va)}`}`;
- if(t==='beard')return`<div class="cs-g">${BRD.map(([v,n],i)=>`<button class="${v===k.bd?'on':''}" data-a="csSet" data-v="bd|${v}"><i style="${cell(20+i)}"></i>${n}</button>`).join('')}</div>${k.bd?rg('bk','Thickness',15,100,k.bk,1):''}${rg('br','Eyebrows',0,100,k.br,1)}`;
+ if(t==='hair')return`<div class="cs-g">${HST.map(([v,n],i)=>`<button class="${v===k.st?'on':''}" data-a="csSet" data-v="st|${v}"><i style="${cell(i)}"></i>${n}</button>`).join('')}</div><h4>Colour</h4>${sw(HRC,k.hr,'hr','Hair colour')}${'xbzutTA'.includes(k.st)?'':`<h4>The way it falls</h4>${pk('va',[[0,'One'],[1,'Two'],...(k.st==='d'?[]:[[2,'Three']])],k.va)}`}`;
+ if(t==='beard')return`<div class="cs-g">${BRD.map(([v,n],i)=>`<button class="${v===k.bd?'on':''}" data-a="csSet" data-v="bd|${v}"><i style="${cell(HST.length+i)}"></i>${n}</button>`).join('')}</div>${k.bd?rg('bk','Thickness',15,100,k.bk,1):''}${rg('br','Eyebrows',0,100,k.br,1)}`;
  if(t==='skin')return`<h4>Skin</h4>${sw(SKN,k.sk,'sk','Skin')}<h4>Eyes</h4>${sw(EYC,k.ey,'ey','Eye colour')}`;
  if(t==='face')return SHP.map(([h,L])=>`<h4>${h}</h4>${L.map(([q,n,a,b])=>rg('s.'+q,n,a,b,k.s[q]||0)).join('')}`).join('')+`<button class="btn2 w" data-a="csReset">Back to the face I started with</button>`;
  if(t==='body')return`${rg('cm','Height',165,202,k.cm,1,k.cm+' cm')}${rg('kg','Weight',Math.round(18.6*(k.cm/100)**2),Math.round(27.5*(k.cm/100)**2),k.kg,1,k.kg+' kg')}${d.edit?'':'<p class="cr-e" style="margin-top:14px!important">Tall and heavy wins duels and headers. Short and light is quicker and turns faster.</p>'}`;

@@ -14,6 +14,7 @@ Allt nedan ligger i `public/index.html` (blocket "the player career") och testas
 | Övergångar | Intresse växer över veckor ur nivå, prestationer, ålder, behov, råd, spelstil och tränare som känner dig (`wants`, `market`) |
 | Kontrakt | Förhandling om lön, bonus, roll, längd. Klubben har begränsat tålamod (`ask`, `odds`) |
 | Människor | Lagkamrater, rivaler, gamla klubbar, supportrar (`bond`, `rub`, `cheer`) |
+| Arenor | Tre storlekar efter klubbens nivå, åtta mindre och mellanstora varianter, publik och ljud efter storlek (`ARV`, `arFor`) |
 | Historik | Milstolpar, tidslinje, rekord, statistik per klubb och säsong (`mile`, `C.log`) |
 | Landslag | Uttagning efter form och konkurrens, kval och mästerskap vartannat år, simulerat (`ntRank`, `ntWeek`, `ntSummer`) |
 
