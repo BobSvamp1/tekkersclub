@@ -7841,7 +7841,7 @@ function e2Cel(E,D){const sc=D.scorer;if(!sc||sc.gone)return;const e=sc.e,cl=(v,
  if(!D.mates&&D.t>.12){const v=e2h(e.vx,e.vy),gy=D.cy<52.5?0:105,up=gy?-1:1;D.sx=Math.abs(e.x-34)>3?Math.sign(e.x-34):Math.random()<.5?-1:1;D.up2=up;D.h=v>1.5?Math.atan2(e.vx,e.vy):Math.atan2(D.sx,0);D.gy=gy;
   D.mates=e2Team(1-D.s).filter(p=>p!==sc&&p.slot&&!p.gone).sort((p,q)=>e2h(p.e.x-e.x,p.e.y-e.y)-e2h(q.e.x-e.x,q.e.y-e.y)).slice(0,6);
   /* those far out of the picture get a head start */for(const p of D.mates){const d=e2h(p.e.x-e.x,p.e.y-e.y);if(d>25){p.e.x=e.x+(p.e.x-e.x)*25/d;p.e.y=e.y+(p.e.y-e.y)*25/d}}}
- const T=D.t,cor=D.cel===1||D.cel===4||D.cel===5,stop=cor?4:4.8;
+ const T=D.t,cor=D.cel===1||D.cel===4||D.cel===5,stop=cor?D.cel===1?4:4.6:4.8;
  if(D.mates){
   if(!D.down){/* where he wants to go, and he turns there like a man at speed: in a curve */
    let X,Y;if(cor){X=34+D.sx*30;Y=D.gy+D.up2*4.5;if(T<1&&Math.abs(e.x-X)<9)Y=D.gy+D.up2*16}
@@ -7856,7 +7856,7 @@ function e2Cel(E,D){const sc=D.scorer;if(!sc||sc.gone)return;const e=sc.e,cl=(v,
     /* he pulls up in front of the stand and lets them have it: arms wide, a leap with a turn, or down on his knees. The others wait with the pile until he is done */
     if(!D.act&&(e2h(e.vx,e.vy)<(D.cel===3?2.8:2.2)||T>D.down+.6)){D.act=T;const f=Math.abs(e.x-34)>22?Math.atan2(D.sx,D.up2*-.25):Math.atan2(D.sx*.3,-D.up2),q=D.h-f,m=Math.atan2(Math.sin(q),Math.cos(q))>0?1:-1;/* in the recording he turns 115 degrees to the right */D.fc=D.cel===3?f+m*2:f;setPose(sc,'cheer',9000,D.cel===2?4:D.cel===4?7:D.cel===5?8:D.cel===6?9:m>0?5:6)}
     sc.yw=D.fc??D.h}
-   if(T>(D.cel===1?D.down+1.75:D.act?D.act+(D.cel===2?1.7:D.cel>=4?2.5:2):99)&&!D.up){D.up=T;e.tx=e.x;e.ty=e.y;setPose(sc,'huddle',9000,2)}if(D.up){e.run=0;e.jog=1}}}
+   if(T>(D.cel===1?D.down+1.75:D.act?D.act+(D.cel===2?1.7:D.cel===4||D.cel===5?1.8:2):99)&&!D.up){D.up=T;e.tx=e.x;e.ty=e.y;setPose(sc,'huddle',9000,2)}if(D.up){e.run=0;e.jog=1}}}
  e.hug=1;if(T>.8&&!D.up)sc.tag={t:P[sc.id].last,c:'#ffd24a',life:200,mv:1};
  for(const p of M.pl){if(p.gone||p===sc)continue;const i=D.mates&&D.dx!=null?D.mates.indexOf(p):-1;
   if(i<0){const[bx,by]=e2Base(p);p.e.tx=bx;p.e.ty=(by-52.5)*.7+52.5;p.e.run=0;p.e.jog=1;if(p.side===sc.side&&T>.5+(p.k%5)*.25){/* those too far away, and the keeper at the other end: arms in the air where they are */p.e.tx=p.e.x;p.e.ty=p.e.y;if(!p.arm2&&e2h(p.e.vx,p.e.vy)<1.2&&!p.pose){p.arm2=D;setPose(p,'cheer',2600+(p.k%3)*300,4)}else if(p.arm2&&p.arm2!==D)p.arm2=null}continue}

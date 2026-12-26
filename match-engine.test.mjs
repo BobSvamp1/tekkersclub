@@ -1323,7 +1323,7 @@ test('a direct free kick: the wall stands in a straight line, your own men leave
  assert.ok(r[0]>=9,JSON.stringify([...r]));assert.deepEqual([...r].slice(1),[0,0,0,0]);
 });
 test('a goal is celebrated by the crowd, not out in the middle among the opponents',()=>{
- const r=run(`(()=>{const out=[];for(let i=0;i<18;i++){window.setup(80+i,78,78,1);const E=M.e2,p=pl(0,9);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.celL=1+i%4;p.e.x=[34,41,25,48,20,36][i%6];p.e.y=[8,14,20][i%3];p.e.vx=0;p.e.vy=-5;E.own=null;E.kick=null;E.dead={k:'goal',t:0,s:1,cy:0,scorer:p};for(let j=0;j<60*6;j++){E.dead.t=Math.min(E.dead.t,E.dead.up?E.dead.up+1:99);e2Tick(1000/60,j*16);if(!E.dead||E.dead.k!=='goal')break}out.push([E.dead&&E.dead.cel,Math.round(p.e.x),Math.round(p.e.y)])}return out})()`);
+ const r=run(`(()=>{const out=[];for(let i=0;i<18;i++){window.setup(80+i,78,78,1);const E=M.e2,p=pl(0,9);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};M.celL=1+i%6;p.e.x=[34,41,25,48,20,36][i%6];p.e.y=[8,14,20][i%3];p.e.vx=0;p.e.vy=-5;E.own=null;E.kick=null;E.dead={k:'goal',t:0,s:1,cy:0,scorer:p};for(let j=0;j<60*6;j++){E.dead.t=Math.min(E.dead.t,E.dead.up?E.dead.up+1:99);e2Tick(1000/60,j*16);if(!E.dead||E.dead.k!=='goal')break}out.push([E.dead&&E.dead.cel,Math.round(p.e.x),Math.round(p.e.y)])}return out})()`);
  for(const[c,x,y]of r)assert.ok((x<11||x>57||y<7)&&y<46,JSON.stringify(r.map(q=>[...q])));
 });
 
