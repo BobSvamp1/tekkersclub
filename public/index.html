@@ -5734,7 +5734,7 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uEye-vW),L=uSun,H=normalize(L+
  a*=step(.08,a);
 #endif
  float hl=dot(uHc,vec3(.33)),ht=mix(.75,h,smoothstep(0.,.9,vH.z));base=(uFd>0.?mix(vec3(dot(pow(uHc,vec3(2.2)),vec3(.3,.55,.15))),pow(uHc,vec3(2.2)),.82):pow(uHc,vec3(mix(2.3,3.15,smoothstep(.25,.6,hl)))))*mix(.45,1.2,tx.g)*mix(.22,1.,ht)*mix(.62,1.2,cl);
- if(uFd>0.)base*=mix(vec3(1.),vec3(1.16,.99,.86),smoothstep(.2,.5,hl));vec3 T=normalize(vT+N*.25);float th=dot(T,H);sp=pow(max(0.,1.-th*th),38.)*.16*(.4+tx.g)*(cu>.4?.35:1.)*(uFd>0.?.12:1.);
+ if(uFd>0.)base*=mix(vec3(1.),vec3(1.05,.99,.94),smoothstep(.2,.5,hl));vec3 T=normalize(vT+N*.25);float th=dot(T,H);sp=pow(max(0.,1.-th*th),38.)*.16*(.4+tx.g)*(cu>.4?.35:1.)*(uFd>0.?.12:1.);
  float s=shad(N),wr=mix(.35,.85,uNt),w=clamp((nl+wr)/(1.+wr),0.,1.)*mix(1.,.86,uNt);ao=mix(.62,1.,ht);
  col=base*(amb*ao*1.05+uSunC*w*s)+uSunC*sp*s*(uHc*.7+.3)*w+base*fr*uSky*.9;
 #else
@@ -6024,8 +6024,8 @@ void main(){vec3 N=normalize(vN),T=normalize(vT),V=normalize(uEye-vW),L=uSun,H=n
 #endif
  tone=mix(.62,1.22,t.r);ao*=mix(.72,1.,t.b);}
  else{/* the turns of a twisted rope, and the fuzz on it */float s=vU.x*6.28318+vU.y*5.2,k=abs(sin(s*.5));tone=mix(.45,1.15,pow(k,.7))*(.78+.44*vn(vec2(vU.x*22.,vU.y*9.)));N=normalize(N+T*cos(s)*.35);ao*=mix(.6,1.,k);}
- vec3 hc=pow(uHc,vec3(2.2));hc=max(mix(vec3(dot(hc,vec3(.3,.55,.15))),hc,1.0),0.);float lum=dot(hc,vec3(.3,.55,.15));tone*=.80+.42*vQ.y;float v=rope>.5?.5:vU.y;
- vec3 base=hc*tone*mix(.62,1.18,v)*.98+.0022;base=mix(base,base*vec3(1.17,.99,.86),smoothstep(.08,.3,lum)*(.55+.45*v));
+ vec3 hc=pow(uHc,vec3(2.2));hc=max(mix(vec3(dot(hc,vec3(.3,.55,.15))),hc,.86),0.);float lum=dot(hc,vec3(.3,.55,.15));tone*=.80+.42*vQ.y;float v=rope>.5?.5:vU.y;
+ vec3 base=hc*tone*mix(.62,1.18,v)*.98+.0022;base=mix(base,base*vec3(1.05,.99,.94),smoothstep(.08,.3,lum)*(.55+.45*v));
  ao=mix(.24,1.,pow(clamp(ao,0.,1.),.8));float s=shad(),nl=dot(N,L);
  /* light runs along strands: one white glint near the root side, one tinted by the hair, further out */
  float sh=(tone-.9)*.10,t1=dot(normalize(T+N*(.10+sh)),H),t2=dot(normalize(T-N*(.12-sh)),H),wo=mix(.30,.85,uNt),wr=clamp((nl+wo)/(1.+wo),0.,1.)*mix(1.,.86,uNt);
