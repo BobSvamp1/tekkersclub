@@ -201,6 +201,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .shp{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:86vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#14214a,#080e22 40%);clip-path:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);padding:8px 16px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .shp::before{content:'';position:absolute;left:18px;right:18px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
 .sh.in .shp{transform:none}.sh.in .shb{opacity:1}
+.vws{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.vws button{display:flex;flex-direction:column;justify-content:flex-start;padding:0 0 9px;border-radius:8px;overflow:hidden;background:var(--p2);text-align:left}.vws i{display:block;flex:none;width:100%;aspect-ratio:8/5;margin-bottom:8px;background:#2f6a3a url(views.webp) 0 0/300% 200% no-repeat}.vws b{display:block;padding:0 9px;font:600 17px/1.15 var(--hd);color:#fff}.vws small{display:block;padding:2px 9px 0;font-size:12.500px;line-height:1.25;color:var(--mute)}.vws .on{box-shadow:0 0 0 3px var(--gold)}
+.vst{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:12px}.vst b{display:block;font:600 18px/1.2 var(--hd)}.vst small{font-size:14px;color:var(--mute)}.vst button{padding:0;text-align:center;min-width:52px;height:44px;border-radius:8px;background:var(--p3);font:700 23px/1 var(--bd);color:#fff}.vst button.t{grid-column:span 2;padding:0 16px;font-size:15px}.vst button:disabled{opacity:.35}
+.sh.inm .shb{background:none}.sh.inm .shp{max-height:56vh}.mx.vwon .htp,.mx.vwon .pad,.mx.vwon .mctl,.mx.vwon .camb{visibility:hidden}.sh.inm .vws small{display:none}@media(max-aspect-ratio:1/1){.mx.vwon .stage canvas{translate:0 -19vh}}
+@media(min-aspect-ratio:1/1){.mx.vwon .stage canvas{translate:calc(min(380px,46vw)/-2) 0}.sh.inm .shp{left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(380px,46vw)!important;max-height:none!important;margin:0!important;transform:translateX(105%)!important;border-radius:0!important}.sh.inm.in .shp{transform:none!important}.sh.inm .vws{grid-template-columns:repeat(2,1fr)}}
+.htg{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 8px);z-index:3;display:grid;place-items:center;width:46px;height:44px;border-radius:8px;background:var(--p3)}.mctl .lvg{grid-column:2;grid-row:1;padding:0 14px;display:grid;place-items:center}.mctl .lvg svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}.htg svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.cr-gr{display:grid;place-items:center;width:42px;padding:0!important}.cr-gr svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
 .grab{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:6px auto 12px}
 .shp h3{font:900 26px/1.05 var(--hd);margin:4px 0 12px;text-transform:uppercase}
 .shp input{width:100%;font:600 18px var(--bd);padding:12px 14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);margin-bottom:12px}
@@ -515,7 +521,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 @keyframes cfly{0%{transform:scale(0);opacity:0}20%{transform:scale(1.25);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(.55);opacity:.9}}
 .coins.bump{animation:bump .5s .8s}@keyframes bump{40%{transform:scale(1.16);filter:brightness(1.4)}}
 .po.quake{animation:sshk .35s 3}
-.stage canvas{transition:transform .55s cubic-bezier(.2,.8,.2,1)}.stage canvas.zoom{transform:scale(1.55)}
+.stage canvas{transition:transform .55s cubic-bezier(.2,.8,.2,1),translate .32s cubic-bezier(.2,.8,.2,1)}.stage canvas.zoom{transform:scale(1.55)}
 .tilt{position:relative;transition:transform .4s cubic-bezier(.2,.8,.2,1);touch-action:none}
 .tilt.mv{transition:none}
 .tilt::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.4),transparent 45%);mix-blend-mode:overlay;opacity:0;transition:opacity .3s;clip-path:polygon(0 9%,50% 0,100% 9%,100% 89%,50% 100%,0 89%)}
@@ -1298,6 +1304,21 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 @media (min-width:900px) and (min-height:480px) and (min-aspect-ratio:11/10){
  .mx:not(:has(.res)) .sb{left:20px;top:18px;zoom:1.3}.mx .sohud,.mx .lvtag{top:78px;left:26px}.mx .penh,.mx .lvtag~.penh,.mx .sohud~.penh{top:78px}.mx .rpl{top:0}
 }
+/* a phone held on its side: the pitch from edge to edge */
+@media (max-height:479px) and (min-aspect-ratio:11/10){
+ .mx{max-width:none;box-shadow:none}
+ .mx .stage{position:absolute;inset:0;margin:0}
+ .mx .mctl{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);z-index:56;display:flex;gap:8px;padding:0}
+ .mx .mctl .btn2{min-width:0;min-height:40px;padding:0 14px;font-size:15px}.mx .camb{right:calc(env(safe-area-inset-right) + 122px)}
+ .mx .pad{bottom:10px;height:170px;left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+ .mx:not(:has(.res)) .sb{left:calc(env(safe-area-inset-left) + 12px)}
+ .mx .vsr{box-sizing:border-box;max-width:none;width:100%;padding:0 calc(50% - 190px)}
+ .mx .pmc,.mx .htc{max-width:560px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
+ .mx .res{width:100%;max-width:600px;margin:0 auto;box-sizing:border-box}
+ .mx:has(.pmx) .mctl [data-a=mpause],.mx:has(.htp) .mctl [data-a=mpause]{display:none}
+}
+/* seen from the stand the goal is at the top: the hint moves out of its way */
+@media(min-aspect-ratio:1/1){.mx.side .penh.penh{left:calc(env(safe-area-inset-left) + 12px);right:auto;top:62px;transform:none;animation:none;max-width:230px;text-align:left}}
 /* landing on a computer: centred on the screen and scaled up on big monitors */
 /* Studio cards. Preserve existing layout sizes and touch/tilt targets. */
 .card,.mini:not(.empty){
@@ -3005,7 +3026,7 @@ function injEv(M,s,p){const q=M.sq[s];M.mods[s][p]=.8;rt(M,s,p,-.2);feed(M,`${nm
 /* team management panel: half time, pause, injury */
 function openPanel(mode,sel){if(!M||M.over||M.el.querySelector('.htp'))return;/* paused just after the half-time whistle: that is the half-time panel */if(mode==='pause'&&M.e2?.dead?.k==='ht')mode='ht';M.paused=1;M.pmode=mode;M.injP=mode==='inj'?sel:null;M.selOut=null;M.mv=null;M.htTab=null;M.injAsk=0;M.pwin=0;e2CtlClr(M.ctl);/* a button still held when the panel opens must not fire when play goes on */M.tac0={...M.tac};const el=document.createElement('div');el.className='htp';M.el.append(el);htRender()}
 function openHT(){openPanel('ht')}
-ACT.mpause=()=>{if(!M||M.over||M.paused||M.on)return;openPanel('pause')};
+ACT.mpause=()=>{if(M&&M.on&&!M.over){/* nobody can stop a match against a friend */inRelease();ACT.settings();return}if(!M||M.over||M.paused||M.on)return;openPanel('pause')};
 const subOK=()=>M.subs[0]<3;
 const staBar=v=>`<i class="stb"><s style="width:${Math.round(v)}%;background:${v>=60?'#3ee08f':v>=40?'#f5c542':'#ff6b6b'}"></s></i>`;
 function htRender(){const el=M.el.querySelector('.htp');if(!el)return;if(M.opt.cr){el.innerHTML=CR.pause(M);return}const A=M.sq[0],bench=benchOf(M,0),rt2=id=>(M.rat['0-'+id]??6.4).toFixed(1),ok=subOK(),md=M.pmode;
@@ -3017,7 +3038,7 @@ function htRender(){const el=M.el.querySelector('.htp');if(!el)return;if(M.opt.c
  const subs=M.selOut!=null?pk+`<button class="btn2 w" data-a="htCancel" style="margin-top:8px">Back</button>`
   :`<div class="plist">${A.xi.map((id,i)=>{const p=P[id],gone=M.mods[0][i]===0;return`<div class="prow${gone?' off':''}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.last)}${bdg(id,i)}</b><small>${slotPos(A,i)} · ${gone?'sent off · empty':rt2(id)}${gone?'':staBar(M.sta[0][i])}</small></span>${mvB(i,gone)}${M.mv!=null||!ok||gone||!bench.length?'<span></span>':`<button class="btn${i===injI?'':'2'} sm" data-a="htOff" data-v="${i}">Sub off</button>`}</div>`}).join('')}</div>`;
  const why=!bench.length?' · bench empty':M.subs[0]>=3?' · all used':'';
- el.innerHTML=`<div class="htc"><small>${md==='ht'?'Half time':md==='inj'?`Injury · ${M.min}'`:`Team management · ${M.min}'`}</small>${head}${md==='inj'&&injI!=null?`<p class="injn"><b>${esc(P[A.xi[injI]].last)}</b> is hurt and plays at reduced strength until he is replaced. Sub him off, change someone else, or play on.</p>`:''}${tabs}${tab==='stats'?statsHTML(M,0)+`<p class="otac" style="margin-top:12px">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>`:`<p class="otac">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>
+ el.innerHTML=`<div class="htc">${GEAR('htg')}<small>${md==='ht'?'Half time':md==='inj'?`Injury · ${M.min}'`:`Team management · ${M.min}'`}</small>${head}${md==='inj'&&injI!=null?`<p class="injn"><b>${esc(P[A.xi[injI]].last)}</b> is hurt and plays at reduced strength until he is replaced. Sub him off, change someone else, or play on.</p>`:''}${tabs}${tab==='stats'?statsHTML(M,0)+`<p class="otac" style="margin-top:12px">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>`:`<p class="otac">${esc(M.sq[1].name)} play <b>${tacName(M.tc[1])}</b></p>
  <h4 class="rd">Mentality</h4><div class="chips wrap">${Object.entries(MENT).map(([k,v])=>`<button class="chip${M.tac.m===k?' on':''}" data-a="htm" data-v="${k}">${v.n}</button>`).join('')}</div>
  <h4 class="rd">Style</h4><div class="chips wrap">${Object.entries(STY).map(([k,v])=>`<button class="chip${M.tac.s===k?' on':''}" data-a="hts" data-v="${k}">${v.n}</button>`).join('')}</div>
  <h4 class="rd">${info}${why}</h4>${M.mv!=null?`<p class="sub">Pick a new place for <b>${esc(P[A.xi[M.mv]].last)}</b> (${slotPos(A,M.mv)}). Players swap places.</p>`:''}${subs}`}
@@ -6704,10 +6725,13 @@ const gz=R0.gs>0?0:105,back=R0.gs>0?-1:1,ar=M.geo.W/M.geo.H;
  for(let i=0;i<3;i++){S0.e[i]+=(e[i]-S0.e[i])*w;S0.a[i]+=(a[i]-S0.a[i])*Math.min(1,w*1.6)}
  S0.f+=(f-S0.f)*w;C.eye=S0.e;C.at=S0.a;C.fov=S0.f}
 function g3Cam(g,now){/* fetch every face before anyone is close to the lens */if(g.gl&&M.pl&&hdFar.h&&g.sk&&!(g.rb&&g.rb.ok)&&!hdWarm(g)&&!(G3SET&&!G3SET.s))hrWarm(g);if(g.gl&&M.pl&&(hdFar.h||hdFar.x)&&M.fcP!==g){M.fcP=g;for(const p of[...M.pl,M.ref])if(p)g3Face(g,g3LookOf(p))}g3Shot(now);if(M.cam.eye){const c=M.cam,fy=c.fov*Math.PI/180;g.eye=c.eye;g.dist=Math.hypot(...c.eye.map((v,i)=>v-c.at[i]));g.V=g3Look(c.eye,c.at,[0,1,0]);g.Pm=g3Persp(fy,M.geo.W/M.geo.H,.3,320);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;return}
- const G=M.geo,C=M.cam,W=G.W,H=G.H,asp=W/H,fy=G3C.FOV*Math.PI/180,hx=Math.atan(Math.tan(fy/2)*asp),wm=W/C.k*(M.intro||M.preIntro?1:G3C.Z),dist=wm/2/Math.tan(hx),e=G3C.E*Math.PI/180;
+ const G=M.geo,C=M.cam,W=G.W,H=G.H,asp=W/H,fy=G3C.FOV*Math.PI/180,hx=Math.atan(Math.tan(fy/2)*asp),wm=W/C.k*(M.intro||M.preIntro?1:G3C.Z),dist=wm/2/Math.tan(hx),e=(M.intro||M.preIntro||M.hq?G3C.E:vwE())*Math.PI/180;
  let tx=C.x,tz=C.y,ty=0;if(!matchMotion.matches&&M.shkT&&now<M.shkT){const u=clamp(1-(M.shkT-now)/320,0,1),a=(1-u)**2*M.shkA*.005;
   tx+=Math.sin(u*11)*a;ty+=Math.sin(u*16)*a;tz+=Math.sin(u*8)*a}
- const eye=[tx,ty+dist*Math.sin(e),tz+dist*Math.cos(e)];g.eye=eye;g.V=g3Look(eye,[tx,ty,tz],[0,1,0]);g.Pm=g3Persp(fy,asp,Math.max(2,dist*.35),dist*3.2+200);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;g.dist=dist}
+ const sd=camSide();if(sd){/* the picture ends at the foot of the stand */const o=dist*(Math.cos(e)-Math.sin(e)/Math.tan(Math.min(1.5,e+fy/2)));tx=Math.min(tx,73.9-o)}
+ const eye=sd?[tx+dist*Math.cos(e),ty+dist*Math.sin(e),tz]:[tx,ty+dist*Math.sin(e),tz+dist*Math.cos(e)];g.eye=eye;g.V=g3Look(eye,[tx,ty,tz],[0,1,0]);g.Pm=g3Persp(fy,asp,Math.max(2,dist*.35),dist*3.2+200);if(sd)g3Cut(g.Pm,g.V,eye,74.2);g.VP=g3Mul(g.Pm,g.V);g.fy=fy;g.dist=dist}
+/* the stand the camera is in, with its roof and its people, is left out: the near plane of the picture is laid along its foot */
+function g3Cut(P,V,eye,x){const w=x-eye[0];if(w>-1.5)return;const a=-V[0],b=-V[1],c=-V[2],q=2/(a*(Math.sign(a)+P[8])/P[0]+b*(Math.sign(b)+P[9])/P[5]-c+w*(1+P[10])/P[14]);P[2]=a*q;P[6]=b*q;P[10]=c*q+1;P[14]=w*q}
 function g3P(x,y,z){const g=M.g3,G=M.geo,m=g.VP,X=x*68,Y=z||0,Z=y*105,cx=m[0]*X+m[4]*Y+m[8]*Z+m[12],cy=m[1]*X+m[5]*Y+m[9]*Z+m[13],w=m[3]*X+m[7]*Y+m[11]*Z+m[15],iw=1/Math.max(.01,w);
  return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w))}}
 const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15],iw=1/Math.max(.01,w);return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w)),w}};
@@ -8068,7 +8092,7 @@ ACT.mctl=()=>{if(!M||!M.e2)return;const on=!M.ctl;M.el.classList.toggle('ctlon',
  if(!on)return;e2KmSpd(1);M.kmSp=null;
  const el=document.createElement('div');el.className='pad';el.innerHTML='<div class="joyz"></div><div class="joy"><i></i></div><div class="pbt"><button data-c="b">Shoot<i></i></button><button data-c="c">Skill</button><button data-c="a">Pass</button></div>';M.el.append(el);
  const joy=el.querySelector('.joy'),knob=joy.querySelector('i');let pid=null;
- const mv=ev=>{if(ev.pointerId!==pid||!M||!M.ctl)return;const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.42;let dx=(ev.clientX-cx)/R,dy=(ev.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}M.ctl.jx=dx;M.ctl.jy=dy;knob.style.transform=`translate(${dx*R}px,${dy*R}px)`};
+ const mv=ev=>{if(ev.pointerId!==pid||!M||!M.ctl)return;const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.42;let dx=(ev.clientX-cx)/R,dy=(ev.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}M.ctl.raw=[dx,dy];[M.ctl.jx,M.ctl.jy]=camStick(dx,dy);knob.style.transform=`translate(${dx*R}px,${dy*R}px)`};
  /* the stick comes to your thumb: it centres where you put it down */
  const jz=el.querySelector('.joyz');jz.addEventListener('pointerdown',ev=>{if(pid!=null)return;pid=ev.pointerId;try{jz.setPointerCapture(pid)}catch(_){}const z=el.getBoundingClientRect(),W=136;joy.style.left=Math.max(4,Math.min(z.width*.5-W/2,ev.clientX-z.left-W/2))+'px';joy.style.bottom=Math.max(-6,z.bottom-ev.clientY-W/2)+'px';mv(ev);ev.preventDefault()});
  jz.addEventListener('pointermove',mv);
@@ -8097,7 +8121,8 @@ ACT.fs=(v,b)=>{const on=!fsWant;fsPref(on);fsSet(on);if(b&&b.blur)b.blur()};
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement||!fsWant)return;fsWant=0;if(M&&!M.on&&!M.paused&&inPlay())inPause()});/* left with Esc in the middle of play */
 /* ---------- input: touch, keyboard and gamepad all drive the same three buttons and one stick ---------- */
 const IN={dev:window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches===true?'key':'touch',keys:new Set(),gp:null,gpb:[],ps:0,nav:null,navT:0};
-const inPlay=()=>!!(M&&M.ctl&&!M.paused&&!M.over&&M.el&&!M.el.querySelector('.htp'));
+const shUp=()=>!!document.querySelector('#ov .sh:not(.bye)');
+const inPlay=()=>!!(M&&M.ctl&&!M.paused&&!M.over&&M.el&&!M.el.querySelector('.htp')&&!(M.on&&shUp()));
 /* a button goes down; shooting is held for power and goes on release */
 function inDown(c){const C=M&&M.ctl;if(!C)return;if(c==='b'&&C.mode==='att'){C.charge=performance.now();const bar=M.el.querySelector('.pad [data-c=b] i');const tick=()=>{if(!bar)return;if(!M||!M.ctl||M.ctl.charge==null){bar.style.transform='scaleX(0)';return}bar.style.transform=`scaleX(${Math.min(1,(performance.now()-M.ctl.charge)/900)})`;requestAnimationFrame(tick)};tick();return}
  /* Skill: a tap goes off on release, a second tap turns it into a spin, holding is a turn (fired from e2Ctl) */
@@ -8112,13 +8137,14 @@ function inDev(d){IN.dev=d;nuHints();document.querySelectorAll('.pxhint[data-h]'
  pad.querySelectorAll('.pbt button').forEach(b=>{if(L)b.dataset.k=L[b.dataset.c];else delete b.dataset.k});const t=M.el.querySelector('[data-a=mpause]');if(t){if(L)t.dataset.k=L.p;else delete t.dataset.k}
  let h=pad.querySelector('.khint');if(d==='key'&&!h&&tipOnce('keys')){h=document.createElement('div');h.className='khint';h.textContent='Move with WASD or the arrow keys';pad.append(h)}else if(d!=='key'&&h)h.remove()}
 /* pause and carry on with the same button */
-function inPause(){if(!M||M.over)return;if(inPlay()){ACT.mpause();setTimeout(()=>{if(M&&M.paused&&!IN.nav)inNavStart()},420)}else if(M.paused&&M.pmode==='pause'&&M.el.querySelector('.htp')){inNavOff();ACT.htGo()}}
+function inPause(){if(!M||M.over)return;/* a sheet on top of it is closed first */if(shUp()){ACT.close();return}if(inPlay()){ACT.mpause();setTimeout(()=>{if(M&&M.paused&&!IN.nav)inNavStart()},420)}else if(M.paused&&M.pmode==='pause'&&M.el.querySelector('.htp')){inNavOff();ACT.htGo()}}
 const IN_DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},IN_BT={KeyJ:'a',KeyK:'b',KeyL:'c'};
-function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.jx=x/m;C.jy=y/m}
+function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.raw=[x/m,y/m];[C.jx,C.jy]=camStick(x/m,y/m)}
+/* the picture has been turned while the thumb was down */const e2StickAgain=()=>{const C=M.ctl;if(C&&C.raw&&(C.jx||C.jy))[C.jx,C.jy]=camStick(...C.raw)};
 const inType=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable=true]'));
 function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur();return}if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;if(c==='KeyV'&&!e.repeat&&inPlay()&&M.cr){ACT.camMode();return}
  if(c==='KeyF'&&M&&!e.repeat&&fsCan()){e.preventDefault();ACT.fs();return}
- if(c==='Escape'){if(e.repeat)return;if(M){if(inPlay()||M.paused&&M.pmode==='pause'){e.preventDefault();inPause()}}else inBack();return}
+ if(c==='Escape'){if(e.repeat)return;if(M){if(shUp()||inPlay()||M.paused&&M.pmode==='pause'){e.preventDefault();inPause()}}else inBack();return}
  if(inPlay()){const mv=IN_DIR[c],b=IN_BT[c];if(!mv&&!b){if(c==='Space'||c==='Enter'){e.preventDefault();if(!e.repeat&&M.e2&&(M.e2.rep||M.shot))ACT.rskip()}return}
   e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(IN.dev!=='key')inDev('key');IN.keys.add(c);
   if(mv)inKeyStick();else if(M.e2&&(M.e2.rep||M.shot))ACT.rskip();else inDown(b);return}
@@ -8157,7 +8183,7 @@ function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];i
  const dx=(cur[15]?1:0)-(cur[14]?1:0),dy=(cur[13]?1:0)-(cur[12]?1:0);if(dx||dy){const k=Math.hypot(dx,dy);x=dx/k;y=dy/k}
  const any=cur.some((v,i)=>v&&!was[i])||x||y;if(any&&IN.dev!=='gp'){IN.ps=/054c|playstation|dualshock|dualsense|wireless controller/i.test(g.id)?1:0;inDev('gp')}
  if(IN.dev!=='gp')return;if(hit(9)){inPause();return}if(hit(8)&&inPlay()&&M.cr){ACT.camMode();return}
- if(inPlay()){const C=M.ctl;C.jx=x;C.jy=y;if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
+ if(inPlay()){const C=M.ctl;C.raw=[x,y];[C.jx,C.jy]=camStick(x,y);if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
   if(hit(0))inDown('a');if(hit(1))inDown('b');if(off(1))inUp('b');if(hit(2)||hit(3))inDown('c');if(off(2)||off(3))inUp('c');if((hit(4)||hit(5))&&C.mode==='def')inDown('b');return}
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')){if(hit(0)||hit(1))ACT.rskip();return}
  const dt=Math.min(50,now-(IN.padT||now));IN.padT=now;
@@ -8312,7 +8338,7 @@ function e2CtlSet(E,D,tk){const sd=D.s;let C=e2CtlOf(sd);/* he is on his way: wh
 /* penalties. The stick puts the marker where you want the ball, holding Shoot lifts it (all the way is over the bar).
    Facing one, the stick decides where your keeper goes when the ball is struck: left, right, or let go to stay in the middle */
 function e2PenAim(C,pw){const x=e2cl(C.jx,-1,1);return{x:34+Math.sign(x)*Math.pow(Math.abs(x),.8)*(E2C.GW-.35),z:.25+Math.pow(e2cl((pw-.3)/.7,0,1),1.2)*2.75}}
-function e2PenKick(E,tk,tx,tz,pw){const s=tk.side,ph=M.el.querySelector('.penh');if(ph)ph.remove();E.dead=null;E.own=tk;e2Act(E,tk,{k:'shot',set:1,xg:.76});if(!E.kick)return;Object.assign(E.kick,{by:tk,k:'shot',tx,ty:e2gy(s),tz,xg:.76,pen:1,pw:null});tk.kickTo={...tk.kickTo,x:tx/68,y:e2gy(s)/105}}
+function e2PenKick(E,tk,tx,tz,pw){const s=tk.side,ph=M.el.querySelector('.penh');if(ph)ph.remove();E.dead=null;E.penT=E.t;E.own=tk;e2Act(E,tk,{k:'shot',set:1,xg:.76});if(!E.kick)return;Object.assign(E.kick,{by:tk,k:'shot',tx,ty:e2gy(s),tz,xg:.76,pen:1,pw:null});tk.kickTo={...tk.kickTo,x:tx/68,y:e2gy(s)/105}}
 /* called when the keeper has to go: which way, and does he get there */
 function e2PenDive(E,sh,pl){const gk=pl.gk,a=e2At(gk),off=pl.x-34,side=Math.abs(off)<.95?0:Math.sign(off);let g;
  if(e2Mine(gk)){const j=e2Mine(gk).jx;g=Math.abs(j)>.3?Math.sign(j):0}
@@ -8420,6 +8446,21 @@ function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 let KB=16;const KY=1,PMG=24,GMG=10,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}
+/* the ways to watch a match. E: how steep the camera looks down, z: how near, side: from the stand along the line, so that you attack to the right.
+   Zoom and height can be moved a few steps from there. Kept on this device */
+const CAMV=[['std','Classic','Behind your team',38,1,0],['near','Close','Nearer to the players',34,1.22,0],['far','High','More of the pitch',46,.80,0],['tv','Sideline','From the stand, as on TV',27,1,1],['tvf','Sideline wide','Further away, more to see',33,.76,1],['top','Overview','Almost from above',64,.76,0]];
+const VW=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('tekkers-view')||'{}')||{}}catch(e){}const q=n=>Number.isFinite(n)?Math.max(-3,Math.min(3,Math.round(n))):0;return{v:CAMV.some(x=>x[0]===v.v)?v.v:'std',z:q(v.z),h:q(v.h)}})();
+const vwSave=()=>{try{localStorage.setItem('tekkers-view',JSON.stringify(VW))}catch(e){}},vwOf=()=>CAMV.find(x=>x[0]===VW.v)||CAMV[0],vwE=()=>vwOf()[3]+VW.h*3.2,vwZ=()=>vwOf()[4]*(1+VW.z*.08);
+/* penalties are always seen from behind the ball */
+const camSide=()=>{const E=M&&M.e2;return!!(E&&vwOf()[5]&&!M.hq&&!M.solo&&!M.rep&&!M.intro&&!M.preIntro&&!E.so&&!(E.dead&&E.dead.k==='pen')&&!(E.t-(E.penT??-9)<2.6))};
+/* what the thumb means on the pitch: up is always up on the screen */
+const camStick=(x,y)=>camSide()?[y,-x]:[x,y];
+function camSideStep(G,C,b,dt,now){const E=M.e2,D=E.dead,me=M.ctl&&M.ctl.me,z=vwZ(),mine=camMe(),cor=D&&D.k==='corner'?(M.corT=E.t,1):E.t-(M.corT??-9)<2.2&&!M.carrier&&!D,k=Math.min(G.W/29,G.H/21)*z*(cor?.86:M.zoomT&&now<M.zoomT?1.1:1);let x=b.x*68,y=b.y*105,run=null;if(D&&D.k==='goal'&&D.t>.8)run=D.scorer||null;if(run){x=run.x*68;y=run.y*105}
+ const free=!M.carrier&&!D,s=M.carrier?M.carrier.side:M.carSide,g=1-Math.exp(-dt*.006);let lx=0,ly=0;
+ if(!run){if(mine){const px=me.x*68,py=me.y*105;lx=clamp((x-px)*.3,-6,6);ly=clamp((y-py)*.3,-9,9);x=px;y=py}else{ly=(s?1:-1)*3.5+(free?clamp(E.ball.vy*.15,-5,5):0);if(me&&M.ctl.lock!=null&&M.carrier!==me&&e2Free(D)){ly+=clamp((me.y*105-y)*.28,-9,9);lx=clamp((me.x*68-x)*.25,-6,6)}}}
+ C.sx=(C.sx??lx)+(lx-(C.sx??lx))*g;C.sy=(C.sy??ly)+(ly-(C.sy??ly))*g;
+ const hw=G.W/2/k,tx=34+(x+C.sx-34)*(cor?x>34?.62:.3:.74),ty=hw*2>118?52.5:cor?(y<52.5?hw*.4:105-hw*.4):clamp(y+C.sy,Math.min(52.5,hw-11),Math.max(52.5,116-hw)),f=1-Math.exp(-dt*.0034*Math.sqrt(M.speed||1));C.k+=(k-C.k)*(1-Math.exp(-dt*.004));C.x+=(tx-C.x)*f;C.y+=(ty-C.y)*f;
+ if(!run&&!mine){const mg=hw*.72;C.y=clamp(C.y,b.y*105-mg,b.y*105+mg)}}
 function camStep(dt){const G=M.geo,C=M.cam,now=performance.now();let b=M.ball;if(!G||!C)return;if(M.e2&&M.e2.dead&&M.e2.dead.k==='out'&&!M.rep)/* it does not follow the ball up into the stand */b={x:clamp(b.x,-.02,1.02),y:clamp(b.y,-.02,1.02),z:Math.min(b.z,1)};
  const kb=Math.min(G.W/27.5,G.H/36.5),kw=Math.min(G.W/88,G.H/118),e3=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  /* the walk-out is shot like a broadcast: a wide establishing shot, a tracking shot along the line-up, then the match camera */
@@ -8430,6 +8471,7 @@ function camStep(dt){const G=M.geo,C=M.cam,now=performance.now();let b=M.ball;if
   else if((it-=E)<7100){const u=e3((it-2500)/3200);x=CAMX0+u*(CAMX1-CAMX0);y=52.5;k=kb*1.3;sh=1}
   else{x=34;y=52.5;k=kb;sh=2}
   if(M.camShot!==sh){if(M.camShot!=null&&!M.shot)M.cutT=now;M.camShot=sh}C.x=x;C.y=y;C.k=k;return}
+ {const v=camSide();if(M.cSide!==v){if(M.cSide!=null){M.cutT=now;C.x=v?34+(b.x*68-34)*.74:b.x*68;C.y=b.y*105;C.k=v?Math.min(G.W/29,G.H/21)*vwZ():kb;C.leadX=C.leadY=0;C.sx=C.sy=null;M.corV=null;if(M.ctl)e2StickAgain()}M.cSide=v;M.el.classList.toggle('side',v)}if(v){camSideStep(G,C,b,dt,now);return}}
  const fw=(M.carrier?M.carrier.side:M.carSide)?1:-1;let tx=b.x*68,ty=b.y*105+(M.rep?0:fw*3)-b.z*2,kt=M.rep?kb*1.38:(M.zoomT&&now<M.zoomT)?kb*1.42:M.hlz?kb*1.14:kb;
  if(M.sp&&!M.rep){const S=M.sp;if(S.k==='corner'){const n=S.cx>.5?1:-1,ak=M.act&&M.act.k;tx=S.go?b.x*68:ak==='meet'?S.cx*68-n*12:34+n*7;ty=yOf(S.s,.9)*105;kt=kb*.92}else if(S.k==='pen'){tx=34;ty=yOf(S.s,.86)*105;kt=kb*1.05}else if(S.k==='fk'){tx=(b.x*68+34)/2;ty=(b.y*105+yOf(S.s,.97)*105)/2;kt=kb*.88}}
  /* a key moment: pull back so the man on the ball and everyone he can pick are in shot, above the choice panel */
@@ -8458,8 +8500,8 @@ function camStep(dt){const G=M.geo,C=M.cam,now=performance.now();let b=M.ball;if
  /* corners: the same angle as always, first the man at the flag, then across to the box, where the camera waits for the ball */
  let cor=null;if(live){const E=M.e2,D=E.dead,cd=D&&D.k==='corner'&&(D.set||D.free);if(cd&&!M.corV){M.corV={x:D.x,g:D.y<52.5?0:105,tk:D.taker,t:E.t,cut:1}}const V=M.corV;
   if(V){if(cd)V.t=E.t;if(D&&D.k!=='corner'||E.t-V.t>2.6||E.own&&E.own!==V.tk||!D&&Math.abs(b.y*105-V.g)>24)M.corV=null;else{cor=V;const L=V.x<34;kt=kb;ty=V.g?88:10.5;tx=L?31.5:36.5;
-    if(V.cut){V.cut=0;C.k=kb;C.x=L?11:57;C.y=ty;V.t0=E.t}if(cd&&E.t-V.t0<.42)tx=L?11:57}}}else M.corV=null;
- const f=1-Math.exp(-dt*(M.rep?.006:.0032*Math.sqrt(speed)));C.k+=(kt-C.k)*(1-Math.exp(-dt*.003));const hw=G.W/2/C.k;
+    if(V.cut){V.cut=0;C.k=kb*vwZ();C.x=L?11:57;C.y=ty;V.t0=E.t}if(cd&&E.t-V.t0<.42)tx=L?11:57}}}else M.corV=null;
+ if(!M.rep)kt*=vwZ();const f=1-Math.exp(-dt*(M.rep?.006:.0032*Math.sqrt(speed)));C.k+=(kt-C.k)*(1-Math.exp(-dt*.003));const hw=G.W/2/C.k;
  const cx=cor?tx:hw*2>80?34:clamp(tx,hw-9,68-hw+9),/* a tall screen near your own goal: stop earlier, or the lower half is only the back of the stand */cy=clamp(ty,2,G.H>G.W*1.3?Math.min(103,105-.24*G.H/kb):103);C.x+=(cx-C.x)*f;C.y+=(cy-C.y)*f;
  if((live||M.rep)&&!M.km&&!cor&&!run&&!camMe()){
   const marginX=hw*.63,marginY=G.H*.29/C.k;
@@ -8471,7 +8513,8 @@ function camStep(dt){const G=M.geo,C=M.cam,now=performance.now();let b=M.ball;if
 const e2Free=D=>!D||D.k==='out'&&D.nk!=='pen'||(D.k==='throw'||D.k==='gk'||D.k==='fk')&&D.taker!==(M.ctl&&M.ctl.me);
 let CAMK=0;try{CAMK=localStorage.getItem('tekkers-cam')==='me'?1:0}catch(e){}
 const camMe=()=>!!(CAMK&&M&&M.ctl&&M.ctl.lock!=null&&M.ctl.me&&!M.ctl.me.gone&&M.e2&&e2Free(M.e2.dead)&&!M.rep&&!M.over),camTxt=()=>CAMK?'Follow me':'Follow ball';
-ACT.camMode=()=>{if(!M||!M.cr)return;CAMK=CAMK?0:1;try{localStorage.setItem('tekkers-cam',CAMK?'me':'ball')}catch(e){}const b=M.el.querySelector('.camb');if(b)b.setAttribute('aria-label','Camera: '+camTxt())};
+const camKeep=()=>{try{localStorage.setItem('tekkers-cam',CAMK?'me':'ball')}catch(e){}const b=M&&M.el&&M.el.querySelector&&M.el.querySelector('.camb');if(b)b.setAttribute('aria-label','Camera: '+camTxt())};
+ACT.camMode=()=>{if(!M||!M.cr)return;CAMK=CAMK?0:1;camKeep()};
 let CAMX0=13,CAMX1=44;
 function softCut(x,X0,Y0,W,H){const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
  let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41),L=new Float32Array(4096).map(()=>r()-.5);
@@ -8625,16 +8668,25 @@ ACT.pushT=async()=>{if(PUSH.on){await pushOff();toast('Notifications are off')}e
 function swMsg(e){const d=e.data||{};if(d.push&&AC.token)ntLoad();if(d.openNotes&&AC.token){/* the list covers the pitch */if(M&&!M.on)ACT.mpause();ACT.notes()}}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',swMsg);
 /* ---------- settings ---------- */
-function setHTML(){const sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
+const GEAR=c=>`<button class="${c}" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button>`;
+function setHTML(){const inM=!!(M&&!M.over),inC=!!(CR&&CR.on),sw=(a,on,lab,sub)=>`<button class="srow2" data-a="${a}"><span><b>${lab}</b><small>${sub}</small></span><i class="sw${on?' on':''}"><s></s></i></button>`;
  return`<h2 class="h" style="margin-top:4px">Settings</h2>
- ${acRow()}<div class="sgrp">${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}<button class="srow2" data-a="gfx"><span><b>Match graphics</b><small>${{auto:'Picks what your device can handle',high:'Best looking',smooth:'Best for older phones and battery'}[GFX.v]}</small></span><em class="sval">${{auto:'Auto',high:'High',smooth:'Smooth'}[GFX.v]}</em></button>${HQT?sw('manT',RBON(),'New player models (trial)','All players and the referee in matches. Turn off to compare')+sw('lookT',HQON(),'New player look (trial)',(()=>{try{return localStorage.getItem('tekkers-lookx')}catch(e){}})()&&!HQON()?'Turned itself off after the picture was lost on this device':'Skin, hair, eyes and shirts made again. Turn off to compare'):''}</div>
- <div class="sgrp">${AC.token&&(pushOK()||isIOS())?sw('pushT',PUSH.on,'Push notifications',pushOK()?'Friend requests, invites and sales when the game is closed':'Add the game to your home screen first'):''}${PUSH.on?'<button class="srow2" data-a="pushTest"><span><b>Send a test notification</b><small>Check that notifications reach this device</small></span><i class="chev"></i></button>':''}</div>
- <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>
+ ${inM?'':acRow()}<div class="sgrp"><button class="srow2" data-a="camSet"><span><b>Camera</b><small>How you see the match</small></span><em class="sval">${vwOf()[1]}</em></button>${sw('snd',SND.on,'Sound','Kicks, whistles, crowd and menus')}${sw('vibT',S.vib!==0,'Vibration','Short buzz on goals and big moments')}<button class="srow2" data-a="gfx"><span><b>Match graphics</b><small>${{auto:'Picks what your device can handle',high:'Best looking',smooth:'Best for older phones and battery'}[GFX.v]}</small></span><em class="sval">${{auto:'Auto',high:'High',smooth:'Smooth'}[GFX.v]}</em></button>${HQT&&!inM?sw('manT',RBON(),'New player models (trial)','All players and the referee in matches. Turn off to compare')+sw('lookT',HQON(),'New player look (trial)',(()=>{try{return localStorage.getItem('tekkers-lookx')}catch(e){}})()&&!HQON()?'Turned itself off after the picture was lost on this device':'Skin, hair, eyes and shirts made again. Turn off to compare'):''}</div>
+ ${inM?'<button class="btn w" data-a="close" style="margin-top:6px">Done</button>':`<div class="sgrp">${AC.token&&(pushOK()||isIOS())?sw('pushT',PUSH.on,'Push notifications',pushOK()?'Friend requests, invites and sales when the game is closed':'Add the game to your home screen first'):''}${PUSH.on?'<button class="srow2" data-a="pushTest"><span><b>Send a test notification</b><small>Check that notifications reach this device</small></span><i class="chev"></i></button>':''}</div>
+ <div class="sgrp">${canInst()?'<button class="srow2" data-a="install"><span><b>Get the app</b><small>Add Tekkers Club to your home screen</small></span><i class="chev"></i></button>':''}${inC?'':'<button class="srow2" data-a="tourAgain"><span><b>Replay the guide</b><small>Walk through the basics again</small></span><i class="chev"></i></button>'}
  <button class="srow2" data-a="privacy"><span><b>Privacy policy</b><small>What Tekkers Club stores</small></span><i class="chev"></i></button>
- <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>
- <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst===2?'Starting over…':S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your players, coins, packs and season are deleted for good':'Start over from a fresh bronze squad'+(AC.token?'. Your club name, friends and leagues stay':'')}</small></span><i class="chev"></i></button></div>`}
+ <button class="srow2" data-a="about"><span><b>About</b><small>Version and credits</small></span><i class="chev"></i></button></div>${inC?'':`
+ <div class="sgrp"><button class="srow2 dng" data-a="resetAsk"><span><b>${S._rst===2?'Starting over…':S._rst?'Tap again to erase everything':'Reset progress'}</b><small>${S._rst?'Your players, coins, packs and season are deleted for good':'Start over from a fresh bronze squad'+(AC.token?'. Your club name, friends and leagues stay':'')}</small></span><i class="chev"></i></button></div>`}`}`}
 function setOpen(){const l=[...document.querySelectorAll('#ov .sh:not(.bye)')].pop();if(l&&l.classList.contains('sets')){l.querySelector('.shp').innerHTML='<i class="grab"></i>'+setHTML();return}const d=sheet(setHTML());d.classList.add('sets')}
-ACT.settings=()=>{S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
+ACT.settings=()=>{if(M&&M.on&&!M.over)inRelease();S._rst=0;setOpen();pushCheck().then(on=>{if(on&&$('#ov .sh.in.sets'))setOpen()})};
+/* the camera has a sheet of its own. In a match it lies at the lower edge and the pitch above shows what every choice looks like */
+function camHTML(){const st=(k,n,lo,hi)=>`<div class="vst"><span><b>${n}</b><small>${VW[k]===0?'Normal':`${Math.abs(VW[k])} step${Math.abs(VW[k])>1?'s':''} ${VW[k]>0?hi:lo}`}</small></span><button data-a="vwStep" data-v="${k}|-1" aria-label="${n}: ${lo}"${VW[k]<=-3?' disabled':''}>−</button><button data-a="vwStep" data-v="${k}|1" aria-label="${n}: ${hi}"${VW[k]>=3?' disabled':''}>+</button></div>`;
+ return`<h2 class="h" style="margin-top:4px">Camera</h2><div class="vws">${CAMV.map(([k,n,d],i)=>`<button class="${VW.v===k?'on':''}" data-a="vwPick" data-v="${k}"${VW.v===k?' aria-current="true"':''}><i style="background-position:${i%3*50}% ${i>2?100:0}%"></i><b>${n}</b><small>${d}</small></button>`).join('')}</div>${innerHeight>innerWidth&&vwOf()[5]?'<p class="sub" style="margin:10px 0 0">Shows the most when you hold the phone on its side.</p>':''}${st('z','Zoom','out','in')}${st('h','Height','lower','higher')}${M&&!M.cr||!CAREER?'':`<div class="vst"><span><b>In the career, follow</b><small>${CAMK?'You stay in the middle':'The ball stays in the middle'}</small></span><button class="t" data-a="vwFol">${CAMK?'Your player':'The ball'}</button></div>`}<button class="btn w" data-a="close" style="margin-top:14px">Done</button>`}
+function camOpen(){const l=document.querySelector('#ov .sh.vw:not(.bye)');if(l){const p=l.querySelector('.shp'),y=p.scrollTop;p.innerHTML='<i class="grab"></i>'+camHTML();p.scrollTop=y;return}const d=sheet(camHTML());d.classList.add('vw');if(M&&!M.over){d.classList.add('inm');const m=M.el;m.classList.add('vwon');const o=new MutationObserver(()=>{if(!d.isConnected||d.classList.contains('bye')){o.disconnect();m.classList.remove('vwon')}});o.observe(d,{attributes:true});o.observe($('#ov'),{childList:true})}}
+ACT.camSet=()=>{ACT.close();camOpen()};
+ACT.vwPick=v=>{if(!CAMV.some(x=>x[0]===v))return;VW.v=v;VW.z=VW.h=0;vwSave();if(M&&M.cam)M.cutT=performance.now();camOpen()};
+ACT.vwStep=v=>{const[k,d]=v.split('|');if(k!=='z'&&k!=='h')return;VW[k]=Math.max(-3,Math.min(3,VW[k]+ +d));vwSave();camOpen()};
+ACT.vwFol=()=>{CAMK=CAMK?0:1;camKeep();camOpen()};
 ACT.vibT=()=>{S.vib=S.vib===0?1:0;save();if(S.vib)vib(20);setOpen()};
 ACT.tourAgain=()=>{ACT.close();S.tour=0;save();tourShown=-1;go('home')};
 ACT.resetAsk=async()=>{if(!S._rst){S._rst=1;setOpen();return}
@@ -8936,7 +8988,7 @@ function lvBegin(A,B,team2,wx){const L=LV;L.go=1;closeAll();frSet(team2);A.bench
 function lvHostGo(){const L=LV;if(!L||L.gone||!M)return;L.gone=1;setTimeout(()=>{if(LV===L&&M){lvSend({t:'go'});lvGo()}},2200)}
 function lvGo(){const L=LV;if(!M||!M.on||M.e2)return;ACT.pmGo();M.live=1;M.setup=0;e2Start(0);ACT.mctl();M.ctl.jx=M.ctl.jy=0;
  if(L.role===0){M.ctl2={jx:0,jy:0,me:null,press:null,mode:''};L.ht=setInterval(lvHostSend,1000/LV_FPS)}
- const bt=M.el.querySelector('.mctl [data-a=mpause]');if(bt){bt.dataset.a='lvLeave';bt.textContent='Leave match';delete bt.dataset.k}
+ const bt=M.el.querySelector('.mctl [data-a=mpause]');if(bt){bt.dataset.a='lvLeave';bt.textContent='Leave match';delete bt.dataset.k;bt.style.gridColumn='1';bt.insertAdjacentHTML('beforebegin',GEAR('btn2 lvg'))}
  const tg=document.createElement('div');tg.className='lvtag';tg.innerHTML=`Live ${lvBeta}`;M.el.querySelector('.stage').append(tg);M.last=null}
 /* --- waiting for each other --- */
 function lvHold(txt){const L=LV;if(!L||!M||!M.on||M.over||M.resultsShown)return;M.paused=1;let h=M.el.querySelector('.lvh');if(!h){h=document.createElement('div');h.className='lvh';M.el.append(h);L.hold=Date.now()}h.innerHTML=`<b>${esc(txt)}</b><span></span><button class="btn2" data-a="lvLeave" data-c="1">Leave match</button>`;
@@ -9745,7 +9797,7 @@ const TABS=[['home','Home'],['squad','Squad'],['table','League'],['player','Play
 function render(){if(!root)return;if(!C&&!draft)draft=start();if(draft&&(draft.edit||!C)&&!draft.club){createShow();return}const stay=ST&&ST.md==='hero'&&tab==='player'&&!view&&!pz&&root.dataset.t==='player'&&!(C&&C.mq&&C.mq.length);if(!stay)stOff();if(SC&&!(pz&&pz.step===1)&&!(C&&C.mq&&C.mq.length))scOff();const sc=root.querySelector('.cr-v'),y=sc?sc.scrollTop:0,tk=view?'club'+view.k:tab,same=root.dataset.t===tk,TI=TABS.map(x=>x[0]),back=TI.indexOf(tab)<TI.indexOf(root.dataset.t);let h;
  if(C&&pz){present();return}if(C&&!C.ret&&C.mq&&C.mq.length&&!M){moment();return}if(C&&!C.ret&&!M&&C.nt&&C.nt.sq&&!C.nt.sq.seen&&(C.t<CAL.length||C.end)){squadCall();return}if(!C)h=pickClubHTML();else if(view)h=view.nt?natHTML():clubHTML();else if(C.ret)h=legendHTML();else if(C.end)h=endHTML();
  else{next();if(C.t>=CAL.length&&!C.end){finish();return render()}
-  h=`<header class="cr-h">${cb(C.my)}<div><b>${esc(myC().n)}</b><span>${esc(lgName(myDiv()))}, ${sz(C.season)}</span></div><button class="cr-m" data-a="mode">Menu</button></header><div class="cr-v">${tab==='home'?homeHTML():tab==='squad'?squadHTML():tab==='table'?tableHTML():tab==='agent'?agentHTML():playerHTML()}</div><nav class="cr-n">${TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="crTab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NVI[k]}"/></svg>${n}${k==='agent'&&(C.off.length||C.up)?`<i>${C.off.length||'!'}</i>`:''}</button>`).join('')}</nav>`;setTimeout(tab==='player'&&!view?alive:photo,60)}
+  h=`<header class="cr-h">${cb(C.my)}<div><b>${esc(myC().n)}</b><span>${esc(lgName(myDiv()))}, ${sz(C.season)}</span></div>${GEAR('cr-m cr-gr')}<button class="cr-m" data-a="mode">Menu</button></header><div class="cr-v">${tab==='home'?homeHTML():tab==='squad'?squadHTML():tab==='table'?tableHTML():tab==='agent'?agentHTML():playerHTML()}</div><nav class="cr-n">${TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="crTab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NVI[k]}"/></svg>${n}${k==='agent'&&(C.off.length||C.up)?`<i>${C.off.length||'!'}</i>`:''}</button>`).join('')}</nav>`;setTimeout(tab==='player'&&!view?alive:photo,60)}
  root.style.setProperty('--k',C?deep(view?view.k:C.my):'#1b2440');root.classList.toggle('in',!same||root.dataset.w!==C?.season+'.'+C?.t);root.dataset.w=C?.season+'.'+C?.t;root.innerHTML=h;root.dataset.t=tk;if(stay){const b=root.querySelector('.cr-ev.live');if(b){b.prepend(ST.cv);b.classList.add('on')}else stOff()}root.style.setProperty('--dir',back?-1:1);const v=root.querySelector('.cr-v');if(v&&v.children){/* what lies under the picture goes in a box of its own, which a wide screen sets in two columns */const w=document.createElement('div');w.className='cr-w';w.append(...[...v.children].filter(e=>!e.matches('.cr-nx,.cr-ev,.seg,.cr-cs')));v.append(w)}if(v&&same)v.scrollTop=y}
 /* ---------- making your player ---------- */
 const start=()=>{const n=NI('Sweden');return{f:'',l:'',n,p:'ST',ty:0,og:0,fc:null,num:9,cn:4,club:null,k:null,step:0,tab:'hair'}};
@@ -10059,7 +10111,7 @@ function legendHTML(){const H=C.hist,m=meP(),s=k=>H.reduce((a,x)=>a+x[k],0),aw=H
 /* before kick-off and in the break */
 function pre(M){const I=M.opt.cr.I,A=M.sq[0],B=M.sq[1],on=M.min>0;return`<div class="pmc cr-pre">${poster(I.n.h,I.n.a,esc(M.opt.title),P[M.cr.id].pic,on?(I.home?`${M.g[0]}–${M.g[1]}`:`${M.g[1]}–${M.g[0]}`):'',(I.home?[0,1]:[1,0]).map(i=>M.T[i].rating))}
  <div class="cr-in">${card(P[M.cr.id])}<div><h2>${on?'Coming on':'Starting XI'}, ${slotPos(A,A.xi.indexOf(M.cr.id))}</h2><p>${esc(I.ro?I.ro.why:'')}</p><h3>${boss()}</h3>${glList(null)}</div></div>${C.deb?'':`<div class="cr-hw"><p><b>Without the ball:</b> tap Call, Through or High to ask for it.</p><p><b>In defence:</b> Tackle, Slide, or Press to send the team forward.</p><p><b>Let go of the stick</b> and he stops.</p></div>`}<button class="btn w" data-a="pmGo">${M.kept&&M.kept.id?'Continue':on?'Come on':'Kick off'}</button></div>`}
-function pause(M){const md=M.pmode,x=live(),D='BSD'.includes(RG[meP().p]);return`<div class="htc"><small>${md==='ht'?'Half time':`Paused, ${M.min}'`}</small>${hsbHTML(M,md==='ht'?'HT':M.min+"'")}<div class="crm"><div class="crm-r t-${tone(x.rat)}"><b>${x.rat.toFixed(1)}</b><span>Your rating</span></div><div class="crm-n">${[[M.cr.touch,'Touches'],[`${x.ok}/${x.ps}`,'Passes'],[x.key,'Key passes'],[x.int+x.tk,'Ball recoveries']].map(([v,n])=>`<p><b>${v}</b>${n}</p>`).join('')}</div></div><p class="cr-tip">${tip(x)}</p>${glList(x)}${statsHTML(M,0)}<button class="btn w" data-a="htGo" style="margin-top:16px">${md==='ht'?'Start second half':'Resume'}</button></div>`}
+function pause(M){const md=M.pmode,x=live(),D='BSD'.includes(RG[meP().p]);return`<div class="htc">${GEAR('htg')}<small>${md==='ht'?'Half time':`Paused, ${M.min}'`}</small>${hsbHTML(M,md==='ht'?'HT':M.min+"'")}<div class="crm"><div class="crm-r t-${tone(x.rat)}"><b>${x.rat.toFixed(1)}</b><span>Your rating</span></div><div class="crm-n">${[[M.cr.touch,'Touches'],[`${x.ok}/${x.ps}`,'Passes'],[x.key,'Key passes'],[x.int+x.tk,'Ball recoveries']].map(([v,n])=>`<p><b>${v}</b>${n}</p>`).join('')}</div></div><p class="cr-tip">${tip(x)}</p>${glList(x)}${statsHTML(M,0)}<button class="btn w" data-a="htGo" style="margin-top:16px">${md==='ht'?'Start second half':'Resume'}</button></div>`}
 /* what lifts or lowers his rating right now, in one line */
 const tip=x=>{const g=RG[meP().p],pd=x.pd>10?x.pg/x.pd:.7,rd=x.rd>10?x.rg/x.rd:.5;return pd<.5&&g!=='F'?'You are often far from your place when they have the ball. It costs you.':x.ps>5&&x.ok/x.ps<.6?'Too many passes go astray. Take the easy one now and then.':rd<.35&&g!=='B'?'You are hard to find. Move away from your marker.':pd>.8&&'BSDM'.includes(g)?'Your positioning is excellent.':rd>.6&&g!=='B'?'You find space all the time. Keep asking for the ball.':'A steady match so far.'};
 /* ---------- buttons ---------- */

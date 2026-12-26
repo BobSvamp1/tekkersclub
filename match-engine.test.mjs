@@ -1442,3 +1442,12 @@ test('you can walk where you like while the ball is dead, but the rules hold: te
    e2Tick(1000/60,i*16.7);const m=C.me;if(m&&m!==D.taker&&i>40){if(me&&m===me[2])go=Math.max(go,e2h(m.e.x-me[0],m.e.y-me[1]));if(i>160&&i<200||i>330){const d=e2h(m.e.x-x,m.e.y-y);min=Math.min(min,d);if(k==='ko'&&m.e.y<52.4)rule=0;if(k==='gk'&&Math.abs(m.e.x-34)<20&&m.e.y<16.2)rule=0;if(k==='pen'&&m.e.y>89)rule=0}}}
   out.push([lock,k,s,+go.toFixed(1),+min.toFixed(1),rule,sw,M.ctl.me===you?1:0,M.ctl.me===D.taker?1:0])}M.ctl=null;return JSON.stringify(out)})()`);const R=JSON.parse(r);console.log(r);
  for(const[lock,k,s,go,min,rule,sw,you,tk]of R){const t=[lock,k,s,go,min,rule,sw,you,tk].join();if(!lock&&!s){assert.equal(go,0,t);continue}assert.ok(go>(k==='fk'?1:3)||k==='pen'||k==='ko',t);assert.ok(rule,t);if(lock)assert.ok(you,t);if(s&&(k==='fk'||k==='pen'))assert.ok(min>8.6,t);if(s&&k==='throw')assert.ok(min>1.6,t);if(!lock&&s)assert.ok(sw,t)}});
+test('camera choices: the thumb always points the way of the screen, penalties are seen from behind, and the ordinary view is as it was',()=>{
+ const r=JSON.parse(run(`(()=>{window.setup(71,78,78,1);M.min=20;const E=M.e2,o={};for(let i=0;i<100;i++)e2Tick(1000/60,0);E.dead=null;M.geo={W:900,H:420};M.cam={x:34,y:52,k:12};M.intro=M.preIntro=null;const keep={...VW};M.ctl={jx:0,jy:0,me:null,press:null,mode:''};
+  VW.v='std';VW.z=VW.h=0;o.def=[vwE(),vwZ(),camSide(),camStick(.6,-.8).join()];
+  VW.v='tv';o.tv=[camSide(),camStick(1,0).map(v=>v+0).join(),camStick(0,-1).map(v=>v+0).join()];
+  let bad=0;for(let i=0;i<60*40;i++){e2Tick(1000/60,i*16.7);camStep(16.7);const C=M.cam;if(!isFinite(C.x+C.y+C.k)||C.x<5||C.x>62||C.y<0||C.y>105)bad++;if(!E.dead&&Math.abs(C.y-E.ball.y)>900/2/C.k)bad++}o.bad=bad;
+  E.penT=null;E.dead={k:'pen',t:0};o.pen=[camSide()];E.dead=null;E.penT=E.t;o.pen.push(camSide());E.penT=E.t-3;o.pen.push(camSide());
+  M.ctl.raw=[1,0];M.ctl.jx=1;M.ctl.jy=0;e2StickAgain();o.again=[M.ctl.jx+0,M.ctl.jy].join();ACT.vwPick('nope');o.v=VW.v;for(let i=0;i<9;i++)ACT.vwStep('z|1');o.z=VW.z;Object.assign(VW,keep);M.ctl=null;M.geo=null;return JSON.stringify(o)})()`));
+ assert.deepEqual(r,{def:[38,1,false,'0.6,-0.8'],tv:[true,'0,-1','-1,0'],bad:0,pen:[false,false,true],again:'0,-1',v:'tv',z:3},JSON.stringify(r));
+});
