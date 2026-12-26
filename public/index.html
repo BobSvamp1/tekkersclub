@@ -6386,7 +6386,7 @@ function rbPlay(C,c,h,p,S0){const D=RD,T=RT,A=C.A,M1=RQ,yaw=p.g3?p.g3.yaw:0,cy=M
 /* a shirt held up for the photographers: the one on the body, emptied, folded flat and hung between his hands, the back towards us */
 function rbHands(C,H){const T=RT,L=C.fin,h=[0,0,0,0,0,0];for(const s of[0,1]){const w=C.sd[s].w,f=L.find(q=>q[2]===s&&q[3])[0];for(let k=0;k<3;k++)h[s*3+k]=T[f*3+k]+(T[f*3+k]-T[w*3+k])*.22-(k===1?.020:0)}H.h=h}
 function rbShirt(g,q,U,H,kit){const gl=g.gl,b=q.b,h=H.h;if(!h||!kit)return;if(!q.sb){const V=new Int16Array(b.v.buffer.slice(b.v.byteOffset,b.v.byteOffset+b.v.byteLength)),I=[],[o,c]=b.lod[0];for(let i=o/2;i<o/2+c;i+=3){const z=V[b.i[i]*14+3];if(z===1||z===2)I.push(b.i[i],b.i[i+1],b.i[i+2])}q.sb=gl.createBuffer();q.sn=I.length;const v=q.sv=gl.createVertexArray();gl.bindVertexArray(v);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,b.v,gl.STATIC_DRAW);rbAttr(gl,vb,b);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,q.sb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW)}
- const x=[h[0]-h[3],h[1]-h[4],h[2]-h[5]],l=Math.hypot(...x)||1,X=x.map(v=>v/l),S=l/.31*H.w,sw=H.sw||0,Y=hrN([X[1]*0-0,1,sw]),Z=hrN(hrX(X,Y)),Y2=hrX(Z,X),R=[X.map(v=>-v*S),Y2.map(v=>v*S),Z.map(v=>-v*S*.30)],o=[0,1,2].map(k=>(h[k]+h[k+3])/2),c=[0,1.492,-.022],m=q.sm||(q.sm=new Float32Array(660));
+ const x=[h[0]-h[3],h[1]-h[4],h[2]-h[5]],l=Math.hypot(...x)||1,X=x.map(v=>v/l),S=l/.31*H.w,sw=H.sw||0,Y=hrN([X[1]*0-0,1,sw]),Z=hrN(hrX(X,Y)),Y2=hrX(Z,X),R=[X.map(v=>-v*S),Y2.map(v=>v*S*.95),Z.map(v=>-v*S*.30)],o=[0,1,2].map(k=>(h[k]+h[k+3])/2),c=[0,1.492,-.022],m=q.sm||(q.sm=new Float32Array(660));
  for(let i=0;i<55;i++)for(let k=0;k<3;k++){const e=i*12+k*4;m[e]=R[0][k];m[e+1]=R[1][k];m[e+2]=R[2][k];m[e+3]=o[k]-(R[0][k]*c[0]+R[1][k]*c[1]+R[2][k]*c[2])}
  gl.uniform4fv(U.uB,m);gl.uniform1f(U.uFat,0);gl.uniform1i(U.uK,0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,kit);gl.bindVertexArray(q.sv);gl.drawElements(gl.TRIANGLES,q.sn,gl.UNSIGNED_SHORT,0)}
 /* faces move only where they can be seen: blinks, effort, joy, disappointment. Nobody blinks in step with anybody else */
@@ -9877,7 +9877,7 @@ const scSign=()=>({k:C.my,men:[C.me],tod:'dusk',
  init(h){const p=h.men[0];p.x=34/68;p.y=34.2/105;p.yw=Math.PI;p.walk=0;h.m.flashT=0;h.sh=0},
  step(h,t,dt,ar){const p=h.men[0],m=h.m,W=3300,z0=34.2-1.45*W/1000*.86,nw=RBON()&&m.g3&&!m.g3.rbErr,tall=ar<1;
   if(nw){/* he stands before the photographers with his name in his hands */if(!h.sh){h.sh=1;p.vx=p.vy=0;p.pose=null;p.mood='happy';p.y=30/105;p.cl='hold';m.hold={p,w:1,sw:0,h:null};m.flare=1;try{SFX.roar()}catch(e){}}
-   if(t>(h.fl||500)){h.fl=t+1500+Math.random()*2600;m.flashT=performance.now()+650}m.hold.sw=Math.sin(t*.0017)*.022;const u=scE(t/9000),a=.16-.30*u+.05*Math.sin(t*.00021),d=(tall?4.25:4.5)-.35*u,e=[34+Math.sin(a)*d,1.62,30+Math.cos(a)*d];p.yw=a*.55;return scCam(m,e,[34,tall?1.24:1.36,30],tall?34:30)}
+   if(t>(h.fl||500)){h.fl=t+1500+Math.random()*2600;m.flashT=performance.now()+650}m.hold.sw=Math.sin(t*.0017)*.022;const u=scE(t/9000),a=.16-.30*u+.05*Math.sin(t*.00021),d=(tall?4.6:4.5)-.30*u,e=[34+Math.sin(a)*d,1.62,30+Math.cos(a)*d];p.yw=a*.55;return scCam(m,e,[34,tall?1.24:1.36,30],tall?34:30)}
   if(t<W){const v=1.45*scE(Math.min(t/350,(W-t)/520));p.vy=-v/105000}else p.vy=0;
   const A=W+4300;
   if(t>W-250&&!h.a){h.a=1;m.flare=1;m.flashT=performance.now()+4200;setPose(p,'cheer',nw?4200:3300,1);if(p.g3)p.g3.chT=0;try{SFX.roar()}catch(e){}}
