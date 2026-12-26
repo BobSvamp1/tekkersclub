@@ -47,9 +47,9 @@ def hold(D,pe,tgt,fist):
             a=T[u][i];ch=T['Bip01 Spine2'][i];g=np.array([ch[0]+sg*tgt[0],ch[1]+tgt[1],ch[2]+tgt[2]]);v=g-a;d=min(np.linalg.norm(v),(l1+l2)*.995);v/=np.linalg.norm(v);pole=np.array([sg*.75,-1,-.1]);pole-=v*(pole@v);pole/=np.linalg.norm(pole);ca=(l1*l1+d*d-l2*l2)/(2*l1*d);E=a+v*l1*ca+pole*l1*np.sqrt(max(0,1-ca*ca));W=a+v*d
             R1=turn(D[i,J(u)]@(RS[f][1]-RS[u][1]),E-a)@D[i,J(u)];D[i,J(u)]=R1;R2=turn(D[i,J(f)]@(RS[h][1]-RS[f][1]),W-E)@D[i,J(f)];D[i,J(f)]=R2
             # the hand: fingers forward and a little in, palms facing each other, gripping
-            x=np.array([-sg*.35,.25,1.]);x/=np.linalg.norm(x);fd=RS[fi][1]-RS[h][1];fd/=np.linalg.norm(fd);R3=turn(R2@fd,x)@R2
+            x=np.array([-sg*.22,.10,1.]);x/=np.linalg.norm(x);fd=RS[fi][1]-RS[h][1];fd/=np.linalg.norm(fd);R3=turn(R2@fd,x)@R2
             D[i,J(h)]=R3
-            ac=RS[f'Bip01 {s_} Finger1'][1]-RS[f'Bip01 {s_} Finger4'][1];ac/=np.linalg.norm(ac);w=R3@ac;up=np.array([0,1,0.]);w-=x*(w@x);up-=x*(up@x);Rr=turn(w,up);D[i,J(h)]=Rr@R3
+            ac=RS[f'Bip01 {s_} Finger1'][1]-RS[f'Bip01 {s_} Finger4'][1];ac/=np.linalg.norm(ac);w=R3@ac;up=np.array([-sg,0.,0.]);w-=x*(w@x);up-=x*(up@x);Rr=turn(w,up);D[i,J(h)]=Rr@R3
             pd=np.cross(ac*-sg,fd);
             for j,b in enumerate(K_):
                 if b.startswith(f'Bip01 {s_} Finger') and not b.startswith(f'Bip01 {s_} Finger0'):
@@ -70,5 +70,5 @@ def put(k,D,pe,fps,loop):
     b=np.concatenate([np.round(Q*32767).astype('<i2').reshape(m,-1),np.round(pe/2*32767).astype('<i2'),np.zeros((m,1),'<i2')],1).tobytes();H[k]=dict(o=len(blob)//2,n=m,T=round((m-(0 if loop else 1))/fps,3),l=loop);blob+=b;print(k,m,len(b)//1024,'KB pelvis',pe[:,1].min().round(3),pe[:,1].max().round(3))
 if __name__=='__main__':
     for k,(f,a,b,fps,loop,wd) in C.items():D,pe=take(f,a,b,fps,wd);put(k,D,pe,fps,loop)
-    D,pe=take('m_idle_neutral_01',.4,8.4,8,4.6);put('hold',hold(D,pe,(.215,.045,.37),.62),pe,8,1)
+    D,pe=take('m_idle_neutral_01',.4,8.4,8,4.6);put('hold',hold(D,pe,(.165,.075,.30),.80),pe,8,1)
     h=json.dumps(dict(b=len(K_),c=H),separators=(',',':')).encode();h+=b' '*(-(len(h)+4)%4);open(OUT+'moves.bin','wb').write(np.uint32(len(h)).tobytes()+h+blob);print(os.path.getsize(OUT+'moves.bin')//1024,'KB',len(K_))
