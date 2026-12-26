@@ -19,7 +19,7 @@ Allt nedan ligger i `public/index.html` (blocket "the player career") och testas
 
 ## Vad som saknas, i ordning
 
-1. Matchen: medspelare och motståndare ska spela tydligt efter tränarens idé.
+1. Matchen: lagen spelar nu efter tränarens idé (`PLAN`, anfallssätt och höjd). Nästa steg är att det syns tydligare i löpningar och press.
 2. Taktisk roll: samma position kan spelas på olika sätt, och tränaren säger vilken han vill ha.
 3. Lagkamrater med personlighet, så att vänskap och konflikter känns olika.
 4. Spelbara landskamper.
