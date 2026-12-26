@@ -26,13 +26,12 @@ Allt nedan ligger i `public/index.html` (blocket "the player career") och testas
 1. Matchen: lagen spelar nu efter tränarens idé (`PLAN`, anfallssätt och höjd). Nästa steg är att det syns tydligare i löpningar och press.
 2. Taktisk roll: samma position kan spelas på olika sätt, och tränaren säger vilken han vill ha.
 3. Lagkamrater med personlighet, så att vänskap och konflikter känns olika.
-4. Spelbara landskamper.
-5. Co-op: två människor i samma värld. Varje människa har redan en egen plats i sparfilen (`C.hu`), och klubbarna rör aldrig en mänsklig spelare. Kvar: gemensam omgång, synk och matcher ihop.
-6. Därefter livet utanför planen.
+4. Co-op: två människor i samma värld. Varje människa har redan en egen plats i sparfilen (`C.hu`), och klubbarna rör aldrig en mänsklig spelare. Kvar: gemensam omgång, synk och matcher ihop.
+5. Därefter livet utanför planen.
 
 ## Regler
 
 - Djupet ligger i simuleringen. Inga nya mätare att sköta.
 - Ingen händelse skrivs ut om den inte har hänt i simuleringen.
 - Äldre sparfiler ska alltid gå att öppna (`fresh`, `settle`).
-- Sparfilen hålls under 330 kB efter femton säsonger.
+- Sparfilen hålls under 600 000 tecken efter 26 säsonger.
