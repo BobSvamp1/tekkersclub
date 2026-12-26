@@ -906,11 +906,11 @@ if(!count){
    const E=M.e2;
    const frame=(t,x,ph)=>({t,c:null,b:[x,.5,0],p:M.pl.map(()=>[x,.5,ph,'kick',ph*10,200,1,0,0,null,ph*.25,-ph*.25,ph*.4,ph*.2,-ph*.1])});
    const before=JSON.stringify(E.ball);
-   M.rep=E.rep={g:5000,tt:0,end:500,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
+   M.rep=E.rep={g:5000,tt:0,end:500,pass:1,ks:9000,rate:.62,fr:[frame(0,.4,0),frame(30,.42,2),frame(500,.65,4)]};
    E.gnet={s:1,hit:true,power:.75,height:1,x:.5};
    E.rep.fr[0].net=20;E.rep.fr[1].net=50;
-   e2Replay(E,25);
-   if(M.net?.t!==35||M.net.power!==.75)throw Error('net clock');
+   e2Replay(E,15/.62);
+   if(Math.abs(M.net?.t-35)>1e-6||M.net.power!==.75)throw Error('net clock');
    const values=[M.ball.x,M.pl[0].x,M.pl[0].ph,M.pl[0].pt,M.pl[0].drive,M.pl[0].cut,M.pl[0].tap,M.pl[0].bumpX,M.pl[0].bumpY];
    e2Replay(E,100);
    return [...values,M.ball.x,M.pl[0].x,before===JSON.stringify(E.ball)]

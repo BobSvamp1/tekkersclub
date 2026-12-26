@@ -404,7 +404,7 @@ test('a career is kept on the account: the newest wins, one player never sees an
   assert.equal((await a.me('career',{data:{v:1,season:1},at:100},'PUT')).status,409);
   assert.equal((await a.me('career',{},'GET')).data.season,2);assert.equal((await b.me('career',{},'GET')).data,null);
   assert.equal((await a.me('career',{data:'x',at:300},'PUT')).status,400);
-  assert.equal((await a.me('career',{data:{x:'y'.repeat(600001)},at:300},'PUT')).status,413);
+  assert.equal((await a.me('career',{data:{x:'y'.repeat(900001)},at:300},'PUT')).status,413);
   assert.equal((await a.me('export',{},'GET')).career.season,2);
   assert.equal(JSON.stringify((await a.me('me',{},'GET')).w),W0,'the wallet is not touched');
   assert.equal((await a.me('career',{data:null,at:1},'PUT')).status,200);assert.equal((await a.me('career',{},'GET')).data,null);

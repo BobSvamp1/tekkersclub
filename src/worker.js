@@ -506,7 +506,7 @@ export class Store extends DurableObject {
       if (this.limited(u.id, "career", 60, 6e4)) return json({ error: "slow_down" }, 429);
       if (!isObj(b.data)) { if (b.data !== null) return json({ error: "bad_save" }, 400); this.sql.exec("DELETE FROM careers WHERE uid=?", u.id); return json({ ok: 1 }); }
       const data = JSON.stringify(b.data), at = Math.min(Date.now() + 864e5, Number(b.at) || 0), cur = this.one("SELECT at FROM careers WHERE uid=?", u.id);
-      if (data.length > 600_000) return json({ error: "too_large" }, 413);
+      if (data.length > 900_000) return json({ error: "too_large" }, 413);
       if (cur && cur.at > at) return json({ error: "older" }, 409); // another device has played on since
       this.sql.exec("INSERT INTO careers(uid,data,at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data,at=excluded.at", u.id, data, at);
       return json({ ok: 1 });
