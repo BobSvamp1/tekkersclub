@@ -19,6 +19,8 @@ Allt nedan ligger i `public/index.html` (blocket "the player career") och testas
 | Landslag | Trupper av riktiga spelare ur alla fem länderna. Kvalgrupp med fem lag över två säsonger (tre går vidare), World Cup och Nations Cup varannan sommar med grupp och slutspel. Är du uttagen spelar du matchen själv eller ser resultatet (`ntPool`, `ntXI`, `ntNext`, `ntKick`, `ntSim`, `ntStart`, `ntSummer`) |
 | Världen | Fem länder med 30 klubbar var lever samtidigt, `C.na[b]`; `inNa(b, f)` tittar på ett annat land. `LVL` är nivån per land och division. Flytt utomlands hela vägen från Nordliga Third till Albion Premier |
 | Sparfil | `pack`/`unpack`: en rad per spelare, omkring 570 000 tecken efter 26 säsonger. Gräns på servern 900 000 |
+| Scener | Egen gubbe, eget lag och egen arena i matchmotorn: presentation i ny klubb (`scSign`) och pokallyft (`scCup`), via `scOn`/`scStep`. Telefoner som inte klarar det får den gamla bilden |
+| Läget på hemskärmen | `moodOf` läser vad som hände senast: glad, nere, sliten, skadad. Bilderna sparas bara på telefonen (`tekkers-mood`) |
 | Balans över 26 säsonger | Sex världar: divisionernas nivå står still, 6–12 olika mästare per land, längsta svit 7 |
 
 ## Vad som saknas, i ordning
