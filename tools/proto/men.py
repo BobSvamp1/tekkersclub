@@ -41,7 +41,7 @@ def build(faces):
             if y not in keys:keys[y]=len(V);V.append((p[q]-(nn*.016 if c else 0),z,nn,uv,ku[q],v,m))
             ib[g].append(keys[y])
     W_={id(m):weights(m) for m in {id(f[0]):f[0] for f in faces}.values()};n=len(V);w=np.stack([W_[id(v[6])][v[5]] for v in V]);ix=np.argsort(-w,1)[:,:4];wv=np.take_along_axis(w,ix,1);wv/=wv.sum(1,keepdims=True);wb=np.round(wv*255).astype(int);wb[:,0]+=255-wb.sum(1)
-    z=np.array([v[1] for v in V]);hnd=w[:,HB].sum(1)>.5;z=np.where((z==4)&hnd,8,z);P_=np.stack([v[0] for v in V]);z=np.where((z==4)&(P_[:,1]<.8),9,z);z=np.where((z==7)&(w[:,EB].sum(1)>.5),10,z)
+    z=np.array([v[1] for v in V]);hnd=w[:,HB].sum(1)>.5;z=np.where((z==4)&hnd,8,z);P_=np.stack([v[0] for v in V]);z=np.where((z==4)&(P_[:,1]<.8),9,z);z=np.where(((z==7)|(z==11)|(z==12))&(w[:,EB].sum(1)>.5),10,z)
     a=np.zeros(n,dtype=[('p','<i2',3),('z','<i2'),('n','i1',4),('u','<u2',2),('k','<u2',2),('b','u1',4),('w','u1',4)]);N_=np.stack([v[2] for v in V]);a['p']=np.round(P_/2*32767);a['z']=z;a['n'][:,:3]=np.round(N_*127);u=np.stack([v[3] for v in V]);a['u']=np.round(np.stack([u[:,0]%1.00001,(1-u[:,1])%1.00001],1)*65535);a['k']=np.round(np.stack([v[4] for v in V])/2*65535);a['b']=ix;a['w']=wb
     return V,P_,N_,z,a,ib
 def write(fn,hd,*bl):
@@ -68,6 +68,12 @@ def rayR(p0,p1,p2,a,y):
     # how far out the reference neck is, straight out from the middle at this angle and height
     d=np.array([np.sin(a),0,np.cos(a)]);o=np.array([0,y,.0]);e1=p1-p0;e2=p2-p0;h=np.cross(d,e2);D=(e1*h).sum(1);D=np.where(abs(D)<1e-12,1e-12,D);s_=o-p0;u=(s_*h).sum(1)/D;q=np.cross(s_,e1);v=(q@d)/D;t=(e2*q).sum(1)/D;k=(u>-1e-6)&(v>-1e-6)&(u+v<1+1e-6)&(t>.02)&(t<.25);return t[k].min() if k.any() else np.nan
 BT=None
+BV=None
+def DB(p):
+    global BV
+    if BV is None:
+        q=[f for f in range(len(body['vi'])) if 'head' in body['mats'][body['mt'][f]]];BV=body['V'][np.unique(body['vi'][q])];t=body['V'][body['vi'][q]].mean(1);BV=np.concatenate([BV,t])
+    return np.sqrt(((BV-p)**2).sum(1).min())
 def skirt(h,hf,rings=6):
     """the neck goes on down inside the collar from the very edge of this head, in one piece with it"""
     global BT
@@ -84,8 +90,16 @@ def skirt(h,hf,rings=6):
     st=min(E,key=lambda k:abs(k[0])+(k[2]<0));L=[st];x=E[st]
     while x!=st and len(L)<200:L.append(x);x=E[x]
     assert len(L)>=14 and x==st,('loop',len(L),len(E))
+    # on some heads the last row of normals points into the neck
+    LK=set(L)
+    for f in hf:
+        for q in range(3):
+            k=tuple(h['V'][int(h['vi'][f][q])].round(4))
+            if k in LK and nr[k][0]*k[0]+nr[k][2]*k[2]<0:v=np.array([k[0],.018,k[2]]);h['N'][f,q]=v/np.linalg.norm(v)
+    for k in L:
+        if nr[k][0]*k[0]+nr[k][2]*k[2]<0:nr[k]=np.array([k[0],.018,k[2]])
     P=np.array(L);A=np.arctan2(P[:,0],P[:,2]);n=len(L);nl=np.stack([nr[k]/np.linalg.norm(nr[k]) for k in L]);back=(1-np.cos(A))/2
-    yb=np.minimum(P[:,1]-.03,1.455+.045*back);G=np.zeros((rings+1,n,3));G[0]=P
+    yb=np.minimum(P[:,1]-.03,1.440+.045*back);G=np.zeros((rings+1,n,3));G[0]=P
     def R_(a,y):
         for dy in(0,.004,-.004,.01,.02,.035,.05):
             t=rayR(BT[:,0],BT[:,1],BT[:,2],a,y+dy)
@@ -94,7 +108,7 @@ def skirt(h,hf,rings=6):
     for i in range(n):
         r0=np.hypot(P[i,0],P[i,2]);off=r0-R_(A[i],P[i,1])
         for j in range(1,rings+1):
-            t=j/rings;y=P[i,1]+(yb[i]-P[i,1])*t;e=t*t*(3-2*t);rr=min(R_(A[i],y),.12)+off*(1-min(1,1.9*e))-.003*e-.010*max(0,t-.7)/.3;G[j,i]=[np.sin(A[i])*rr,y,np.cos(A[i])*rr]
+            t=j/rings;y=P[i,1]+(yb[i]-P[i,1])*t;e=t*t*(3-2*t);rr=min(R_(A[i],y),.12)+off*(1-min(1,1.9*e))+(.0015+.0045*abs(np.sin(A[i])))*e-.012*max(0,t-.86)/.14;G[j,i]=[np.sin(A[i])*rr,y,np.cos(A[i])*rr]
     for _ in range(3):G[1:-1]=(G[:-2]+2*G[1:-1]+G[2:])/4;G[1:]=(np.roll(G[1:],1,1)+2*G[1:]+np.roll(G[1:],-1,1))/4
     Nn=np.zeros_like(G);dv=np.gradient(G,axis=0);du=np.roll(G,-1,1)-np.roll(G,1,1);Nn=np.cross(du,dv);Nn/=np.linalg.norm(Nn,axis=2,keepdims=True)+1e-9;rad=G*[1,0,1];Nn*=np.where((Nn*rad).sum(2,keepdims=True)<0,-1,1)
     for j,e in((0,1.),(1,.55),(2,.2)):Nn[j]=Nn[j]*(1-e)+nl*e;Nn[j]/=np.linalg.norm(Nn[j],axis=1,keepdims=True)
@@ -102,7 +116,7 @@ def skirt(h,hf,rings=6):
     for j in range(rings):
         for i in range(n):
             a,b=j*n+i,j*n+(i+1)%n;c,d=a+n,b+n;vv+=[(b,a,c),(b,c,d)]
-    vi=np.array(vv);u0=np.stack([uvl[k] for k in L]);uvv=np.tile(u0,(rings+1,1))
+    vi=np.array(vv);u0=np.stack([uvl[k] for k in L]);uvv=np.tile(np.array([[.5,1-.72]]),(len(V),1))
     w0=h['w'][[first[k] for k in L]];w=np.zeros((len(V),len(h['bones'])));nb,sn=h['bones'].index('Bip01 Neck'),[h['bones'].index(b) for b in('Bip01 Spine2','Bip01 Spine1') if b in h['bones']][0]
     for j in range(rings+1):
         t=j/rings;w[j*n:j*n+n]=w0*(1-t);w[j*n:j*n+n,nb]+=t*(1-t*.8);w[j*n:j*n+n,sn]+=t*t*.8
@@ -126,6 +140,17 @@ def grid(m):
 def TPL():
     # the hairline of a man with an ordinary short cut and dark hair, on the chart that all heads share
     return np.asarray(Image.open(OUT+'an.webp').convert('RGB'))[...,2].astype(float)/255
+def beard():
+    # drawn on the chart: a full beard, a goatee and a moustache, with the grain of hair in them
+    Z=512;Y,X=np.mgrid[0:Z,0:Z]/Z;x=np.abs(X-.5);c=lambda a,b,v:np.clip((v-a)/(b-a),0,1);sm=lambda a,b,v:(lambda t:t*t*(3-2*t))(c(a,b,v));r=np.random.default_rng(5)
+    n=r.standard_normal((Z,Z)).astype(np.float32);n=cv2.GaussianBlur(n,(0,0),sigmaX=.65,sigmaY=2.6);n/=n.std();n2=cv2.GaussianBlur(r.standard_normal((Z,Z)).astype(np.float32),(0,0),5);n2/=n2.std()
+    top=np.interp(x,[0,.05,.068,.09,.12,.145,.165,.185],[.452,.425,.396,.398,.392,.366,.315,.285]);bot=np.interp(x,[0,.08,.14,.19],[.556,.548,.515,.455])
+    full=sm(-.012,.014,Y-top)*sm(-.014,.02,bot-Y)*sm(.196,.180,x);lip=np.hypot(x/.056,(Y-.404)/.0195);mst=sm(.348,.362,Y)*sm(.394,.385,Y)*sm(.074,.058,x)*(1-.35*sm(.010,.0,x));cor=sm(.030,.016,np.hypot((x-.066)/1.,(Y-.405)/1.5));low=sm(.427,.440,Y)*(1-.55*sm(.052,.030,x)*sm(.011,.016,x)*sm(.460,.442,Y))
+    f=np.where(x<.066,np.maximum(full,sm(.436,.452,Y)*sm(-.014,.02,bot-Y))*low,full);R=np.maximum.reduce([f,mst,cor])*sm(.86,1.10,lip)
+    g=sm(.436,.452,Y)*sm(.535,.505,Y)*sm(.075,.052,x)*low;G_=np.maximum.reduce([g,mst*.0])*sm(.9,1.1,lip);B=mst*sm(.86,1.08,lip)
+    o=[]
+    for m in(R,G_,B):m=cv2.GaussianBlur(m.astype(np.float32),(0,0),2.2);a=np.clip(m*(1.0+.20*n+.10*n2)+.30*n*m*(1-m)*2,0,1);o.append((a*sm(.02,.25,m)*255).astype(np.uint8))
+    Image.fromarray(np.stack(o,-1)).save(OUT+'m_c.webp',quality=92,method=6);Image.new('RGB',(256,256),(128,128,0)).save(OUT+'m_n.webp')
 def addlm():
     b=open(OUT+'faces.bin','rb').read();n=np.frombuffer(b[:4],'<u4')[0];h=json.loads(b[4:4+n]);h['lm']={}
     for k in h['k']:c=open(OUT+k+'.bin','rb').read();q=np.frombuffer(c[:4],'<u4')[0];h['lm'][k]=json.loads(c[4:4+q])['lm']
@@ -137,7 +162,11 @@ def mkhead(k,d,st,bd):
         if 'head' in g:
             c_=h['V'][h['vi'][f]].mean(0)
             if c_[1]<1.462 or c_[1]<1.50 and abs(c_[0])>.066:continue
-            F.append((h,f,0,7,0));hv.update(h['vi'][f])
+            u_=h['uv'][f].mean(0);low=1-u_[1]>.6;zz=7
+            if low and u_[0]<.37 and 1-u_[1]>.605+.28*u_[0] and abs(c_[0])<.05 and c_[2]>.045 and 1.558<c_[1]<1.66:zz=11
+            elif low and st=='locs' and c_[1]>1.50 and np.linalg.norm(h['V'][h['vi'][f]].std(0))>=0 and not(c_[1]<1.60 and DB(c_)<(.017 if c_[1]<1.565 else .007)):zz=12
+            if k=='i' and zz==7 and c_[1]>1.60 and DB(c_)>.011 and(c_[2]<.085 or c_[1]>1.70):zz=12
+            F.append((h,f,0,zz,0));hv.update(h['vi'][f])
         elif 'opac' in g and h['V'][h['vi'][f],1].mean()>1.5:F.append((h,f,1,7,0))
     SK,LP,LA=skirt(h,[f[1] for f in F if f[2]==0]);F+=[(SK,f,0,6,0) for f in range(len(SK['vi']))]
     P0=h['V'][list(hv)];low=P0[(np.abs(P0[:,0])<.05)&(P0[:,2]>.0)][:,1].min();cap=True
@@ -159,19 +188,22 @@ def mkhead(k,d,st,bd):
             for q in inv.get(i,[]):mo[q,j*3:j*3+3]=np.clip(np.round(e/sc*127),-127,127)
     face=(P_[:,2]>.06)&(P_[:,1]>1.56)&(P_[:,1]<1.72);imp=np.where(face,3.,1.);nt=len(ib[0])//3;L=[np.array(ib[0]),simp(P_,N_,ib[0],imp,1250,1),simp(P_,N_,ib[0],np.where(face,1.5,1.),560,2)]+([np.array(ib[1])] if ib[1] else [])
     # colour, folds and what is hair
-    hc=glob.glob(D+'Textures/*head_color*.tga')[0];im=Image.open(hc).convert('RGB');UP=uvpos(h,'head');q_=np.asarray(im.resize((256,256),Image.LANCZOS)).astype(np.float32);o_=np.argsort(LA);ang=np.arctan2(UP[...,0],UP[...,2]);yl=np.interp(ang,LA[o_],LP[o_,1],period=2*np.pi);nm_=(UP[...,1]>yl+.014)&(UP[...,1]<yl+.045)&(np.abs(ang)<1.5)&(np.arange(256)[:,None]<200)&(np.hypot(UP[...,0],UP[...,2])<.085);assert nm_.sum()>40,(k,nm_.sum());nk_=np.median(q_[nm_].reshape(-1,3),0);ck_=np.median(q_[69:85,92:110].reshape(-1,3),0);nk_=nk_*.62+ck_*.36;wd=.034-.022*(1-np.cos(ang))/2;ts_=np.clip(1-(UP[...,1]-yl-.005)/wd,0,1).astype(np.float32);ts_=cv2.GaussianBlur(ts_*ts_*(3-2*ts_),(0,0),1.);ts_[154:,:95]=0;t_=cv2.resize(ts_,im.size)[...,None];t_[int(im.size[1]*.60):,:int(im.size[0]*.37)]=0;a_=np.asarray(im).astype(np.float32);im=Image.fromarray(np.clip(a_*(1-t_)+nk_*t_,0,255).astype(np.uint8));c=im.resize((512,512),Image.LANCZOS);c.save(OUT+k+'c.webp',quality=84,method=6);im.resize((1024,1024),Image.LANCZOS).save(OUT+k+'h.webp',quality=86,method=6)
+    hc=glob.glob(D+'Textures/*head_color*.tga')[0];im=Image.open(hc).convert('RGB');UP=uvpos(h,'head');q_=np.asarray(im.resize((256,256),Image.LANCZOS)).astype(np.float32);o_=np.argsort(LA);ang=np.arctan2(UP[...,0],UP[...,2]);yl=np.interp(ang,LA[o_],LP[o_,1],period=2*np.pi);nm_=(UP[...,1]>yl+.014)&(UP[...,1]<yl+.045)&(np.abs(ang)<1.5)&(np.arange(256)[:,None]<200)&(np.hypot(UP[...,0],UP[...,2])<.085);assert nm_.sum()>40,(k,nm_.sum());nk_=np.median(q_[nm_].reshape(-1,3),0);ck_=np.median(q_[69:85,92:110].reshape(-1,3),0);nk_=nk_*.62+ck_*.36;wd=.034-.022*(1-np.cos(ang))/2;ts_=np.clip(1-(UP[...,1]-yl-.005)/wd,0,1).astype(np.float32);Yv_,Xv_=np.mgrid[0:256,0:256]/256.;ts_=cv2.GaussianBlur(ts_*ts_*(3-2*ts_),(0,0),1.);ts_[(Yv_>.60+.28*Xv_+.004)&(Xv_<.37)]=0;t_=cv2.resize(ts_,im.size)[...,None];t_[int(im.size[1]*.60):,:int(im.size[0]*.37)]=0;a_=np.asarray(im).astype(np.float32);im=Image.fromarray(np.clip(a_*(1-t_)+nk_*t_,0,255).astype(np.uint8));c=im.resize((512,512),Image.LANCZOS);c.save(OUT+k+'c.webp',quality=84,method=6);im.resize((1024,1024),Image.LANCZOS).save(OUT+k+'h.webp',quality=86,method=6)
     q=np.asarray(im.resize((256,256),Image.LANCZOS)).astype(float)/255;lin_=q**2.2;ck=np.median(q[69:85,92:110].reshape(-1,3),0);nk=np.median(q[108:140,102:154].reshape(-1,3),0);hr=np.median(q[15:36,30:77].reshape(-1,3),0)
     if st=='bald':hr=ck*.55
     lum=q@[.3,.6,.1];ls,lh=min(ck@[.3,.6,.1],nk@[.3,.6,.1]*1.1),hr@[.3,.6,.1];Yv,Xv=np.mgrid[0:256,0:256]/256.
-    if ls-lh>.06:T_=max(lh*1.35,ls*.70);hm=np.clip((T_-lum)/(T_-lh*1.10+1e-3),0,1)
-    else:hm=np.zeros_like(lum)
-    # blond hair is as light as skin: go by place instead, the scalp is the outer ring of the chart
-    ring=np.clip((np.hypot((Xv-.5)/.235,(Yv-.29)/.21)-1)/.12,0,1)*np.clip((.40-Yv)/.04,0,1)
-    if k in 'cdiu':hm=np.maximum(hm,TPL()) if k!='c' else TPL()
-    elif lh>.30:hm=ring
-    elif k in 'mlepnk':hm=np.maximum(hm,np.clip(TPL()*1.6-.6,0,1))
-    elif st!='bald':hm=np.maximum(hm,ring*np.clip((ls*(1.1 if st=='curl' else .95)-lum)/.1,0,1))
-    hm[(Yv>.60)&(Xv<.37)]=0;low_=np.where(UP[...,2]>.06,1.592,1.600)+.0*Yv;hm*=np.clip((UP[...,1]-low_)/.022,0,1);hm=cv2.GaussianBlur(hm,(0,0),.8)
+    ax_=np.abs(Xv-.5);fw_=np.interp(Yv,[.0,.13,.20,.26,.43,1.],[.0,.05,.125,.150,.20,.20]);face_=np.clip((fw_-ax_)/.018,0,1)*np.clip((Yv-.12)/.03,0,1)
+    ear_=np.clip((1.12-np.hypot((ax_-.252)/.046,(Yv-.345)/.085))/.14,0,1);bk_=UP[...,2]<.03
+    if st=='bald':hm=np.zeros_like(lum)
+    elif lh>.30:hm=TPL()*(1-face_)
+    else:
+        hm=np.clip((.96*ls-lum)/(.96*ls-lh*1.35+1e-3),0,1)*(1-face_)*(1-ear_)
+        if k in 'oqg':ear_=ear_*0;hm=np.clip((.86*ls-lum)/(.86*ls-lh*1.35+1e-3),0,1)*(1-face_)
+        if k=='i':hm=TPL()*(1-face_)*(1-ear_)
+        long_=k in'hjobqf';lo_=np.where(bk_,1.574,1.592);hm*=np.clip((UP[...,1]-lo_)/.020,0,1)
+        if k not in'kl':b_=cv2.morphologyEx((hm>.42).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((13,13),np.uint8));b_=cv2.erode(b_,np.ones((3,3),np.uint8));hm=np.maximum(hm,cv2.GaussianBlur(b_.astype(float),(0,0),1.6)*(1-face_)*(1-ear_))
+        if long_:hm=np.maximum(hm,np.clip((UP[...,1]-lo_)/.02,0,1)*np.clip((-.005-UP[...,2])/.03,0,1))
+    hm[(Yv>.60)&(Xv<.37)&(Yv>.60+.28*Xv)]=0;hm=cv2.GaussianBlur(hm,(0,0),.8)
     nn=np.asarray(Image.open(hc.replace('_color','_normal')).convert('RGB').resize((256,256),Image.LANCZOS)).copy();nn[...,:2]=np.clip(nn[...,:2]*(1-ts_[...,None])+128*ts_[...,None],0,255).astype(np.uint8);nn[...,2]=(hm*255).astype(np.uint8);Image.fromarray(nn).save(OUT+k+'n.webp',quality=90,method=6)
     op=glob.glob(D+'Textures/*opac*color*.tga')
     if ib[1]:Image.open(op[0]).convert('RGBA').resize((512,512),Image.LANCZOS).save(OUT+k+'o.webp',quality=84,method=6)
@@ -192,5 +224,5 @@ if __name__=='__main__':
     o=base.copy();kk=MS['skin'];big=cv2.resize(K,(Z,Z),interpolation=cv2.INTER_NEAREST);ref=np.median(o[kk&(Y>1.0)],0);o[kk]=np.clip(o[kk]/ref*.62,0,1);boot=~kk&~(MS['torso']|MS['sleeve']|MS['shorts']|MS['sock'])&(Y<.2);g=o[boot].mean(1,keepdims=True);o[boot]=g;o[~kk&~boot]=.6
     Image.fromarray((o*255+.5).astype(np.uint8)).resize((1024,1024),Image.LANCZOS).save(OUT+'body.webp',quality=84,method=6);Image.open(A+'Textures/m301_body_normal.tga').resize((1024,1024),Image.LANCZOS).save(OUT+'bodyn.webp',quality=88,method=6)
     import shutil;shutil.copy('/home/claude/heads/Microsoft-Rocketbox/LICENSE.md',OUT+'LICENSE.txt')
-    addlm()
+    addlm();beard()
     print(sum(os.path.getsize(OUT+f) for f in os.listdir(OUT))//1024,'KB')

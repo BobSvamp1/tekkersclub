@@ -70,5 +70,5 @@ def put(k,D,pe,fps,loop):
     b=np.concatenate([np.round(Q*32767).astype('<i2').reshape(m,-1),np.round(pe/2*32767).astype('<i2'),np.zeros((m,1),'<i2')],1).tobytes();H[k]=dict(o=len(blob)//2,n=m,T=round((m-(0 if loop else 1))/fps,3),l=loop);blob+=b;print(k,m,len(b)//1024,'KB pelvis',pe[:,1].min().round(3),pe[:,1].max().round(3))
 if __name__=='__main__':
     for k,(f,a,b,fps,loop,wd) in C.items():D,pe=take(f,a,b,fps,wd);put(k,D,pe,fps,loop)
-    D,pe=take('m_idle_neutral_01',.4,8.4,8,4.6);put('hold',hold(D,pe,(.215,.10,.36),.62),pe,8,1)
+    D,pe=take('m_idle_neutral_01',.4,8.4,8,4.6);put('hold',hold(D,pe,(.215,.045,.37),.62),pe,8,1)
     h=json.dumps(dict(b=len(K_),c=H),separators=(',',':')).encode();h+=b' '*(-(len(h)+4)%4);open(OUT+'moves.bin','wb').write(np.uint32(len(h)).tobytes()+h+blob);print(os.path.getsize(OUT+'moves.bin')//1024,'KB',len(K_))
