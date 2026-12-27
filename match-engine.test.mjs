@@ -1451,3 +1451,9 @@ test('camera choices: the thumb always points the way of the screen, penalties a
   M.ctl.raw=[1,0];M.ctl.jx=1;M.ctl.jy=0;e2StickAgain();o.again=[M.ctl.jx+0,M.ctl.jy].join();ACT.vwPick('nope');o.v=VW.v;for(let i=0;i<9;i++)ACT.vwStep('z|1');o.z=VW.z;Object.assign(VW,keep);M.ctl=null;M.geo=null;return JSON.stringify(o)})()`));
  assert.deepEqual(r,{def:[38,1,false,'0.6,-0.8'],tv:[true,'0,-1','-1,0'],bad:0,pen:[false,false,true],again:'0,-1',v:'tv',z:3},JSON.stringify(r));
 });
+test('the match HUD only offers what does something right now, and an instruction goes away once you know it',()=>{
+ const r=JSON.parse(run(`(()=>{window.setup(72,78,78,1);M.min=20;const E=M.e2,o={};for(let i=0;i<100;i++)e2Tick(1000/60,0);const set=(k,s,y=60,lock)=>{E.dead=E.own=E.kick=E.pass=null;M.ctl={jx:0,jy:0,me:null,press:null,mode:'',...(lock?{lock}:{})};if(k)E.dead={k,s,x:34,y,t:0,taker:pl(s,9)};else M.ctl.mode=s?'def':'att';const[n,B]=hudNow();return[n,...'bca'.split('').map(c=>B[c]?B[c][0]:'-')].join()};
+  o.att=set('',0);o.def=set('',1);o.pen=set('pen',0);o.save=set('pen',1);o.cor=set('corner',0);o.thr=set('throw',0);o.fk=set('fk',0,25);o.far=set('fk',0,70);o.opp=set('fk',1);o.goal=set('goal',0);const y=pl(0,7).id;o.cmine=set('fk',0,25,pl(0,9).id);o.cmate=set('fk',0,25,y);o.copp=set('fk',1,60,y);o.cdef=set('',1,60,y);E.dead=null;M.ctl=null;
+  lrn.t={};let n=0;for(let i=0;i<9;i++){const v=lrn('zz');if(v[0]<2&&v[1]<4){n++;lrn('zz',1)}}o.n=n;return JSON.stringify(o)})()`));
+ assert.deepEqual(r,{att:'att,Shoot,Skill,Pass',def:'def,Switch,Slide,Tackle',pen:'pen,Shoot,-,-',save:'save,-,-,-',cor:'cor,Cross,-,Short',thr:'thr,-,-,Throw',fk:'fk,Shoot,-,Pass',far:'fkp,-,-,Pass',opp:',Switch,-,-',goal:',-,-,-',cmine:'fk,Shoot,-,Pass',cmate:',Through,Lob,Call',copp:',-,-,-',cdef:'def,Press,Slide,Tackle',n:4},JSON.stringify(r));
+});
