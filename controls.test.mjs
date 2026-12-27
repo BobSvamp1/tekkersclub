@@ -1,0 +1,81 @@
+// The two control layouts, and the camera when you change it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+const script=readFileSync(new URL('./public/index.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0];
+function client(){
+  const timers=[],on={},noop=()=>{};
+  const node=new Proxy(function(){},{get(_,k){
+    if(k===Symbol.toPrimitive)return ()=>0;
+    if(k==='getContext')return t=>t==='webgl2'?null:node;
+    if(k==='querySelectorAll')return ()=>[];
+    if(k==='contains'||k==='matches')return ()=>false;
+    return node},apply(){return node},construct(){return node}});
+  const listen=(k,f)=>(on[k]=on[k]||[]).push(f);
+  const doc={hidden:false,documentElement:node,body:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,querySelectorAll:()=>[],getElementById:()=>null,
+    addEventListener:listen,removeEventListener:(k,f)=>{on[k]=(on[k]||[]).filter(x=>x!==f)}};
+  const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},
+    matchMedia:node,requestAnimationFrame:noop,cancelAnimationFrame:noop,addEventListener:listen,ResizeObserver:node,MutationObserver:node,URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
+    setTimeout:(f,ms)=>timers.push({f,ms}),clearTimeout:noop,fetch:()=>new Promise(noop),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console:{...console,warn:noop},CLM:noop};
+  ctx.window=ctx;ctx.Math=Object.create(Math);
+  const end=script.lastIndexOf('ntLoad();');
+  new Function(...Object.keys(ctx),script.slice(0,end)+'\nwindow.runTest=s=>eval(s);\n'+script.slice(end))(...Object.values(ctx));
+  const run=ctx.runTest;
+  run(`S.snd=0;endMatch=()=>{M.over=1};window.setup=(seed,l=72,r=72)=>{Math.random=_rng=mulberry(seed);startMatch(aiTeam(CLUBS[0],l),aiTeam(CLUBS[1],r),{title:'test'},()=>({mode:'none',c:0,n:''}));M.paused=0;M.noKM=1;M.speed=1;M.q.at(-1).fn();M.min=20};
+   window.pad=()=>({jx:0,jy:0,me:null,press:null,mode:'att'})`);
+  return {run,timers,doc,ctx,on};
+}
+
+
+const J=(c,s)=>JSON.parse(c.run(s));
+test('every button of the classic layout does what it says, with the ball, without it and in the career',()=>{
+ const c=client(),r=J(c,`(()=>{window.setup(3);CTL.v='fc';IN.dev='gp';const E=M.e2,out={};E.dead=null;
+  const hit=(mode,k,x)=>{const C=M.ctl={...window.pad(),mode,...x};fcDown(k);const p=C.press,ch=C.charge!=null,sk=C.skD!=null;ctlFlags();const f=[C.con,C.rsh,C.hlp,C.spr,C.slw].join('');fcUp(k);return[p,ch?'charge':'',sk?'skill':'',f,C.press].join('|')};
+  for(const m of['att','def','mate'])for(const k of FC_PAD.concat('c'))out[m+'.'+k]=hit(m,k);
+  out.career=[hit('def','rb',{lock:5}),hit('def','lb',{lock:5}),hit('def','c',{lock:5})];
+  {const C=M.ctl={...window.pad()};fcDown('lb');fcDown('y');out.top=C.press;C.press=null;C.mode='def';ctlFlags();out.passHeld=C.rsh}
+  return JSON.stringify(out)})()`);
+ const is=(k,v)=>assert.equal(r[k],v,k+' '+JSON.stringify(r));
+ is('att.a','a|||00000|a');is('att.x','l|||00000|l');is('att.y','t|||00000|t');
+ assert.match(r['att.b'],/^\|charge\|\|00000\|b$/);assert.match(r['att.c'],/^\|\|skill\|00000\|c$/);is('att.rt','|||00010|');
+ is('def.a','|||10000|');is('def.b','a|||00000|a');is('def.x','s|||00000|s');is('def.y','|||01000|');is('def.lb','b|||00000|b');is('def.rb','|||00100|');is('def.lt','|||10001|');is('def.c','b|||00000|b');
+ is('mate.a','a|||00000|a');is('mate.x','l|||00000|l');is('mate.y','t|||00000|t');is('mate.b','|||00000|');
+ assert.deepEqual(r.career.map(x=>x[0]),['b','|','b']);assert.equal(r.top,'tl');assert.equal(r.passHeld,0);
+});
+test('through balls go in front of the runner, lofted passes fly, and a cross comes down in the box',()=>{
+ const c=client(),r=J(c,`(()=>{const out={t:[0,0,0],l:[0,0,0],tl:[0,0,0],x:[0,0,0],lead:9,air:0};
+  for(const k of['t','l','tl','x'])for(let z=0;z<40;z++){window.setup(100+z,80,72);const E=M.e2,o=pl(0,k==='x'?6:7),q=pl(0,9);E.dead=E.kick=E.pass=null;for(const p of M.pl){p.pose=null;p.e.skill=null}
+   const C=M.ctl={...window.pad(),gr:1};Object.assign(o.e,k==='x'?{x:61,y:16,vx:0,vy:-1}:{x:34,y:62,vx:0,vy:-1});if(k==='x'){Object.assign(pl(0,9).e,{x:30,y:14});Object.assign(pl(0,10).e,{x:36,y:12})}else Object.assign(q.e,{x:28,y:44,vx:0,vy:-6});
+   E.own=o;E.ball.x=o.e.x;E.ball.y=o.e.y-.4;E.ball.z=0;C.me=o;o.e.got=E.t;const a=k==='x'?[-1,0]:[-6/19,-18/19];C.jx=a[0];C.jy=a[1];C.press=k==='x'?'l':k;e2Ctl(E,0);const K=E.kick;if(!K)continue;out[k][0]++;
+   if(k!=='x'&&K.to===q&&k!=='l')out.lead=Math.min(out.lead,q.e.y-K.ty);if(k==='x'){if(K.cross&&Math.abs(K.ty)<14&&Math.abs(K.tx-34)<9)out.air++}
+   let top=0;for(let i=0;i<200;i++){e2Tick(1000/60,i*16.7);top=Math.max(top,E.ball.z);if(E.dead||E.own&&E.own!==o)break}if(E.own&&E.own.side===0)out[k][1]++;out[k][2]=Math.max(out[k][2],+top.toFixed(1))}
+  return JSON.stringify(out)})()`),m=JSON.stringify(r);console.log(m);
+ for(const k of['t','l','tl','x'])assert.equal(r[k][0],40,m);assert.ok(r.lead>3,m);assert.equal(r.air,40,m);assert.ok(r.t[2]<1.2&&r.l[2]>2&&r.tl[2]>2&&r.x[2]>2,m);assert.ok(r.t[1]>18&&r.l[1]>14&&r.x[1]>8,m);
+});
+test('sprint is held, contain keeps him an arm away on the goal side, the keeper and a team-mate come when asked',()=>{
+ const c=client(),r=J(c,`(()=>{const out={};
+  const go=(set,n=150)=>{window.setup(40,76,76);const E=M.e2,o=pl(1,9),me=pl(0,3);E.dead=E.kick=E.pass=null;for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==me&&p.slot){p.e.x=p.side?60:14;p.e.y=p.side?30:70+p.slot}}{const g=e2GK(0);g.e.x=34;g.e.y=102}
+   Object.assign(o.e,{x:34,y:70,vx:0,vy:0,got:E.t});Object.assign(me.e,{x:34,y:80,vx:0,vy:0});Object.assign(pl(0,6).e,{x:43,y:67});E.own=o;E.ball.x=34;E.ball.y=70.4;E.ball.z=0;const C=M.ctl={...window.pad(),mode:'def',me,gr:1,spr:0,...set};let near=99,far=0,gs=0,k=0,gk=99,hp=99,own=0;const G=e2GK(0),y0=G.e.y;
+   for(let i=0;i<n;i++){C.me=me;e2Tick(1000/60,i*16.7);if(E.own!==o)break;own++;if(i>70){k++;const d=Math.hypot(me.e.x-o.e.x,me.e.y-o.e.y);near=Math.min(near,d);far=Math.max(far,d);if(me.e.y>o.e.y)gs++}if(i>84){let q=99;for(const p of e2Team(0))if(p.slot&&p!==me)q=Math.min(q,Math.hypot(p.e.x-o.e.x,p.e.y-o.e.y));hp=Math.min(hp,q)}}
+   return{near:+near.toFixed(1),far:+far.toFixed(1),gs:k?gs/k:0,gk:+(y0-G.e.y).toFixed(1),hp:+hp.toFixed(1),own}};
+  out.con=go({con:1});out.off=go({});out.rsh=go({rsh:1},110);{window.setup(42);const E=M.e2,o=pl(1,9),me=pl(0,3),q=pl(0,6);E.dead=null;E.own=o;for(const p of e2Team(0)){p.pose=null;p.e.x=60;p.e.y=20}Object.assign(o.e,{x:34,y:60,vx:0,vy:0});Object.assign(q.e,{x:42,y:60});e2Hold(E,0,me,{hlp:1});const d=[Math.hypot(q.e.tx-34,q.e.ty-60),q.e.run,q.e.ty>60];e2Hold(E,0,me,{hlp:1,lock:me.id});out.hlp=d}
+  const run=set=>{window.setup(41);const E=M.e2,o=pl(0,9);E.dead=E.kick=E.pass=null;for(const p of M.pl)if(p!==o){p.e.x=2;p.e.y=p.side?20:90;p.pose=null}Object.assign(o.e,{x:34,y:90,vx:0,vy:0});E.own=o;E.ball.x=34;E.ball.y=89.6;const C=M.ctl={...window.pad(),me:o,jx:0,jy:-1,...set};for(let i=0;i<150;i++)e2Tick(1000/60,i*16.7);return Math.hypot(o.e.vx,o.e.vy)};
+  out.v=[run({spr:1}),run({spr:0}),run({spr:0,slw:1}),run({})].map(v=>+v.toFixed(2));return JSON.stringify(out)})()`),m=JSON.stringify(r);console.log(m);
+ assert.ok(r.con.near>.7&&r.con.far<4.5&&r.con.gs>.6,m);assert.ok(r.rsh.gk>r.off.gk+4,m);assert.ok(r.hlp[0]<2.2&&r.hlp[1]&&r.hlp[2],m);
+ assert.ok(r.v[0]>r.v[1]+.4&&r.v[1]>r.v[2]+.4,m);assert.ok(Math.abs(r.v[0]-r.v[3])<.15,m);
+});
+test('the classic buttons reach the host in an online match, and nonsense does not',()=>{
+ const c=client(),r=J(c,`(()=>{window.setup(5);M.ctl2=window.pad();const out=[];lvInput({t:'i',x:0,y:1,c:0,f:1|4|16|64,p:'t'});const C=M.ctl2;out.push([!!C.con,!!C.rsh,!!C.hlp,C.spr,!!C.gr,C.press]);C.press=null;lvInput({t:'i',x:0,y:1,c:0,f:'x',p:'zz'});out.push([!!C.con,C.spr,C.press]);lvInput({t:'i',x:0,y:1,c:0,f:16|32});out.push(C.spr);return JSON.stringify(out)})()`);
+ assert.deepEqual(r,[[true,false,true,0,true,'t'],[false,null,null],1]);
+});
+test('set pieces work with the classic buttons: X swings in a corner, X at a goal kick goes long',()=>{
+ const c=client(),r=J(c,`(()=>{const out=[];for(const[k,p]of[['corner','l'],['corner','t'],['gk','l'],['gk','a'],['fk','l'],['throw','l'],['ko','t']]){window.setup(77);const E=M.e2,C=M.ctl={...window.pad(),gr:1};C.jy=-1;const y=k==='gk'?99.5:k==='corner'?0:k==='ko'?52.5:70;e2Restart(k,0,k==='corner'||k==='throw'?68:34,y);let got=null,P=null;for(let i=0;i<900&&!got;i++){const D=E.dead;if(D&&D.arm&&D.t>=D.wait&&!P){C.press=p;P=1}e2Tick(1000/60,i*16.7);if(E.kick)got=E.kick}out.push([k,p,got&&got.mode,got&&!!got.cross,got&&Math.round(Math.hypot(got.tx-(got.by.e.x),got.ty-got.by.e.y))])}return JSON.stringify(out)})()`),m=JSON.stringify(r);console.log(m);
+ assert.equal(r[0][3],true,m);assert.equal(r[1][2],'g',m);assert.ok(r[2][2]==='l'&&r[2][4]>=33,m);assert.ok(r.every(x=>x[2]),m);assert.equal(r[4][2],'l',m);
+});
+test('a new camera glides or cuts, it never jerks: changing height, zoom and who it follows',()=>{
+ const c=client(),r=J(c,`(()=>{window.setup(9);const E=M.e2;E.dead=null;M.over=0;M.rep=null;M.intro=null;M.preIntro=0;M.geo={W:412,H:892,dpr:2};M.cam={x:34,y:52,k:12};let won=0;M.el={classList:{contains:k=>k==='vwon'&&!!won,toggle(){}},querySelector:()=>null};const out={};VW.v='std';VW.z=VW.h=0;for(let i=0;i<300;i++)camStep(16);
+  const e0=vwE();won=1;VW.v='top';let mx=0,p=vwE(),n=0;for(let i=0;i<120;i++){camStep(16);const e=vwE();mx=Math.max(mx,Math.abs(e-p));p=e;if(Math.abs(e-vwE1())>.5)n++}out.e=[e0,+mx.toFixed(1),+p.toFixed(1),n];
+  VW.v='std';won=0;for(let i=0;i<300;i++)camStep(16);const me=pl(0,9);me.x=.9;me.y=.95;M.ball.x=.2;M.ball.y=.3;M.ctl={...window.pad(),lock:me.id,me};M.over=0;M.rep=null;M.intro=null;M.preIntro=0;E.dead=null;for(let i=0;i<300;i++)camStep(16);let q=[M.cam.x,M.cam.y],j=0;const st=()=>{camStep(16);j=Math.max(j,Math.hypot(M.cam.x-q[0],M.cam.y-q[1]));q=[M.cam.x,M.cam.y]};CAMK=1;for(let i=0;i<200;i++)st();const a=q.slice();CAMK=0;for(let i=0;i<200;i++)st();out.f=[+j.toFixed(1),Math.round(Math.hypot(a[0]-q[0],a[1]-q[1]))];return JSON.stringify(out)})()`),m=JSON.stringify(r);console.log(m);
+ assert.ok(r.e[0]===38&&r.e[1]<4&&r.e[2]>=60&&r.e[3]<50,m);assert.ok(r.f[1]>25&&r.f[0]<r.f[1]*.16,m);
+});
