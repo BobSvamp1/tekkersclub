@@ -26,7 +26,7 @@ function client(storage=new Map()) {
     URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
     setTimeout:(f,ms)=>{let id=Symbol();timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),
     fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
-  ctx.window=ctx;
+  ctx.window=ctx;ctx.Path2D=class{addPath(){}};ctx.DOMMatrix=class{};
   ctx.Math=Object.create(Math);
   const end=script.lastIndexOf('ntLoad();');
   new Function(...Object.keys(ctx),script.slice(0,end)+`
