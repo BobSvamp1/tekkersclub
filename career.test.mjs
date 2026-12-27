@@ -195,3 +195,10 @@ test('his own moments come once: the debut, the first goal, the way back and the
   w.ij={n:'Knock',r:1};w.ijh=[[1,'Knock',4]];K.evening(0);o.bk=w.bk;o.fit=!w.ij;return o`);
  assert.equal(r.deb.h,'Debut');assert.equal(r.g,'First senior goal');assert.equal(r.none,null);assert.equal(r.g2,'');assert.equal(r.back.h,'Back from injury');assert.equal(r.short,null);assert.equal(r.loved.m,2);assert.equal(r.sub.sub,true);assert.equal(r.hated.m,-1);assert.ok(/^First goal for/.test(r.g3));assert.equal(r.again,null);assert.ok(r.bk===4&&r.fit,JSON.stringify(r));
 });
+
+test('club badges: every club has its own, nobody else can borrow one, and a career from before gets them too',()=>{
+ const r=J(`const w=born(64,2),B=w.cl.map(c=>emOf(c)),o={all:B.every(Boolean),n:new Set(B).size,cards:CLUBS.every(c=>emOf(c)&&crest(c).includes('</svg>'))};o.nas=w.na.every((N,b)=>{const L=w.cl.slice(b*30,b*30+30).map(c=>emOf(c).split(','));return new Set(L.map(x=>x[0])).size===30&&new Set(L.map(x=>x.slice(1,4).join())).size>=24});
+  o.ok=B.every(e=>{const[m,,s]=e.split(',');return EM_M[m]&&EM_S[s]});o.draw=w.cl.every(c=>{const h=crest(c);return h.includes('</svg>')&&!/NaN|undefined/.test(h)});o.saved=w.cl.some(c=>'em'in c);const own={sh:'shield',sym:'none',c1:'#112233',c2:'#ffffff',ab:'STO',name:'IFK Storsjö'};o.own=!emOf(own);
+  const x=crest({name:'<img src=x>',ab:'"><b>',c1:'red"',c2:'#fff',em:'Storsjö'});o.safe=!x.includes('<img')&&!x.includes('<b>')&&!x.includes('red');o.proto=!emOf({em:'constructor'})&&!emOf({em:{}});return o`);
+ assert.deepEqual(r,{all:true,n:150,cards:true,nas:true,ok:true,draw:true,saved:false,own:true,safe:true,proto:true});
+});
