@@ -1,7 +1,7 @@
 # Custom databases and packs
 
 A custom database is a football world that a career can start from: countries, clubs, players and how they look. Packs add pictures: portraits, badges and logos, kits and sponsors.
-This file is the full description of the formats, so that other programs can make files the game reads without any change to the game. Database format version 1, pack format version 1. Code: `public/index.html`, blocks "custom databases" and "packs". Tests: `database.test.mjs`. Ready-made files to look at: `examples/`.
+This file is the full description of the formats, so that other programs can make files the game reads without any change to the game. Database format version 2, pack format version 1. Files in database version 1 are still read, see the end. Code: `public/index.html`, blocks "custom databases" and "packs". Tests: `database.test.mjs`. Ready-made files to look at: `examples/`.
 
 Tekkers Club ships only with its own made-up clubs, leagues and players. People who make or import a file are responsible for having the right to what is in it. The game has no place for sharing databases or packs.
 
@@ -15,12 +15,14 @@ Tekkers Club ships only with its own made-up clubs, leagues and players. People 
 | File | What it is |
 |---|---|
 | `examples/Database-example.json` | Short database: 3 clubs, 1 league, 5 players, with looks |
+| `examples/Structure-example.json` | A world of its own: Norway with three divisions of 12, 10 and 8 clubs, Wales with one league of 6 that meet four times, Iceland with one league of 16 and no cup |
 | `examples/Facepack-example.zip` | Portraits, one of them tied to its player by the manifest |
 | `examples/Logopack-example.zip` | Badges, league and cup logos |
 | `examples/Kitpack-example.zip` | Shirt pictures, a sponsor and `kits.json`, without a manifest |
 | `examples/Complete-example.zip` | The database and all pictures in one file |
 | `examples/Exported-by-the-game.zip` | The same thing after import, written by the game itself: a whole database with all 150 clubs |
 | `examples/kit-template.png` | Where things end up on the shirt |
+| `examples/old/` | The same kind of files in version 1, for testing the conversion |
 
 # The database
 
@@ -29,18 +31,17 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
 ```json
 {
   "format": "tekkers-database",
-  "version": 1,
+  "version": 2,
   "id": "db-1a2b3c4d5e",
   "name": "My database",
   "rev": 3,
   "created": 1798366167000,
   "updated": 1798366999000,
   "countries": [
-    { "id": "n5", "slot": 4, "nation": "Sweden", "name": "Sweden", "league": "Nordliga",
+    { "id": "n5", "nation": "Sweden", "name": "Sweden", "league": "Nordliga", "cup": "Midnight Cup",
       "divisions": [
-        { "id": "n5d1", "name": "Premier" },
-        { "id": "n5d2", "name": "Second" },
-        { "id": "n5d3", "name": "Third" }
+        { "id": "n5d1", "name": "Premier", "level": 72, "meetings": 2 },
+        { "id": "n5d2", "name": "Second", "level": 62, "promoted": 2, "meetings": 2 }
       ] }
   ],
   "clubs": [
@@ -64,13 +65,16 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
 
 `id`, `rev`, `created`, `updated`, `assets` and `checksum` may be left out.
 
+The smallest database is one country with one division of four clubs with 16 players each. The largest has 24 countries, 400 clubs and 9,000 players. The official database has five countries with three divisions of ten clubs, and that is only an example of a shape.
+
 ## A short database
 
 With `"base": "official"` the file is laid over the game's own world.
 
-- A country, club or player whose `id` is in the official world is changed, and only in the fields that are written.
-- A player with a new `id` is added and needs all required fields. New clubs, countries and divisions cannot be added in version 1.
-- `"remove": ["p2420"]` takes players out.
+- A country, division, club or player whose `id` is in the official world is changed, and only in the fields that are written.
+- Anything with a new `id` is added and needs all required fields. That goes for countries, divisions, clubs and players. A new division is written last in its country.
+- `"remove": ["p2420", "c130", "n5d3", "n1"]` takes things out: players, clubs, divisions or countries. A country takes its divisions along, a division its clubs, and a club its players.
+- `promoted` and `meetings` are worked out again from the new numbers of clubs, unless they are in the file.
 - A new `overall` without `stats` moves the player's attributes by the same amount.
 
 Ids in the official world: countries `n1` England, `n2` Spain, `n3` Italy, `n4` Germany, `n5` Sweden. Divisions `n1d1` to `n5d3`, 1 at the top. Clubs `c1` to `c150`, 30 per country and 10 per division in that order (`c1` to `c10` is `n1d1`, `c121` to `c130` is `n5d1`). Players `p1` to `p3000`, 20 per club in the same order (`c121` has `p2401` to `p2420`). For players of your own, `p10001` and up is a good place to start. Export the official world from the editor (New database, More, Export) for a file with everything in it.
@@ -80,8 +84,28 @@ Ids in the official world: countries `n1` England, `n2` Spain, `n3` Italy, `n4` 
 | Field | Rule |
 |---|---|
 | `name` | Name of the database, up to 32 characters |
-| `countries` | Exactly five, one for each `slot` 0 to 4 (England, Spain, Italy, Germany, Sweden). `slot` decides the level of the leagues and the flag. `name` up to 24 characters, `league` up to 20 |
-| `divisions` | Exactly three per country, from the top down, ten clubs in each. `name` up to 16 |
+| `countries` | 1 to 24. The order is the order in the game |
+
+### Countries
+
+| Field | Rule |
+|---|---|
+| `id` | `n` and 1 to 3 digits |
+| `nation` | Which flag: a name from the list of nations below. Left out: `name` is tried |
+| `name`, `league` | Up to 24 and 20 characters. A division is called `league` and its own name, such as Nordliga Premier |
+| `cup` | Name of the cup, up to 28 characters. Left out: the country's name and Cup. `false`: no cup |
+| `divisions` | 1 to 8, from the top down |
+
+### Divisions
+
+| Field | Rule |
+|---|---|
+| `id` | The country's id, `d` and 1 or 2 digits |
+| `name` | Up to 16 characters |
+| number of clubs | 4 to 24, odd numbers too. It is counted from the clubs that say they play there |
+| `level` | 30 to 95: the strength that clubs in this division are pulled towards over the years. Left out: the average strength of its clubs |
+| `promoted` | 0 to 12: how many clubs go up from this division to the one above. **As many come down**, so every division keeps its size. 0 means that nobody goes up or down there. The top division has none. Left out: about a fifth of the smaller of the two divisions, 1 to 3. At least one club in each division has to stay |
+| `meetings` | 1 to 6: how many times everybody meets everybody. Left out: 2, and more where there are fewer than seven clubs. A season can have 46 rounds at most |
 
 ### Clubs
 
@@ -225,6 +249,18 @@ ZIP up to 600 MB, 12,000 files, 12 MB per file and 900 MB unpacked. Stored and d
 
 `n5`, `n5d1`, `c121` and `p2404` are made once and never change. Everything that happens in a career refers to ids. A club or a player can be given any name without changing a result.
 
+## How a season is built
+
+Nothing in the season has a fixed number. It is read out of the database when the career starts, in `public/index.html` under "how a season is built".
+
+- **Calendar.** The whole world shares one. It is as long as the longest league and the deepest cup. Shorter leagues spread their rounds evenly over it, so that everybody starts in August and the last rounds are played at the same time. With more matches than there are weekends both Saturdays and Wednesdays are used.
+- **Leagues.** Everybody meets everybody `meetings` times, every other time at home. With an odd number of clubs one of them rests each round.
+- **Cups.** One for all clubs in a country, whatever their number. The best clubs come in one round later, as many as it takes for the rest to come out even (2 to the power of the number of rounds, minus the number of clubs). Rounds are named from the end: Final, Semi-final, Quarter-final. All finals are on the same evening.
+- **Up and down.** After the last round `promoted` clubs change places between each pair of divisions.
+- **The rest follows.** The transfer window opens halfway through your own league. The two weeks for the national teams come after about a third and two thirds of it. How fast you develop, and how many minutes the awards ask for, is counted per season and not per match, so a year in a small league is worth about as much as in a large one.
+- **Where you start.** In the lowest division of the country you choose. If that is a strong league you start better, but still below its level.
+- **National teams.** If a small world has fewer than 18 players from a country that takes part, men who belong to no club in the database fill the gaps.
+
 ## What happens to a file that is imported
 
 1. Size, format and version. A newer version than the game knows is turned away. Older versions go through `DBMIG`, one step at a time.
@@ -237,10 +273,10 @@ ZIP up to 600 MB, 12,000 files, 12 MB per file and 900 MB unpacked. Stored and d
 
 ## Checksums
 
-SHA-256 of JSON with sorted keys.
+SHA-256 of JSON with sorted keys. Files in version 1 are checked the way they were counted then.
 
-- `core`: what decides results. Divisions, strength, formations, which club a player belongs to, his age, position, nationality, ratings and contract.
-- `look`: names, colours, faces, looks and badges.
+- `core`: what decides results. Countries in their order, divisions with level, promotion and meetings, whether there is a cup, strength, formations, which club a player belongs to, his age, position, nationality, ratings and contract.
+- `look`: names, flags, colours, faces, looks and badges.
 
 Pictures in packs are not part of either. A player's strong foot is in `core`, because it decides how he shoots.
 
@@ -261,10 +297,28 @@ Nothing of this is uploaded. `cloudOk` stops the career sync for such a career, 
 - `dbSplit(career)` gives `shared` (progress: ids, numbers, and texts where names have become marks such as `{c12}` and `{p345}`) and `local` (names, colours, faces and badges on this device). `dbJoin(shared, local)` puts them together, with your own names or somebody else's.
 - Not done: sending `shared` between two devices.
 
+## The editor
+
+A country has a page called Leagues and cup: number of divisions, clubs in each, how often they meet, how many go up, and whether there is a cup. Countries can be added and removed. Nothing is changed before Save, and the page says which clubs will go. When there are too many clubs the weakest go; when there are too few new ones are made up, with names, badges and squads of their own. The version from before is kept under Earlier versions.
+
 ## Later steps
 
-In the editor: colours, kits, stadium names, rivals, strength, attributes, potential, contracts, new players and moving clubs between divisions. Colours, strength, attributes, potential, contracts and new players can already be set in a file. Pictures for stadiums. Other numbers of clubs, promotion and relegation: these need a new version of the format, because the calendar is built for ten clubs.
+In the editor: colours, kits, stadium names, rivals, strength, attributes, potential, contracts, new players and moving clubs between divisions. Colours, strength, attributes, potential, contracts, new players and the division of a club can already be set in a file. Pictures for stadiums. Play-offs, groups and cups between countries.
 
-## New versions
+## Versions
 
 A file says which version it is. The game reads its own version and all older ones, and turns away newer ones with a message. When a format changes in a way that older files do not follow, the number goes up by one and a conversion is added to `DBMIG`. New fields that may be left out do not raise the number.
+
+**1 to 2.** Version 1 always had five countries, each with a `slot` from 0 to 4 (England, Spain, Italy, Germany, Sweden), three divisions and ten clubs in each. The conversion sorts the countries by `slot`, takes the flag from it and then drops it, and writes out what the game used to know by itself:
+
+| Slot | Level of the divisions |
+|---|---|
+| 0 England | 83, 73, 63 |
+| 1 Spain | 82, 72, 62 |
+| 2 Italy | 80, 70, 61 |
+| 3 Germany | 81, 71, 61 |
+| 4 Sweden | 72, 62, 53 |
+
+with `promoted` 2 and `meetings` 2. A converted database gives the same world as before. Databases that were already stored on the device are converted when they are read. Short version 1 files (`"base": "official"`) are laid over the official world as before.
+
+**Careers.** A career that has begun is not touched. One from before version 2 has no numbers of its own in the save, and then the game uses three divisions, two up and two down, and two meetings, which is what it always did. New ones carry `lv`, `up`, `mt` and `nc` for each country, where they differ. Tests: `structure.test.mjs`.

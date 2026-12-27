@@ -1,6 +1,6 @@
 {
   "format": "tekkers-database",
-  "version": 1,
+  "version": 2,
   "id": "db-example-1",
   "name": "Northern lights example",
   "rev": 1,
@@ -10,6 +10,7 @@
       "id": "n5",
       "name": "Sweden",
       "league": "Norrsken",
+      "cup": "Midnight Cup",
       "divisions": [
         {
           "id": "n5d1",

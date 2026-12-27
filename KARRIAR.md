@@ -21,7 +21,7 @@ Allt nedan ligger i `public/index.html` (blocket "the player career") och testas
 | Sparfil | `pack`/`unpack`: en rad per spelare, omkring 570 000 tecken efter 26 säsonger. Gräns på servern 900 000 |
 | Scener | Egen gubbe, eget lag och egen arena i matchmotorn: presentation i ny klubb (`scSign`) och pokallyft (`scCup`), via `scOn`/`scStep`. Telefoner som inte klarar det får den gamla bilden |
 | Läget på hemskärmen | `moodOf` läser vad som hände senast: glad, nere, sliten, skadad. Bilderna sparas bara på telefonen (`tekkers-mood`) |
-| Egna databaser | Redigerare för namn, klubbtillhörighet, klubbmärken, utseenden och porträtt. Import och export av databaser och bildpaket (porträtt, märken, matchställ). Allt ligger lokalt i IndexedDB och laddas aldrig upp. Formatet beskrivs i `DATABASE.md` |
+| Egna databaser | Valfritt antal länder, divisioner och klubbar; kalender, cup och upp-/nedflyttning räknas ut ur databasen. Redigerare för struktur, namn, klubbtillhörighet, klubbmärken, utseenden och porträtt. Import och export av databaser och bildpaket (porträtt, märken, matchställ). Allt ligger lokalt i IndexedDB och laddas aldrig upp. Formatet beskrivs i `DATABASE.md` |
 | Balans över 26 säsonger | Sex världar: divisionernas nivå står still, 6–12 olika mästare per land, längsta svit 7 |
 
 ## Vad som saknas, i ordning
