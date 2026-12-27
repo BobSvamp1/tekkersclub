@@ -506,44 +506,9 @@ if(!count){
   })()`);
   assert.deepEqual(results,[true,true,true,5]);
  });
- test('every haircut renders with complete meshes, a bounded draw count and a phone-sized mesh',()=>{
-  const r=JSON.parse(run(`(()=>{
-   window.setup(716,75,75,1);
-   const p=pl(1,7),g={gl:document.body};g3Parts(g);
-   const valid=G=>G.p.length===G.n.length&&G.c.length===G.p.length&&G.u.length*3===G.p.length*2&&
-    G.p.every(Number.isFinite)&&G.n.every(Number.isFinite)&&G.i.every(i=>i>=0&&i*3<G.p.length);
-   if(!valid(g3FaceMesh())||!valid(g3BootMesh()))return '{"bad":"head"}';
-   const out={draws:{},tri:0};
-   for(const st of['x',...Object.keys(G3HS)]){
-    const G=g3HairMesh(st);if(st==='x'?G:!valid(G))return JSON.stringify({bad:st+[G.p.length,G.n.length,G.c.length,G.u.length,G.p.findIndex(x=>!Number.isFinite(x)),G.n.findIndex(x=>!Number.isFinite(x)),G.c.length,Math.max(...G.i),Math.min(...G.i)]});
-    if(G)out.tri=Math.max(out.tri,G.i.length/3);
-    p.look3={id:-1,st,sk:'#c08060',hr:'#302010'};p._c=null;p.build=null;
-    const J=g3Pose(p,500,16),O=g3Rig(p,J);let draws=0;
-    g3DrawPl(g,{p,O,J},(mesh,m)=>{if(!mesh||!m.every(Number.isFinite))throw Error('invalid rig');draws++});
-    out.draws[st]=draws;
-   }
-   return JSON.stringify(out)
-  })()`));
-  assert.equal(r.bad,undefined);
-  for(const [st,n] of Object.entries(r.draws))assert.equal(n,r.draws.x+(st==='x'?0:1),st);
-  assert.ok(r.draws.x<=18,'draws '+r.draws.x);assert.ok(r.tri<6000,'triangles '+r.tri);
- });
- test('every portrait in use has its own 3D face, haircut and colours',()=>{
-  const bad=JSON.parse(run(`JSON.stringify([...new Set(P.map(p=>PORTRAIT_IDS[p.id]??natPortrait(p)))].filter(id=>{const q=G3LOOK.substr(id*13,13);return !/^[a-zA-Z][0-9a-f]{12}$/.test(q)||(!'xb'.includes(q[0])&&!G3HS[q[0]])}))`));
-  assert.deepEqual(bad.filter(id=>id>=0),[]);
-  const ids=JSON.parse(run(`JSON.stringify([...new Set(P.map(p=>PORTRAIT_IDS[p.id]??natPortrait(p)))])`));
-  for(const id of ids)assert.ok(existsSync(new URL('public/portraits/face/'+id+'.webp',import.meta.url)),'face '+id);
- });
- test('the player model file is complete: three levels of detail, valid bones, weights and triangles',()=>{
-  const b=readFileSync(new URL('public/models/player.bin',import.meta.url)),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n).toString()),v=4+n,x=v+h.n*28;
-  assert.equal(h.bones.length,16);assert.equal(h.inv.length,256);assert.ok(h.inv.every(Number.isFinite));
-  const total=[...h.lod,...h.hair].reduce((a,c)=>a+c,0);assert.equal(b.length,x+total*2);assert.ok(b.length<700*1024);
-  assert.ok(h.lod[0]<=78000&&h.lod[1]<=21000&&h.lod[2]<=9600,'triangle budget '+h.lod);
-  for(let i=0;i<total;i++)assert.ok(b.readUInt16LE(x+i*2)<h.n);
-  for(let i=0;i<h.n;i++){const o=v+i*28;assert.equal(b[o+20]+b[o+21]+b[o+22]+b[o+23],255);for(let k=16;k<20;k++)assert.ok(b[o+k]<16)}
-  const O=JSON.parse(run("(()=>{window.setup(716,75,75,1);const p=pl(1,7);return JSON.stringify(Object.keys(g3Rig(p,g3Pose(p,500,16))))})()"));
-  for(const k of h.bones)assert.ok(O.includes(k),k);
- });
+
+
+
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
   const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<348*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
@@ -596,7 +561,7 @@ if(!count){
   assert.deepEqual(run('[M.fo[1],M.co[0],M.cards[1],M.sh[0]]'),[1,1,1,3]);
  });
  test('fast mode avoids recording unusable replay frames and resumes at 2x',()=>{
-  run('window.setup(10,75,75,8);M.g3={};M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
+  run('window.setup(10,75,75,8);M.g3={rdy:1};M.rec=[];M.last=100;loop(120);M.speed=2;loop(140)');
   assert.deepEqual(run('M.rec.map(f=>f.t)'),[140]);
  });
 }
@@ -1046,22 +1011,7 @@ test('the crowd atlas ships and the intro can be skipped',()=>{
   assert.ok(h.includes("'/models/fans2.webp'"));assert.match(h,/\.mx\.intr \.rpl\{opacity:1\}/);
 });
 
-test('living faces: every portrait has a face recipe and every hairstyle can grow',()=>{
-  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  const look=h.match(/G3LOOK='([^']+)'/)[1],hdt=h.match(/const HDT='([^']+)'/)[1],hrb=h.match(/const HRB=\{([^\n]+)\};/)[1];
-  assert.equal(hdt.length%9,0);
-  for(let i=0;i*13<look.length;i++){const q=look.substr(i*13,13).trim();if(!q)continue;
-    assert.match(hdt.substr(i*9,9),/^[0-6][csfm][0-6][0-9a-f]{6}$/,'portrait '+i);
-    if(q[0]!=='x')assert.ok(hrb.startsWith(q[0]+':')||hrb.includes(','+q[0]+':'),'style '+q[0])}
-  const b=readFileSync(new URL('public/models/head.bin',import.meta.url));assert.ok(b.length<520*1024);
-  const n=b.readUInt32LE(0),j=JSON.parse(b.subarray(4,4+n).toString());assert.equal(j.ex,16);assert.ok(j.m.length>40);
-  assert.equal(readFileSync(new URL('public/models/facemap.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
-});
 
-test('the distant face is looked up before it is drawn, never painted every frame',()=>{
-  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8'),f=h.slice(h.indexOf('function g3Face('));
-  assert.ok(f.indexOf('M2.has(key)')<f.indexOf('hdFar(L)'));
-});
 
 test('3D is tried again when it cannot start or is lost',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
@@ -1072,18 +1022,7 @@ test('no program may read a shadow map (Pixel 10 loses its graphics)',()=>{
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
   assert.doesNotMatch(h,/uniform sampler2DShadow|texture\(uSh|TEXTURE_COMPARE_MODE|createFramebuffer/);
 });
-test('every device: heads on the body shader, no head shader, no noise lookup, a plain set to fall back on',()=>{
-  const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(html,/G3PVSET=\(\)=>\[\{h:1,b:1,s:1\},\{h:1,b:1\},\{\}\]/);assert.match(html,/g\.plain=G3PVR=G3SET\.h\?0:1;/);
-  assert.match(html,/HDON=\(\)=>!G3PVR&&/);assert.match(html,/if\(g\.plain\)\{hdFar\.x=1/);assert.doesNotMatch(html,/#ifdef HEAD|textureLod\(|textureGrad\(/);
-});
 
-test('the painted face has its eyes where the head has them, and the living heads use the body shader',()=>{
-  const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  assert.match(html,/HDEU=\.1133,HDEW=\.4046/);
-  const f=html.slice(html.indexOf('function hdDrawB('),html.indexOf('\n',html.indexOf('function hdDrawB(')));
-  assert.match(f,/K\.m\.U/);assert.doesNotMatch(f,/useProgram|K\.f/);
-});
 
 test('there is no 2D match: without a 3D picture the match stands still and says why',()=>{
   const html=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
@@ -1187,12 +1126,6 @@ test('a lighter 3D mode is left again after five calm matches',()=>{
 });
 
 
-test('a living head is not kept under the name tick() uses for the way a player is heading',()=>{
-  const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
-  const t=h.slice(h.indexOf('function tick(dt,now)'),h.indexOf('function tickFx('));
-  const f=h.slice(h.indexOf('function hdMake('),h.indexOf('function hdFill('));
-  assert.match(t,/p\.hd=null/);assert.match(f,/p\.hdH=hdMake\(/);assert.doesNotMatch(f.replace(/\/\*[\s\S]*?\*\//g,''),/\.hd=|p\.hd\b/);
-});
 test('a substitute gets his own skin and his own name on the shirt, and Edit club repaints shorts, sleeves and socks',()=>{
   assert.equal(run(`(()=>{window.setup(5,75,75,1);const p=pl(0,9);p._k=[1];doSub(M,0,9,P.find(q=>!M.sq[0].xi.includes(q.id)&&q.pos==='ST').id);return p._k})()`),null);
   const h=readFileSync(new URL('public/index.html',import.meta.url),'utf8');
@@ -1456,4 +1389,21 @@ test('the match HUD only offers what does something right now, and an instructio
   o.att=set('',0);o.def=set('',1);o.pen=set('pen',0);o.save=set('pen',1);o.cor=set('corner',0);o.thr=set('throw',0);o.fk=set('fk',0,25);o.far=set('fk',0,70);o.opp=set('fk',1);o.goal=set('goal',0);const y=pl(0,7).id;o.cmine=set('fk',0,25,pl(0,9).id);o.cmate=set('fk',0,25,y);o.copp=set('fk',1,60,y);o.cdef=set('',1,60,y);E.dead=null;M.ctl=null;
   lrn.t={};let n=0;for(let i=0;i<9;i++){const v=lrn('zz');if(v[0]<2&&v[1]<4){n++;lrn('zz',1)}}o.n=n;return JSON.stringify(o)})()`));
  assert.deepEqual(r,{att:'att,Shoot,Skill,Pass',def:'def,Switch,Slide,Tackle',pen:'pen,Shoot,-,-',save:'save,-,-,-',cor:'cor,Cross,-,Short',thr:'thr,-,-,Throw',fk:'fk,Shoot,-,Pass',far:'fkp,-,-,Pass',opp:',Switch,-,-',goal:',-,-,-',cmine:'fk,Shoot,-,Pass',cmate:',Through,Lob,Call',copp:',-,-,-',cdef:'def,Press,Slide,Tackle',n:4},JSON.stringify(r));
+});
+
+test('one kind of player: the old bodies and faces are gone, and the files for the new ones are there and carry their own version',async()=>{
+  const {readdirSync,existsSync}=await import('node:fs'),{createHash}=await import('node:crypto');const d=new URL('public/models/men/',import.meta.url),h=readFileSync(new URL('public/index.html',import.meta.url),'utf8'),L=readdirSync(d).sort(),x=createHash('sha256');
+  for(const f of L)x.update(readFileSync(new URL(f,d)));assert.equal(h.match(/RBQ='\?v=([0-9a-f]+)'/)[1],x.digest('hex').slice(0,8),'the files have changed: put the new number in RBQ');
+  for(const f of['models/player.bin','models/head.bin','models/face2.webp','models/facemap.webp','models/cloth.webp','portraits/face','looks.webp'])assert.ok(!existsSync(new URL('public/'+f,import.meta.url)),f);
+  assert.doesNotMatch(h,/player\.bin|head\.bin|facemap|portraits\/face\/|looks\.webp|g3DrawPl|tekkers-man|#ifdef HEAD|textureLod\(|textureGrad\(/);
+  const heads=[...run('RBHK'),'x','y','z'],skins=run('RBFK');assert.ok(heads.length>=16);for(const k of heads)for(const f of[k+'.bin',k+'c.webp',k+'n.webp',k+'h.webp'])assert.ok(L.includes(f),f);for(const k of skins)for(const f of[k+'c.webp',k+'n.webp',k+'h.webp'])assert.ok(L.includes(f),f);for(const f of['body.bin','faces.bin','moves.bin','body.webp','bodyn.webp','map.webp','beard.webp','cuts.webp'])assert.ok(L.includes(f),f);
+  /* the bones they are moved by: sixteen, and each way back is a turn and a move */assert.deepEqual(run('[RIG.bones.length,RIG.inv.length,RIG.inv.filter((v,i)=>i%16===15).every(v=>v===1),RIG.inv.every(Number.isFinite)]'),[16,256,true,true]);
+  assert.deepEqual(JSON.parse(run("(()=>{window.setup(716,75,75,1);const p=pl(1,7),O=g3Rig(p,g3Pose(p,500,16));return JSON.stringify(RIG.bones.filter(k=>!O[k]))})()")),[]);
+  /* every portrait gets a head that exists */assert.equal(run('P.slice(0,640).every(p=>{const m=rbMan({id:p.id,side:0,slot:5},g3LookOf({id:p.id}));return RBHK.includes(m.h)&&RBFK.includes(m.f)&&RBK.includes(m.g)})'),true);
+});
+test('the match waits for the players, asks again for a file that did not come, and says so when it takes long',()=>{
+  const r=run(`(()=>{window.setup(5,75,75,1);const o=[],s0=[rbPrep,g3Note,g3Start,g3Free],stg={classList:{remove(){}}},g=M.g3={cv:{parentElement:stg},rb:{ok:0,todo:[],bad:0}},N=[];let n=0;rbPrep=()=>{n++;return null};g3Note=(s,k)=>N.push(k);g3Start=()=>N.push('start');g3Free=()=>{M.g3=null};
+   o.push(menOk(0),menOk(100),N.length);o.push(menOk(900),N.at(-1));g.rb.bad=6;menOk(1000);o.push(N.at(-1));g.rb.ok=1;o.push(menOk(1100),N.at(-1),menOk(1200),n);
+   M.on='host';const g2=M.g3={cv:{parentElement:stg},rb:null};o.push(menOk(0));M.on=null;/* it cannot be drawn: twice more from the start, then the note with the button */M.menN=0;for(let i=0;i<3;i++){M.g3={cv:{parentElement:stg},rbErr:'x'};menOk(0);o.push(N.at(-1))}[rbPrep,g3Note,g3Start,g3Free]=s0;M.g3=null;return o})()`);
+  assert.deepEqual([...r],[false,false,0,false,1,3,true,0,true,5,true,'start','start',2]);
 });

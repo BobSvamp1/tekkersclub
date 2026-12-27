@@ -20,7 +20,8 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 /start-club.webp
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
-/looks.webp
-  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+# the men: the address changes with the files (RBQ in index.html), so they can stay on the phone
+/models/men/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
 /match-*
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000

@@ -48,7 +48,7 @@ test('the ordinary matches are as before: nobody is locked, and one stick still 
  assert.deepEqual(r,[[true,true,false],[true,false,true,false]]);
 });
 test('his looks: every one of the 640 faces can be the start, and what you choose reaches the match, the card and nobody else',()=>{
- const r=J(`const bad=[];for(let i=0;i<640;i++){const k=K.lookOf(i);if(!/^#[0-9a-f]{6}$/i.test(k.sk)||!/^#[0-9a-f]{6}$/i.test(k.hr)||!/^#/.test(k.ey)||!(k.bd>=0&&k.bd<7)||!(k.st==='x'||k.st==='b'||HRS[k.st]||'dtr'.includes(k.st))||Object.values(k.s).some(v=>!isFinite(v)))bad.push(i)}
+ const r=J(`const bad=[];for(let i=0;i<640;i++){const k=K.lookOf(i);if(!/^#[0-9a-f]{6}$/i.test(k.sk)||!/^#[0-9a-f]{6}$/i.test(k.hr)||!/^#/.test(k.ey)||!(k.bd>=0&&k.bd<7)||!/^[a-z]$/i.test(k.st)||!RBHK.includes(rbMan({id:i,side:0,slot:5},{...k,id:i}).h)||Object.values(k.s).some(v=>!isFinite(v)))bad.push(i)}
  const w=born(5,1),k={...K.lookOf(3),st:'o',sk:'#7e4d33',cm:200,kg:98,ft:'L',h:1.08,w:1.1,m:1.11,bc:'#e8304f',ls:'#111318',gl:'#14161b',cel:2},m=w.pl[w.me];m.lk=k;m.pic='data:x';K.load([w.my]);const id=5000+w.me,p={id,slot:9,side:0},F=g3LookOf(p),B=g3Build({id}),o=Object.keys(P).filter(i=>P[i].cust).length,F2=g3LookOf({id:3,slot:9});
  const two=g3LookOf({id,slot:9}),again=two.id===F.id&&two.sid===F.sid;P[id].cust={...k,s:{...k.s,jaw:.9}};const shaped=g3LookOf({id,slot:9});P[id].cust={...k,hr:'#2f6fd0'};const dyed=g3LookOf({id,slot:9});
  const pal=custPal(p,Array.from({length:16},()=>[0,0,0])),h=card(P[id]);CR.unload();return{bad,st:F.st,sk:F.sk,h:B.height,o,cu:F.id>=9000,nc:F2.id<700,again,shape:shaped.id===F.id&&shaped.sid!==F.sid,dye:dyed.id!==F.id,boot:pal[8][0]>.8,sl:pal[13][1],pic:h.includes('data:x'),left:P.length}`);

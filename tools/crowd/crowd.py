@@ -96,7 +96,7 @@ if __name__=='__main__':
   for _ in range(6):
     b=cv2.blur(x,(5,5));kb=cv2.blur(k,(5,5));new=(k<.5)&(kb>0);x[new]=(b/np.maximum(kb,1e-6)[...,None])[new];k[new]=1
   im=(np.clip(np.dstack([x,al]),0,1)*255).astype(np.uint8);np.save('atlas.npy',im)
-  from PIL import Image;Image.fromarray(im,'RGBA').save('fans.webp',quality=86,method=6,exact=True,alpha_quality=80);import os;print(os.path.getsize('fans.webp')//1024,'KB')
+  from PIL import Image;Image.fromarray(im,'RGBA').save('fans2.webp',quality=86,method=6,exact=True,alpha_quality=80);import os;print(os.path.getsize('fans2.webp')//1024,'KB')
   # preview with colours
   R=np.random.default_rng(5);f=im.astype(float)/255;pv=np.zeros(f.shape[:2]+(3,));sc=[(.95,.75,.62),(.36,.22,.16),(.93,.76,.66),(.9,.7,.6),(.42,.27,.2),(.8,.58,.44),(.92,.74,.64),(.88,.68,.52)];cl=[(.05,.6,.35),(.9,.75,.15),(.85,.87,.9),(.05,.6,.35),(.16,.2,.32),(.05,.6,.35),(.6,.2,.25),(.3,.35,.42)]
   for r in range(12):
