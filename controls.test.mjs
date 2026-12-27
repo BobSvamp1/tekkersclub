@@ -79,3 +79,17 @@ test('a new camera glides or cuts, it never jerks: changing height, zoom and who
   VW.v='std';won=0;for(let i=0;i<300;i++)camStep(16);const me=pl(0,9);me.x=.9;me.y=.95;M.ball.x=.2;M.ball.y=.3;M.ctl={...window.pad(),lock:me.id,me};M.over=0;M.rep=null;M.intro=null;M.preIntro=0;E.dead=null;for(let i=0;i<300;i++)camStep(16);let q=[M.cam.x,M.cam.y],j=0;const st=()=>{camStep(16);j=Math.max(j,Math.hypot(M.cam.x-q[0],M.cam.y-q[1]));q=[M.cam.x,M.cam.y]};CAMK=1;for(let i=0;i<200;i++)st();const a=q.slice();CAMK=0;for(let i=0;i<200;i++)st();out.f=[+j.toFixed(1),Math.round(Math.hypot(a[0]-q[0],a[1]-q[1]))];return JSON.stringify(out)})()`),m=JSON.stringify(r);console.log(m);
  assert.ok(r.e[0]===38&&r.e[1]<4&&r.e[2]>=60&&r.e[3]<50,m);assert.ok(r.f[1]>25&&r.f[0]<r.f[1]*.16,m);
 });
+
+test('the ball stays with somebody: fewer passes, fewer headers, more time on the ball, and still goals',()=>{
+ const c=client(),r=J(c,`(()=>{let n=0,loose=0,pass=0,ch=0,hold=[],g=0,sh=0;for(let z=0;z<6;z++){window.setup(900+z,78,78);M.min=0;const E=M.e2;let lk=null,own=null,os=0,ls=null,lsh=null;for(let i=0;i<60*400&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();e2Tick(1000/60,i*16.67);if(E.shot&&E.shot!==lsh){lsh=E.shot;sh++}if(E.dead){own=null;ls=null;continue}n++;const o=E.own;if(!o)loose++;if(o!==own){if(own&&own.slot)hold.push((i-os)/60);own=o;os=i}if(o){if(ls!=null&&ls!==o.side)ch++;ls=o.side}if(E.kick&&E.kick!==lk){lk=E.kick;if(lk.k==='pass')pass++}}g+=M.g[0]+M.g[1]}hold.sort((a,b)=>a-b);const T=n/3600;return JSON.stringify({pass:+(pass/T).toFixed(1),ch:+(ch/T).toFixed(1),loose:+(loose/n).toFixed(2),hold:+hold[hold.length>>1].toFixed(2),g,sh})})()`),m=JSON.stringify(r);console.log(m);
+ assert.ok(r.pass<27&&r.pass>12&&r.loose<.46&&r.hold>.65&&r.ch<8.5&&r.sh>24&&r.g>=3,m);
+});
+test('a longer match runs the clock slower, never against a friend',()=>{
+ const c=client(),r=J(c,`(()=>{const out=[];for(const[v,on]of[[4,0],[10,0],[10,'host']]){MLEN.v=v;window.setup(5);M.ctl=window.pad();M.on=on||undefined;const E=M.e2;E.dead=null;E.own=pl(0,5);E.mt=20;M.min=20;if(on){M.ctl2=window.pad();LV={ev:[],buf:[],seq:0,peer:1,role:0,with:'x'}}for(let i=0;i<30;i++)e2Tick(1000/60,i*16.7);out.push(E.mt-20);LV=null}return JSON.stringify(out)})()`);
+ assert.ok(Math.abs(r[0]/r[1]-2.5)<.05&&Math.abs(r[0]-r[2])<.02,JSON.stringify(r));
+});
+
+test('the referee keeps out of the way of the ball and the players',()=>{
+ const c=client(),r=J(c,`(()=>{let n=0,ball=0,man=0,sp=0,far=0;for(let z=0;z<4;z++){window.setup(500+z,78,78);M.ref=M.ref||{x:.6,y:.5};const E=M.e2;M.ref.e={x:44,y:60,vx:0,vy:0};M.ref.force=null;for(let i=0;i<60*60&&!M.over;i++){e2Tick(1000/60,i*16.7);if(E.dead||E.dead===undefined)continue;const e=M.ref.e;if(M.ref.force||i<120)continue;n++;const d=Math.hypot(e.x-E.ball.x,e.y-E.ball.y);if(d<2)ball++;if(d>34)far++;let m=9;for(const p of M.pl)if(!p.gone&&p.slot)m=Math.min(m,Math.hypot(e.x-p.e.x,e.y-p.e.y));if(m<.9)man++;sp=Math.max(sp,Math.hypot(e.vx,e.vy))}}return JSON.stringify({n,ball:+(ball/n).toFixed(4),man:+(man/n).toFixed(4),far:+(far/n).toFixed(3),sp:+sp.toFixed(1)})})()`),m=JSON.stringify(r);console.log(m);
+ assert.ok(r.n>4000&&r.ball<.012&&r.man<.012&&r.far<.1&&r.sp<8,m);
+});

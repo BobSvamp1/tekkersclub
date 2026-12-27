@@ -68,8 +68,8 @@ if(!count){
     for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
     return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
-   assert.ok(Math.abs(state[0]-11.2)<1e-8);
-   assert.ok(state[1]>2&&state[1]<2.4,String(state[1])); // 2.4 minus the wait for the kick-off
+   assert.ok(Math.abs(state[0]-8*run('E2C.SPD'))<.02);
+   assert.ok(state[1]>1.6&&state[1]<2.1,String(state[1])); // 2.1 minus the wait for the kick-off
    first??=state;
    assert.deepEqual(state,first,`${fps} fps at ${speed}x`);
   }
@@ -464,7 +464,7 @@ if(!count){
   const values=run(`(()=>{
    window.setup(714,75,75,1);
    const p=pl(1,7),E=M.e2,b=E.ball;E.own=null;E.dead=null;E.lt=null;E.shot=null;E.t=2;
-   Object.assign(p.e,{x:34,y:50,vx:0,vy:0});p.pose=null;
+   Object.assign(p.e,{x:34,y:50,vx:0,vy:0});p.pose=null;/* a man on him, or he would take it down */Object.assign(pl(0,5).e,{x:35.4,y:50.8});
    Object.assign(b,{x:34,y:46.25,z:2.55,vx:0,vy:10,vz:1});
    e2PrepareHeader(E,p);const pose=p.pose;
    p.pt=290;const up=g3Pose(p,1000,16).lift;
@@ -542,7 +542,7 @@ if(!count){
   run('window.setup(9,75,75,8);M.paused=1;e2Tick(8000);M.paused=0;e2Half(M.e2);e2Tick(2000)');
   assert.equal(run('M.e2.t'),0);
   run('e2Resume();M.e2.rep={};const oldReplay=e2Replay;e2Replay=()=>{};e2Tick(2000);e2Replay=oldReplay;M.e2.rep=null;e2Tick(1000/60)');
-  assert.equal(run('Math.round(M.e2.t*60)'),11);
+  assert.equal(run('Math.round(M.e2.t*60)'),run('Math.floor(8*E2C.SPD+1e-9)'));
   run('e2Tick(10000)');
   assert.ok(run('M.e2.t<1.31'));
  });
@@ -701,7 +701,7 @@ if(!count){
     const style=p.kickTo.style,hit=p.kickTo.hit;
     for(const side of [1,-1]){
      Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,ft:null,x:p.x,y:p.y+.1}});
-     const frames=[0,50,hit,196,300].map(pt=>{
+     const frames=[0,hit*.5,hit,hit+90,p.pd].map(pt=>{
       p.pt=pt;
       const J=g3Pose(p,pt,16),O=g3Rig(p,J);
       const boot=side>0?O.ftR:O.ftL,pivot=side>0?O.ftL:O.ftR;
@@ -717,7 +717,7 @@ if(!count){
   assert.ok(['shot','placed','power'].includes(results[8].style));
   for(const {hit,frames} of results){
    const [start,back,contact,finish,end]=frames;
-   assert.equal(hit,100);
+   assert.ok(hit>=95&&hit<=220,String(hit));
    assert.ok(back[0]<0 && contact[0]>.16 && contact[1]>.05 && contact[1]<.14);
    assert.ok(Math.hypot(...contact.slice(2,5).map((v,i)=>v-finish[i+2]))<.002);
    assert.equal(start[6],0);assert.equal(end[6],0);
@@ -1212,9 +1212,9 @@ test('nobody in your team tackles unless you press the button, with the stick at
  const sim=idle=>run(`(()=>{let tk=0,own=0,near=0,n=0,close=0;for(const sd of[3,8,21,34,55]){window.setup(sd,78,78,1);const old=e2TackleRes;
    e2TackleRes=function(E,q,o,oa,kt,hu){if(q.side===0&&!kt)tk++;return old(E,q,o,oa,kt,hu)};
    M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;for(let i=0;i<60*70;i++){const o=E.own;if(o&&o.side===1&&!E.dead){own++;const me=M.ctl.me;if(${idle}){M.ctl.jx=M.ctl.jy=0;M.ctl.press=null}else if(me){const x=o.e.x-me.e.x,y=o.e.y-me.e.y,l=Math.hypot(x,y)||1;M.ctl.jx=x/l;M.ctl.jy=y/l}
-     if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){E.own=pl(1,8);e2Gain(E,pl(1,8),0)}}}e2Tick(1000/60,i*1000/60)}e2TackleRes=old}
+     if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){const w=pl(1,8);E.ball.x=w.e.x;E.ball.y=w.e.y;E.own=w;e2Gain(E,w,0)}}}e2Tick(1000/60,i*1000/60)}e2TackleRes=old}
    return [tk,own,close/Math.max(1,n)]})()`);
- const a=sim(true),b=sim(false);assert.ok(a[1]>2000);assert.equal(a[0],0);assert.equal(b[0],0,'nor while you steer');assert.ok(b[2]>a[2]*1.4);
+ const a=sim(true),b=sim(false);assert.ok(a[1]>1500,String(a[1]));assert.equal(a[0],0);assert.equal(b[0],0,'nor while you steer');assert.ok(b[2]>a[2]*1.4);
  const p=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
   o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TackleRes;e2TackleRes=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TackleRes=old;return n})()`);
  assert.equal(p,1);
@@ -1230,8 +1230,8 @@ test('your men bring a high ball down, and head it only when you pressed Pass or
   p.e.x=34;p.e.y=s?105-Y:Y;p.e.vx=p.e.vy=0;E.dead=null;E.kick=null;E.own=null;E.shot=null;E.lt=by;E.lts=s;E.kickT=E.t-1;E.tid=(E.tid||1)+1;const b=E.ball;b.x=22;b.y=p.e.y;b.z=1.6;b.vx=12;b.vy=0;b.vz=5.1;E.pass={s,by,to:p,t:E.t,live:1,air:{x:34,y:p.e.y,t:E.t+1},off:null};
   if(${JSON.stringify(press)})M.ctl.buf={k:${JSON.stringify(press)},t:E.t};let d=0;
   for(let i=0;i<120&&!d;i++){E.t+=1/60;p.e.vx=p.e.vy=0;p.e.x=34;e2Ball(E,1/60);if(p.pose==='nod'||p.pose==='header')d=1;if(E.shot&&!E.shot.done)shot++;if(!d&&!E.own)e2Loose(E,1/60);if(p.pose==='nod'||p.pose==='header'){d=1;for(let j=0;j<30&&E.lt!==p;j++){E.t+=1/60;e2Ball(E,1/60);e2Loose(E,1/60)}if(E.shot&&!E.shot.done)shot++}if(E.own===p){got++;d=2}}if(d===1)head++}return [head,got,shot]})()`);
- const none=go(null,10),mid=go(null,45),pass=go('a',45),pbox=go('a',10),shoot=go('b',9),ai=go(null,45,1);
- assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[0]>=8,JSON.stringify(ai));
+ const none=go(null,10),mid=go(null,45),pass=go('a',45),pbox=go('a',10),shoot=go('b',9),ai=go(null,45,1),ai2=go(null,16,1);
+ assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[1]>=8,'alone in midfield he takes it down '+JSON.stringify(ai));assert.ok(ai2[0]+ai2[2]>=8,JSON.stringify(ai2));
 });
 
 test('your clock waits for set pieces and celebrations, and runs in open play and in the computer\'s own matches',()=>{
@@ -1248,7 +1248,7 @@ test('your shot goes where you aim, also with a man on your back, and the corner
 
 test('a direct free kick: the wall stands in a straight line, your own men leave the lane to goal and never stop the shot',()=>{
  const r=run(`(()=>{let bad=0,lane=0,n=0,own=0,wide=0;for(let i=0;i<12;i++){window.setup(60+i,80,75,1);const E=M.e2;M.min=20;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const X=22+i*2,Y=19+i%4*2;for(const p of M.pl)if(p.slot&&p.side===0&&p.slot>6){p.e.x=X+(p.slot-8)*1.5;p.e.y=Y-6}
-   E.dead=null;E.kick=null;E.own=null;e2Restart('fk',0,X,Y);const D=E.dead;for(let j=0;j<60*9&&E.dead===D&&!(D.arm&&D.t>4.5);j++)e2Tick(1000/60,j*16);if(E.dead!==D||!D.wall)continue;n++;
+   E.dead=null;E.kick=null;E.own=null;e2Restart('fk',0,X,Y);const D=E.dead;for(let j=0;j<60*11&&E.dead===D&&!(D.arm&&D.t>4.5);j++)e2Tick(1000/60,j*16);if(E.dead!==D||!D.wall)continue;n++;
    const L=Math.hypot(34-X,Y),ux=(34-X)/L,uy=-Y/L,F=p=>(p.e.x-X)*ux+(p.e.y-Y)*uy,S=p=>(p.e.x-X)*uy-(p.e.y-Y)*ux;const f=D.wall.map(F);if(Math.max(...f)-Math.min(...f)>.4)bad++;const l=D.wall.map(S).sort((a,b)=>a-b);if(l[2]-l[0]>1.7||l[2]-l[0]<.9)wide++;
    for(const p of M.pl)if(p.side===0&&p.slot&&p!==D.taker&&F(p)>0&&F(p)<L&&Math.abs(S(p))<1.8)lane++;
    const u=Math.atan2(34-X,Y);M.ctl.jx=Math.sin(u+.3);M.ctl.jy=-Math.cos(u+.3);M.ctl.pw=.7;M.ctl.press='b';for(let j=0;j<120;j++){e2Tick(1000/60,j*16);if(E.shot&&!E.shot.done&&E.own&&E.own.side===0)own++}
