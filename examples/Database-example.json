@@ -1,0 +1,224 @@
+{
+  "format": "tekkers-database",
+  "version": 1,
+  "id": "db-example-1",
+  "name": "Northern lights example",
+  "rev": 1,
+  "base": "official",
+  "countries": [
+    {
+      "id": "n5",
+      "name": "Sweden",
+      "league": "Norrsken",
+      "divisions": [
+        {
+          "id": "n5d1",
+          "name": "Aurora"
+        },
+        {
+          "id": "n5d2",
+          "name": "Polar"
+        },
+        {
+          "id": "n5d3",
+          "name": "Fjord"
+        }
+      ]
+    }
+  ],
+  "clubs": [
+    {
+      "id": "c121",
+      "name": "Fjällglim IF",
+      "short": "FJG",
+      "color1": "#0f4c4a",
+      "color2": "#f4b942",
+      "strength": 71,
+      "formation": "433"
+    },
+    {
+      "id": "c122",
+      "name": "Nattlyktan SK",
+      "short": "NLY",
+      "color1": "#3b1f4b",
+      "color2": "#f2a03d",
+      "strength": 68,
+      "formation": "442"
+    },
+    {
+      "id": "c123",
+      "name": "Älvdimma BK",
+      "short": "ÄLV",
+      "color1": "#c8432f",
+      "color2": "#f7efe2"
+    }
+  ],
+  "players": [
+    {
+      "id": "p2401",
+      "first": "Sixten",
+      "last": "Frostmo",
+      "look": {
+        "skin": "#f1cfb4",
+        "hair": "side-swept",
+        "hairColor": "#c9a063",
+        "beard": "none",
+        "eyes": "#5b86a8",
+        "height": 194,
+        "weight": 88,
+        "gloves": "none"
+      }
+    },
+    {
+      "id": "p10001",
+      "club": "c121",
+      "first": "Jaro",
+      "last": "Lindvik",
+      "nation": "Sweden",
+      "position": "ST",
+      "age": 22,
+      "overall": 76,
+      "potential": 86,
+      "stats": [
+        88,
+        77,
+        64,
+        82,
+        31,
+        73
+      ],
+      "contract": 3,
+      "foot": "R",
+      "look": {
+        "skin": "#42291d",
+        "hair": "shaved",
+        "beard": "none",
+        "eyes": "#3a2414",
+        "height": 169,
+        "weight": 71,
+        "boots": "#e8ff3a",
+        "sleeves": "short",
+        "gloves": "none",
+        "celebration": "knee-slide",
+        "shape": {
+          "fullness": -0.3,
+          "jaw": 0.4,
+          "cheekbones": 0.5
+        }
+      }
+    },
+    {
+      "id": "p10002",
+      "club": "c121",
+      "first": "Malte",
+      "last": "Bergfors",
+      "nation": "Norway",
+      "position": "CB",
+      "age": 29,
+      "overall": 74,
+      "potential": 75,
+      "stats": [
+        58,
+        41,
+        62,
+        55,
+        78,
+        82
+      ],
+      "contract": 3,
+      "foot": "L",
+      "look": {
+        "skin": "#e8bd9c",
+        "hair": "swept-back",
+        "hairColor": "#5a3420",
+        "beard": "full",
+        "beardThickness": 90,
+        "eyes": "#6b7f5a",
+        "brows": 75,
+        "height": 196,
+        "weight": 94,
+        "boots": "#111318",
+        "sleeves": "long",
+        "celebration": "fist-pumps",
+        "shape": {
+          "fullness": 0.4,
+          "jaw": 0.8,
+          "browHeight": -0.4,
+          "noseWidth": 0.5
+        }
+      }
+    },
+    {
+      "id": "p10003",
+      "club": "c122",
+      "first": "Ilyas",
+      "last": "Sandsjö",
+      "nation": "Morocco",
+      "position": "CAM",
+      "age": 18,
+      "overall": 69,
+      "potential": 89,
+      "stats": [
+        74,
+        68,
+        76,
+        79,
+        38,
+        55
+      ],
+      "contract": 3,
+      "foot": "B",
+      "look": {
+        "skin": "#a8714b",
+        "hair": "curls",
+        "hairColor": "#17120f",
+        "beard": "stubble",
+        "beardThickness": 35,
+        "eyes": "#3a2414",
+        "height": 177,
+        "weight": 68,
+        "boots": "#ff4fa3",
+        "sleeves": "white",
+        "celebration": "aeroplane",
+        "shape": {
+          "noseBridge": 0.3,
+          "upperLip": 0.4
+        }
+      }
+    },
+    {
+      "id": "p10004",
+      "club": "c123",
+      "first": "Teo",
+      "last": "Vinterqvist",
+      "nation": "Sweden",
+      "position": "GK",
+      "age": 33,
+      "overall": 72,
+      "potential": 72,
+      "stats": [
+        73,
+        71,
+        66,
+        74,
+        48,
+        75
+      ],
+      "contract": 1,
+      "foot": "R",
+      "look": {
+        "skin": "#d9a679",
+        "hair": "buzz-fade",
+        "hairColor": "#8a8f98",
+        "beard": "goatee",
+        "height": 190,
+        "weight": 85,
+        "boots": "#f2f2f2",
+        "celebration": "any"
+      }
+    }
+  ],
+  "remove": [
+    "p2420"
+  ]
+}
