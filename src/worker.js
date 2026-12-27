@@ -504,6 +504,8 @@ export class Store extends DurableObject {
     }
     if (route === "PUT career") {
       if (this.limited(u.id, "career", 60, 6e4)) return json({ error: "slow_down" }, 429);
+      /* a career with a custom database stays on the player's own device. The game never sends one; should it happen all the same, it is not kept */
+      if (isObj(b.data) && (b.data.db || b.data.dbx)) return json({ error: "local_only" }, 400);
       if (!isObj(b.data)) { if (b.data !== null) return json({ error: "bad_save" }, 400); this.sql.exec("DELETE FROM careers WHERE uid=?", u.id); return json({ ok: 1 }); }
       const data = JSON.stringify(b.data), at = Math.min(Date.now() + 864e5, Number(b.at) || 0), cur = this.one("SELECT at FROM careers WHERE uid=?", u.id);
       if (data.length > 900_000) return json({ error: "too_large" }, 413);
