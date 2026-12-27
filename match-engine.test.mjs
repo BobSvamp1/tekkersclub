@@ -193,7 +193,7 @@ if(!count){
     for(const slot of[0,7])for(const pose of['ready','spread','hold','punch','tip','catchHigh','scoop','lunge','stagger','barge','trap','chest','thigh','kick','clap','appeal','rue','dejected','cheer','body','skill','drag','fist'])for(const vr of pose==='lunge'?[0,1,2,3,4]:pose==='stagger'?[0,1,2,3]:[0])for(const sp of[0,4])for(const z of[0,.4])for(const side of[-1,1]){
      window.__vr=vr;const p=pl(1,slot);Object.assign(p,{x:.5,y:.4,vx:0,vy:sp/105000,pose:null,g3:null,dd:side,kickTo:pose==='kick'?{x:.5,y:.6,style:side>0?'power':'short',hit:105}:null});M.ball.z=z;let t=1000;
      const step=()=>{p.y+=p.vy*16;M.ball.x=.5+side*.012;M.ball.y=p.y+.008;t+=16;const J=g3Pose(p,t,16),O=g3Rig(p,J),h=O.head[13]-O.shorts[13];if(J.mv)seen[J.mv.key]=1;
-      if(!(h>.30)||!(Math.abs(J.lean)<1.4)||!(Math.abs(J.drop)<.9)||!(O.shorts[13]<2.1))bad.push([lib,slot,pose,vr,sp,side,p.pt|0,h.toFixed(2),J.lean.toFixed(2),J.drop.toFixed(2)].join(' '))};
+      if(!(h>(pose==='scoop'&&lib?-.2:.30))||!(Math.abs(J.lean)<1.4)||!(Math.abs(J.drop)<.9)||!(O.shorts[13]<2.1))bad.push([lib,slot,pose,vr,sp,side,p.pt|0,h.toFixed(2),J.lean.toFixed(2),J.drop.toFixed(2)].join(' '))};
      for(let i=0;i<14;i++)step();p.pose=pose;p.pt=0;p.pd=pose==='kick'?340:700;for(;p.pt<p.pd;p.pt+=16)step();p.pose=null;for(let i=0;i<14;i++)step()}}
    window.__vr=null;MVLIB=null;return{bad:bad.slice(0,12),n:bad.length,seen:Object.keys(seen)}})()`);
   assert.equal(r.n,0,JSON.stringify(r.bad));for(const k of['tk0','tk1','tk2','tk4','gkr','gkpunch','gktip','gkspread'])assert.ok(r.seen.includes(k),k+' '+r.seen);
@@ -510,7 +510,7 @@ if(!count){
 
 
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<348*1024);
+  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<400*1024);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
@@ -1406,4 +1406,16 @@ test('the match waits for the players, asks again for a file that did not come, 
    o.push(menOk(0),menOk(100),N.length);o.push(menOk(900),N.at(-1));g.rb.bad=6;menOk(1000);o.push(N.at(-1));g.rb.ok=1;o.push(menOk(1100),N.at(-1),menOk(1200),n);
    M.on='host';const g2=M.g3={cv:{parentElement:stg},rb:null};o.push(menOk(0));M.on=null;/* it cannot be drawn: twice more from the start, then the note with the button */M.menN=0;for(let i=0;i<3;i++){M.g3={cv:{parentElement:stg},rbErr:'x'};menOk(0);o.push(N.at(-1))}[rbPrep,g3Note,g3Start,g3Free]=s0;M.g3=null;return o})()`);
   assert.deepEqual([...r],[false,false,0,false,1,3,true,0,true,5,true,'start','start',2]);
+});
+
+test('tackles, falls, headers and the keeper\'s hands play the recordings, and the ball leaves the glove that throws it',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out={};
+  for(const[pose,slot,D,vr]of[['slide',7,900,0],['fall',7,1900,'trip'],['header',7,720,0],['nod',7,360,0],['chest',7,420,0],['scoop',0,700,0],['catchHigh',0,800,0],['throw',0,880,0],['punt',0,1000,0]])for(const side of[0,1])for(const dd of[-1,1]){window.setup(820,75,75,1);window.__vr=vr;const p=pl(side,slot);Object.assign(p,{x:.5,y:.4,vx:0,vy:0,pose:null,g3:null,dd,kickTo:{x:.5,y:.6,style:'short',hit:383}});let t=1000,last=null,jump=0,up=0,low=9,end=0,one='';
+   const step=()=>{t+=16;const O=g3Rig(p,g3Pose(p,t,16));for(const k in O)for(const v of O[k])if(!Number.isFinite(v))throw Error('nan '+pose);const m=p._jm||null,H=[O.head[12],O.head[13],O.head[14]];if(last)jump=Math.max(jump,Math.hypot(H[0]-last[0],H[1]-last[1],H[2]-last[2]));last=H;low=Math.min(low,O.shorts[13]);end=O.head[13]};
+   for(let i=0;i<14;i++)step();p.pose=pose;p.pt=0;p.pd=D;for(;p.pt<D;p.pt+=16){step();const o=g3Pose(p,t,0).mv;up=Math.max(up,o.up);one=o.one||one}p.pose=null;for(let i=0;i<40;i++)step();out[pose+side+dd]=[+jump.toFixed(2),up,+low.toFixed(2),+end.toFixed(2),one]}
+  window.__vr=null;MVLIB=null;return JSON.stringify(out)})()`)),m=JSON.stringify(r);
+ for(const k in r){assert.ok(r[k][0]<.42,k+m);assert.equal(r[k][1],1,k+m);assert.ok(r[k][3]>1.4,k+m)}
+ for(const k of['slide01','fall01'])assert.ok(r[k][2]<.45,k+m);
+ assert.equal(r.throw01[4],'hnR');
 });
