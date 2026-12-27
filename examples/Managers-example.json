@@ -1,0 +1,52 @@
+{
+  "format": "tekkers-database",
+  "version": 2,
+  "name": "Managers",
+  "base": "official",
+  "managers": [
+    {
+      "id": "m1",
+      "first": "Torbjörn",
+      "last": "Ahlmark",
+      "nation": "Sweden",
+      "born": "1971-05-03",
+      "club": "c121",
+      "contract": 2,
+      "previous": [
+        { "name": "Ljungby BK", "from": 2009, "to": 2014 },
+        { "club": "c125", "name": "Kaleva SC", "from": 2014, "to": 2021 }
+      ],
+      "formation": "3-4-3",
+      "alternatives": ["4-3-3"],
+      "experience": 17,
+      "estimated": ["contract"],
+      "sources": ["https://example.org/managers/ahlmark"],
+      "checked": "2026-12-27",
+      "reputation": 74,
+      "style": {
+        "attacking": 78,
+        "possession": 66,
+        "pressing": 88,
+        "line": 80,
+        "youth": 82,
+        "rotation": 70,
+        "patience": 35,
+        "flexibility": 40,
+        "discipline": 84
+      }
+    },
+    {
+      "id": "m2",
+      "first": "Ettore",
+      "last": "Bassani",
+      "nation": "Italy",
+      "age": 61,
+      "previous": ["Virtus Collina"],
+      "formation": "5-3-2",
+      "experience": 27,
+      "reputation": 83,
+      "style": { "attacking": 22, "line": 20, "youth": 18, "patience": 80 }
+    },
+    { "id": "m3", "last": "Lindqvist", "club": "c122" }
+  ]
+}

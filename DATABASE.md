@@ -21,6 +21,7 @@ Tekkers Club ships only with its own made-up clubs, leagues and players. People 
 | `examples/Kitpack-example.zip` | Shirt pictures, a sponsor and `kits.json`, without a manifest |
 | `examples/Complete-example.zip` | The database and all pictures in one file |
 | `examples/Exported-by-the-game.zip` | The same thing after import, written by the game itself: a whole database with all 150 clubs |
+| `examples/Managers-example.json` | Short database with three managers: one with everything, one without a club, one with nothing but a name and a club |
 | `examples/kit-template.png` | Where things end up on the shirt |
 | `examples/old/` | The same kind of files in version 1, for testing the conversion |
 
@@ -56,6 +57,11 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
       "stats": [54, 35, 59, 47, 75, 72], "face": 396, "contract": 2, "foot": "L",
       "look": { "hair": "buzz-fade", "height": 188, "weight": 82 } }
   ],
+  "managers": [
+    { "id": "m1", "first": "Torbjörn", "last": "Ahlmark", "nation": "Sweden", "born": "1971-05-03",
+      "club": "c121", "contract": 2, "formation": "3-4-3", "experience": 17, "reputation": 74,
+      "style": { "attacking": 78, "pressing": 88, "youth": 82 } }
+  ],
   "assets": {
     "068f8d82c820542ea2a98aa2dbd1f047": { "type": "image/webp", "data": "base64…" }
   },
@@ -63,7 +69,7 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
 }
 ```
 
-`id`, `rev`, `created`, `updated`, `assets` and `checksum` may be left out.
+`id`, `rev`, `created`, `updated`, `managers`, `assets` and `checksum` may be left out.
 
 The smallest database is one country with one division of four clubs with 16 players each. The largest has 24 countries, 400 clubs and 9,000 players. The official database has five countries with three divisions of ten clubs, and that is only an example of a shape.
 
@@ -74,6 +80,7 @@ With `"base": "official"` the file is laid over the game's own world.
 - A country, division, club or player whose `id` is in the official world is changed, and only in the fields that are written.
 - Anything with a new `id` is added and needs all required fields. That goes for countries, divisions, clubs and players. A new division is written last in its country.
 - `"remove": ["p2420", "c130", "n5d3", "n1"]` takes things out: players, clubs, divisions or countries. A country takes its divisions along, a division its clubs, and a club its players.
+- `managers` works the same as in a whole file. The official world has none of its own, so a short file only lists the ones you want. All other clubs get somebody made up.
 - `promoted` and `meetings` are worked out again from the new numbers of clubs, unless they are in the file.
 - A new `overall` without `stats` moves the player's attributes by the same amount.
 
@@ -138,6 +145,81 @@ Ids in the official world: countries `n1` England, `n2` Spain, `n3` Italy, `n4` 
 | `look` | See below. May be left out |
 
 Fields that are not listed are ignored and do not survive an import.
+
+### Managers
+
+The whole list may be left out, and so may any club: a club without a manager in the file gets one made up by the game when a career starts. Only `id` and `last` are required.
+
+**Facts.** Things that can be looked up.
+
+| Field | Rule | Left out |
+|---|---|---|
+| `id` | `m` and 1 to 6 digits, not starting with 0. Never reuse one for somebody else | Required |
+| `first`, `last` | Up to 18 and 22 characters | `last` is required |
+| `born` | `1971-05-03`, `1971-05` or `1971`. 25 to 85 years old | `age` is used |
+| `age` | 25 to 85, a whole number. Not used if there is a `born` | 50 |
+| `nation` | A name from the list below | Not shown |
+| `club` | Id of a club. One manager per club | He has no club, and clubs can hire him |
+| `contract` | Seasons left, 0 to 8. 0: it runs out this season | 1 to 3, the game decides |
+| `previous` | Up to 20 clubs, oldest first: `{ "name": "Ljungby BK", "from": 2009, "to": 2014 }`, `{ "club": "c125", "from": 2014, "to": 2021 }` for a club in the database, or only a name in quotes. Years may be left out | Empty |
+| `formation` | The one he prefers, such as `"4-2-3-1"`. The numbers must add up to 10 | One that goes with his style |
+| `alternatives` | Up to five more | None |
+| `experience` | Years as a manager, 0 to 60 | His age minus 42 |
+
+**Estimates.** Nobody can look these up. They are somebody's judgement, and the game and the editor always show them as that.
+
+| Field | 0 | 100 | What it does in the game |
+|---|---|---|---|
+| `style.attacking` | Defensive | Attacking | How far forward the side plays, and how many goals there are in its matches |
+| `style.possession` | Direct football | Keeps the ball | Short or long passes, and which players he likes |
+| `style.pressing` | Sits back | Presses high | How high up, and with how many, his side goes after the ball. Pressing makes them tired |
+| `style.line` | Deep | High | Where the back four stands |
+| `style.youth` | Trusts experience | Trusts the young | Up to a point and a half of rating for or against anybody up to 21, and the other way for those over 30 |
+| `style.rotation` | Same eleven | Changes the eleven | How often men who have played a lot are rested, you too |
+| `style.patience` | Acts on bad form | Waits | How much bad form counts when he picks the team, and how fast you lose his trust |
+| `style.flexibility` | One way to play | Adapts | Whether he picks the formation after the squad, how much he cares about types of players, and whether he changes during a match |
+| `style.discipline` | Easy-going | Demanding | What a red card costs you, and how much it means that you do what he asked for |
+| `reputation` | 1 | 99 | His standing, on the same scale as `strength` for clubs. It decides who wants to hire him, and changes with his results |
+
+`style` may hold any of the nine. Those that are missing become 50, which is neither. Without any `style` the game gives him one, always the same for the same `id`. `reputation` left out: the strength of his club, or 60.
+
+**Saying what is what.** The game reads these and keeps them, and they change nothing in a career.
+
+| Field | Rule |
+|---|---|
+| `estimated` | Names of the facts above that are a guess, such as `["contract", "formation"]`. The editor marks them |
+| `sources` | Up to six links or texts that say where the facts come from |
+| `checked` | The day they were looked up, `2026-12-27` |
+
+A manager with everything, one without a club, and the shortest one possible:
+
+```json
+"managers": [
+  { "id": "m1", "first": "Torbjörn", "last": "Ahlmark", "nation": "Sweden", "born": "1971-05-03",
+    "club": "c121", "contract": 2,
+    "previous": [ { "name": "Ljungby BK", "from": 2009, "to": 2014 },
+                  { "club": "c125", "name": "Kaleva SC", "from": 2014, "to": 2021 } ],
+    "formation": "3-4-3", "alternatives": ["4-3-3"], "experience": 17,
+    "estimated": ["contract"],
+    "sources": ["https://example.org/managers/ahlmark"], "checked": "2026-12-27",
+    "reputation": 74,
+    "style": { "attacking": 78, "possession": 66, "pressing": 88, "line": 80, "youth": 82,
+               "rotation": 70, "patience": 35, "flexibility": 40, "discipline": 84 } },
+  { "id": "m2", "first": "Ettore", "last": "Bassani", "nation": "Italy", "age": 61,
+    "previous": ["Virtus Collina"], "formation": "5-3-2", "experience": 27, "reputation": 83,
+    "style": { "attacking": 22, "line": 20, "youth": 18, "patience": 80 } },
+  { "id": "m3", "last": "Lindqvist", "club": "c122" }
+]
+```
+
+For somebody who collects managers from outside sources:
+
+1. Look up the facts and write where they come from in `sources`. If a fact cannot be found, leave it out. If it is written down as a guess, name it in `estimated`.
+2. Judge the nine values in `style` from how his sides play. Most managers are between 25 and 75. Keep 85 and above, and 15 and below, for the ones known for it.
+3. Set `reputation` next to the clubs: somebody who would be a normal choice for a club with strength 80 has about 80.
+4. Use the ids the clubs have in the database. A club can only be given one manager.
+
+The match engine has four formations. A manager's own is kept and shown, and played as the one most like it: 4-3-3 and 4-1-4-1 as 4-3-3, those with four at the back and two forwards as 4-4-2, the others with four at the back as 4-2-3-1, and all with three or five at the back as 3-5-2. If the manager has a `formation` it goes before the club's.
 
 Nations: Albania, Algeria, Angola, Argentina, Armenia, Australia, Austria, Azerbaijan, Bahrain, Belarus, Belgium, Benin, Bolivia, Bosnia and Herzegovina, Brazil, Bulgaria, Burkina Faso, Burundi, Cameroon, Canada, Cape Verde, Central African Republic, Chad, Chile, China, Colombia, Comoros, Congo, Costa Rica, Croatia, Cuba, Curaçao, Cyprus, Czech Republic, DR Congo, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, England, Equatorial Guinea, Eritrea, Estonia, Ethiopia, Faroe Islands, Finland, France, Gabon, Gambia, Georgia, Germany, Ghana, Greece, Guatemala, Guinea, Guinea-Bissau, Haiti, Honduras, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland, Israel, Italy, Ivory Coast, Jamaica, Japan, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Latvia, Lebanon, Liberia, Libya, Lithuania, Luxembourg, Madagascar, Malaysia, Mali, Malta, Mauritania, Mexico, Moldova, Montenegro, Morocco, Mozambique, Namibia, Netherlands, New Zealand, Niger, Nigeria, North Macedonia, Northern Ireland, Norway, Oman, Palestine, Panama, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Russia, Rwanda, Saudi Arabia, Scotland, Senegal, Serbia, Sierra Leone, Slovakia, Slovenia, Somalia, South Africa, South Korea, Spain, Sudan, Suriname, Sweden, Switzerland, Syria, Tanzania, Thailand, Togo, Trinidad and Tobago, Tunisia, Turkey, Uganda, Ukraine, United Arab Emirates, United States, Uruguay, Uzbekistan, Venezuela, Vietnam, Wales, Zambia, Zimbabwe.
 
@@ -261,6 +343,16 @@ Nothing in the season has a fixed number. It is read out of the database when th
 - **Where you start.** In the lowest division of the country you choose. If that is a strong league you start better, but still below its level.
 - **National teams.** If a small world has fewer than 18 players from a country that takes part, men who belong to no club in the database fill the gaps.
 
+## Managers in a career
+
+One system for everybody, imported or made up. Code: `public/index.html`, block "managers".
+
+- **Your place.** He weighs you against the others with his own eyes: rating, how well you suit his football, your form (his patience), what he thinks of you (`trust`) and how much you have played (his rotation).
+- **A new manager** brings his own formation and starts again with everybody. What your last manager promised in your contract counts for half. There can be more places in your position, or fewer. The home page tells you what changes.
+- **He remembers you.** After eight matches together a manager keeps what he thought of you, for ever. If you meet again, at whatever club, you start from there, and if he liked you he may ask for you.
+- **The market.** Boards sack managers who fall behind. Managers resign, leave when their contract ends, get hired by bigger clubs and retire. Clubs look for a man of about their own standing: someone doing well at a smaller club, someone without a club, or a new name. Reputation follows results each season.
+- **Careers that had already begun** keep the managers they have. What is new about them (the nine values, formation, reputation) is worked out from who they already were, always the same way.
+
 ## What happens to a file that is imported
 
 1. Size, format and version. A newer version than the game knows is turned away. Older versions go through `DBMIG`, one step at a time.
@@ -275,8 +367,8 @@ Nothing in the season has a fixed number. It is read out of the database when th
 
 SHA-256 of JSON with sorted keys. Files in version 1 are checked the way they were counted then.
 
-- `core`: what decides results. Countries in their order, divisions with level, promotion and meetings, whether there is a cup, strength, formations, which club a player belongs to, his age, position, nationality, ratings and contract.
-- `look`: names, flags, colours, faces, looks and badges.
+- `core`: what decides results. Countries in their order, divisions with level, promotion and meetings, whether there is a cup, strength, formations, which club a player belongs to, his age, position, nationality, ratings and contract, and what managers are like.
+- `look`: names, former clubs of managers, flags, colours, faces, looks and badges.
 
 Pictures in packs are not part of either. A player's strong foot is in `core`, because it decides how he shoots.
 
@@ -294,6 +386,7 @@ Nothing of this is uploaded. `cloudOk` stops the career sync for such a career, 
 
 - Looks, portraits and kits are never read by the match engine or the season. Two players can have different packs, or none.
 - Both players need the same `core`. `look` may differ.
+- Managers: what they are like and what happens to them is shared, the names and former clubs of imported ones stay on the device (marks `{m12}` and `{o12}`). What a manager thinks of a player is kept per player, so two friends can stand differently with the same one.
 - `dbSplit(career)` gives `shared` (progress: ids, numbers, and texts where names have become marks such as `{c12}` and `{p345}`) and `local` (names, colours, faces and badges on this device). `dbJoin(shared, local)` puts them together, with your own names or somebody else's.
 - Not done: sending `shared` between two devices.
 
@@ -301,13 +394,17 @@ Nothing of this is uploaded. `cloudOk` stops the career sync for such a career, 
 
 A country has a page called Leagues and cup: number of divisions, clubs in each, how often they meet, how many go up, and whether there is a cup. Countries can be added and removed. Nothing is changed before Save, and the page says which clubs will go. When there are too many clubs the weakest go; when there are too few new ones are made up, with names, badges and squads of their own. The version from before is kept under Earlier versions.
 
+Managers has a page of its own, and each club shows its manager. Facts and estimates are kept apart. What is saved in the form goes through the same check as a file.
+
 ## Later steps
 
-In the editor: colours, kits, stadium names, rivals, strength, attributes, potential, contracts, new players and moving clubs between divisions. Colours, strength, attributes, potential, contracts, new players and the division of a club can already be set in a file. Pictures for stadiums. Play-offs, groups and cups between countries.
+In the editor: colours, kits, stadium names, rivals, strength, attributes, potential, contracts, new players and moving clubs between divisions. Colours, strength, attributes, potential, contracts, new players and the division of a club can already be set in a file. Pictures for stadiums and managers. Play-offs, groups and cups between countries.
 
 ## Versions
 
 A file says which version it is. The game reads its own version and all older ones, and turns away newer ones with a message. When a format changes in a way that older files do not follow, the number goes up by one and a conversion is added to `DBMIG`. New fields that may be left out do not raise the number.
+
+**Managers** came after version 2 and may be left out, so the number is still 2. A game from before them reads the file and ignores the list.
 
 **1 to 2.** Version 1 always had five countries, each with a `slot` from 0 to 4 (England, Spain, Italy, Germany, Sweden), three divisions and ten clubs in each. The conversion sorts the countries by `slot`, takes the flag from it and then drops it, and writes out what the game used to know by itself:
 
