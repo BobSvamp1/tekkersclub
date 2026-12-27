@@ -6948,8 +6948,8 @@ function e2Move(E,dt){
    const w=p.k*2.399,u=E.t*(.30+.05*(p.slot%4));tx+=(Math.sin(u+w)+.5*Math.sin(u*2.3+w*3))*1.15*(1-near*.6);ty+=(Math.cos(u*.83+w*1.7)+.5*Math.sin(u*1.9+w))*1.15*(1-near*.6);
    const k=1-Math.exp(-dt/(.55-.35*near));if(e.sx==null||e2h(e.sx-e.x,e.sy-e.y)>25){e.sx=tx;e.sy=ty}e.sx+=(tx-e.sx)*k;e.sy+=(ty-e.sy)*k;tx=e.sx;ty=e.sy}else e.sx=null;
   const dx=tx-e.x,dy=ty-e.y,d=e2h(dx,dy);
-  const vmax=(5.2+a.pac/100*4.8)*(e.slow?.42:e.run?1:e.jog?.74:.88)*(p.slot===0?.85:E2SPD*(1+.05*e2Hard(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(e2Hu(p)?1-.09*e2cl((E.t-(e.got||E.t)-2)/3,0,1):1):1),acc=5+a.pac/100*3+(e.run?1:0)+(e2Hu(p)?2+a.dri/100*3:0);
-  let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*6.5*Math.max(0,d-.2)));
+  const vmax=(5.2+a.pac/100*4.8)*(e.slow?.42:e.run?1:e.jog?.74:.88)*(p.slot===0?.98:E2SPD*(1+.05*e2Hard(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(e2Hu(p)?1-.09*e2cl((E.t-(e.got||E.t)-2)/3,0,1):1):1),acc=(5+a.pac/100*3+(e.run?1:0)+(e2Hu(p)?2+a.dri/100*3:0))*1.32;
+  let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*8.4*Math.max(0,d-.2)));
   if(calm){/* sets off when it is worth it, and stops before he is quite there */if(d<.45)e.go=0;else if(d>1.15)e.go=1;const v=1+Math.max(0,d-1)*(.50+.55*near);wv=e.go?Math.min(wv,v,vmax):0}
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
   /* personal space from team-mates */
@@ -7003,7 +7003,7 @@ function e2Duel(E,dt){const o=E.own;let D=E.du;if(!o||!o.slot||E.dead||E.kick||E
  /* the ball goes the way the winner is running */const b=E.ball;b.vx=q.e.vx*.95+sx*.9;b.vy=q.e.vy*.95+sy*.9;b.vz=0}
 const e2Shielding=(E,o,q)=>{const D=E.du;return!!D&&D.k==='shield'&&D.o===o&&D.q===q};
 /* how fast outfield players run, for both teams: 1 is the old speed */
-const E2SPD=.88;
+const E2SPD=1.03;/* the match clock runs calmer (E2C.SPD), the legs do not */
 /* The simulation takes whole steps of 1/60 s but runs 1.4 times faster than the clock, so a picture falls between two steps:
    one or two of them per picture, and everybody jerked. e2Mark remembers the step before, e2Show places players and ball between
    the two for the picture (and for the replay's recording) and puts the true values back afterwards. */

@@ -93,3 +93,7 @@ test('the referee keeps out of the way of the ball and the players',()=>{
  const c=client(),r=J(c,`(()=>{let n=0,ball=0,man=0,sp=0,far=0;for(let z=0;z<4;z++){window.setup(500+z,78,78);M.ref=M.ref||{x:.6,y:.5};const E=M.e2;M.ref.e={x:44,y:60,vx:0,vy:0};M.ref.force=null;for(let i=0;i<60*60&&!M.over;i++){e2Tick(1000/60,i*16.7);if(E.dead||E.dead===undefined)continue;const e=M.ref.e;if(M.ref.force||i<120)continue;n++;const d=Math.hypot(e.x-E.ball.x,e.y-E.ball.y);if(d<2)ball++;if(d>34)far++;let m=9;for(const p of M.pl)if(!p.gone&&p.slot)m=Math.min(m,Math.hypot(e.x-p.e.x,e.y-p.e.y));if(m<.9)man++;sp=Math.max(sp,Math.hypot(e.vx,e.vy))}}return JSON.stringify({n,ball:+(ball/n).toFixed(4),man:+(man/n).toFixed(4),far:+(far/n).toFixed(3),sp:+sp.toFixed(1)})})()`),m=JSON.stringify(r);console.log(m);
  assert.ok(r.n>4000&&r.ball<.012&&r.man<.012&&r.far<.1&&r.sp<8,m);
 });
+test('a calmer game is not a slower man: at full tilt he covers as much ground a second as before',()=>{
+ const c=client(),r=J(c,`(()=>{window.setup(41);const E=M.e2,o=pl(0,9);E.dead=E.kick=E.pass=null;for(const p of M.pl)if(p!==o){p.e.x=2;p.e.y=p.side?20:90;p.pose=null}Object.assign(o.e,{x:34,y:95,vx:0,vy:0});E.own=o;E.ball.x=34;E.ball.y=94.6;M.ctl={...window.pad(),me:o,jx:0,jy:-1};let t=0;for(let i=0;i<150;i++){e2Tick(1000/60,i*16.7);if(!t&&95-o.e.y>10)t=i/60}return JSON.stringify([Math.hypot(o.e.vx,o.e.vy)*E2C.SPD,t])})()`);
+ assert.ok(r[0]>9.4&&r[0]<11&&r[1]<1.3,JSON.stringify(r));
+});
