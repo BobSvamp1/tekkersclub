@@ -99,7 +99,7 @@ test('the example files can be imported, with everything in them',async()=>{
 test('nations: more of them in a database, but the game’s own world is what it was',()=>{
  const r=J(`const o=K.dbOfficial(),N=new Set(o.players.map(p=>p.nation)),f=n=>{const x=K.dbParse(JSON.stringify({format:'tekkers-database',version:1,name:'n',base:'official',players:[{id:'p1',nation:n}]}));return x.ok?x.db.players.find(p=>p.id==='p1').nation:x.errors[0]};return[N.size,['Brazil','USA','korea republic','Türkiye',"Côte d'Ivoire",'Atlantis','constructor'].map(f)]`);
  assert.ok(r[0]<=21);assert.deepEqual(r[1].slice(0,5),['Brazil','United States','South Korea','Turkey','Ivory Coast']);for(const e of r[1].slice(5))assert.match(e,/nationality the game does not know/);
- /* a country with a whole squad gets a national team, one with two men does not */
- const t=J(`const P=K.dbOfficial().players.slice(0,24).map(p=>({id:p.id,nation:+p.id.slice(1)>22?'Peru':'Brazil'})),d=K.dbParse(JSON.stringify({format:'tekkers-database',version:1,name:'n',base:'official',players:P})).db,w=K.dbWorld(d,4,7);K.C=w;w.my=w.cl.findIndex(c=>c.id==='c121');w.me=K.addMan(w,w.my,K.newMe({f:'A',l:'B',n:0,p:'ST',fc:23,num:9}));K.begin({});return K.ntAll().slice(21).map(i=>K.ntB(i)>0)`);
- assert.deepEqual(t,[true]);
+ /* a country with a whole squad plays with its own men, one with two men gets others to fill the side */
+ const t=J(`const P=K.dbOfficial().players.slice(0,24).map(p=>({id:p.id,nation:+p.id.slice(1)>22?'Peru':'Brazil'})),d=K.dbParse(JSON.stringify({format:'tekkers-database',version:1,name:'n',base:'official',players:P})).db,w=K.dbWorld(d,4,7);K.C=w;w.my=w.cl.findIndex(c=>c.id==='c121');w.me=K.addMan(w,w.my,K.newMe({f:'A',l:'B',n:0,p:'ST',fc:23,num:9}));K.begin({});const X=n=>K.ntSide(NATIONS.findIndex(x=>x.n===n)).xi.map(i=>!!w.pl[i-K.PB]);return[X('Brazil').every(Boolean),X('Peru').filter(Boolean).length,X('Peru').length,K.ntAll().length]`);
+ assert.ok(t[0]&&t[1]<=2&&t[2]===11&&t[3]===145,JSON.stringify(t));
 });

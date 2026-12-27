@@ -261,7 +261,7 @@ A pack is a ZIP file with pictures. Folders are free to choose. What a picture b
 | Kind | File names | Saved as |
 |---|---|---|
 | Portraits | `p10001.webp` | 320 × 320, standing at the bottom of the square |
-| Badges and logos | `c121.png` a club, `n5.png` a league, `n5d1.png` a division, `n5cup.png` a national cup, `world.png` World Cup, `nations.png` Nations Cup | 240 × 276, fitted in |
+| Badges and logos | `c121.png` a club, `n5.png` a league, `n5d1.png` a division, `n5cup.png` a national cup, `world.png` World Cup, `nations.png` the championships of the continents | 240 × 276, fitted in |
 | Kits | `c121-home.png`, `c121-away.png` a whole shirt | 1024 × 512 |
 | Sponsors | `c121-sponsor.png` | 320 × 120, fitted in |
 

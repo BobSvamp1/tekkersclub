@@ -152,7 +152,7 @@ test('loans, the stands, the substitution and the talks',()=>{
 });
 
 test('the national team: the best in form go, everybody else watches, and every second summer there is a championship',()=>{
- const r=J(`const out=[];for(const[sd,q,p]of[[90,8,'ST'],[91,5.6,'CM'],[92,7.6,'CB']]){const{w}=life(sd,q,p,9,{move:1,act:1});out.push({cap:w.cap,h:w.nt.h.length,r:w.nt.r.length,ok:w.nt.h.every(h=>/World|Nations/.test(h[1])&&h[2]),caps:w.mo.filter(x=>x.k==='cap').length,o:Math.round(w.pl[w.me].o)})}const v=born(93,1),m=v.pl[v.me],a=K.ntRank().ahead;m.o=95;const b=K.ntRank().ahead;return{out,a,b}`);console.log(JSON.stringify(r));
+ const r=J(`const out=[];for(const[sd,q,p]of[[90,8,'ST'],[91,5.6,'CM'],[92,7.6,'CB']]){const{w}=life(sd,q,p,9,{move:1,act:1});out.push({cap:w.cap,h:w.nt.h.length,r:w.nt.r.length,ok:w.nt.h.every(h=>/World Cup|European Championship|American Championship|African|Asian/.test(h[1])&&h[2]),caps:w.mo.filter(x=>x.k==='cap').length,o:Math.round(w.pl[w.me].o)})}const v=born(93,1),m=v.pl[v.me],a=K.ntRank().ahead;m.o=95;const b=K.ntRank().ahead;return{out,a,b}`);console.log(JSON.stringify(r));
  assert.ok(r.a>=6&&r.b===0,JSON.stringify(r));assert.ok(r.out.every(x=>x.h===4&&x.ok&&x.caps<=1&&x.cap[1]<=x.cap[0]*3),JSON.stringify(r));assert.ok(r.out[0].cap[0]>4&&r.out[1].cap[0]<r.out[0].cap[0],JSON.stringify(r));
 });
 
@@ -170,7 +170,7 @@ test('a save from the time with one country gets the other four, and the season 
  assert.ok(r.ok&&r.cl===150&&r.na===5&&r.p===r.q&&r.s===2,JSON.stringify(r));
 });
 test('the country: a group of five, three go through, a championship to the end, and nobody plays who is not picked',()=>{
- const r=J(`const w=born(51,4,'ST'),m=w.pl[w.me],o={st:{},caps:0};m.o=89;m.st=m.st.map(v=>Math.min(97,v+36));m.t=92;let pend=0;for(let s=0;s<8;s++){let n;while(n=K.next()){if(K.ntNext())pend++;K.auto(7.4);m.o=89}K.finish();const c=w.nt.c;if(w.season%2===0){if(K.ntNext())o.wait=1;while(K.ntNext())K.ntSim(K.ntNext());o.grp=K.gTab(c).reduce((a,x)=>a+x.p,0)}K.turn(w.end.old?w.end.ren?'ren':0:null)}for(const h of w.nt.h)o.st[h[2]]=(o.st[h[2]]||0)+1;o.pend=pend;o.h=w.nt.h.length;o.caps=w.cap[0];o.q=w.nt.r.filter(x=>x[7]==='q').length;const S0=K.ntSide(m.n,K.ntRole());o.xi=new Set(S0.xi).size;o.me=S0.xi.includes(K.PB+w.me);o.nat=S0.xi.every(i=>w.pl[i-K.PB].n===m.n);m.o=52;m.st=m.st.map(v=>v-30);w.t=1;o.out=K.ntIn();const c0=w.cap[0];while(K.next())K.auto(7);o.d=w.cap[0]-c0;return o`);
+ const r=J(`const w=born(51,4,'ST'),m=w.pl[w.me],o={st:{},caps:0};m.o=89;m.st=m.st.map(v=>Math.min(97,v+36));m.t=92;let pend=0;for(let s=0;s<8;s++){let n;while(n=K.next()){if(K.ntNext())pend++;K.auto(7.4);m.o=89}K.finish();const c=w.nt.c;if(w.season%2===0){if(K.ntNext())o.wait=1;while(K.ntNext())K.ntSim(K.ntNext());o.grp=w.ntw.f[c.k].g.reduce((a,G)=>a+K.gTab(G).reduce((a,x)=>a+x.p,0),0)/w.ntw.f[c.k].g.length}K.turn(w.end.old?w.end.ren?'ren':0:null)}for(const h of w.nt.h)o.st[h[2]]=(o.st[h[2]]||0)+1;o.pend=pend;o.h=w.nt.h.length;o.caps=w.cap[0];o.q=w.nt.r.filter(x=>x[7]==='q').length;const S0=K.ntSide(m.n,K.ntRole());o.xi=new Set(S0.xi).size;o.me=S0.xi.includes(K.PB+w.me);o.nat=S0.xi.every(i=>w.pl[i-K.PB].n===m.n);m.o=52;m.st=m.st.map(v=>v-30);w.t=1;o.out=K.ntIn();const c0=w.cap[0];while(K.next())K.auto(7);o.d=w.cap[0]-c0;return o`);
  assert.ok(r.h===4&&r.wait&&r.pend>=8&&r.caps>=14&&r.xi===11&&r.me&&r.nat&&r.out===false&&r.d===0&&(r.grp===undefined||r.grp===12||r.grp===0),JSON.stringify(r));
 });
 
