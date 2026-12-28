@@ -107,3 +107,20 @@ test('a tackle you press at the right moment wins the ball, from behind it rarel
   return JSON.stringify(out)})()`),m=JSON.stringify(r);
  assert.ok(r.front>.6&&r.side>.6&&r.onto>.7,m);assert.ok(r.behind<.45,m);assert.ok(r.still<.15,m);
 });
+
+test('the tap that won the ball is not a shot, the next one is; and a through ball back to a man close by goes to his feet',()=>{
+ const c=client(),r=J(c,`(()=>{CTL.v='fc';IN.dev='gp';window.setup(5,76,76);const E=M.e2,me=pl(0,6),out={};E.dead=E.kick=E.pass=null;const C=M.ctl={...window.pad(),me,mode:'def',gr:1};E.own=pl(1,9);
+  fcDown('b');out.tackle=C.press;C.press=null;fcUp('b');E.own=me;me.e.got=E.t;C.mode='att';fcDown('b');out.stale=C.charge!=null;fcUp('b');out.p1=C.press;E.t+=.5;fcDown('b');out.fresh=C.charge!=null;fcUp('b');out.p2=C.press;C.press=null;
+  out.feet=0;for(let z=0;z<20;z++){window.setup(60+z,76,76);const E=M.e2,o=pl(0,7),q=pl(0,4);E.dead=E.kick=E.pass=null;for(const p of M.pl)if(p!==o&&p!==q&&p.slot){p.e.x=p.side?60:62;p.e.y=20+p.slot*2}Object.assign(o.e,{x:34,y:60,vx:0,vy:0,got:E.t-1});Object.assign(q.e,{x:35,y:69,vx:0,vy:0});E.own=o;E.ball.x=34;E.ball.y=60.4;const C=M.ctl={...window.pad(),me:o,mode:'att',gr:1,jx:0,jy:1};const w=e2WantPick(E,o,C,'t');if(w.to===q&&Math.hypot(w.tx-q.e.x,w.ty-q.e.y)<3)out.feet++}
+  return JSON.stringify(out)})()`),m=JSON.stringify(r);
+ assert.equal(r.tackle,'a',m);assert.equal(r.stale,false,m);assert.equal(r.p1,null,m);assert.equal(r.fresh,true,m);assert.equal(r.p2,'b',m);assert.ok(r.feet>17,m);
+});
+test('the boot is on the ball when a pass leaves, also at a run',()=>{
+ const c=client(),bin=readFileSync(new URL('./public/models/moves.bin',import.meta.url)).toString('base64'),r=J(c,`(()=>{const s='${bin}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out={};
+  for(const[nm,vx,vy,dx,dy]of[['still',0,0,2,-8],['fwd',0,-5,3,-9],['side',4.5,-1,1,-9],['long',0,-4,6,-19]]){const A=[];for(let z=0;z<7;z++){window.setup(50+z,76,76);const E=M.e2,p=pl(0,6),q=pl(0,7);E.dead=E.kick=E.pass=E.shot=null;M.ctl={...window.pad(),me:p,gr:1};
+   const clear=()=>{for(const o of M.pl)if(o!==p&&o!==q){o.e.x=o.side?4:64;o.e.y=8+o.slot*5;o.e.vx=o.e.vy=0}q.e.x=p.e.x+dx;q.e.y=p.e.y+dy;q.e.vx=q.e.vy=0;p.e.cd=9;M.ctl.me=p;M.ctl.jx=vx/6;M.ctl.jy=vy/6};
+   Object.assign(p.e,{x:34,y:60,vx,vy,got:E.t});E.own=p;Object.assign(E.ball,{x:34,y:59.6,z:0,vx,vy,vz:0});let now=1000;const step=()=>{e2Tick(1000/60/E2C.SPD,now);now+=13.7;return g3Rig(p,g3Pose(p,now,13.7))};
+   for(let i=0;i<30+z*2;i++){clear();step()}clear();e2Act(E,p,{k:'pass',mode:'g',to:q,tx:q.e.x,ty:q.e.y,d:Math.hypot(dx,dy)});for(let i=0;i<40;i++){const K=E.kick,O=step();if(K&&!E.kick){const f=O[(p.g3.kd||p.dd)<0?'ftL':'ftR'];A.push(Math.hypot(f[12]-E.ball.x+E.ball.vx/60,f[14]-E.ball.y+E.ball.vy/60));break}}}out[nm]=[A.length,A.sort((a,b)=>a-b)[A.length>>1]]}
+  MVLIB=null;return JSON.stringify(out)})()`),m=JSON.stringify(r);
+ for(const k in r)assert.ok(r[k][0]>=5&&r[k][1]<.3,m);
+});
