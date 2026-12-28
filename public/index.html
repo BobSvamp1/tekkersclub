@@ -5319,6 +5319,7 @@ function g3Foot(p,st,sp){const k=p.pose==='kick'||p.pose==='trap';if(!k){st.kp=n
     /* metres to the right of him, once he has turned to where he plays it, and as he stands now */side=(-bx*fy+by*fx)/fl,now=-(bx*Math.cos(st.yaw)-by*Math.sin(st.yaw)),turn=Math.atan2(Math.sin(Math.atan2(fx,fy)-st.yaw),Math.cos(Math.atan2(fx,fy)-st.yaw)),
     v=clamp(side/.16,-1,1)*.9+clamp(now/.16,-1,1)*.9+run*.75+clamp(turn,-1,1)*.55+footOf(p)*.5;d=v<0?-1:1}
   if(p.kickTo)T.ft=d}
+ /* the boot he has already put out for it */if(p.pose==='trap'&&st.rk)d=st.rk;
  st.kd=d}
 function g3Balance(J,p,sp,s,mode){
  const drive=p.drive||0,cut=p.cut||0,brake=Math.max(0,-drive),push=Math.max(0,drive);
@@ -6051,6 +6052,10 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    if(W>.02){const g2=h.map((v,i)=>v+(t[i]-v)*W);let d=g2.map((v,i)=>v-a[i]),D=Math.hypot(...d)||.01;d=d.map(v=>v/D);D=clamp(D,.14,L1+L2-.006);let p2=e.map((v,i)=>v-a[i]+(i===0?sx*.10:i===1?-.06:0)),dt=p2[0]*d[0]+p2[1]*d[1]+p2[2]*d[2];p2=p2.map((v,i)=>v-d[i]*dt);const pl=Math.hypot(...p2)||1,ca=clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1),sa=Math.sqrt(1-ca*ca),e2=a.map((v,i)=>v+L1*(d[i]*ca+p2[i]/pl*sa)),h2=a.map((v,i)=>v+d[i]*D);
     const fr=(u0,u1,qq)=>{let y=u0.map((v,i)=>v-u1[i]);const l=Math.hypot(...y)||1;y=y.map(v=>v/l);let x=mvRot(qq,1,0,0);const k=x[0]*y[0]+x[1]*y[1]+x[2]*y[2];x=x.map((v,i)=>v-y[i]*k);const m=Math.hypot(...x)||1;x=x.map(v=>v/m);return{x,y,z:[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]}},A=fr(a,e2,q1),F=fr(e2,h2,q2);
     N['ua'+S]={...A,p:a};N['fa'+S]={...F,p:e2};N['hn'+S]={...F,p:h2};return}}N['ua'+S]={q:q1,p:a};N['fa'+S]={q:q2,p:e};N['hn'+S]={q:q3,p:h}});
+ /* a ball along the ground is about to reach him: the boot nearest to it, or the one that swings through just then, goes out to meet it */
+ {const e=p.e,E=M.e2,w=E&&!M.rep&&!p.pose&&p.slot&&e&&e.rce!=null&&E.t-(e.rcT??-9)<.05&&M.carrier!==p&&M.ball.z<.45?mvE((.21-e.rce)/.17):0;
+  if(w>0){if(!st.rk){const bx=M.ball.x*68-ox,bz=M.ball.y*105-oz,sp=Math.hypot(p.vx*68e3,p.vy*105e3);if(sp>2&&o.phase!=null){const a=o.phase+e.rce*sp/(strideLength(sp)*(st.rat||1));st.rk=a-Math.floor(a)>.5?-1:1}else st.rk=-(bx*c-bz*s)+.05*footOf(p)<0?-1:1}st.rw=w}
+  else if(!p.pose||p.pose!=='trap')st.rk=0}
  /* how much of this is a stride: below a slow walk he takes the small steps of the simulation */
  const gs=!o.tr&&o.key[0]==='|'&&!p.pose?Math.min(o.lg,o.gait):o.lg;
  /* in a recorded turn the boot that is in the air takes the ball, whatever the step count says: never the one he stands on */
@@ -6072,6 +6077,11 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   if(o.kick){/* the standing foot stays where it was put down; the other one meets the ball */
    if(sx!==-o.kick&&st.support){const W=toW(t);if(!st.mvP||st.mvP.t>p.pt)st.mvP={x:W[0],z:W[2]};st.mvP.t=p.pt;const z=toL(st.mvP.x+(st.support[0]-st.mvP.x)*.5,W[1],st.mvP.z+(st.support[1]-st.mvP.z)*.5),k=.85*(J.plantWeight||0);t[0]+=(z[0]-t[0])*k;t[2]+=(z[2]-t[2])*k;t[1]+=(.055-t[1])*k*.8}
    else if(sx===-o.kick){const b=M.ball;if(o.hitW>.02&&st.kb){const z=toL(st.kb[0]+(o.thr?o.thr[0]+p.vx*68000*Math.max(0,((p.pt||0)-(p.kickTo?.hit??105))/1000):0),0,st.kb[1]+(o.thr?o.thr[1]+p.vy*105000*Math.max(0,((p.pt||0)-(p.kickTo?.hit??105))/1000):0)),k=o.hitW*.95,dx=clamp(z[0]-t[0],-.62,.62),dz=clamp(z[2]-.15-t[2],-.62,.62);t[0]+=dx*k;t[2]+=dz*k;t[1]+=(Math.max(.075,Math.min(.5,b.z*3.2/PS+.08))-t[1])*k}}}
+  /* taking the ball down: the boot goes to meet it, between the ball and his own body, gives with it and stays on it while it dies. Sole on top, or the side of the boot */
+  const rk=st.rk&&!p.pose&&sx===-st.rk;
+  if(rk||p.pose==='trap'&&J.plant&&sx===-J.plant){const b=M.ball,bx=b.x*68,bz=b.y*105,dx=bx-ox,dz=bz-oz,d=Math.hypot(dx,dz)||1,sole=st.vr===1,q=sole?.10:.20*PS,z=toL(bx-dx/d*q,0,bz-dz/d*q),w0=rk?st.rw*free:Math.max(J.plantWeight||0,(p.pt||0)<190&&st.twp?.9:0)*mvE((1.32-d)/.4)*mvE((.75-b.z)/.3);if(rk){/* not there yet: he holds the boot out on the line it comes along */const f=Math.min(d-q,.62)/d;const y=toL(ox+dx*f,0,oz+dz*f);z[0]=y[0];z[2]=y[2]}st.tw=(cut||st.twp!==1?0:st.tw||0);st.tw+=(w0-st.tw)*(1-Math.exp(-el/.035));st.twp=1;
+   const k=st.tw,y=Math.max(sole?.26:.085,Math.min(.6,b.z*3.2/PS+.09)),X=z[0]-t[0],Y=y-t[1],Zz=z[2]-t[2],m=Math.hypot(X,Y,Zz),c1=k*Math.min(1,.7/(m||1));t=[t[0]+X*c1,t[1]+Y*c1,t[2]+Zz*c1];if(!sole)foot=mvMul(foot,mvAx(0,1,0,(st.vr===2?.5:-.7)*sx*k*-1))}
+  else if(p.pose!=='trap'&&!st.rk)st.twp=0;
   if(o.tr&&J.carry&&J.carry.foot===sx)free=mvE((t[1]-.09)/.08);
   if(J.carry&&J.carry.foot===sx){const z=toL(J.carry.x,J.carry.y,J.carry.z),k=J.carry.weight*free*(1-mvE((Math.hypot(z[0]-t[0],z[1]-t[1],z[2]-t[2])-.3)/.4));t=t.map((v,n)=>v+(z[n]-v)*k);if(J.carry.turn)foot=mvMul(foot,mvAx(0,1,0,J.carry.turn*k*.7))}
   /* the same for everything that is no stride: taking the ball down, tricks, headers, a pass on the move. The boot stays put, and when
@@ -7538,7 +7548,7 @@ function crGain(E,p,pv){const c=M.cr,me=M.ctl&&M.ctl.me;if(!me||me.id!==c.id)ret
  else if(pv&&pv.by===me){c.ps++;if(p.side===0){c.ok++;const up=(pv.y0??p.e.y)-p.e.y;if(up>8)c.prog++;if(p.e.y<24&&up>6)c.key++}}if(CR&&CR.tell)CR.tell()}
 /* a ball along the ground is on its way to him: he sees it early and sets his body for it (e.rcv, 0 to 1) */
 function e2PrepareTrap(E,p){const b=E.ball,e=p.e,dx=e.x-b.x,dy=e.y-b.y,vx=b.vx-e.vx,vy=b.vy-e.vy,v2=vx*vx+vy*vy;if(v2<12||dx*dx+dy*dy>240)return;const t=(dx*vx+dy*vy)/v2;if(t<=0)return;const m2=(dx-t*vx)**2+(dy-t*vy)**2,R0=e2Hu(p)?.95:.68;if(m2>R0*R0*.9)return;
- const eta=t-Math.sqrt((R0*R0-m2)/v2);if(eta>.75)return;e.rcv=e2cl((.75-eta)/.4,0,1);e.rcT=E.t}
+ const eta=t-Math.sqrt((R0*R0-m2)/v2);if(eta>.75)return;e.rcv=e2cl((.75-eta)/.4,0,1);e.rce=eta;e.rcT=E.t}
 const e2TrapMs=k=>k===3?470:k===2?350:400,
 e2TrapOn=(E,p,k)=>{p.trk=k[0];setPose(p,'trap',e2TrapMs(k[0]),k[1]);p.pt=30};
 function e2Gain(E,p,gk){if(e2OffCall(E,p))return;if(M.cr)crGain(E,p,E.pass);if(p.slot>0||E.bp!==p.side)E.bp=null;p.e.tapAt=null;p.e.skill=null;p.tap=0;const b=E.ball,a=e2At(p),pv=E.pass;if(E.pend!=null){if(E.pend===p.side&&E.ps)E.ps[p.side][1]++;E.pend=null}E.tid++;

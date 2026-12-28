@@ -1297,7 +1297,7 @@ test('setting off, pulling up and turning are recorded movements that start, end
  const m=JSON.stringify(r);assert.match(r.start[0].join(),/st[AB]/,m);assert.match(r.stop[0].join(),/spA/,m);assert.match(r.turn[0].join(),/tu[AB]/,m);assert.match(r.half[0].join(),/tuC/,m);
 });
 test('the computer touches the ball in step with the boot that swings through',()=>{
- const r=run(`(()=>{let ok=0,n=0;for(const sd of[412,413,414]){window.setup(sd,80,80,1);const E=M.e2;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own,t=o&&o.e.tapAt;e2Tick(1000/60/1.4,i*11.9);if(o&&E.own===o&&o.slot&&!e2Hu(o)&&t!=null&&o.e.tapAt!==t&&o.e.tapAt!=null){n++;const a=o.ph/Math.PI-.05,f=a-Math.floor(a);if(f<.35)ok++}}}return[n,ok/n]})()`);
+ const r=run(`(()=>{let ok=0,n=0;for(const sd of[412,413,414]){window.setup(sd,80,80,1);const E=M.e2;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own,t=o&&o.e.tapAt;e2Tick(1000/60/1.4,i*11.9);if(o&&E.own===o&&o.slot&&!e2Hu(o)&&t!=null&&o.e.tapAt!==t&&o.e.tapAt!=null){n++;/* the boot is far enough forward to reach the ball a third of the way into its swing: see E2_TAP and the film in the lab */const a=o.ph/Math.PI-E2_TAP+.03,f=a-Math.floor(a);if(f<.35)ok++}}}return[n,ok/n]})()`);
  assert.ok(r[0]>60&&r[1]>.63,JSON.stringify([...r]));
 });
 test('your first touch: a good player kills the ball, a poor one lets a hard pass run, and it is the same every time',()=>{
