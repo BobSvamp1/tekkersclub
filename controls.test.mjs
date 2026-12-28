@@ -131,3 +131,8 @@ test('he plays the ball with the foot it lies at, and across to his left with th
    e2Act(E,p,{k:'pass',mode:'g',to:q,tx:34+dx,ty:52+dy,d:Math.hypot(dx,dy)});g3Pose(p,now+=16,16);if(p.g3.kd>0)n++}out[nm]=n}return JSON.stringify(out)})()`),m=JSON.stringify(r);
  for(const k in r)assert.ok(k[0]==='R'?r[k]===14:r[k]===0,m);
 });
+
+test('buttons that are faded out in a match cannot be pressed: they lay on top of Settings in the pause menu',()=>{
+ const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8'),css=html.slice(0,html.indexOf('<script>'));
+ for(const sel of['.mx:has(.htp) .mctl','.mx:is(.cine,.cel) :is(.pad,.mctl'] ){const i=css.indexOf(sel);assert.ok(i>0,sel);const body=css.slice(css.indexOf('{',i),css.indexOf('}',i));assert.match(body,/visibility:hidden/,sel)}
+});
