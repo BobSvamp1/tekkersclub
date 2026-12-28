@@ -1,0 +1,50 @@
+# The match engine: how it hangs together, and where the work stands
+
+Read this first when the work on the match is taken up again. Everything is in `public/index.html`; names with `e2` are the simulation, `g3` the drawing.
+
+## One step (1/60 s of match time)
+
+`e2Tick(dt)` adds up time (match time runs E2C.SPD = 1.22 times the clock) and takes whole steps. The picture is drawn between two steps (`e2Mark`, `e2Show`).
+Nothing in a step may depend on the frame rate or on what is drawn (test: "1x through 8x advance identical physics").
+
+| Order | Function | What it does |
+|---|---|---|
+| 1 | `e2Step` | timers of poses and men, dead balls (`e2Dead`), things planned for later (`e2Later`) |
+| 2 | `e2Think` | ten times a second `e2Targets` gives everybody somewhere to be; your input (`e2Ctl`); the man on the ball decides (`e2Decide` -> `e2Calm` -> `e2Act`); challenges start (`e2Tackles`) |
+| 3 | `e2Move` | speed, acceleration, turning, stride phase; then bodies (`e2Contacts`), stepping round the ball (`e2StepRound`), shoulder duels (`e2Duel`) |
+| 4 | `e2Dribble` | the ball between touches and the touches themselves |
+| 5 | `e2Launch` | a kick whose wind-up is over: the ball leaves when the boot is there |
+| 6 | `e2Ball` | gravity, drag, bend, skid, roll, bounce |
+| 7 | `e2TkRun` | tackling boots against ball and legs, swept |
+| 8 | `e2Loose` | who takes, cuts out, heads or volleys a free ball (`e2Take`) |
+| 9 | `e2Keeper`, `e2Lines` | saves; posts, goals, out of play |
+
+Drawing: `g3Pose` chooses clip and layers from the state, `mvPlan`/`mvRun` make the stride from speed and phase, `g3Rig` places the bones and locks the feet
+(`mvS`, `mvG`), and brings boots, head and hands to the points the simulation uses (`J.carry`, `p.air`, `o.hand`).
+
+## What decides (nothing here draws an outcome)
+
+| Situation | Function | Decided by |
+|---|---|---|
+| Tackle | `e2TkStart`, `e2TkRun`, `e2TkBall`, `e2TkMan` | what the boot meets first, speed, angle, balance |
+| Shoulder to shoulder | `e2Duel` | strength, who moves into whom, which foot is down |
+| First touch, interception, block | `e2Take` | speed of the ball against what he can take at that stretch |
+| Pass and shot error | `e2Strike` | run against direction, pace, cut, pressure, moving ball, weaker foot; skill sets the size. About a third is human error |
+| Save | `e2GkCan` | reaction (sight, deflection, wrong foot), arms, push-off, height, pace |
+| Penalty | `e2PenDive` | the side is a guess, the save is reach |
+| In the air | `e2Aerial` | place, height, run, body in front, your timing |
+| Trick | `e2SkillFool` | where the defender has his weight, distance, skills |
+| Woodwork | `e2Lines` | where on the round post it hits |
+
+Luck that is left on purpose: small aiming errors (`e2rn`), what the computer chooses to do between near-equal options, which way a keeper goes at a penalty, words and gestures.
+
+## Football
+
+`e2Shape` (block with weight, line that reads the man on the ball), `e2Targets` (press, cover, marking near goal, counter-press), `e2Runs`, `e2Check`, `e2Overlap`,
+`e2Support` (off the ball), `e2Decide` (values of pass, dribble, shot), `e2Tempo` (hurry 0-1 from score, clock, coach, tiredness, a won ball and a slow wave).
+
+## Tools
+
+- `node tools/lab/lab.mjs [html] moves|match` feet and contacts; `node tools/lab/football.mjs [html]` what kind of football it is.
+- Training pitch: mod menu on a test build with `?dev`. Twenty situations with the same luck every time, slow motion, and layers: Numbers, Contacts, States, Football.
+- The baseline of this overhaul is the git tag `baseline-overhaul` (5d5c83c).
