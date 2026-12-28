@@ -1247,6 +1247,13 @@ test('a ball out of the air is met by the head, the chest or the boot, not turne
  for(const[k,z,pose,d]of r)assert.ok(pose===k&&d<.27,JSON.stringify(r.map(q=>[...q])));
 });
 
+test('Shoot pressed while a pass is on its way: he strikes it first time, and a pass without it is still taken down',()=>{
+ const r=run(`(()=>{const out=[];for(const press of[1,0])for(let z=0;z<8;z++){window.setup(200+z,80,80,1);const E=M.e2,b=E.ball,p=pl(0,9),by=pl(0,7);M.ctl={jx:.3,jy:-.6,me:p,press:null,mode:'att',gr:1};E.own=E.dead=E.shot=E.kick=null;E.lt=by;E.lts=0;E.tid=9;for(const q of M.pl)if(q!==p){q.e.x=q.side?2:66;q.e.y=40+q.slot*4;q.pose=null}
+   Object.assign(p.e,{x:34+(z%5-2)*3,y:14,vx:0,vy:0,cd:9});p.pose=null;Object.assign(b,{x:p.e.x+11,y:16,z:0,vz:0,vx:-13.5,vy:-2.4,w:4});E.pass={s:0,by,to:p,t:E.t,live:1,off:[],y0:30};if(press){M.ctl.buf={k:'b',t:E.t};M.ctl.pw=.5}
+   let held=0,shot=0;for(let i=0;i<80&&!shot;i++){E.t+=1/60;e2Ball(E,1/60);p.e.vx=p.e.vy=0;if(!E.own)e2Loose(E,1/60);if(E.own===p)held=1;if(E.shot)shot=1}out.push([press,shot,held])}return out})()`);
+ assert.ok(r.filter(q=>q[0]&&q[1]&&!q[2]).length>=7,JSON.stringify(r.map(q=>[...q])));assert.ok(r.filter(q=>!q[0]).every(q=>!q[1]),JSON.stringify(r.map(q=>[...q])));
+});
+
 test('your clock waits for set pieces and celebrations, and runs in open play and in the computer\'s own matches',()=>{
  const r=run(`(()=>{const out=[];for(const you of[1,0])for(const k of['fk','corner','throw','goal']){window.setup(31,78,78,1);const E=M.e2;M.ctl=you?{jx:0,jy:0,me:null,press:null,mode:''}:null;E.dead=null;E.mt=20;M.min=20;if(k==='goal')E.dead={k:'goal',t:0,s:0,gy:0};else e2Restart(k,0,k==='throw'?.6:k==='corner'?.6:30,k==='corner'?.6:25);
    const a=E.mt;let n=0;for(;n<30&&E.dead&&E.dead.k===k;n++)e2Tick(1000/60,n*16);out.push(E.mt>a)}window.setup(31,78,78,1);const E=M.e2;M.ctl={jx:0,jy:0,me:null,press:null,mode:''};E.dead=null;E.kick=null;E.mt=20;E.own=pl(1,5);const a=E.mt;for(let i=0;i<10;i++)e2Tick(1000/60,i*16);out.push(E.mt>a);return out})()`);
