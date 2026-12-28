@@ -1,0 +1,34 @@
+import { matchLength, matchClamp } from '../core/Math.mjs';
+import { strideLength } from '../animation/Locomotion.mjs';
+// Plan a rolling touch towards the next stride. Only e2Ball integrates position.
+// A sharp cut or trap can keep the foot on the ball for several ticks.
+export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt){
+ const b=E.ball,e=o.e,d=matchLength(b.x-e.x,b.y-e.y);
+ oc.at=E.t;
+ if(d>1.18){
+  if(d>1.65||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
+  return
+ }
+ const speedDelta=matchLength(b.vx-e.vx,b.vy-e.vy);
+ if(!hit&&!hold&&speedDelta<2.8&&E.t-oc.last<.68)return;
+ const step=strideLength(sp,o.drive,o.cut)/Math.max(2*sp,1);
+ const horizon=hold ? .075 : matchClamp(step*oc.n,.12,.64);
+ // Roll toward the next contact foot. A two-step push returns to the
+ // same boot, a one-step dribble crosses to the other boot.
+ const nextFoot=oc.n===1&&!hold?-oc.s:oc.s;
+ const side=nextFoot*(.045+.055*gait)+control.away*.45;
+ // Aim at the reachable part of the next swing. The ball still has to
+ // travel for this tick after player integration, so reserve that distance.
+ // Preserve heavy touches beyond normal stride reach.
+ const overshoot=Math.max(0,oc.A-.32)*.85;
+ const lead=hold?ld:ld-.065*gait+oc.A*.14+overshoot-sp*dt;
+ const ux=!hold&&oc.u?oc.u[0]:gx,uy=!hold&&oc.u?oc.u[1]:gy;
+ const dx=e.x+gx*lead+gy*side-b.x,dy=e.y+gy*lead-gx*side-b.y;
+ const drag=surface.fr+.012*sp*sp;
+ const run=sp+.5*drag*horizon;
+ let vx=(hold?e.vx:ux*run)+dx/horizon,vy=(hold?e.vy:uy*run)+dy/horizon;
+ const dv=matchLength(vx-e.vx,vy-e.vy),limit=hold?5.5:3.6;
+ if(dv>limit){vx=e.vx+(vx-e.vx)*limit/dv;vy=e.vy+(vy-e.vy)*limit/dv}
+ b.vx=vx;b.vy=vy;b.w=matchLength(vx,vy);b.vz=0;b.z=0;
+ oc.last=E.t;
+}

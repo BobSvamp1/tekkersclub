@@ -1565,3 +1565,33 @@ test('core: a controlled 90 degree cut has one integrator and is independent of 
  assert.ok(rows[0][0]<1e-8&&rows[0][1]>150&&rows[0][2],JSON.stringify(rows));
  assert.deepEqual(rows[1],rows[0]);assert.deepEqual(rows[2],rows[0]);
 });
+
+test('broadcast: measured boot to ball centre at straight dribble contacts',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+
+const result=(run(`(()=>{
+const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
+let out=[];
+for(const speed of [2,3,4,5,6,7,8]){
+ window.setup(714,80,80,1);const E=M.e2,p=pl(0,9),b=E.ball;E.own=p;E.dead=E.kick=E.rsK=null;
+ M.ctl={me:p,lock:p.id,jx:0,jy:-1,mode:'att',press:null};
+ Object.assign(p.e,{x:34,y:80,vx:0,vy:-speed,dd:[0,-1]});Object.assign(b,{x:34,y:79.55,vx:0,vy:-speed,z:0,vz:0});
+ for(const q of M.pl)if(q!==p)q.e.x=1;
+ const row=[];
+ for(let i=0;i<240;i++){
+  E.t+=1/60;p.e.y-=speed/60;p.ph+=speed/60/strideLength(speed,0,0)*Math.PI*2;
+  p.tap=0;e2Dribble(E,1/60);e2Ball(E,1/60);e2Sync(E);
+  const J=g3Pose(p,1000+i*16.67,16.67),O=g3Rig(p,J);
+  if(p.e.tapAt===E.t&&i>35){
+   const ds=[O.ftL,O.ftR].map(m=>Math.hypot(m[12]+.09*m[8]-b.x,m[14]+.09*m[10]-b.y,m[13]+.09*m[9]-.11));
+   row.push(Math.min(...ds))
+  }
+ }
+ out.push([speed,row.length,row.reduce((a,r)=>a+r,0)/row.length]);
+ M.ctl=null
+}
+return out})()`));
+ for(const [speed,count,gap] of result){
+  assert.ok(count>=5&&gap>.10&&gap<.205,JSON.stringify({speed,count,gap}));
+ }
+});
