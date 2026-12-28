@@ -1474,3 +1474,94 @@ test('good feet take what poor feet cannot, and a defender needs time and a shor
  const lim=o=>{let v=4;while(v<34&&takeAt({...o,v,luck:[1]})[0][0]==='has')v++;return v};
  assert.ok(lim({sk:92})>=lim({sk:55})+4,lim({sk:92})+' '+lim({sk:55}));assert.ok(lim({opp:1})>lim({opp:1,off:.5})+3);assert.ok(lim({opp:1})>lim({opp:1,ago:.02})+2);
 });
+
+test('core: a pending ground pass cannot kick a distant ball or a team-mate’s ball',()=>{
+ const rows=run(`[.6,4,8,-1].map(d=>{
+  window.setup(5,75,75,1);const E=M.e2,o=pl(0,7);E.dead=null;E.rsK=null;E.own=o;
+  Object.assign(o.e,{x:34,y:50,vx:0,vy:0,cd:9,got:E.t});
+  Object.assign(E.ball,{x:34+(d<0?.45:d),y:50,z:0,vx:0,vy:0,vz:0});
+  e2Act(E,o,{k:'pass',mode:'g',tx:20,ty:30,d:24});
+  if(d<0){E.own=pl(0,4);Object.assign(E.own.e,{x:34,y:50,cd:9,got:E.t})}
+  const before=E.kickT;
+  for(let i=0;i<42&&E.kick;i++)e2Tick(1000/60/E2C.SPD,i*14);
+  return E.kickT!==before
+ })`);
+ assert.deepEqual(rows,[true,false,false,false]);
+});
+test('core: chest control uses one ball height all the way to the ground',()=>{
+ const [err,mid,end]=run(`(()=>{
+  window.setup(45,75,75,1);const E=M.e2,p=pl(0,7);
+  E.dead=E.kick=null;Object.assign(p.e,{x:30,y:40,vx:0,vy:0});
+  M.ctl={me:p,jx:0,jy:0,lock:p.id};
+  Object.assign(E.ball,{x:30,y:40.32,z:1.35,vx:2,vy:1,vz:-1});
+  e2Gain(E,p,0);let err=0,mid;
+  for(let i=0;i<40;i++){e2Sync(E);err=Math.max(err,Math.abs(E.ball.z-M.ball.z*3.2));
+   if(i===12)mid=E.ball.z;e2Tick(1000/60/E2C.SPD,i*14)}
+  M.ctl=null;return [err,mid,E.ball.z]
+ })()`);
+ assert.ok(err<1e-6&&mid>.8&&mid<1.35&&end===0,JSON.stringify([err,mid,end]));
+});
+test('core: a sprint touch sends the ball ahead and it coasts between touches',()=>{
+ const [correction,lead,free]=run(`(()=>{
+  window.setup(77,75,75,1);const E=M.e2,p=pl(0,7),e=p.e,b=E.ball;
+  E.dead=E.kick=null;E.own=p;M.ctl={me:p,jx:0,jy:1};p.ph=E2_TAP*Math.PI;
+  Object.assign(e,{x:30,y:40,vx:0,vy:7,dd:[0,1]});
+  Object.assign(b,{x:30,y:40.42,vx:0,vy:7,z:0,vz:0});
+  const y=b.y;e2Dribble(E,1/60);const correction=b.y-y,lead=b.vy-e.vy;
+  e2Ball(E,1/60);const v=b.vy;E.t+=1/60;e.y+=7/60;p.ph+=.15;
+  e2Dribble(E,1/60);M.ctl=null;return [correction,lead,b.vy-v]
+ })()`);
+ assert.ok(Math.abs(correction)<1e-8&&lead>.25&&Math.abs(free)<1e-8,JSON.stringify([correction,lead,free]));
+});
+
+test('core: ground kick rig reaches the ball at five angles and three speeds',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+
+const result=run(`(()=>{
+const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
+let out=[];
+for(const speed of [0,3,6])for(const ang of [-1.4,-.6,0,.6,1.4]){
+window.setup(714,80,80,1);const E=M.e2,p=pl(1,9),b=E.ball;E.own=p;E.dead=E.kick=E.rsK=null;
+Object.assign(p.e,{x:34,y:40,vx:0,vy:speed,dd:[0,1]});Object.assign(b,{x:34,y:40.45,vx:0,vy:speed,z:0,vz:0});let O;
+for(let i=0;i<55;i++){
+E.t+=1/60;p.e.y+=speed/60;p.ph+=speed/60/strideLength(speed||1,0,0)*Math.PI*2;
+if(i===35)e2Act(E,p,{k:'pass',mode:'g',tx:34+12*Math.sin(ang),ty:p.e.y+12*Math.cos(ang),d:12});else if(p.pose)p.pt+=1000/60;
+if(E.own)e2Dribble(E,1/60);const x=b.x,y=b.y;
+if(E.kick)e2StrikeStep(E,1/60);
+e2Ball(E,1/60);e2Sync(E);O=g3Rig(p,g3Pose(p,1000+i*14,14));
+if(!E.own){if(!p.kickTo?.contact)throw Error("pass failed");out.push(+Math.min(...[O.ftL,O.ftR].map(m=>Math.hypot(m[12]+.09*m[8]-x,m[14]+.09*m[10]-y,m[13]+.09*m[9]-.11))).toFixed(3));break}
+}}
+return out})()`);
+
+ assert.equal(result.length,15);
+ assert.ok(result.every(v=>v>=.10&&v<=.19),JSON.stringify(result));
+});
+
+test('core: a controlled 90 degree cut has one integrator and is independent of render rate',()=>{
+ const rows=run(`[30,60,120].map(fps=>{
+  window.setup(714,75,75,1);
+  const E=M.e2,p=pl(0,7),e=p.e,b=E.ball;
+  E.own=p;E.dead=E.kick=E.rsK=null;
+  for(const q of M.pl)if(q!==p)Object.assign(q.e,{x:1,y:8*q.slot,tk:30});
+  M.ctl={me:p,lock:p.id,jx:0,jy:-1,mode:'att',press:null};
+  Object.assign(e,{x:34,y:75,vx:0,vy:-5,dd:[0,-1]});
+  Object.assign(b,{x:34,y:74.55,z:0,vx:0,vy:-5,vz:0});
+  let maxWarp=0,steps=0,retained=true;
+  const dribble=e2Dribble;
+  try {
+   e2Dribble=(state,dt)=>{
+    const x=b.x,y=b.y;
+    dribble(state,dt);
+    maxWarp=Math.max(maxWarp,Math.hypot(b.x-x,b.y-y));steps++;
+   };
+   for(let i=0;i<fps*3;i++){
+    M.ctl.jx=i>=fps*2?1:0;M.ctl.jy=i>=fps*2?0:-1;
+    e2Tick(1000/fps,i*1000/fps);
+    if(E.own!==p)retained=false;
+   }
+   return [maxWarp,steps,retained,e.x,e.y,b.x,b.y]
+  } finally {e2Dribble=dribble;M.ctl=null}
+ })`);
+ assert.ok(rows[0][0]<1e-8&&rows[0][1]>150&&rows[0][2],JSON.stringify(rows));
+ assert.deepEqual(rows[1],rows[0]);assert.deepEqual(rows[2],rows[0]);
+});
