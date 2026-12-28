@@ -8857,6 +8857,11 @@ function camSideStep(G,C,b,dt,now){const E=M.e2,D=E.dead,me=M.ctl&&M.ctl.me,z=vw
  if(!run&&!mine){const mg=hw*.72;C.y=clamp(C.y,b.y*105-mg,b.y*105+mg)}}
 /* follow the ball or follow you: the picture glides across when the camera changes its mind, also when it does so by itself at a dead ball */
 function camStep(dt){const C=M.cam;if(!M.geo||!C)return;const o=C.of,cut=M.cutT,me=camMe(),sd=M.cSide;if(o){C.x-=o.x;C.y-=o.y}const x=C.x,y=C.y;camStep1(dt);
+ /* a camera has weight: a pass sets it going, it does not throw it. Its speed follows what it wants a few hundredths of a second behind. Never after a cut, in a replay or
+    when the ball would get near the edge of the picture */
+ {const ok=M.e2&&!M.rep&&!M.km&&!M.intro&&!M.preIntro&&M.cutT===cut&&M.cSide===sd&&M.cMe===me&&dt>0&&dt<60&&Math.abs(C.x-x)+Math.abs(C.y-y)<4;
+  if(!ok)C.v=null;else{const wx=(C.x-x)/dt,wy=(C.y-y)/dt,v=C.v||(C.v={x:wx,y:wy}),k=1-Math.exp(-dt*.009*Math.sqrt(M.speed||1));v.x+=(wx-v.x)*k;v.y+=(wy-v.y)*k;
+   const X=x+v.x*dt,Y=y+v.y*dt,o=Math.max(Math.abs(M.ball.x*68-X)/(M.geo.W/2/C.k),(Math.abs(M.ball.y*105-Y)+M.ball.z*2)/(M.geo.H/2/C.k)),w=1-clamp((o-.4)/.25,0,1);C.x+=(X-C.x)*w;C.y+=(Y-C.y)*w}}
  if(M.cMe!==me){if(M.cMe!=null&&M.cutT===cut&&M.cSide===sd){const q=C.of||(C.of={x:0,y:0});q.x+=x-C.x;q.y+=y-C.y}M.cMe=me}
  const f=C.of;if(f){const k=M.cutT!==cut?0:Math.exp(-dt*.007);f.x*=k;f.y*=k;C.x+=f.x;C.y+=f.y;if(Math.abs(f.x)+Math.abs(f.y)<.02)C.of=null}
  /* seen from the side: whatever it glides from, the ball stays in the picture */if(M.cSide&&M.e2&&!M.e2.dead&&!M.rep){const m=M.geo.W/2/C.k*.95,y=M.ball.y*105;C.y=clamp(C.y,y-m,y+m)}}
