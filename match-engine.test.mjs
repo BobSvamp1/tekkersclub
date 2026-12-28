@@ -258,7 +258,7 @@ if(!count){
   const values=run(`(()=>{
    window.setup(714,75,75,1);
    const p=pl(1,7);M.carrier=p;
-   Object.assign(p,{pose:null,walk:0,vx:0,vy:4/105000,x:.5,y:.5,ph:0,tap:1});
+   /* at the point of his step where the boot meets the ball: the touch follows the step for everybody now */Object.assign(p,{pose:null,walk:0,vx:0,vy:4/105000,x:.5,y:.5,ph:Math.PI*E2_TAP,tap:1});
    return [null,'drag','body','stepover','stepover',null].map((pose,i)=>{
     Object.assign(p,{pose,pt:i===4?360:120,pd:480,dd:1,g3:null});
     Object.assign(M.ball,{x:.5,y:.5+(i===5?1.2:.45)/105,z:0});
@@ -580,7 +580,7 @@ if(!count){
      Object.assign(p.e,{role:'ATT',x:34,y:gy-dir*(slot===9?10:17)});
     }
     pl(s,7).pose='fall';pl(s,8).gone=1;
-    e2BoxRuns(o);
+    e2BoxRuns(E,o);
     if(pl(s,7).e.role2||pl(s,8).e.role2)return [];
     pl(s,8).gone=0;
     e2Targets(E);
