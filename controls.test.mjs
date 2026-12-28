@@ -134,5 +134,5 @@ test('he plays the ball with the foot it lies at, and across to his left with th
 
 test('buttons that are faded out in a match cannot be pressed: they lay on top of Settings in the pause menu',()=>{
  const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8'),css=html.slice(0,html.indexOf('<script>'));
- for(const sel of['.mx:has(.htp) .mctl','.mx:is(.cine,.cel) :is(.pad,.mctl'] ){const i=css.indexOf(sel);assert.ok(i>0,sel);const body=css.slice(css.indexOf('{',i),css.indexOf('}',i));assert.match(body,/visibility:hidden/,sel)}
+ for(const sel of['.mx:has(.pmx) .mctl,','.mx:is(.cine,.cel) :is(.pad,.mctl'] ){const i=css.indexOf(sel);assert.ok(i>0,sel);const body=css.slice(css.indexOf('{',i),css.indexOf('}',i));assert.match(body,/visibility:hidden/,sel)}
 });

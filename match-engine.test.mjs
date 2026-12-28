@@ -463,12 +463,12 @@ if(!count){
  test('a high pass triggers anticipation, a single header and bent knees on landing',()=>{
   const values=run(`(()=>{
    window.setup(714,75,75,1);
-   const p=pl(1,7),E=M.e2,b=E.ball;E.own=null;E.dead=null;E.lt=null;E.shot=null;E.t=2;
+   const p=pl(1,7),E=M.e2,b=E.ball;E.own=null;E.dead=null;E.lt=null;E.shot=null;E.t=2;E.tid=1;
    Object.assign(p.e,{x:34,y:50,vx:0,vy:0});p.pose=null;/* a man on him, or he would take it down */Object.assign(pl(0,5).e,{x:35.4,y:50.8});
-   Object.assign(b,{x:34,y:46.25,z:2.55,vx:0,vy:10,vz:1});
-   e2PrepareHeader(E,p);const pose=p.pose;
+   Object.assign(b,{x:34,y:46.85,z:2.55,vx:0,vy:10,vz:1});
+   e2AirSee(E,p,1/60);const pose=p.pose;
    p.pt=290;const up=g3Pose(p,1000,16).lift;
-   b.y=49.3;e2Loose(E,1/60);
+   /* he heads it at the nearest point, half a metre in front of his feet, no longer as soon as it is within reach */b.y=49.5;e2Loose(E,1/60);
    const pt=p.pt,id=E.tid,contact=p.e.hd===id;
    e2Loose(E,1/60);
    p.pt=570;const land=g3Pose(p,1280,16);
@@ -1231,7 +1231,20 @@ test('your men bring a high ball down, and head it only when you pressed Pass or
   if(${JSON.stringify(press)})M.ctl.buf={k:${JSON.stringify(press)},t:E.t};let d=0;
   for(let i=0;i<120&&!d;i++){E.t+=1/60;p.e.vx=p.e.vy=0;p.e.x=34;e2Ball(E,1/60);if(p.pose==='nod'||p.pose==='header')d=1;if(E.shot&&!E.shot.done)shot++;if(!d&&!E.own)e2Loose(E,1/60);if(p.pose==='nod'||p.pose==='header'){d=1;for(let j=0;j<30&&E.lt!==p;j++){E.t+=1/60;e2Ball(E,1/60);e2Loose(E,1/60)}if(E.shot&&!E.shot.done)shot++}if(E.own===p){got++;d=2}}if(d===1)head++}return [head,got,shot]})()`);
  const none=go(null,10),mid=go(null,45),pass=go('a',45),pbox=go('a',10),shoot=go('b',9),ai=go(null,45,1),ai2=go(null,16,1);
- assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[1]>=8,'alone in midfield he takes it down '+JSON.stringify(ai));assert.ok(ai2[0]+ai2[2]>=8,JSON.stringify(ai2));
+ assert.equal(none[0],0);assert.equal(mid[0],0);assert.ok(none[1]>=8&&mid[1]>=8,JSON.stringify([none,mid]));assert.ok(pass[0]>=10,'asked for a pass '+JSON.stringify(pass));assert.ok(pbox[0]>=10&&pbox[2]===0,JSON.stringify(pbox));assert.ok(shoot[0]+shoot[2]>=10&&shoot[2]>=8,JSON.stringify(shoot));assert.ok(ai[1]>=8,'alone in midfield he takes it down '+JSON.stringify(ai));assert.ok(ai2[0]+ai2[2]>=8,JSON.stringify(ai2));
+});
+
+test('a ball out of the air is met by the head, the chest or the boot, not turned round a metre away',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const r=run(`(()=>{const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);const out=[],at=(m,o)=>[0,1,2].map(i=>m[12+i]+m[i]*o[0]+m[4+i]*o[1]+m[8+i]*o[2]);
+  for(const[k,z,vy,ang]of[['header',2.5,0,0],['header',2.35,3,1.2],['nod',2,0,0],['nod',1.9,3,-1],['chest',1.4,0,0],['kick',.8,2,1.2],['kick',1.05,0,-2]]){window.setup(714,88,75,1);const E=M.e2,b=E.ball,p=pl(1,9),vol=k==='kick',man=pl(0,5),C={};M.ctl=null;E.own=E.dead=E.shot=E.kick=E.lt=null;E.lts=1;E.t=2;E.tid=1;
+   for(const q of M.pl)if(q!==p){q.e.x=q.side?1:67;q.e.y=5+q.slot*8;q.e.vx=q.e.vy=0;q.pose=null}
+   const Y=vol?92:30,T=.75,v=13,ux=Math.sin(ang),uy=Math.cos(ang);Object.assign(p.e,{x:34,y:Y,vx:0,vy,cd:9,vo:-1});p.pose=null;E.pass={live:1,s:1,by:pl(1,3),off:[],to:p};
+   Object.assign(b,{x:34+ux*v*T,y:Y+vy*T+uy*v*T,z,vx:-ux*v,vy:-uy*v,vz:.5*E2C.G*T,w:0});let now=1000,R=null;const R0=Math.random;Math.random=()=>.1;
+   for(let i=0;i<70&&!R;i++){if(k!=='chest'&&!vol)Object.assign(man.e,{x:p.e.x+1.6,y:p.e.y-1.2,cd:9,tk:9});E.t+=1/60;b.z+=b.vz/60;b.vz-=E2C.G/60;b.x+=b.vx/60;b.y+=b.vy/60;p.e.vx=0;p.e.vy=vy;p.e.y+=vy/60;if(p.pose)p.pt+=1000/60;const c={...b},id=E.tid;e2Loose(E,1/60);p.ph+=vy/60/strideLength(vy||1,0,0)*Math.PI*2;e2Sync(E);now+=16.67;const O=g3Rig(p,g3Pose(p,now,16.67));
+    if(E.tid!==id||E.own===p){const q=vol?[at(O.ftL,[0,0,.09]),at(O.ftR,[0,0,.09])]:[k==='chest'?at(O.torso,[0,.30,.27]):at(O.head,[0,.12,.24])];R=Math.min(...q.map(a=>Math.hypot(a[0]-c.x,a[2]-c.y,a[1]-c.z-.14)))}}
+   Math.random=R0;out.push([k,z,p.pose,R==null?9:+R.toFixed(2)])}MVLIB=null;return out})()`);
+ for(const[k,z,pose,d]of r)assert.ok(pose===k&&d<.27,JSON.stringify(r.map(q=>[...q])));
 });
 
 test('your clock waits for set pieces and celebrations, and runs in open play and in the computer\'s own matches',()=>{
