@@ -8626,7 +8626,8 @@ function camSideStep(G,C,b,dt,now){const E=M.e2,D=E.dead,me=M.ctl&&M.ctl.me,z=vw
 /* follow the ball or follow you: the picture glides across when the camera changes its mind, also when it does so by itself at a dead ball */
 function camStep(dt){const C=M.cam;if(!M.geo||!C)return;const o=C.of,cut=M.cutT,me=camMe(),sd=M.cSide;if(o){C.x-=o.x;C.y-=o.y}const x=C.x,y=C.y;camStep1(dt);
  if(M.cMe!==me){if(M.cMe!=null&&M.cutT===cut&&M.cSide===sd){const q=C.of||(C.of={x:0,y:0});q.x+=x-C.x;q.y+=y-C.y}M.cMe=me}
- const f=C.of;if(f){const k=M.cutT!==cut?0:Math.exp(-dt*.007);f.x*=k;f.y*=k;C.x+=f.x;C.y+=f.y;if(Math.abs(f.x)+Math.abs(f.y)<.02)C.of=null}}
+ const f=C.of;if(f){const k=M.cutT!==cut?0:Math.exp(-dt*.007);f.x*=k;f.y*=k;C.x+=f.x;C.y+=f.y;if(Math.abs(f.x)+Math.abs(f.y)<.02)C.of=null}
+ /* seen from the side: whatever it glides from, the ball stays in the picture */if(M.cSide&&M.e2&&!M.e2.dead&&!M.rep){const m=M.geo.W/2/C.k*.95,y=M.ball.y*105;C.y=clamp(C.y,y-m,y+m)}}
 function camStep1(dt){const G=M.geo,C=M.cam,now=performance.now();{const e=vwE1();M.vwe=M.vwe==null||M.cSide!==camSide()?e:Math.abs(e-M.vwe)<.02?e:M.vwe+(e-M.vwe)*(1-Math.exp(-dt*.007))}const zf=M.el&&M.el.classList.contains('vwon')?2:1;let b=M.ball;if(!G||!C)return;if(M.e2&&M.e2.dead&&M.e2.dead.k==='out'&&!M.rep)/* it does not follow the ball up into the stand */b={x:clamp(b.x,-.02,1.02),y:clamp(b.y,-.02,1.02),z:Math.min(b.z,1)};
  const kb=Math.min(G.W/27.5,G.H/36.5),kw=Math.min(G.W/88,G.H/118),e3=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  /* the walk-out is shot like a broadcast: a wide establishing shot, a tracking shot along the line-up, then the match camera */
