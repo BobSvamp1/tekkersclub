@@ -36,8 +36,8 @@ Luck: one small error of the aim (sigma about 1-3 degrees). Tests: same situatio
 | Tackles | win/lose drawn at 1.5 m, possession handed over, fouls drawn | done |
 | Shoulder duels | drawn, weighted by strength | done: strength, momentum into each other, which foot is on the ground |
 | Turning with the ball | ball led round him | done: straight between touches, a boot at each change |
-| Taking the ball down, interceptions, blocks (`e2Loose`) | drawn from relative speed and skill | next |
-| Goalkeeper (`e2Plan`) | save or goal drawn when the shot leaves the foot | after that: reach, reaction time, hands against the path of the ball |
+| Taking the ball down, interceptions, blocks (`e2Loose`, `e2Take`) | drawn from relative speed and skill | done: see below |
+| Goalkeeper (`e2Plan`) | save or goal drawn when the shot leaves the foot | next: reach, reaction time, hands against the path of the ball |
 | Aerial duels (`e2Aerial`) | drawn among those near | then: who is highest in the right place at the right time |
 | Passes and shots (`e2Launch`, `e2ShotStart`) | error of direction drawn | then: error from body angle, balance, speed and foot; a small rest of luck |
 | Tricks (`e2SkillRes`) | success drawn | last: where the defender's weight is |
@@ -46,3 +46,12 @@ Luck: one small error of the aim (sigma about 1-3 degrees). Tests: same situatio
 
 Before -> after: goals 3.1 -> 3.3, shots 10.8 -> 9.2, fouls 7.8 -> 8.3, passes 103 -> 87 (more scrambles and more time on the ball).
 Per match about 54 challenges: ball only 22, man only 12, ball then man 10, nothing 10.
+
+## Taking the ball
+
+Every man has a speed he can take (`e2Take`): 15.5-25.5 m/s for a pass from his own side by dribbling, 13-23 m/s against the other side by defending. It shrinks at a
+stretch, in the air, at full pace, with a man on him, and when he has only just seen the ball. Below that he has it, and the closer to the limit the further it gets
+away from him. Above it the ball comes off him, the way it goes given by where it hit him. A shot is stopped only by a body or a leg that is really in its way.
+
+Measured per computer match: passes from his own side that were not taken cleanly (headers included) 30 % -> 9 %, interceptions that only deflect 47 % -> 33 %.
+Goals 2.7, shots 9.8, passes 87 (82 % arrive), fouls 8.9.

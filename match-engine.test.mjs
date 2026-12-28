@@ -62,9 +62,11 @@ for(let i=Number(process.env.OFFSET||0);i<count+Number(process.env.OFFSET||0);i+
 if(!count){
  test('1x through 8x advance identical physics at 30, 60 and 120 fps',()=>{
   let first;
+  /* a match where the ball stays in play for these eight seconds: the pause after it has gone out is shorter when the match is fast-forwarded, on purpose */
+  const seed=run(`(()=>{for(let s=714;s<790;s++){window.setup(s,75,75,1);let out=0;for(let i=0;i<480&&!out;i++){e2Tick(1000/60,i*1000/60);if(M.e2.dead&&M.e2.dead.k!=='ko')out=1}if(!out)return s}return 0})()`);assert.ok(seed);
   for(const fps of [30,60,120])for(const speed of [1,2,4,8]){
    const state=run(`(()=>{
-    window.setup(715,75,75,${speed});/* a match where the ball stays in play: the pause after it has gone out is shorter when the match is fast-forwarded, on purpose */
+    window.setup(${seed},75,75,${speed});
     for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
     return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
@@ -1457,4 +1459,18 @@ test('what he can do shows in the tackle itself: a good defender is there sooner
  const at=def=>duelTk({x:.9,y:1.2,vo:3,def,luck:[1,2,3,4,5,6]}),n=r=>r.reduce((a,x)=>a+(x.hit||30),0),good=at(92),poor=at(48);assert.ok(n(good)<n(poor),JSON.stringify([good,poor]));
  let g=0,p=0;for(const d of[1.45,1.55,1.65,1.75]){g+=duelTk({x:d,y:.6,vo:1,def:92,luck:[1,2,3]}).filter(x=>x.hit).length;p+=duelTk({x:d,y:.6,vo:1,def:48,luck:[1,2,3]}).filter(x=>x.hit).length}assert.ok(g>p+1,g+' '+p);
  /* a slide sends it further than a standing tackle */const sl=duelTk({x:1.5,y:.6,vo:3,k:'slide',luck:[1,2,3]}),st=duelTk({x:1.0,y:.9,vo:3,luck:[1,2,3]});assert.ok(sl.every(x=>x.hit)&&sl[0].v>st[0].v,JSON.stringify([sl,st]));
+});
+/* a ball along the ground towards a man standing at 34,50; off: how far to the side of him it passes, v: its speed when it gets there */
+const takeAt=o=>JSON.parse(run(`(()=>{const C=${JSON.stringify(o)},out=[];for(const luck of C.luck||[1,2,3,4,5,6,7,8,9,10]){window.setup(77,75,75,1);M.ctl=null;const E=M.e2,q=pl(0,5),by=pl(C.opp?1:0,8);let s=luck*7919+13;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};const c=matchCard(q);c.st=c.st.slice();c.st[3]=c.st[4]=C.sk||75;E.dead=E.kick=E.shot=null;for(const p of M.pl){p.pose=null;if(p!==q){p.e.x=4;p.e.y=20+p.slot*4}p.e.vx=p.e.vy=0}
+  Object.assign(q.e,{x:34,y:50,vx:0,vy:C.run||0,rob:0,tried:null});Object.assign(E.ball,{x:34+(C.off||0),y:53,z:0,vx:0,vy:-C.v,vz:0,cu:0});E.own=null;E.lt=by;E.lts=by.side;E.kickT=E.t-(C.ago||.8);E.pass={s:by.side,by,to:C.opp?pl(1,9):q,t:E.kickT,live:1,mode:'g'};
+  let r='past';for(let i=0;i<40;i++){E.t+=1/60;E.ball.y-=C.v/60;e2Loose(E,1/60);if(E.own){r='has';break}if(E.lt===q){r='off';break}}out.push([r,r==='has'?+(q.e.ft?q.e.ft.x:0).toFixed(2):+Math.hypot(E.ball.vx,E.ball.vy).toFixed(1)])}return JSON.stringify(out)})()`));
+test('taking a pass has no dice in it: pace, reach and feet decide, and the same ball is taken the same way',()=>{
+ const n=(r,k)=>r.filter(x=>x[0]===k).length,go=o=>takeAt(o);for(const o of[{v:7},{v:12},{v:23,off:.5},{v:16,off:.5,opp:1},{v:10,opp:1},{v:9,off:1.2}]){const r=go(o),k=Math.max(...['has','off','past'].map(x=>n(r,x)));assert.ok(k>=9,JSON.stringify([o,r]))}
+ assert.equal(n(go({v:8}),'has'),10);assert.equal(n(go({v:9,off:1.2}),'past'),10);
+ /* harder, or at a stretch: it gets further away, and in the end it comes off him */const a=go({v:7})[0],b=go({v:17})[0],c=go({v:32})[0];assert.ok(a[0]==='has'&&b[0]==='has'&&b[1]>a[1]&&c[0]==='off',JSON.stringify([a,b,c]));
+ assert.equal(go({v:17,off:.55})[0][0],'off');
+});
+test('good feet take what poor feet cannot, and a defender needs time and a short reach to cut a pass out',()=>{
+ const lim=o=>{let v=4;while(v<34&&takeAt({...o,v,luck:[1]})[0][0]==='has')v++;return v};
+ assert.ok(lim({sk:92})>=lim({sk:55})+4,lim({sk:92})+' '+lim({sk:55}));assert.ok(lim({opp:1})>lim({opp:1,off:.5})+3);assert.ok(lim({opp:1})>lim({opp:1,ago:.02})+2);
 });
