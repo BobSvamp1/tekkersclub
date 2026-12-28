@@ -5328,7 +5328,9 @@ function g3Balance(J,p,sp,s,mode){
  // the shoulders. Defenders shuffling face the ball rather than their velocity.
  J.drop+=.115*load+.024*push;
  /* the whole body leans from the boots up: into a sprint, back on the heels to stop, inwards round a bend */
- {const k=g3Ramp(sp,.4,3);const st=p.g3||{},w=1-Math.exp(-(st.mvdt||.016)/.11);J.inF=st.inF=(st.inF||0)+((.15*push-.27*brake)*k-(st.inF||0))*w;J.inS=st.inS=(st.inS||0)+((mode?0:.33*cut*k)-(st.inS||0))*w}
+ {const k=g3Ramp(sp,.4,3);const st=p.g3||{},w=1-Math.exp(-(st.mvdt||.016)/.11);J.inF=st.inF=(st.inF||0)+((.15*push-.27*brake)*k-(st.inF||0))*w;J.inS=st.inS=(st.inS||0)+((mode?0:.33*cut*k)-(st.inS||0))*w
+  /* but never into the man beside him: shoulder to shoulder there is only room to lean away */
+  if(M&&M.pl&&(J.inF||J.inS))for(const q of M.pl){if(q===p||q.gone||q.pose==='slide'||q.pose==='fall')continue;const dx=(q.x-p.x)*68;if(dx>1.5||dx<-1.5)continue;const dz=(q.y-p.y)*105,d=Math.hypot(dx,dz);if(d>1.5||d<.01)continue;const c=Math.cos(J.yaw),n=Math.sin(J.yaw),a=(dx*c-dz*n)/d,f=(dx*n+dz*c)/d,over=J.inS*a+J.inF*f-Math.max(0,d-.74)*.36;if(over>0){J.inS-=over*a;J.inF-=over*f}}}
  J.lift*=1-.65*load;
  J.ab+=.18*brake;
  if(mode)return;
