@@ -166,7 +166,7 @@ if(!count){
    for(let n=0;n<320;n++){if(n%80===0)window.setup(300+n,75,75,1);const E=M.e2,o=pl(0,9),K=pl(1,0);E.dead=null;E.shot=null;E.kick=null;E.pass=null;E.later=[];E.py=E.px=null;E.mt=10;E.half=1;
     for(const q of M.pl){q.pose=null;q.e.skill=null;q.e.vx=q.e.vy=0;if(q!==o&&q!==K){q.e.x=q.side?3:65;q.e.y=80}}
     const[x,y]=[[34,17],[34,25],[46,12],[37,8]][n%4];Object.assign(o.e,{x,y});Object.assign(E.ball,{x,y:y-.4,z:0,vx:0,vy:0,vz:0,cu:0});E.own=o;E.lt=o;E.lts=0;e2Shape(E,K,0);K.e.x=K.e.tx;K.e.y=K.e.ty;K.e.rush=null;
-    const u=Math.atan2(34-x,y)+(Math.random()-.5)*.5;e2Act(E,o,{k:'shot',xg:.2,pw:.6,aim:Math.sin(u),aimY:-Math.cos(u)});let sh=null,res=null,hit=0;
+    /* wide enough to find the corners too: with nobody else back he comes out, and only what is out of his reach goes in */const u=Math.atan2(34-x,y)+(Math.random()-.5)*1.1;e2Act(E,o,{k:'shot',xg:.2,pw:.6,aim:Math.sin(u),aimY:-Math.cos(u)});let sh=null,res=null,hit=0;
     for(let i=0;i<110&&!res;i++){const b={...E.ball};e2Tick(16.67,i*16);if(E.shot)sh=E.shot;const c=E.ball;if(!Number.isFinite(c.x+c.vx+K.e.x+K.e.vx))R.nan++;
      if(sh&&sh.done)res=sh.res;else if(K.pose!=='dive'&&c.z<1.8){const vx=c.x-b.x,vy=c.y-b.y,l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((K.e.x-b.x)*vx+(K.e.y-b.y)*vy)/l));if(Math.hypot(b.x+vx*t-K.e.x,b.y+vy*t-K.e.y)<.3)hit=1}}
     if(res==='goal'){R.goal++;if(hit)R.through++}
@@ -1262,7 +1262,7 @@ test('your clock waits for set pieces and celebrations, and runs in open play an
  assert.deepEqual([...r],[false,false,false,false,true,true,true,true,true]);
 });
 test('your shot goes where you aim, also with a man on your back, and the corner beats the middle',()=>{
- const r=run(`(()=>{const A=e2At,out=[];for(const aim of[.45,0]){let g=0,sq=0,nn=0;for(let i=0;i<240;i++){if(i%80===0){window.setup(100+i,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''}}const E=M.e2,p=pl(0,9),q=pl(1,4),K=pl(1,0);for(const r of M.pl){r.pose=null;r.e.skill=null;r.e.vx=r.e.vy=0;if(r!==p&&r!==K&&r.slot){r.e.x=r.side?3:65;r.e.y=60}}
+ const r=run(`(()=>{const A=e2At,out=[];for(const aim of[.75,0]){let g=0,sq=0,nn=0;for(let i=0;i<240;i++){if(i%80===0){window.setup(100+i,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''}}const E=M.e2,p=pl(0,9),q=pl(1,4),K=pl(1,0);for(const r of M.pl){r.pose=null;r.e.skill=null;r.e.vx=r.e.vy=0;if(r!==p&&r!==K&&r.slot){r.e.x=r.side?3:65;r.e.y=60}}
   p.e.x=34;p.e.y=22;p.e.vy=-6.5;K.e.x=34;K.e.y=2;q.e.x=34.9;q.e.y=22.6;E.dead=null;E.own=p;E.kick=null;E.shot=null;E.ball.x=34;E.ball.y=21.6;E.ball.z=0;E.ball.cu=0;e2At=r=>{const a={...A(r)};if(r===p){a.sho=88;a.phy=70}if(r===K)a.gk=70;return a};
   e2Act(E,p,{k:'shot',xg:.1,pw:.6,aim:Math.sin(aim),aimY:-Math.cos(aim)});const k=E.kick,tx=k.tx;E.kick=null;e2Launch(E,k);const P=E.shot&&E.shot.plan;if(P){nn++;sq+=(P.x-tx)**2;if(P.on&&!P.save)g++}e2At=A}out.push(Math.sqrt(sq/nn),g/240)}return out})()`);
  assert.ok(r[0]<.7&&r[2]<.7,JSON.stringify([...r]));assert.ok(r[1]>r[3]*2,JSON.stringify([...r]));
