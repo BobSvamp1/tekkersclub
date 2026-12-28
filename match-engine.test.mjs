@@ -64,7 +64,7 @@ if(!count){
   let first;
   for(const fps of [30,60,120])for(const speed of [1,2,4,8]){
    const state=run(`(()=>{
-    window.setup(714,75,75,${speed});
+    window.setup(715,75,75,${speed});/* a match where the ball stays in play: the pause after it has gone out is shorter when the match is fast-forwarded, on purpose */
     for(let i=0;i<${fps*8/speed};i++)e2Tick(1000/${fps},i*1000/${fps});
     return [M.e2.t,M.e2.mt,M.e2.ball,...M.pl.map(p=>[p.e.x,p.e.y,p.drive,p.cut,p.ph,p.bumpX,p.bumpY])]
    })()`);
@@ -1139,18 +1139,18 @@ test('the scorer\'s card: shown for the right player, counted per match, and mir
  assert.deepEqual([...r],[true,true,true]);
  assert.match(script,/lvEv\('g',s,name,ix\)/);assert.match(script,/a\[3\]>=0&&a\[3\]<22\?M\.pl\[\(a\[3\]\+11\)%22\]:null/);
 });
-test('standing still on the ball: even a weak defender takes it, while a moment to look up stays free',()=>{
- const r=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9);M.ctl.me=o;E.own=o;E.stO=o;E.stT=.2;const a=e2Still(E,o);E.stT=1.4;const b=e2Still(E,o);E.stT=9;const c=e2Still(E,o),d=e2Still(E,pl(0,8));return [a,b,c,d]})()`);
- assert.equal(r[0],0);assert.ok(r[1]>.5);assert.equal(r[2],.6);assert.equal(r[3],0);
+test('standing still on the ball: even a weak defender gets a foot in, while a moment to look up stays free',()=>{
+ const r=JSON.parse(run(`(()=>{const T=[];for(let z=0;z<20;z++){window.setup(400+z,75,75,1);const E=M.e2,o=pl(0,9),q=pl(1,9);E.dead=E.kick=E.shot=E.pass=null;for(const p of M.pl)if(p!==o&&p!==q){p.e.x=2;p.e.y=p.slot*8}
+   M.ctl={jx:0,jy:0,me:o,press:null,mode:''};Object.assign(o.e,{x:34,y:60,vx:0,vy:0,lf:[0,-1],got:E.t});Object.assign(q.e,{x:34,y:55.5,vx:0,vy:2,beat:0,rob:0,tk:0});Object.assign(E.ball,{x:34,y:59.5,z:0,vx:0,vy:0});E.own=o;let i=0;for(;i<900&&E.own===o&&!E.dead;i++){for(const p of M.pl)if(p!==o&&p!==q){p.e.x=2;p.e.y=p.slot*8}e2Tick(1000/60/1.4,1000+i*12)}T.push(+(i/60).toFixed(1))}M.ctl=null;return JSON.stringify(T.sort((a,b)=>a-b))})()`));
+ assert.ok(r[0]>.45&&r[10]<9,JSON.stringify(r));
 });
  test('cards follow fixed rules: a slide from behind without the ball is always booked, an ordinary foul never is',()=>{
-  const go=(kt,qy,n=1500)=>run(`(()=>{window.setup(9,75,75,1);const E=M.e2,R={n:0,won:0,foul:0,y:0,r:0};const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);
-   for(let i=0;i<${n};i++){M.yc={};M.pf={};M.mods[0][5]=1;q.gone=0;E.dead=null;E.stO=null;q.pose=o.pose=null;for(const p of M.pl)if(p.side===0&&p.slot&&p!==q){p.e.x=34;p.e.y=80}
-    o.e.x=34;o.e.y=50;o.e.vx=0;o.e.vy=5;q.e.x=34;q.e.y=${qy};E.own=o;const b=M.fo[0];e2TackleRes(E,q,o,e2At(o),'${kt}',0);
-    R.n++;if(M.fo[0]>b)R.foul++;else if(E.own!==o)R.won++;if(q.gone||M.mods[0][5]===0)R.r++;else if(Object.keys(M.yc).length)R.y++}return R})()`);
-  const back=go('slide',48.8),front=go('slide',51.2),stand=go('stand',48.8);
-  assert.ok(back.won>100&&back.foul>100);assert.equal(back.won+back.foul,back.n);assert.equal(back.y,back.foul);assert.equal(back.r,0);
-  assert.ok(front.foul>20&&stand.foul>20);assert.equal(front.y+front.r+stand.y+stand.r,0);
+  const go=(k,qy,vy)=>JSON.parse(run(`(()=>{const R={n:0,won:0,foul:0,y:0};for(let z=0;z<40;z++){window.setup(9+z,75,75,1);const E=M.e2,q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);M.yc={};M.pf={};E.dead=E.kick=E.pass=E.shot=null;q.pose=o.pose=null;for(const p of M.pl)if(p!==q&&p!==o){p.e.x=p.side===0&&p.slot?34:4;p.e.y=80}
+    Object.assign(o.e,{x:34,y:50,vx:0,vy:4,dd:[0,1]});Object.assign(q.e,{x:34,y:${qy},vx:0,vy:${vy}});Object.assign(E.ball,{x:34,y:50.7,z:0,vx:0,vy:4,vz:0});E.own=o;e2TkStart(E,q,'${k}',1);
+    for(let i=0;i<40&&!E.dead;i++){for(const p of[q,o]){p.e.x+=p.e.vx/60;p.e.y+=p.e.vy/60;if(p.pose)p.pt+=1000/60}if(E.own===o)E.ball.y=o.e.y+.7;else{E.ball.x+=E.ball.vx/60;E.ball.y+=E.ball.vy/60}E.t+=1/60;e2TkRun(E,1/60)}
+    R.n++;if(M.fo[0])R.foul++;else if(E.own!==o)R.won++;if(Object.keys(M.yc).length)R.y++}return JSON.stringify(R)})()`));
+  const back=go('slide',48.2,6),front=go('slide',52.9,0),stand=go('lunge',48.9,5.5),fs=go('lunge',52,0),m=JSON.stringify({back,front,stand,fs});
+  assert.ok(back.foul>30&&back.y===back.foul,m);assert.ok(front.won>28&&front.y===0,m);assert.ok(fs.won>34&&fs.foul===0,m);assert.equal(stand.y,0,m);assert.ok(stand.won<6,m);
   // last man: red for the slide from behind, yellow for any other foul; third foul: yellow
   const last=run(`(()=>{const q=M.pl.find(p=>p.side===0&&p.slot===5),o=M.pl.find(p=>p.side===1&&p.slot===9);o.e.y=80;for(const p of M.pl)if(p.side===0&&p!==q)p.e.y=30;const a=e2Thru(q,o);M.pf={};
    return [a,e2Card(M,q,1,1,1,1)[0],e2Card(M,q,0,1,0,0)[0],e2Card(M,q,0,0,0,0),e2Card(M,q,0,0,0,0)[0]]})()`);
@@ -1209,14 +1209,14 @@ test('the whistle waits for the attack to be played out, but not for ever, and g
 });
 
 test('nobody in your team tackles unless you press the button, with the stick at rest or not, and Tackle still works',()=>{
- const sim=idle=>run(`(()=>{let tk=0,own=0,near=0,n=0,close=0;for(const sd of[3,8,21,34,55]){window.setup(sd,78,78,1);const old=e2TackleRes;
-   e2TackleRes=function(E,q,o,oa,kt,hu){if(q.side===0&&!kt)tk++;return old(E,q,o,oa,kt,hu)};
+ const sim=idle=>run(`(()=>{let tk=0,own=0,near=0,n=0,close=0;for(const sd of[3,8,21,34,55]){window.setup(sd,78,78,1);const old=e2TkStart;
+   e2TkStart=function(E,q,k,mine,a){if(q.side===0&&!mine)tk++;return old(E,q,k,mine,a)};
    M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2;for(let i=0;i<60*70;i++){const o=E.own;if(o&&o.side===1&&!E.dead){own++;const me=M.ctl.me;if(${idle}){M.ctl.jx=M.ctl.jy=0;M.ctl.press=null}else if(me){const x=o.e.x-me.e.x,y=o.e.y-me.e.y,l=Math.hypot(x,y)||1;M.ctl.jx=x/l;M.ctl.jy=y/l}
-     if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){const w=pl(1,8);E.ball.x=w.e.x;E.ball.y=w.e.y;E.own=w;e2Gain(E,w,0)}}}e2Tick(1000/60,i*1000/60)}e2TackleRes=old}
+     if(me&&o.slot){const d=Math.hypot(o.e.x-me.e.x,o.e.y-me.e.y);n++;if(d<1.3)close++}}else{M.ctl.jx=M.ctl.jy=0;/* start again after a stop, and give the ball away */if(i%40===0){if(!o||E.dead||o.side===0)M.ctl.press='a';if(o&&o.side===0&&!E.dead&&!E.kick){const w=pl(1,8);E.ball.x=w.e.x;E.ball.y=w.e.y;E.own=w;e2Gain(E,w,0)}}}e2Tick(1000/60,i*1000/60)}e2TkStart=old}
    return [tk,own,close/Math.max(1,n)]})()`);
  const a=sim(true),b=sim(false);assert.ok(a[1]>1500,String(a[1]));assert.equal(a[0],0);assert.equal(b[0],0,'nor while you steer');assert.ok(b[2]>a[2]*1.4);
  const p=run(`(()=>{window.setup(9,75,75,1);M.ctl={jx:0,jy:0,me:null,press:null,mode:''};const E=M.e2,o=pl(0,9),q=pl(1,4);for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==q){p.e.x=3;p.e.y=p.side?8:97}}
-  o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TackleRes;e2TackleRes=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TackleRes=old;return n})()`);
+  o.e.x=34;o.e.y=45;q.e.x=34;q.e.y=44.2;E.dead=null;E.kick=null;E.own=q;M.ctl.me=o;o.e.tk=0;o.e.beat=0;let n=0;const old=e2TkStart;E.ball.x=34;E.ball.y=44.6;e2TkStart=function(){n++};M.ctl.press='a';e2Ctl(E,0);e2Tackles(E,.016);e2TkStart=old;return n})()`);
  assert.equal(p,1);
 });
 test('thumb off the stick: the man you steer jogs slowly towards the ball',()=>{
@@ -1438,4 +1438,23 @@ test('tackles, falls, headers and the keeper\'s hands play the recordings, and t
  for(const k in r){assert.ok(r[k][0]<.42,k+m);assert.equal(r[k][1],1,k+m);assert.ok(r[k][3]>1.4,k+m)}
  for(const k of['slide01','fall01'])assert.ok(r[k][2]<.45,k+m);
  assert.equal(r.throw01[4],'hnR');
+});
+/* one challenge, from a given spot at a given pace, on a man running with the ball. luck: what the small error of the foot is drawn from */
+const duelTk=(o)=>JSON.parse(run(`(()=>{const C=${JSON.stringify(o)},out=[];for(const luck of C.luck){window.setup(77,75,75,1);const E=M.e2,q=pl(0,4),o=pl(1,9);let s=luck*7919+13;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};const set=(p,d)=>{const c=matchCard(p);c.st=c.st.slice();c.st[4]=d;c.st[5]=75;c.st[3]=C.dri||75;c.ovr=d};set(q,C.def||75);
+  E.dead=E.kick=E.pass=E.shot=null;for(const p of M.pl){p.pose=null;if(p!==q&&p!==o){p.e.x=4;p.e.y=20+p.slot*4;p.e.vx=p.e.vy=0}}
+  Object.assign(o.e,{x:34,y:50,vx:0,vy:C.vo,dd:[0,1],got:E.t-1});Object.assign(q.e,{x:34+C.x,y:50+C.y,vx:C.vx||0,vy:C.vy||0});o.ph=C.ph||0;Object.assign(E.ball,{x:34,y:50+(C.b||.6),z:0,vx:0,vy:C.vo,vz:0});E.own=o;e2TkStart(E,q,C.k||'lunge',1);const t=E.tks[0];let hit=0,left=0,r={};
+  for(let i=1;i<=40&&!E.dead;i++){for(const p of[q,o]){p.e.x+=p.e.vx/60;p.e.y+=p.e.vy/60;if(p.pose){p.pt+=1000/60;if(p.pt>=p.pd)p.pose=null}}if(E.own===o)E.ball.y=o.e.y+(C.b||.6);else{E.ball.x+=E.ball.vx/60;E.ball.y+=E.ball.vy/60}E.t+=1/60;const h=t.hit;e2TkRun(E,1/60);if(t.hit&&!h){hit=i;left=E.own===null?1:E.own===q?2:0;r.v=Math.hypot(E.ball.vx,E.ball.vy);r.a=Math.atan2(E.ball.vx,E.ball.vy)}}
+  out.push({hit,left,man:t.man,foul:M.fo[0],pose:o.pose,v:+(r.v||0).toFixed(2),a:+(r.a||0).toFixed(2)})}return JSON.stringify(out)})()`));
+test('a tackle has no dice in it: the same situation comes out the same, whatever the luck',()=>{
+ const L=[1,2,3,4,5,6,7,8,9,10,11,12];assert.deepEqual(duelTk({x:.9,y:1.2,vo:4,luck:[1]}),duelTk({x:.9,y:1.2,vo:4,luck:[1]}));
+ for(const[n,c]of Object.entries({front:{x:0,y:2,vo:3},side:{x:1.05,y:.9,vo:4,vy:3},behind:{x:.05,y:-1.1,vo:5,vy:5.5},away:{x:1.7,y:0,vo:6}})){const r=duelTk({...c,luck:L}),k=r.map(x=>[!!x.hit,x.left,x.man,x.foul].join()),same=k.filter(x=>x===k[0]).length;assert.ok(same>=11,n+JSON.stringify(r))}
+});
+test('what the boot meets first decides: the ball comes loose, the man first is a foul, and nobody is handed the ball',()=>{
+ const f=duelTk({x:0,y:2,vo:3,luck:[1,2,3]}),b=duelTk({x:.05,y:-1.1,vo:5,vy:5.5,luck:[1,2,3]}),a=duelTk({x:1.7,y:0,vo:6,luck:[1,2,3]}),m=JSON.stringify({f,b,a});
+ assert.ok(f.every(x=>x.hit&&x.left===1&&!x.foul),m);assert.ok(b.every(x=>!x.hit&&x.man===1&&x.foul===1),m);assert.ok(a.every(x=>!x.hit&&!x.foul),m);
+});
+test('what he can do shows in the tackle itself: a good defender is there sooner and reaches a ball the poor one misses',()=>{
+ const at=def=>duelTk({x:.9,y:1.2,vo:3,def,luck:[1,2,3,4,5,6]}),n=r=>r.reduce((a,x)=>a+(x.hit||30),0),good=at(92),poor=at(48);assert.ok(n(good)<n(poor),JSON.stringify([good,poor]));
+ let g=0,p=0;for(const d of[1.45,1.55,1.65,1.75]){g+=duelTk({x:d,y:.6,vo:1,def:92,luck:[1,2,3]}).filter(x=>x.hit).length;p+=duelTk({x:d,y:.6,vo:1,def:48,luck:[1,2,3]}).filter(x=>x.hit).length}assert.ok(g>p+1,g+' '+p);
+ /* a slide sends it further than a standing tackle */const sl=duelTk({x:1.5,y:.6,vo:3,k:'slide',luck:[1,2,3]}),st=duelTk({x:1.0,y:.9,vo:3,luck:[1,2,3]});assert.ok(sl.every(x=>x.hit)&&sl[0].v>st[0].v,JSON.stringify([sl,st]));
 });
