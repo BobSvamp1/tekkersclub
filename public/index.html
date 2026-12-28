@@ -8057,7 +8057,7 @@ function e2Dead(E,dt){const D=E.dead,b=E.ball;D.t+=dt;if(D.k==='ht'||D.k==='ft')
  if(D.k==='throw'&&!E.so&&D.arm&&!D.ctlThrow&&!D.go){const C=e2Mine(tk);if(C&&Math.abs(C.jy)>.45){D.y0=D.y0??D.y;const y=e2cl(e2cl(D.y+C.jy*dt*1.5,D.y0-3,D.y0+3),1,104);D.y=y;D.hold[1]=y;te.ty=y}}
  if(E.so)e2SoPlaces(E,D,tk);
  /* no jogging back: cut to everyone in place */
- if(D.snap){D.snap=0;if(LV)LV.cut=(LV.cut||0)+1;for(const p of M.pl){if(p.gone||p.e.tx==null)continue;const e=p.e;e.x=e.tx;e.y=e.ty;e.vx=e.vy=0;e.run=0;e.skill=null;p.pose=null;p.tag=null}b.x=D.x;b.y=D.y;b.z=b.vx=b.vy=b.vz=0;M.net=null;M.cutT=performance.now();if(M.cam){M.cam.x=D.x;M.cam.y=D.y}if(D.k==='corner'){M.corV=null;tk.g3&&(tk.g3.lk=null)}D.t=Math.max(D.t,D.wait-.9)}
+ if(D.snap){D.snap=0;if(LV)LV.cut=(LV.cut||0)+1;for(const p of M.pl){if(p.gone||p.e.tx==null)continue;const e=p.e;e.x=e.tx;e.y=e.ty;e.vx=e.vy=0;e.run=0;e.skill=null;p.pose=null;p.tag=null}b.x=D.x;b.y=D.y;b.z=b.vx=b.vy=b.vz=0;M.net=null;M.cutT=performance.now();if(M.cam){M.cam.x=e2cl(D.x,14,54);M.cam.y=D.y}if(D.k==='corner'){M.corV=null;tk.g3&&(tk.g3.lk=null)}D.t=Math.max(D.t,D.wait-.9)}
  let ready=D.gkh||D.ru!=null||e2h(te.x-te.tx,te.y-te.ty)<.6;
  /* kick-off: nobody starts until both teams are back in their own halves (or it has taken far too long) */
  if(D.k==='ko'&&ready&&D.t<9){for(const p of M.pl){if(p.gone||p===tk)continue;const sg=Math.sign(e2oy(p.side)-52.5);if((p.e.y-52.5)*sg<-.2||(p.side!==D.s&&e2h(p.e.x-34,p.e.y-52.5)<9)){ready=false;p.e.run=1;p.e.jog=0}}}if(!ready){D.t=Math.min(D.t,D.wait*.6);return}
