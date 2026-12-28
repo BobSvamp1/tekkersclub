@@ -48,3 +48,23 @@ Luck that is left on purpose: small aiming errors (`e2rn`), what the computer ch
 - `node tools/lab/lab.mjs [html] moves|match` feet and contacts; `node tools/lab/football.mjs [html]` what kind of football it is.
 - Training pitch: mod menu on a test build with `?dev`. Twenty situations with the same luck every time, slow motion, and layers: Numbers, Contacts, States, Football.
 - The baseline of this overhaul is the git tag `baseline-overhaul` (5d5c83c).
+
+## Log of the overhaul (branch `matchmotor`)
+
+1. Keeper, shots, passes, headers and tricks decided by the situation.
+2. Football: tempo, marking near goal, men save their legs, passes backwards.
+3. Training pitch: twenty situations, layers.
+4. Finishes that bend, woodwork from geometry, sounds from contacts.
+5. The keeper reads the bend (he dived past the ball before; seen on film, not by any test).
+6. The camera has weight: 99th percentile of its acceleration 184/140 -> 98/109 m/s2, ball always in the picture.
+
+Cost of a step per picture (median / 95 %): 0.110 / 0.415 ms before, 0.105 / 0.358 ms after.
+
+## Known and open
+
+- Full sprint and a sharp turn: the ball can change direction a moment before the boot is there.
+- A stretch for a wide ball is hard to see. Goalkeeper on the ground: getting up is one clip.
+- Football numbers barely moved from the baseline: length of spells (7.7 s) and changes of side (7.5 a minute) are still those of an arcade game.
+- The situation `count` can differ slightly the first time it is run after another one.
+- `managers.test.mjs` "a new manager" and the career test "he chooses one thing" fail now and then; neither uses the match engine.
+- Not seen on film: replays and online play of headers and saves. Not measured: Xbox, phones after this work. Sounds have not been listened to.

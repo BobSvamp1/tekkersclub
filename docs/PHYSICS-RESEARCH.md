@@ -37,10 +37,10 @@ Luck: one small error of the aim (sigma about 1-3 degrees). Tests: same situatio
 | Shoulder duels | drawn, weighted by strength | done: strength, momentum into each other, which foot is on the ground |
 | Turning with the ball | ball led round him | done: straight between touches, a boot at each change |
 | Taking the ball down, interceptions, blocks (`e2Loose`, `e2Take`) | drawn from relative speed and skill | done: see below |
-| Goalkeeper (`e2Plan`) | save or goal drawn when the shot leaves the foot | next: reach, reaction time, hands against the path of the ball |
-| Aerial duels (`e2Aerial`) | drawn among those near | then: who is highest in the right place at the right time |
-| Passes and shots (`e2Launch`, `e2ShotStart`) | error of direction drawn | then: error from body angle, balance, speed and foot; a small rest of luck |
-| Tricks (`e2SkillRes`) | success drawn | last: where the defender's weight is |
+| Goalkeeper (`e2Plan`) | save or goal drawn when the shot leaves the foot | done (`e2GkCan`): reaction, arms, push-off against the real path of the ball, bend included (`e2GkX`) |
+| Aerial duels (`e2Aerial`) | drawn among those near | done: who is highest in the right place at the right time |
+| Passes and shots (`e2Launch`, `e2ShotStart`) | error of direction drawn | done (`e2Strike`): error from body angle, balance, speed, pressure and foot; about a third is left as human error |
+| Tricks (`e2SkillRes`) | success drawn | done (`e2SkillFool`): where the defender's weight is |
 
 ## Measured (24 computer matches, per match)
 
@@ -55,3 +55,9 @@ away from him. Above it the ball comes off him, the way it goes given by where i
 
 Measured per computer match: passes from his own side that were not taken cleanly (headers included) 30 % -> 9 %, interceptions that only deflect 47 % -> 33 %.
 Goals 2.7, shots 9.8, passes 87 (82 % arrive), fouls 8.9.
+
+## Keeper, passes, shots, headers and tricks
+
+Measured per computer match (20 matches; the noise is about half a goal): goals 2.9, shots 9.7, saves 2.5, passes 90 (80 % arrive), fouls 8.2. The better side won 15 of 20.
+Shooter 80 against keeper 80: 11-14 m into the corner 75-100 % goals, 18 m placed into the corner about 65-75 %, 25 m 0-15 %, straight at him 0 %.
+Keeper 60 instead of 92 on the same 18 m shot: 90 % against 20 % goals.
