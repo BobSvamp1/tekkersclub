@@ -8145,7 +8145,7 @@ function e2Replay(E,dt){const R2=E.rep,q=R2.pass?R2.tt<R2.ks-120?.62:R2.tt<R2.g+
   const q=f.p[j],r=n.p[j]||q;if(!q)return;
   p.x=mix(q[0],r[0]);p.y=mix(q[1],r[1]);p.ph=mix(q[2],r[2]);p.pose=q[3];
   p.pt=q[3]===r[3]&&r[4]>=q[4]?mix(q[4],r[4]):q[4];
-  p.pd=q[5];p.dd=q[6];p.vx=mix(q[7],r[7]);p.vy=mix(q[8],r[8]);p.kickTo=q[9];p.rvr=q[15]??(r[3]===q[3]?r[15]:null);
+  p.pd=q[5];p.dd=q[6];p.vx=mix(q[7],r[7]);p.vy=mix(q[8],r[8]);p.kickTo=q[9];p.rvr=q[15]??(r[3]===q[3]?r[15]:null);if(q[16])[p.air,p.ay,p.hc]=q[16];
   p.drive=mix(q[10]||0,r[10]||0);p.cut=mix(q[11]||0,r[11]||0);
   p.bumpX=mix(q[13]||0,r[13]||0);p.bumpY=mix(q[14]||0,r[14]||0);
   p.tap=f.c===n.c?mix(q[12]||0,r[12]||0):(q[12]||0);
@@ -8653,7 +8653,7 @@ function loop(now){if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being
  if(!menOk(now)){requestAnimationFrame(loop);return}
  const dt=Math.min(50,real);sbTick(now);
  if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);hudSync(now);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
- if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on&&!(/* the goal is on tape: while they celebrate nothing more is recorded, or the attack would be gone before the replay */M.e2&&M.e2.dead&&M.e2.dead.k==='goal'&&now-(M.goalT||0)>950)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null])});while(M.rec.length&&now-M.rec[0].t>6000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
+ if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on&&!(/* the goal is on tape: while they celebrate nothing more is recorded, or the attack would be gone before the replay */M.e2&&M.e2.dead&&M.e2.dead.k==='goal'&&now-(M.goalT||0)>950)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null,p.pose&&p.air?[p.air,p.ay,p.hc]:null])});while(M.rec.length&&now-M.rec[0].t>6000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 let KB=16;const KY=1,PMG=24,GMG=10,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
 function P2(x,y,z){if(M.g3&&M.g3.VP)return g3P(x,y,z);const G=M.geo,C=M.cam,dy=y*105-C.y,s=C.k*CD/Math.max(10,CD-dy*CC);return{X:G.W/2+(x*68-C.x)*s,Y:G.H*CYF+dy*CS*s-(z||0)*VZ*s,s}}
@@ -9237,8 +9237,9 @@ document.addEventListener('visibilitychange',()=>{if(M&&M.on&&LV&&!M.over){lvSen
 /* --- host: send the pitch --- */
 const r2=v=>Math.round(v*100)/100;
 function lvEv(...a){if(M&&M.on==='host'&&LV)LV.ev.push(a)}
+const LV_AIR=new Set(['header','nod','chest','thigh','bicycle','kick']);
 function lvSnap(E){const D=E.dead,C=M.ctl2,ix=p=>p?M.pl.indexOf(p):-1,b=E.ball;
- const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0])}return a});
+ const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0,r2(p.kickTo.vol||0)]);/* a ball out of the air: where it meets him */if(p.air&&LV_AIR.has(p.pose)){if(a.length<15)a.push(0);a.push([r2(p.air[0]),r2(p.air[1]),r2(p.air[2]),r2(p.ay||0),Math.round(p.hc||0)])}}return a});
  return{t:'f',n:++LV.seq,h:Math.round(performance.now()),p,b:[r2(b.x),r2(b.y),r2(b.z),r2(b.vx),r2(b.vy)],r:M.ref&&M.ref.e?[r2(M.ref.e.x),r2(M.ref.e.y),r2(M.ref.e.vx),r2(M.ref.e.vy)]:0,o:ix(E.own),l:E.lts,g:M.g,m:M.clkT||'',mn:M.min,q:LV.cut||0,
   d:D?[D.k,D.s==null?0:D.s,ix(D.taker),D.t>=(D.wait||0)?1:0,r2(D.x||0),r2(D.y||0),D.gkh?1:0]:0,
   c:C?[ix(C.me),C.mode,ix(C.tgp),C.tgo?1:0,E.t<(C.skT||0)?1:0]:0}}
@@ -9266,7 +9267,7 @@ function lvGuest(dt,now){const L=LV,E=M.e2;if(!L||!E)return;lvPadStep(now);
  const u=gap>0?clamp((T-f.h)/gap,0,1):0,mix=(a,b)=>a+(b-a)*u,ex=gap>0?0:clamp((T-f.h)/1000,0,.12);/* no newer picture yet: carry on the way they were going, briefly */
  M.pl.forEach((p,i)=>{const j=(i+11)%22,a=f.p[j],c=n.p[j]||a,e=p.e;if(!a){p.gone=1;return}p.gone=0;const jump=Math.hypot(c[0]-a[0],c[1]-a[1])>250,m=(k,s=1)=>jump?a[k]*s:mix(a[k],c[k])*s;
   e.vx=-m(2)/50;e.vy=-m(3)/50;e.x=68-m(0)/100+e.vx*ex;e.y=105-m(1)/100+e.vy*ex;const wrap=c[4]<a[4]-3;p.ph=wrap?a[4]:mix(a[4],c[4]);p.drive=mix(a[5],c[5]);p.cut=mix(a[6],c[6]);p.tap=a[7];p.bumpX=-m(8);p.bumpY=-m(9);
-  if(a[10]){p.pose=a[10];p.pt=c[10]===a[10]&&c[11]>=a[11]?mix(a[11],c[11]):a[11]+ex*1000;p.pd=a[12];p.dd=LV_FLIP.has(a[10])?-a[13]:a[13];p.kickTo=a[14]?{x:1-a[14][0],y:1-a[14][1],style:a[14][2],hit:a[14][3]}:null}else p.pose=null;
+  if(a[10]){p.pose=a[10];p.pt=c[10]===a[10]&&c[11]>=a[11]?mix(a[11],c[11]):a[11]+ex*1000;p.pd=a[12];p.dd=LV_FLIP.has(a[10])?-a[13]:a[13];p.kickTo=a[14]?{x:1-a[14][0],y:1-a[14][1],style:a[14][2],hit:a[14][3],vol:a[14][4]||0}:null;{const v=a[15];if(Array.isArray(v)){p.air=[-v[0],-v[1],v[2]];p.ay=v[3]+Math.PI;p.hc=v[4]}else p.air=null}}else p.pose=null;
   if(p.tag){p.tag.life-=dt;if(p.tag.life<=0)p.tag=null}});
  const b=E.ball,far=Math.hypot(n.b[0]-f.b[0],n.b[1]-f.b[1])>3.5,mb=k=>far?f.b[k]:mix(f.b[k],n.b[k]);b.vx=-mb(3);b.vy=-mb(4);b.x=68-mb(0)+b.vx*ex;b.y=105-mb(1)+b.vy*ex;b.z=Math.max(0,mb(2));
  if(M.ref&&M.ref.e&&f.r&&n.r){const r=M.ref.e;r.x=68-mix(f.r[0],n.r[0]);r.y=105-mix(f.r[1],n.r[1]);r.vx=-f.r[2];r.vy=-f.r[3]}
