@@ -7003,7 +7003,7 @@ function e2Move(E,dt){
    const w=p.k*2.399,u=E.t*(.30+.05*(p.slot%4));tx+=(Math.sin(u+w)+.5*Math.sin(u*2.3+w*3))*1.15*(1-near*.6);ty+=(Math.cos(u*.83+w*1.7)+.5*Math.sin(u*1.9+w))*1.15*(1-near*.6);
    const k=1-Math.exp(-dt/(.55-.35*near));if(e.sx==null||e2h(e.sx-e.x,e.sy-e.y)>25){e.sx=tx;e.sy=ty}e.sx+=(tx-e.sx)*k;e.sy+=(ty-e.sy)*k;tx=e.sx;ty=e.sy}else e.sx=null;
   const dx=tx-e.x,dy=ty-e.y,d=e2h(dx,dy);
-  const vmax=(5.2+a.pac/100*4.8)*(e.slow?.42:e.run?1:e.jog?.74:.88)*(p.slot===0?.98:E2SPD*(1+.05*e2Hard(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(e2Hu(p)?1-.09*e2cl((E.t-(e.got||E.t)-2)/3,0,1):.95):1),acc=(5+a.pac/100*3+(e.run?1:0)+(e2Hu(p)?2+a.dri/100*3:0))*1.32;
+  const vmax=(5.2+a.pac/100*4.8)*(e.slow?.42:e.run?1:e.jog?.74:.88)*(M.ctl&&M.ctl.me===p||M.ctl2&&M.ctl2.me===p?e.sf??1:1)*(p.slot===0?.98:E2SPD*(1+.05*e2Hard(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(e2Hu(p)?1-.09*e2cl((E.t-(e.got||E.t)-2)/3,0,1):.95):1),acc=(5+a.pac/100*3+(e.run?1:0)+(e2Hu(p)?2+a.dri/100*3:0))*1.32;
   let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*8.4*Math.max(0,d-.2)));
   if(calm){/* sets off when it is worth it, and stops before he is quite there */if(d<.45)e.go=0;else if(d>1.15)e.go=1;const v=1+Math.max(0,d-1)*(.50+.55*near);wv=e.go?Math.min(wv,v,vmax):0}
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
@@ -7011,7 +7011,16 @@ function e2Move(E,dt){
   if(!locked&&p!==E.own)for(const q of M.pl){if(q===p||q.gone||q.side!==p.side||e.hug&&q.e.hug)continue;const ox=e.x-q.e.x,oy=e.y-q.e.y,d2=ox*ox+oy*oy;if(d2<2.2*2.2&&d2>1e-8){const od=Math.sqrt(d2),f=(2.2-od)*1.4;wx+=ox/od*f;wy+=oy/od*f}}
   const prevX=e.vx,prevZ=e.vy;
   if(locked){const k=Math.exp(-dt*(kn?1.35:p.pose==='dive'?1.2:3));e.vx*=k;e.vy*=k}
-  else{let ax=wx-e.vx,ay=wy-e.vy;const am=e2h(ax,ay),lim=(calm?2.6+3.4*near:acc)*dt*(am>wv+2?calm?1.35:1.8:1);if(am>lim){ax*=lim/am;ay*=lim/am}e.vx+=ax;e.vy+=ay}
+  else{let ax=wx-e.vx,ay=wy-e.vy;const am=e2h(ax,ay);
+   if(calm){const lim=(2.6+3.4*near)*dt*(am>wv+2?1.35:1);if(am>lim){ax*=lim/am;ay*=lim/am}}
+   else{/* a man has weight. The first steps are the strongest, and the closer he is to his own top speed the less there is left to add (measured on professionals: the push falls
+     in a straight line with speed). To brake is quicker than to build up, and at speed he cannot turn on the spot: the faster, the wider, the ball makes it wider still,
+     and good feet make it tighter */
+    const v=e2h(e.vx,e.vy),top=(5.2+a.pac/100*4.8)*E2SPD,q=Math.min(1,v/top),hu=e2Hu(p),own=p===E.own,light=1-(a.phy-70)*.0015;
+    const up=(acc*1.5)*light*(1-.90*Math.pow(q,1.05)),dn=acc*1.5*light,sd=acc*light*(1.55-.62*q)*(own?.74+a.dri/100*.32:.92+a.dri/100*.12);
+    if(v<.6){const l=up*dt;if(am>l){ax*=l/am;ay*=l/am}}
+    else{const hx=e.vx/v,hy=e.vy/v;let f=ax*hx+ay*hy,s=-ax*hy+ay*hx;f=e2cl(f,-dn*dt,up*dt);s=e2cl(s,-sd*dt,sd*dt);ax=hx*f-hy*s;ay=hy*f+hx*s}}
+   e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);
   e2Balance(p,prevX,prevZ,e.vx,e.vy,speed,dt,locked,balanceGain);
@@ -8237,9 +8246,9 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  if(att&&m>.4){const ux=C.jx/m,uy=C.jy/m;if(C.hx==null||C.hp!==me){C.hx=ux;C.hy=uy;C.hp=me}else{if(ux*C.hx+uy*C.hy<.72&&E.t-(C.cutT??-9)>1.1){C.cutT=E.t;C.hx=ux;C.hy=uy}C.hx+=(ux-C.hx)*.12;C.hy+=(uy-C.hy)*.12}}else C.hx=null;
  e2CtlLabels(mate?'mate':att||!!recv,C);if(!sd){const b=M.el.querySelector('.pad [data-c=c]');if(b)b.classList.toggle('wt',att&&E.t<(C.skT||0))}
  if(recv&&C.lock!=null&&!e2Locked(me)&&m>.15)e2Recv(E,me,C.jx/m,C.jy/m,m);
- else if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m)}
+ else if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=e.run?1:e2cl(.26+.74*(m-.18)/.52,.26,1)}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}}
- for(const p of e2Team(sd))p.e.slow=0;
+ for(const p of e2Team(sd))p.e.slow=0;if(!(m>.15)||recv)e.sf=1;
  /* asked, and nobody found a way: say why nothing came */if(C.call&&E.t>C.call.t){C.call=null;if(mate&&!sd&&o)me.tag={t:'Covered',c:'#ffb08a',life:800,mv:1}}
  if(m<=.15&&C.lock!=null){/* let go: he stops and waits. Only a pass to his feet makes him take the last steps to it */if(!att&&!e2Locked(me)){const w=recv?e2Meet(E,me):null,d=w?e2h(w.x-e.x,w.y-e.y):9;e.dd=null;if(d<3.5){e.tx=w.x;e.ty=w.y;e.run=d/Math.max(.12,w.t)>3?1:0;e.jog=1-e.run}else{e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1}}}
  else if(m<=.15){e2Contain(E,sd,me);if(!att&&!recv&&!e2Locked(me)&&!e.kmT&&!e.csl){/* the man you steer trots towards the ball and stops a step short of whoever has it */const dx=b.x-e.x,dy=b.y-e.y,d=e2h(dx,dy)||1,g=Math.max(0,d-(o?1.1:0));e.tx=e.x+dx/d*g;e.ty=e.y+dy/d*g;e.slow=1;e.run=0;e.jog=1;e.dd=null}}
