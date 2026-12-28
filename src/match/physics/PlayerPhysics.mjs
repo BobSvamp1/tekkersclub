@@ -25,6 +25,9 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api){
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
   /* personal space from team-mates */
   if(!locked&&p!==E.own)for(const q of players){if(q===p||q.gone||q.side!==p.side||e.hug&&q.e.hug)continue;const ox=e.x-q.e.x,oy=e.y-q.e.y,d2=ox*ox+oy*oy;if(d2<2.2*2.2&&d2>1e-8){const od=Math.sqrt(d2),f=(2.2-od)*1.4;wx+=ox/od*f;wy+=oy/od*f}}
+  if(!locked&&E.kick?.by===p&&E.kick.stride&&!E.kick.wt&&!E.dead&&!E.rsK){
+   wx=E.kick.stride[0];wy=E.kick.stride[1];
+  }
   const prevX=e.vx,prevZ=e.vy;
   if(locked){const k=Math.exp(-dt*(kn?1.35:p.pose==='dive'?1.2:p.pose==='stagger'?1.5:3));e.vx*=k;e.vy*=k}
   else{let ax=wx-e.vx,ay=wy-e.vy;const am=matchLength(ax,ay);
@@ -44,4 +47,16 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api){
   /* he stumbles on his feet: they go on stepping for as long as he moves, or he would hang there on one leg */
   if(!locked||p.pose==='stagger'){const h0=Math.floor(p.ph/Math.PI);p.ph+=speed*dt/strideLength(speed,p.drive,p.cut)*Math.PI*2;if(speed>3.4&&primary&&primary.me===p&&Math.floor(p.ph/Math.PI)!==h0&&!(fast))api.footstep(Math.min(1,speed/8.5))}
   e.x=matchClamp(e.x+e.vx*dt,-3.7,71.7);e.y=matchClamp(e.y+e.vy*dt,-3.7,108.7);/* the boards stop him */if(e.x===-3.7||e.x===71.7)e.vx=0;if(e.y===-3.7||e.y===108.7)e.vy=0}
+}
+
+// A pass commits the striking leg, not both legs. Preserve the approach
+// velocity through an aligned pass. Brake harder when playing across the body.
+export function passStride(e,k){
+ const speed=matchLength(e.vx,e.vy);
+ if(speed<.7||k.k!=='pass'||k.throw||k.punt||k.cross||k.set||k.mode==='l')return null;
+ const x=k.tx-e.x,y=k.ty-e.y,d=matchLength(x,y);
+ if(!(d>1))return null;
+ const facing=matchClamp((x*e.vx+y*e.vy)/(d*speed),-1,1);
+ const retain=.57+.32*facing;
+ return [e.vx*retain,e.vy*retain];
 }

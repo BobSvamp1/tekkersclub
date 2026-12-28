@@ -46,7 +46,7 @@ export function integrateBall(E,dt,rules,surface,cushioned){
  // Skidding ends when the speed of the surface of the ball catches up.
  let next;
  if(spin<speed-.05){
-  next=speed-(surface.mu+.012*speed*speed)*dt;
+  next=Math.max(0,speed-(surface.mu+.012*speed*speed)*dt);
   spin+=1.5*surface.mu*dt;
   if(spin>next)spin=next;
  }else{

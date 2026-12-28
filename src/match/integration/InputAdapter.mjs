@@ -12,3 +12,12 @@ export function trackDirection(C,me,att,m,time){
  C.hx+=(ux-C.hx)*.12;
  C.hy+=(uy-C.hy)*.12;
 }
+
+// Blend the automatic run threshold on touch sticks. A physical sprint
+// button remains authoritative. Scale against the current gait's speed cap.
+export function stickScale(m,sprint,slow,run,jog){
+ if(sprint!=null||slow)return run?1:Math.min(1,Math.max(.26,.26+.74*(m-.18)/.52));
+ const t=Math.max(0,Math.min(1,(m-.15)/.85));
+ const speed=.16+.84*t*(.75+.25*t);
+ return Math.min(1,speed/(run?1:jog?.74:.88));
+}

@@ -6,9 +6,12 @@ export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt
  const b=E.ball,e=o.e,d=matchLength(b.x-e.x,b.y-e.y);
  oc.at=E.t;
  if(d>1.18){
-  if(d>1.65||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
+  // A parallel run beside an unreachable ball is not possession.
+  oc.looseAt??=E.t;
+  if(E.t-oc.looseAt>.22||d>1.65||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
   return
  }
+ oc.looseAt=null;
  const speedDelta=matchLength(b.vx-e.vx,b.vy-e.vy);
  if(!hit&&!hold&&speedDelta<2.8&&E.t-oc.last<.68)return;
  const step=strideLength(sp,o.drive,o.cut)/Math.max(2*sp,1);

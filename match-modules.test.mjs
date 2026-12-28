@@ -161,3 +161,45 @@ test('one-step touches cross to the other foot, a sprint returns to the same foo
   assert.equal(E.ball.y,.45);
  }
 });
+
+import {resolveBodies} from './src/match/physics/ContactSolver.mjs';
+import {passStride} from './src/match/physics/PlayerPhysics.mjs';
+import {stickScale} from './src/match/integration/InputAdapter.mjs';
+import {supportLane} from './src/match/ai/Positioning.mjs';
+test('flow: three bodies separate without repeated contact feedback',()=>{
+ const players=[0,.55,1.1].map((x,i)=>({side:i%2,e:{x,y:1,vx:0,vy:1,resistance:1,loadX:0,loadY:0}}));
+ let calls=0;
+ resolveBodies({},1/60,players,(p,q)=>{calls++;resolveContact(p,q)});
+ const [a,b,c]=players.map(p=>p.e.x);
+ assert.equal(calls,2);assert.ok(b-a>.70&&c-b>.70);
+ assert.ok(Math.abs(a+b+c-1.65)<1e-8);
+});
+test('flow: keep momentum through forward passes, brake on a cutback',()=>{
+ const e={vx:6,vy:0,x:20,y:10};
+ const speed=tx=>passStride(e,{k:'pass',tx,ty:10})[0];
+ assert.ok(speed(30)>5&&speed(10)<2);
+ assert.equal(passStride(e,{k:'shot',tx:30,ty:10}),null);
+});
+test('flow: automatic sprint has no speed discontinuity',()=>{
+ const speed=m=>stickScale(m,null,false,m>.75,m<=.75)*(m>.75?1:.74);
+ for(let i=151;i<=1000;i++){
+  const dv=speed(i/1000)-speed((i-1)/1000);
+  assert.ok(dv>=0&&dv<.002);
+ }
+ assert.equal(speed(1),1);
+});
+test('flow: support keeps its lane until a carrier change',()=>{
+ const e={};supportLane(e,10,5,0,1);supportLane(e,20,5,.1,1);
+ assert.ok(e.laneX>10&&e.laneX<15);
+ supportLane(e,30,7,.2,2);assert.equal(e.laneX,30);
+});
+test('flow: an unreachable ball rolling alongside the runner becomes free',()=>{
+ const o={e:{x:1,y:2,vx:4,vy:0}},E={t:1,own:o,ball:{x:1,y:3.3,vx:4,vy:0}},oc={};
+ const tick=()=>rollingTouch(E,o,oc,true,4,.5,1,0,.5,{away:0},false,{fr:1},1/60);
+ tick();assert.equal(E.own,o);E.t+=.25;tick();assert.equal(E.own,null);
+});
+test('flow: skid resistance never reverses a slow rolling ball',()=>{
+ const ball={x:1,y:1,vx:.06,vy:0,vz:0,z:0,w:0};
+ integrateBall({ball},1/60,{}, {mu:6,fr:1},false);
+ assert.equal(ball.vx,0);
+});

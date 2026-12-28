@@ -22,7 +22,7 @@ function client(storage=new Map()) {
     querySelectorAll:()=>[],getElementById:()=>null,addEventListener:noop};
   const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
-    matchMedia:node,requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,
+    matchMedia:()=>({matches:false,addEventListener:noop}),requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,
     URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,
     setTimeout:(f,ms)=>{let id=Symbol();timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),
     fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
@@ -1593,5 +1593,80 @@ for(const speed of [2,3,4,5,6,7,8]){
 return out})()`));
  for(const [speed,count,gap] of result){
   assert.ok(count>=5&&gap>.10&&gap<.205,JSON.stringify({speed,count,gap}));
+ }
+});
+
+test('match: lateral input steers a team receiver without losing the pass',()=>{
+ const rows=run(`[-1,0,1].map(jx=>{
+ window.setup(714,75,75,1);
+ const E=M.e2,p=pl(0,7),e=p.e,b=E.ball,o=pl(0,8);
+ E.own=E.dead=E.kick=E.rsK=null;
+ for(const q of M.pl)if(q!==p)Object.assign(q.e,{x:1,y:8*q.slot,tk:30});
+ Object.assign(e,{x:34,y:55,vx:0,vy:0});
+ Object.assign(b,{x:34,y:70,z:0,vx:0,vy:-13,vz:0});
+ E.lt=o;E.lts=0;E.pass={s:0,by:o,to:p,t:E.t,live:1};
+ M.ctl={me:p,lock:null,jx,jy:0,mode:'att',press:null};
+ e2Targets(E);let res=[];
+ for(let i=0;i<120;i++){
+  e2Tick(1000/60,i*1000/60);
+  if(i===0||i===20)res.push(e.tx,e.x);
+  if(E.own)break;
+ }
+ res.push(E.own===p);M.ctl=null;return res
+})`);
+ const [left,neutral,right]=rows;
+ assert.ok(rows.every(r=>r[4]&&Math.abs(r[2]-34)<.5));
+ assert.ok(left[3]<neutral[3]-.1&&right[3]>neutral[3]+.1);
+});
+test('match: short passes and loose balls do not pump TV zoom',()=>{
+ const [short,loose,long]=run(`[8,0,34].map(d=>{
+   window.setup(714,75,75,1);const E=M.e2,C={};
+   matchMotion.matches=false;
+   Object.assign(E.ball,{x:34,y:70,vx:0,vy:-20});
+   E.pass=d?{live:1,to:{e:{x:34,y:70-d}}}:null;
+   let zoom;for(let i=0;i<60;i++)zoom=matchLens(C,E,1000/60,true);
+   return zoom
+ })`);
+ assert.equal(short,1);assert.equal(loose,1);assert.ok(long>.94&&long<.98);
+});
+test('match: knee compression takes time and does not change while paused',()=>{
+ const values=run(`(()=>{
+  window.setup(714,75,75,1);const p=pl(0,7);p.g3={mvdt:1/60};p.drive=-1;p.cut=0;
+  const step=()=>{g3Balance({drop:0,lift:0,ab:0,yaw:0},p,5,0,0);return p.g3.kneeLoad};
+  const first=step();p.g3.mvdt=0;const paused=step();p.g3.mvdt=1/60;
+  const second=step();p.drive=0;return [first,paused,second,step()];
+ })()`);
+ const [a,b,c,d]=values;
+ assert.ok(a>0&&a<.5&&a===b&&c>a&&d<c&&d>0,JSON.stringify(values));
+});
+
+test('flow: pass through contact with actual boot transforms across 288 deliveries',()=>{
+ const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+
+const rows=run(`(()=>{
+const prev=MVLIB;const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
+let out=[];for(const fps of [30,60,120])
+for(const speed of [0,1.5,3,4.5,6,7.5])for(const ang of Array.from({length:16},(_,i)=>(i-8)*Math.PI/8)){
+ window.setup(714,80,80,1);const E=M.e2,p=pl(0,9),b=E.ball;E.own=p;E.dead=E.kick=E.rsK=null;
+ for(const q of M.pl)if(q!==p)Object.assign(q.e,{x:1,y:8*q.slot,tk:30});
+ Object.assign(p.e,{x:34,y:65,vx:0,vy:-speed,dd:[0,-1]});Object.assign(b,{x:34,y:64.52,vx:0,vy:-speed,z:0,vz:0});
+ M.ctl={me:p,lock:p.id,jx:0,jy:0,mode:'att',press:null};
+ const dr=e2Dribble;let warp=0,loss=0;
+ e2Dribble=(E,dt)=>{const a=b.x,z=b.y;dr(E,dt);warp=Math.max(warp,Math.hypot(a-b.x,z-b.y))};
+ e2Sync(E);g3Rig(p,g3Pose(p,1000,14));
+ e2Act(E,p,{k:'pass',mode:'g',tx:34+12*Math.sin(ang),ty:p.e.y-12*Math.cos(ang),d:12});
+ for(let i=0;i<30;i++){
+ e2Tick(1000/fps,1000+i*1000/fps);const O=g3Rig(p,g3Pose(p,1000+i*1000/fps,1000/fps));
+ if(!E.kick){const [x,y]=p.kickTo.contact||[0,0];out.push([speed,ang,fps,p.pt-p.kickTo.hit,warp,Math.min(...[p.g3.kd>0?O.ftR:O.ftL].map(m=>Math.hypot(m[12]+.09*m[8]-x,m[14]+.09*m[10]-y,m[13]+.09*m[9]-.11)))].map(a=>+a.toFixed(3)));break}
+ }
+ e2Dribble=dr;M.ctl=null
+}
+
+ MVLIB=prev;
+ return out})()`);
+ assert.equal(rows.length,288);
+ for(const row of rows){
+  const [speed,angle,fps,lag,warp,gap]=row;
+  assert.ok(lag>=0&&lag<=1000/fps+1&&warp===0&&gap>=.10&&gap<.22,JSON.stringify(row));
  }
 });
