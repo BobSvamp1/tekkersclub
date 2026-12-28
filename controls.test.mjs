@@ -124,3 +124,10 @@ test('the boot is on the ball when a pass leaves, also at a run',()=>{
   MVLIB=null;return JSON.stringify(out)})()`),m=JSON.stringify(r);
  for(const k in r)assert.ok(r[k][0]>=5&&r[k][1]<.3,m);
 });
+
+test('he plays the ball with the foot it lies at, and across to his left with the inside of the right',()=>{
+ const r=J(client(),`(()=>{const out={};for(const[nm,fx,fy,ball,dx,dy]of[['R',0,-1,.3,-1,-10],['L',0,-1,-.3,1,-10],['Rin',0,-1,0,-8,-3],['Lin',0,-1,0,8,-3],['Rdown',0,1,.3,0,10],['Rside',1,0,.3,10,0]]){let n=0;for(let z=0;z<14;z++){window.setup(50+z,76,76);const E=M.e2,p=pl(z%2,3+z%7),q=pl(z%2,10),yaw=Math.atan2(fx,fy);E.dead=E.kick=E.pass=null;M.ctl=null;
+   Object.assign(p.e,{x:34,y:52,vx:0,vy:0,cd:9,dd:[fx,fy]});E.own=p;Object.assign(E.ball,{x:34+fx*.35-fy*ball,y:52+fy*.35+fx*ball,z:0,vx:0,vy:0,vz:0});let now=1000;for(let i=0;i<12;i++){e2Sync(E);g3Pose(p,now+=16,16);p.g3.yaw=yaw}
+   e2Act(E,p,{k:'pass',mode:'g',to:q,tx:34+dx,ty:52+dy,d:Math.hypot(dx,dy)});g3Pose(p,now+=16,16);if(p.g3.kd>0)n++}out[nm]=n}return JSON.stringify(out)})()`),m=JSON.stringify(r);
+ for(const k in r)assert.ok(k[0]==='R'?r[k]===14:r[k]===0,m);
+});

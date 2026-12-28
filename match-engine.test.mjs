@@ -700,7 +700,7 @@ if(!count){
     e2Act(E,p,{...action,tx:p.e.x,ty:p.e.y+8});
     const style=p.kickTo.style,hit=p.kickTo.hit;
     for(const side of [1,-1]){
-     Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,ft:null,x:p.x,y:p.y+.1}});
+     Object.assign(p,{dd:side,g3:null,kickTo:{...p.kickTo,ft:side,x:p.x,y:p.y+.1}});/* the foot is chosen by where the ball lies now, so the test names the one it wants */
      const frames=[0,hit*.5,hit,hit+90,p.pd].map(pt=>{
       p.pt=pt;
       const J=g3Pose(p,pt,16),O=g3Rig(p,J);
