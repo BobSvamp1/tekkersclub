@@ -12,7 +12,7 @@ const r=JSON.parse(run(`(()=>{const T={fr:0,sprint:0,walk:0,air:0,loose:0,wide:[
    const A=o.side,D=1-A,dir=e2dir(A),X=e2Team(A).filter(p=>p.slot),Y=e2Team(D).filter(p=>p.slot);
    for(const p of [...X,...Y]){const v=Math.hypot(p.e.vx,p.e.vy);if(v>6.6)T.sprint++;if(v<2)T.walk++;if(v<.25)T.still++}
    const xs=X.map(p=>p.e.x),ys=Y.map(p=>p.e.y*dir).sort((a,b)=>a-b);T.wide.push(Math.max(...xs)-Math.min(...xs));T.len.push(ys[ys.length-1]-ys[0]);
-   const back=Y.filter(p=>/B$/.test(p.e.role)).map(p=>p.e.y*dir);if(back.length>2){const m=back.reduce((a,b)=>a+b)/back.length;T.lineD.push(Math.sqrt(back.reduce((a,b)=>a+(b-m)**2,0)/back.length));}
+   const back=Y.filter(p=>p.e.role==='DEF').map(p=>p.e.y*dir);if(back.length>2){const m=back.reduce((a,b)=>a+b)/back.length;T.lineD.push(Math.sqrt(back.reduce((a,b)=>a+(b-m)**2,0)/back.length));}
    const dd=Y.map(p=>Math.hypot(p.e.x-o.e.x,p.e.y-o.e.y));const n6=dd.filter(d=>d<4).length;if(n6===1)T.press1++;if(n6>=3)T.press3++;
    /* how many can he play it to: free line, 5 to 25 m */let k=0;for(const p of X){if(p===o)continue;const dx=p.e.x-o.e.x,dy=p.e.y-o.e.y,L=Math.hypot(dx,dy);if(L<5||L>25)continue;let ok=1;for(const q of Y){const al=((q.e.x-o.e.x)*dx+(q.e.y-o.e.y)*dy)/L,sd=Math.abs((q.e.x-o.e.x)*dy-(q.e.y-o.e.y)*dx)/L;if(al>1&&al<L+1&&sd<1.1+al*.06)ok=0}k+=ok}T.opts.push(k);
    /* men in the attacking third who are free */for(const p of X){if(p===o)continue;const dg=Math.abs(p.e.y-e2gy(A));if(dg<30){T.markN++;if(Math.min(...Y.map(q=>Math.hypot(q.e.x-p.e.x,q.e.y-p.e.y)))<3.5)T.mark++}}
