@@ -210,3 +210,21 @@ test('club badges: every club has its own, nobody else can borrow one, and a car
   const x=crest({name:'<img src=x>',ab:'"><b>',c1:'red"',c2:'#fff',em:'Storsjö'});o.safe=!x.includes('<img')&&!x.includes('<b>')&&!x.includes('red');o.proto=!emOf({em:'constructor'})&&!emOf({em:{}});return o`);
  assert.deepEqual(r,{all:true,n:150,cards:true,nas:true,ok:true,draw:true,saved:false,own:true,safe:true,proto:true});
 });
+
+test('off the bench: a quiet job is worth a little, a goal a lot, only a bad evening costs, and a chance that is taken is remembered',()=>{
+ const r=J(`const F=(q,o={})=>{const w=born(11,1);w.trust=50;w.form=[6.6,6.6,6.6];const L=w.log;for(let i=0;i<(o.b||0);i++)L.push([w.season,0,0,w.my,1,1,0,20,0,65,0,0,5,6,0,1,0,0,0,0]);const n=K.next(),ro={...K.role(),start:!!o.st,ch:0,g:o.st?1:-3},x={min:o.st?90:22,rat:q,g:o.g||0,a:0,sh:0,key:0,prog:0,ok:5,ps:6,won:1,ga:0,red:0,w:0};K.after(n,ro,x,[1,1],0);return+(w.trust-50).toFixed(2)};
+ return{quiet:F(5.9),goal:F(7.6,{g:1}),zero:F(5.5),bad:F(4.2),st:F(7.2,{st:1}),took:F(7.2,{st:1,b:6}),say:[K.capLine({rat:5.9},{start:false}),K.capLine({rat:7.2},{start:true,ch:1}),K.capLine({rat:7.2},{start:true})]}`),m=JSON.stringify(r);
+ assert.ok(r.quiet>0&&r.quiet<.6&&r.goal>1.5&&r.zero>-.5&&r.zero<=.4&&r.bad<-.3,m);assert.ok(r.took>r.st*1.6,m);assert.ok(r.say[0]&&r.say[1]&&r.say[2]==='',m);
+});
+test('the days: fitness climbs day by day to what it will be on matchday, one call at most, and nothing is said in numbers',()=>{
+ const r=J(`const out={calls:[],bad:[],up:1,end:1,txt:new Set(),kinds:new Set()};for(let sd=0;sd<6;sd++){const w=born(500+sd,sd%5,'ST');w.wkp=sd%3;let wk=0;while(K.next()&&wk++<20){const ro=K.role();if(!ro.ij&&!ro.susp&&!K.ntNext()){const W=K.weekOf();K.dayOf();const h0=K.homeHTML();if(!/crDay/.test(h0)||/crPlay/.test(h0))out.bad.push('home0');let last=null,c=0,g=0;for(;;){const s=K.dayStep();if(!s)break;const f=K.fitNow();if(last!=null&&w.wkp<2&&f<last-.01)out.up=0;last=f;const t=K.dayLine(W,w.dy.d);out.txt.add(t);if(/\\d|undefined|NaN|\\{/.test(t))out.bad.push(t);if(s===2){c++;const q=K.telDue();if(!q){out.bad.push('no call');break}const T=K.telTalk(q);out.kinds.add(q.k);const all=JSON.stringify([T.L,T.A.map(a=>a.slice(0,2))]);if(/undefined|NaN|null|overall/i.test(all))out.bad.push(all);K.telLog(q,0)}if(g++>12){out.bad.push('stuck');break}}
+   if(Math.abs(K.fitNow()-w.fit)>.01)out.end=0;out.calls.push(c);if(!/crPlay/.test(K.homeHTML()))out.bad.push('home1')}else if(!ro.ij&&!ro.susp)K.ntSkip?0:0;K.auto(6.1)}}
+  return{calls:Math.max(...out.calls),n:out.calls.reduce((a,b)=>a+b,0)/out.calls.length,bad:out.bad.slice(0,5),up:out.up,end:out.end,txt:out.txt.size,kinds:[...out.kinds]}`),m=JSON.stringify(r);console.log(m);
+ assert.deepEqual(r.bad,[]);assert.ok(r.calls<=1&&r.n<.45&&r.up&&r.end&&r.txt>15,m);assert.ok(r.kinds.includes('bn'),m);
+});
+test('weeks on the bench lead to a talk, then to a loan with something to play for, and it is kept when he comes home',()=>{
+ const r=J(`const o={};const w=born(610,1,'ST');w.pl[w.me].o-=5;w.pl[w.me].st=w.pl[w.me].st.map(v=>v-5);const seen=[];while(K.next()&&w.log.length<14){K.auto(6);for(const q of (w.tel||[]).slice())if(['bn','ln'].includes(q.k)&&!seen.includes(q.k)){seen.push(q.k);const T=K.telTalk(q);if(q.k==='ln')T.A[0][2]();K.telLog(q,0)}}o.seen=seen;o.want=w.want;
+  const home=w.my,go=(rat,play)=>{const l=K.terms(w.div[2].find(k=>k!==w.my),K.seen(),{loan:1});K.sign(l);const n=w.loan.n,T=K.telTalk(w.tel.find(q=>q.k==='lnb'));let i=0;while(K.next()){w.ij=null;w.susp=0;if(i++<play)K.auto(rat);else K.miss()}K.finish();K.turn(null);const q=(w.tel||[]).find(x=>x.k==='lnr');return{n,at:w.my===home,ok:q&&q.ok,t:Math.round(w.trust),role:w.ct.role,stt:w.stt,says:T.L[2],back:K.telTalk(q).L.join(' ')}};
+  o.good=go(7.3,99);o.bad=go(5.6,2);return o`),m=JSON.stringify(r);console.log(m);
+ assert.deepEqual(r.seen,['bn','ln'],m);assert.equal(r.want,'loan');assert.ok(r.good.at&&r.good.ok===1&&r.good.role>=2&&r.good.t>=57,m);assert.ok(r.bad.at&&r.bad.ok===0&&r.bad.t<r.good.t&&r.bad.stt===1,m);assert.ok(r.good.says.includes(String(r.good.n))&&!/undefined|NaN/.test(m),m);
+});
