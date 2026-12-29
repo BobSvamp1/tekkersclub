@@ -1,0 +1,51 @@
+/* ---- the crowd: every supporter is one small picture that faces the camera, drawn from real bodies in six poses
+   (public/models/fans2.webp: red = light, green = shirt, blue = skin). Two triangles each instead of thirty-six. */
+const FANVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP;layout(location=3) in vec4 aI;layout(location=4) in vec3 aC;layout(location=5) in vec3 aS;
+uniform mat4 uVP,uLVP;uniform vec3 uEye;uniform float uT,uCheer,uBuzz;uniform vec2 uAw;uniform vec4 uBg[12];out float vF;out vec2 vU;out vec3 vC,vS,vW,vH;out vec4 vL;out float vD;out vec3 vN;
+float h(float x){return fract(sin(x*91.7)*4375.5);}
+void main(){float r=aI.w,calm=step(r,1.),a=h(r+.13),b=h(r+.57),c=h(r+.91),ch=smoothstep(.12,.5,mix(uCheer,uAw.y,step(76.,aI.x)*step(-9.2,aI.z)*step(aI.z,uAw.x))*(.6+.5*a))*calm,bz=step(b,uBuzz*.55)*calm;
+ float pose=0.,beat=uT*(5.4+2.*a)+r*40.;
+ if(c<.05)pose=5.;else if(c<.12&&fract(uT*.07+a)<.4)pose=1.+step(.0,sin(beat));pose*=calm;
+ if(bz>.5&&pose<.5)pose=b<.18?4.:1.+step(0.,sin(beat));
+ if(ch>.5){pose=b<.44?3.:b<.62?4.:b<.78?5.:1.+step(0.,sin(beat*1.3));if(pose>2.5&&pose<4.5&&fract(uT*.55+a*3.)<.22)pose=pose>3.5?3.:4.;}
+ float who=floor(a*7.999),col=pose+(who>3.5?6.:0.),row=mod(who,4.);float flip=c>.5?1.:0.;
+ vec3 q=aI.xyz,f=uEye-q;f.y=0.;float L=length(f);f/=max(L,.01);
+ /* everyone faces the pitch: seen from the front, from the side or from behind, depending on where we stand */
+ vec2 pw=vec2(clamp(q.x,6.,62.),clamp(q.z,6.,99.))-q.xz;pw/=max(length(pw),.01);{float j=(b-.5)*.5;pw=mat2(cos(j),sin(j),-sin(j),cos(j))*pw;}
+ float ca=dot(pw,f.xz),sa=dot(pw,vec2(f.z,-f.x)),view=ca>.62?0.:ca>-.62?1.:2.;if(view==1.)flip=sa<0.?1.:0.;
+ vec3 rt=vec3(f.z,0.,-f.x),up=normalize(vec3(0.,1.,0.)+f*-.18*clamp((uEye.y-q.y)/max(L,1.),0.,1.2));
+ float hop=ch*max(0.,sin(uT*8.6+r*40.))*.24+sin(uT*1.5+r*31.)*.010,lean=sin(uT*(1.1+b)+r*20.)*(.02+.05*ch),s=(1.94+.22*c);
+ q+=rt*(aP.x*s*.6364+lean*aP.y)+up*(aP.y*s*.93+.04+hop);
+ vU=vec2((col+mix(aP.x+.5,.5-aP.x,flip))/12.,(view*4.+row+1.-aP.y*.93)/12.);vC=aC;vS=aS;vD=b;vH=vec3(aP.xy,step(.968,h(r+.33))*calm*step(.25,fract(uT*.031+a)));vF=0.;for(int i=0;i<12;i++){vec3 d=aI.xyz+vec3(0.,1.4,0.)-uBg[i].xyz;vF+=uBg[i].w/(1.+dot(d,d)*.30);}vW=q;vN=normalize(f*.75+vec3(0.,.65,0.));vL=uLVP*vec4(q+f*.5,1.);gl_Position=uVP*vec4(q,1.);}`;
+const FANFS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;in vec2 vU;in vec3 vC,vS,vW,vH;in vec4 vL;in float vD,vF;in vec3 vN;out vec4 o;
+uniform sampler2D uTex;uniform float uNt;
+uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC;uniform float uFogD,uFog0,uExp;uniform vec2 uRes;
+/* no shadow map: is this point behind the edge of a stand roof, seen from the sun? */
+float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-RFV;s*=smoothstep(-1.45,1.45,h.x)*smoothstep(-1.45,1.45,h.y);return s;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec4 t=texture(uTex,vU);float a=clamp((t.a-.45)/max(fwidth(t.a),.04)+.5,0.,1.);
+#ifdef CUT
+ if(a<.1)discard;
+#else
+ a*=step(.1,a);
+#endif
+ float d=clamp(1.-t.g-t.b,0.,1.);vec3 dark=mix(vec3(.17,.18,.23),vec3(.34,.30,.27),vD);vec3 b=vC*t.g+vS*t.b+dark*d;b=pow(b,vec3(2.2))*t.r*t.r*1.75;b*=mix(.34,1.06,smoothstep(.12,.78,vH.y));/* the row in front keeps the light away from legs and laps */
+
+ float s=stand(vW);
+
+ vec3 col=b*(mix(uGnd,uSky,.72)*1.25+uSunC*max(dot(vN,uSun),.12)*mix(.55,.88,s));
+ if(uNt>.5&&vH.z>.5){vec2 e=(vH.xy-vec2(.07,.60))*vec2(1.,1.5);col+=vec3(2.6,2.9,3.4)*exp(-dot(e,e)*620.)+vec3(.12,.14,.19)*exp(-dot(e,e)*30.);}
+ col+=(b+.012)*vec3(5.2,.62,.30)*min(vF,1.6);
+ col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);col=pow(col,vec3(1./2.2));o=vec4(col*.965+.022,a);}`;
+function fanInit(g,A,C,S){if(typeof Image==='undefined')return;const put=(im,L)=>{const gl=g.gl;if(gl.isContextLost()||g.fan)return;try{const tx=L?etcTex(gl,L,1):im&&g3Tex(gl,im);if(!tx)return;const G=g3G();G.p.push(-.5,0,0,.5,0,0,.5,1,0,-.5,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.c.push(1,1,1)}G.u.push(0,1,1,1,1,0,0,0);G.i.push(0,1,2,0,2,3);
+  const m=g3Mesh(gl,G,{a:new Float32Array(A),c:new Float32Array(C),s:new Float32Array(S)});g.fan={m,p:g3Prog(gl,[],FANFS,FANVS),t:tx}}catch(e){g.fanErr=String(e)}},raw=()=>{if(g.fan)return;const im=new Image();im.decoding='async';im.onload=()=>put(im);im.src='/models/fans2.webp'};
+ if(!etcHas(g.gl))return raw();const tm=setTimeout(raw,1500);fanPack().then(L=>{clearTimeout(tm);if(L&&g.fan){/* the plain picture was quicker: swap it */const gl=g.gl,t=gl.isContextLost()?null:etcTex(gl,L,1);if(t){gl.deleteTexture(g.fan.t);g.fan.t=t}return}if(L)put(null,L);raw()})}
+/* big flags on poles among the home supporters: a few are always up, all of them when something happens */
+function fanFlags(g,t,dr){const gl=g.gl,K=g.ff||(g.ff=(()=>{const k=M.kits[HS()],a=k.body,b=kitD(k.body,k.trim)<35?'#f2f4f7':k.trim,T=[0,1,2].map(i=>{const c=g3Cv(128,84),x=c.getContext('2d');x.fillStyle=i===1?b:a;x.fillRect(0,0,128,84);x.fillStyle=i===1?a:b;if(i===0){x.fillRect(0,28,128,28)}else if(i===1){x.beginPath();x.moveTo(0,0);x.lineTo(60,42);x.lineTo(0,84);x.fill()}else for(let q=0;q<12;q++){if((q%4+(q>>2))%2)x.fillRect(q%4*32,(q>>2)*28,32,28)}return g3Tex(gl,c)}),G=g3G(),nx=9,ny=3;
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny;G.p.push(2.5*u,2.0+1.6*v-.18*u*u,0);G.n.push(0,0,1);G.u.push(u,1-v);G.c.push(1,1,1)}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*(nx+1)+i;G.i.push(q,q+1,q+nx+2,q,q+nx+2,q+nx+1)}
+  const at=[];for(const[x,row]of[[22,3],[45,4],[31,7],[11,5],[57,6],[38,10],[17,10],[51,11],[4,8],[64,9]])at.push([x,1.3+(row+1)*.42+.9,-9.5-row*.82-.45,0]);for(const[z,row]of[[18,3],[29,6],[80,4],[70,8]])at.push([-9.5-row*.82-.45,1.3+(row+1)*.42+.9,z,1]);{const A=g.ar||AR0,L=at.filter(p=>{const q=p[3]?A.W:A.N,o=p[3]?(p[2]+9)/123:(p[0]+9)/86,w=Math.round((-(p[3]?p[0]:p[2])-9.95)/.82);return q.r>w&&o>=(q.a||0)&&o<=(q.b??1)});at.length=0;at.push(...L)}return{T,m:g3Mesh(gl,G),pole:g3Mesh(gl,(()=>{const P=g3G(),m=g3M();g3T(m,0,1.8,0);return g3Add(P,g3Box(.05,3.7,.05),m)})()),at}})());
+ const live=M.intro||!M.e2?1:Math.max(g.cheer||0,(g.buzz||0)*1.1),n=M.hq&&!M.sce?6:M.big&&!M.hq?Math.round([2,4,8,10][M.big.v]+live*[4,8,6,4][M.big.v]):Math.round(5+live*9);K.n=(K.n||n)+(n-(K.n||n))*.03;gl.disable(gl.CULL_FACE);
+ K.at.forEach((p,i)=>{/* nobody waves one in front of the big banner */const o=Math.min(clamp(K.n-i,0,1),!p[3]&&p[0]>10&&p[0]<56&&g.tifo?1-Math.min(1,g.tifo.k*1.6):1);if(o<.05)return;const q=g3W(p[0],p[1]+2,p[2]);if(q.w<.5||q.X<-q.s*3||q.X>M.geo.W+q.s*3||q.Y<-q.s*3||q.Y>M.geo.H+q.s*3)return;const m=g3M(),w=1.25+.18*(i%4);g3T(m,p[0],p[1]-(1-o)*3.4,p[2]);if(p[3])g3RY(m,Math.PI/2);g3RZ(m,Math.sin(t*w+i*2.1)*(.30+.22*Math.min(1,live)));g3RY(m,Math.sin(t*w+i*2.1+1.2)*.55);dr(K.pole,m,{col:[.75,.76,.78],spec:.1});dr(K.m,m,{tex:K.T[i%3],spec:.03,wv:[t*1.5+i,.13,1,5.2]})});gl.enable(gl.CULL_FACE)}

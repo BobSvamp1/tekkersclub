@@ -1,0 +1,19 @@
+/* ---------- landing page: an account is needed to play ---------- */
+function gateHTML(){const pk=(f)=>P.filter(f).sort((a,b)=>b.ovr-a.ovr)[0];
+ const c1=pk(p=>!p.sp&&p.tw==null&&p.ovr<=66&&p.ovr>=63),c2=pk(p=>p.sp&&p.ovr<92),c3=pk(p=>!p.sp&&p.tw==null&&p.ovr<=86&&p.ovr>=84);
+ /* a real eleven from the catalogue on the squad pitch; the clip is a real goal from the match engine */
+ const F=Object.keys(FORM).find(k=>FN[k]==='4-3-3')||Object.keys(FORM)[0],used=new Set(),XI=FORM[F].map(q=>{const c=P.filter(p=>p.id<640&&p.pos===q.p&&!used.has(p.id)&&p.ovr>=78&&p.ovr<=90&&p.last.length<9).sort((x,y)=>hsh(x.id)-hsh(y.id))[0]||P.find(p=>!used.has(p.id));used.add(c.id);return c.id});
+ return`<header class="ld-hero"><div class="ld-top"><span class="ld-logo"><i></i>Tekkers Club</span><button class="ld-in" data-a="gateIn">Sign in</button></div>
+ <div class="ld-hw"><div class="ld-tx"><h1><span>Open packs.</span><span>Build your team.</span><span>Challenge your friends.</span></h1><p>And play every match yourself, on your phone or computer.</p><button class="btn big" data-a="gateUp">Start your club</button><p class="sm">Free. No ads. You can't pay for packs.</p></div>
+ <div class="gt-cards rip" aria-hidden="true"><div class="gc a">${card(c1)}</div><div class="gc c">${card(c3)}</div><div class="gc b">${card(c2,'shine')}</div><div class="gt-pk"><div class="gt-pkb">${packArt('prime')}</div><div class="gt-pkt">${packArt('prime')}</div><i class="gt-pkm"></i></div></div></div></header>
+ <section class="ld-film"><video muted loop playsinline preload="none" aria-label="A goal scored in the game"></video><div><h2>You are on the ball</h2><p>Pass, dribble, tackle and shoot. Play with touch, keyboard or controller.</p></div></section>
+ <section class="ld-s ld-team"><div><h2>Your eleven, your way</h2><p>There are 640 players to find. Pick team-mates who share a club, league or country to raise your chemistry, then choose the formation and tactics.</p></div><div aria-hidden="true">${pitchHTML(F,XI,{ch:XI.map((_,i)=>1+i%3)},'none').replace(/<(\/?)button/g,'<$1span')}</div></section>
+ <section class="ld-s ld-ways"><h2>Pick a match</h2><ul><li><b>Season</b><span>Climb from Division 10 to Division 1.</span></li><li><b>Draft</b><span>Pick a new team and try to win four in a row.</span></li><li><b>Friends League</b><span>A week-long season against your mates.</span></li><li><b>Live match <em>Beta</em></b><span>Play a friend online, both in control.</span></li></ul></section>
+ <section class="ld-s ld-end"><h2>Your first packs are ready</h2><button class="btn big" data-a="gateUp">Start your club</button></section>
+ <footer class="ld-foot"><button data-a="privacy">Privacy policy</button><a href="mailto:support@tekkersclub.com">support@tekkersclub.com</a></footer>`}
+function gateShow(){let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g)}g.innerHTML=gateHTML();document.body.classList.add('gated');gateFilm(g)}
+/* the clip is fetched when it comes near the screen, plays only while it shows, and stays a still for anyone who prefers less motion */
+function gateFilm(g){const v=g.querySelector&&g.querySelector('video');if(!v)return;const k=innerWidth>=860?'wide':'tall';v.muted=true;v.poster='match-'+k+'-5.webp';if(typeof IntersectionObserver==='undefined'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+ new IntersectionObserver(es=>{for(const e of es){if(!v.isConnected)return;if(e.isIntersecting){if(!v.src)v.src='match-'+k+'-5.mp4';const p=v.play();if(p)p.catch(()=>{})}else v.pause()}},{root:g,rootMargin:'160px'}).observe(v)}
+function gateHide(){const g=document.getElementById('gate');document.body.classList.remove('gated');if(g)setTimeout(mdBoot,0);if(g){g.classList.add('out');setTimeout(()=>g.remove(),450)}}
+ACT.gateUp=()=>acSheet('up');ACT.gateIn=()=>acSheet('in');

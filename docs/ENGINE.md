@@ -1,6 +1,6 @@
 # The match engine: how it hangs together, and where the work stands
 
-Read this first when the work on the match is taken up again. Everything is in `public/index.html`; names with `e2` are the simulation, `g3` the drawing.
+Read this first when the work on the match is taken up again. The code is in `src` (see `src/README.md`) and is built into `public/index.html` with `node scripts/build.mjs`; never write in the built page; names with `e2` are the simulation, `g3` the drawing.
 
 ## One step (1/60 s of match time)
 

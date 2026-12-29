@@ -1,7 +1,7 @@
 # Spelarkarriären: läge och plan
 
 Uppdaterad 26 december 2026. Kärnan först, livsstil (bostäder, bilar) väntar.
-Allt nedan ligger i `public/index.html` (blocket "the player career") och testas i `career.test.mjs`.
+Allt nedan ligger i `src/career` och `src/database` och byggs till `public/index.html` med `node scripts/build.mjs`. Det testas i `career.test.mjs`.
 
 ## Vad som finns
 

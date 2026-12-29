@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#070b1e">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tekkers Club">
+<meta property="og:title" content="Tekkers Club">
+<meta property="og:description" content="Open packs, build your team and play every match yourself. Free in your browser.">
+<meta property="og:image" content="https://tekkersclub.com/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three player cards in front of a football stadium. Open packs. Build your team. Challenge your friends.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tekkersclub.com/">
+<meta name="twitter:card" content="summary_large_image">
+<title>Tekkers Club</title>
+<meta name="claude:search" content="Tekkers Club is a mobile football squad-builder game played in portrait mode. You open card packs, collect fictional footballers on bronze, silver, gold and special cards, build an eleven with formations and chemistry, then play animated simulated matches and knockout cups against AI teams. Night-stadium look with a perspective pitch, pack walkout animations and live match commentary, similar to an ultimate-team card game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- does not hold up the first picture -->
+<style>
+@@ ui/css/base.css
+@@ ui/css/matchday.css
+@@ ui/css/match.css
+@@ ui/css/desktop.css
+@@ ui/css/matchdesktop.css
+@@ ui/css/hud.css
+</style>
+<style>
+@@ ui/css/calm.css
+@@ ui/css/landing.css
+@@ ui/css/clubedit.css
+@@ ui/css/database.css
+@@ ui/css/firstscreen.css
+@@ ui/css/career.css
+@@ ui/css/careerlook.css
+</style>
+</head><body class="nu">
+
+
+
+<div id="app">
+<header id="top"><button class="prof" data-a="rename" aria-label="Rename club"><span class="pcrest"></span><span><b id="tn"></b><small id="tr"></small></span></button><button class="bell" data-a="notes" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2H4.4Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><i class="bdg"></i></button><button class="snd" data-a="settings" aria-label="Settings"></button><div class="coins" data-a="coinTap"><i class="cn"></i><b id="cv">0</b></div></header>
+
+<div id="nbg" aria-hidden="true"></div>
+<main id="view"><p style="padding:40px 0;text-align:center;color:#94ad9f">Loading the stadium…</p></main>
+
+
+<nav id="nav">
+<button data-a="nav" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/></svg>Home</button>
+<button data-a="nav" data-v="squad"><svg viewBox="0 0 24 24"><path d="M8 4 4 6.5 2.5 11l3 1.2V20h13v-7.8l3-1.2L20 6.5 16 4c-.7 1.6-2.2 2.5-4 2.5S8.7 5.6 8 4Z"/></svg>Squad</button>
+<button class="pl" data-a="nav" data-v="play"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.2 2.3-1.2 3.7h-4l-1.2-3.7ZM12 3v5m3.2 2.3 4.6-1.5M14 14l2.8 4M10 14l-2.8 4m1.6-7.7L4.2 8.8"/></svg></span>Play</button>
+<button data-a="nav" data-v="store"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7h12M6 17h12M10 12h4"/></svg>Store</button>
+<button data-a="nav" data-v="club"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg>Club</button>
+</nav>
+<div id="hints" aria-hidden="true"></div>
+</div>
+
+<div id="ov"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs"></defs></svg>
+
+
+
+<div id="toast"></div>
+
+<script>
+{
+@@ core/util.js
+@@ core/world.js
+@@ core/rules.js
+@@ core/state.js
+@@ ui/flags.js
+@@ ui/badges.js
+@@ core/namefilter.js
+@@ ui/faces.js
+@@ ui/cards.js
+@@ audio/sound.js
+@@ ui/views.js
+@@ ui/actions.js
+@@ ui/clubpage.js
+@@ graphics/stage.js
+@@ club/draft.js
+@@ ui/effects.js
+@@ club/seasons.js
+@@ club/evolutions.js
+@@ ui/inspect.js
+@@ club/market.js
+@@ ui/sheets.js
+@@ club/playstyles.js
+@@ club/tactics.js
+@@ club/objectives.js
+@@ club/friendsleague.js
+@@ ui/testmenu.js
+@@ club/draftview.js
+@@ club/training.js
+@@ club/records.js
+@@ club/challenges.js
+@@ club/packs.js
+@@ ui/packopening.js
+@@ ui/walkout.js
+@@ gameplay/matchstats.js
+@@ graphics/clubkits.js
+@@ gameplay/matchstart.js
+@@ gameplay/classic.js
+@@ graphics/kits.js
+@@ graphics/geometry.js
+@@ graphics/lighting.js
+@@ graphics/grass.js
+@@ graphics/materials.js
+@@ graphics/textures.js
+@@ graphics/stadium.js
+@@ graphics/players.js
+@@ animations/legs.js
+@@ match-bundle
+@@ animations/stride.js
+@@ animations/actions.js
+@@ animations/pose.js
+@@ animations/recorded.js
+@@ graphics/setup.js
+@@ graphics/men.js
+@@ animations/skeleton.js
+@@ graphics/crowd.js
+@@ graphics/sky.js
+@@ graphics/shadows.js
+@@ graphics/renderer.js
+@@ graphics/goalfilm.js
+@@ graphics/frame.js
+@@ graphics/overlay.js
+@@ gameplay/engine.js
+@@ gameplay/ball.js
+@@ gameplay/step.js
+@@ gameplay/movement.js
+@@ gameplay/duels.js
+@@ gameplay/positioning.js
+@@ gameplay/offball.js
+@@ gameplay/decisions.js
+@@ gameplay/dribbling.js
+@@ gameplay/firsttouch.js
+@@ gameplay/tackling.js
+@@ gameplay/shooting.js
+@@ gameplay/goalkeeper.js
+@@ gameplay/goals.js
+@@ gameplay/restarts.js
+@@ animations/scenes.js
+@@ gameplay/deadball.js
+@@ gameplay/replay.js
+@@ gameplay/keymoments.js
+@@ controls/input.js
+@@ controls/player.js
+@@ gameplay/shootout.js
+@@ gameplay/defending.js
+@@ ui/hud.js
+@@ graphics/camera.js
+@@ ui/matchend.js
+@@ ui/guide.js
+@@ ui/install.js
+@@ online/push.js
+@@ ui/settings.js
+@@ core/boot.js
+@@ online/account.js
+@@ online/friends.js
+@@ online/live.js
+@@ ui/landing.js
+@@ ui/start.js
+@@ online/economy.js
+@@ online/market.js
+@@ online/notifications.js
+@@ career/open.js
+@@ career/season.js
+@@ career/world.js
+@@ career/player.js
+@@ career/looks.js
+@@ career/playertypes.js
+@@ career/growth.js
+@@ career/rating.js
+@@ career/week.js
+@@ career/money.js
+@@ career/squadplace.js
+@@ career/transfers.js
+@@ career/aftermatch.js
+@@ career/national.js
+@@ career/people.js
+@@ career/save.js
+@@ career/match.js
+@@ career/seasonend.js
+@@ career/clublife.js
+@@ career/managers.js
+@@ database/format.js
+@@ database/managers.js
+@@ database/build.js
+@@ database/parse.js
+@@ database/storage.js
+@@ database/share.js
+@@ database/looks.js
+@@ database/zip.js
+@@ database/packs.js
+@@ database/editor.js
+@@ career/saving.js
+@@ career/screens.js
+@@ career/create.js
+@@ career/bigmatches.js
+@@ career/pages.js
+@@ career/home.js
+@@ career/tables.js
+@@ career/nationalpages.js
+@@ career/playerpage.js
+@@ career/clubpages.js
+@@ career/moments.js
+@@ career/scenes.js
+@@ career/signing.js
+@@ career/phone.js
+@@ career/talks.js
+@@ career/endpage.js
+@@ career/actions.js
+@@ core/end.js
+}
+
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script>
+</body></html>

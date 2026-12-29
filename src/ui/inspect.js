@@ -1,0 +1,20 @@
+/* ---------- hold a player on the pitch to inspect the card ---------- */
+let LP=null,suppress=0;
+document.addEventListener('pointerdown',e=>{if(!e.isPrimary||!e.target.closest)return;/* one that was left open goes as soon as the screen is touched */if(LP&&LP.open){peekClose(LP.el);LP=null}if(e.target.closest('.peek,.pcard,.px:not(.done)'))return;const s=e.target.closest('.slot')||e.target.closest('[data-pid]');if(!s||(s.closest('.slot')&&s!==s.closest('.slot')&&s.closest('.slot')))return;if(LP)clearTimeout(LP.t);LP={s,x:e.clientX,y:e.clientY,t:setTimeout(()=>peekOpen(s),300)}});
+document.addEventListener('pointermove',e=>{if(!LP)return;if(LP.open)return peekTilt(e);if(Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>16){clearTimeout(LP.t);LP=null}});
+document.addEventListener('touchmove',e=>{if(LP&&LP.open)e.preventDefault()},{passive:false});
+const lpEnd=()=>{if(!LP)return;clearTimeout(LP.t);if(LP.open){peekClose(LP.el);suppress=performance.now()}LP=null};
+document.addEventListener('pointerup',lpEnd);document.addEventListener('pointercancel',lpEnd);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.slot,[data-pid],.peek'))e.preventDefault()});
+function peekOpen(s){if(!LP||LP.s!==s)return;/* gone from the screen while the finger was down: then nobody will hear it being lifted */if(!s.isConnected){LP=null;return}const slot=s.classList.contains('slot');let p,sl=null,ft=1,ch=0,dr=0,mq=null;
+ if(slot){const i=+s.dataset.v;dr=s.dataset.a==='dSlot';mq=M&&(s.dataset.a==='oppSlot'||s.dataset.a==='pmMe')?M.sq[s.dataset.a==='oppSlot'?1:0]:null;const d=S.draft,f=mq?mq.f:dr?d.f:S.squad.f,xi=mq?mq.xi:dr?d.xi:S.squad.xi,id=xi[i];if(id==null){LP=null;return}p=P[id];const T=team(xi,f);sl=FORM[f][i];ft=fit(p,sl.p);ch=T.ch[i]}
+ else{p=P[+s.dataset.pid];if(!p){LP=null;return}}
+ const lb=p.pos==='GK'?GKK:SK,x=xtra(p),k=p.ck||CLUBS[p.club],r=s.getBoundingClientRect();
+ LP.open=1;vib(15);tone(880,.08,{type:'triangle',vol:.05});
+ const el=document.createElement('div');el.className='peek';el.style.setProperty('--ox',(r.left+r.width/2-innerWidth/2).toFixed(0)+'px');el.style.setProperty('--oy',(r.top+r.height/2-innerHeight/2).toFixed(0)+'px');
+ el.innerHTML=`<div class="pkc"><div class="pcard" style="filter:drop-shadow(0 0 26px ${GLOW[tier(p)]}aa)">${card(p,'shine')}</div><div class="pinf"><b>${esc(p.first)} ${esc(p.last)}</b><span>${flag(p.nat,'fl2')} ${esc(k.n)} · ${LEAGUES[k.lg]}</span>
+ <div class="ptags">${sl?`<span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural '+sl.p:ft>=.9?'Playing '+sl.p+' (similar)':'Out of position at '+sl.p}</span><span class="tag ${ch?'ok':'bad'}">Chem ${ch}/3</span>`:`<span class="tag mid">${p.pos}</span>${S.owned[p.id]?`<span class="tag ok">${S.squad.xi.includes(p.id)?'In your XI':'In your club'}</span>`:''}`}${p.pos==='GK'?'':`<span class="tag mid">${x.sm}★ skills</span>`}<span class="tag mid">${x.wf}★ weak foot</span>${p.evo?'<span class="tag ok">Evolved</span>':''}${!dr&&!mq&&(S.focus||{})[p.id]?`<span class="tag ok">Focus: ${PS[S.focus[p.id]].n}</span>`:''}</div>${psChips(p)}
+ <div class="pbars">${p.st.map((v,j)=>`<div class="bar"><span>${lb[j]}</span><i><s style="width:${v}%;background:${statCol(v)};animation-delay:${(.12+j*.05).toFixed(2)}s"></s></i><b>${v}</b></div>`).join('')}</div></div></div>`;
+ document.body.append(el);LP.el=el;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')))}
+function peekTilt(e){const c=LP.el&&LP.el.querySelector('.pcard');if(!c)return;const x=clamp((e.clientX-LP.x)/110,-1,1),y=clamp((e.clientY-LP.y)/110,-1,1);c.style.transform=`perspective(700px) rotateY(${(x*22).toFixed(1)}deg) rotateX(${(-y*22).toFixed(1)}deg)`;const cd=c.querySelector('.card');if(cd){cd.style.setProperty('--lx',(50-x*45).toFixed(1)+'%');cd.style.setProperty('--ly',(28-y*30).toFixed(1)+'%');cd.style.setProperty('--ga',(.35+Math.hypot(x,y)*.35).toFixed(2));cd.style.setProperty('--ex',(-x*.32).toFixed(3)+'em');cd.style.setProperty('--ey',(.14+y*.28).toFixed(3)+'em')}}
+function peekClose(el){if(!el)return;el.classList.remove('in');el.classList.add('out');setTimeout(()=>el.remove(),260)}

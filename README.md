@@ -1,5 +1,7 @@
 # Tekkers Club
 
+**Koden skrivs i `src`, aldrig direkt i `public/index.html`.** Bygg med `node scripts/build.mjs`. Se [src/README.md](src/README.md).
+
 Football squad builder in the browser. Live at https://tekkersclub.com
 
 - `public/` – the game (one HTML file), icons, manifest and service worker.

@@ -1,0 +1,38 @@
+/* ---------- evolutions ---------- */
+const OBJ={apps:'Play {n} matches',wins:'Win {n} matches',goals:'Score {n} goals',assists:'Make {n} assists',ga:'{n} goals or assists',cs:'Keep {n} clean sheets'};
+const EVOS=[
+{id:'rt',n:'Rising Talent',d:'Turn a raw prospect into a real option.',el:'Players rated 70 or lower',cost:2500,ok:p=>p.ovr<=70&&!p.sp,obj:{apps:5,ga:3},up:{o:6,st:[6,3,3,6,3,3]}},
+{id:'ss',n:'Silver Surge',d:'Give a silver card the jump to gold.',el:'Silver players (65 to 74)',cost:8000,ok:p=>p.ovr>=65&&p.ovr<=74&&!p.sp,obj:{wins:5,ga:5},up:{o:5,st:[4,4,4,4,4,4]}},
+{id:'gb',n:'Golden Boot',d:'Sharpen an attacker in front of goal.',el:'ST, LW, RW or CAM rated 84 or lower',cost:15000,ok:p=>['ST','LW','RW','CAM'].includes(p.pos)&&p.ovr<=84&&!p.sp,obj:{goals:8},up:{o:3,st:[2,7,1,3,0,1]}},
+{id:'pm',n:'Playmaker',d:"Unlock a midfielder's vision.",el:'CM, CAM, CDM, LM or RM rated 84 or lower',cost:15000,ok:p=>['CM','CAM','CDM','LM','RM'].includes(p.pos)&&p.ovr<=84&&!p.sp,obj:{assists:6},up:{o:3,st:[1,2,7,4,1,1]}},
+{id:'wl',n:'The Wall',d:'Build an unbreakable defender or keeper.',el:'GK, CB, LB, RB or CDM rated 84 or lower',cost:15000,ok:p=>['CB','LB','RB','CDM','GK'].includes(p.pos)&&p.ovr<=84&&!p.sp,obj:{cs:4,wins:5},up:{o:3,st:[1,0,1,0,7,5]},gk:[6,5,1,6,1,3]},
+{id:'pa',n:'Prime Ascension',d:'Push a top gold card towards elite level.',el:'Gold players rated 80 to 88',cost:50000,ok:p=>p.ovr>=80&&p.ovr<=88&&!p.sp,obj:{wins:10,ga:8},up:{o:4,st:[4,4,4,4,4,4]}}];
+function applyBoosts(){for(const p of P){p.ovr=p.b0;p.st=p.s0.slice();p.evo=0}for(const k in S.boost||{}){const p=P[k],b=S.boost[k];if(!p)continue;p.ovr=Math.min(99,p.b0+b.o);p.st=p.s0.map((v,i)=>Math.min(99,v+(b.st[i]||0)));p.evo=b.k}}
+const evoOf=pid=>Object.keys(S.evo.active).find(e=>S.evo.active[e].pid===pid);
+const evoReady=a=>{const e=EVOS.find(x=>x.id===a.e);return Object.entries(e.obj).every(([k,n])=>(a.prog[k]||0)>=n)};
+const upText=(e,p)=>{const gk=p&&p.pos==='GK',lb=gk?GKK:SK,st=gk&&e.gk?e.gk:e.up.st;return[`+${e.up.o} OVR`].concat(st.map((v,i)=>[v,i]).filter(x=>x[0]>=4).map(([v,i])=>`+${v} ${lb[i]}`)).join(' · ')};
+function evoList(){const act=Object.values(S.evo.active);
+ let h=`<p class="sub" style="margin-top:14px">Pick a player, hit the objectives with him in your starting XI, and his card upgrades for good.</p>`;
+ if(act.length)h+=`<h2 class="h">In progress</h2><div class="evs">${act.map(a=>{const e=EVOS.find(x=>x.id===a.e),p=P[a.pid],rd=evoReady(a),inxi=S.squad.xi.includes(p.id);
+  return`<div class="evr${rd?' rd':''}"><div class="evc">${card(p)}</div><div class="evi"><small>${e.n}</small><b>${esc(p.first[0])}. ${esc(p.last)}</b>${Object.entries(e.obj).map(([k,n])=>{const v=Math.min(n,a.prog[k]||0);return`<div class="eo"><span>${OBJ[k].replace('{n}',n)}</span><em>${v}/${n}</em><i><s style="width:${(v/n*100).toFixed(0)}%"></s></i></div>`}).join('')}
+  ${rd?`<button class="btn sm" data-a="evClaim" data-v="${a.e}">Claim upgrade</button>`:inxi?'<small class="ok2">In your starting XI</small>':`<button class="btn2 sm" data-a="evXI" data-v="${p.id}">Put in starting XI</button>`}</div></div>`}).join('')}</div>`;
+ h+=`<h2 class="h">Evolutions</h2><div class="sbcs">${EVOS.map(e=>{const a=S.evo.active[e.id];return`<div class="sbc${a?' done':''}" style="--c:var(--acc)"><div class="sbt"><b>${e.n}</b><span class="tag ok">+${e.up.o} OVR</span></div><small>${e.d}</small><small class="rqs">${Object.entries(e.obj).map(([k,n])=>OBJ[k].replace('{n}',n)).join(' · ')}</small><small>${e.el}</small><div class="sbr"><span class="rwc evx">${upText(e)}</span></div>${a?`<small>Running with ${esc(P[a.pid].last)}</small>`:`<button class="btn sm${S.coins>=e.cost?'':' dis'}" data-a="evStart" data-v="${e.id}"><i class="cn"></i>${fmt(e.cost)}</button>`}</div>`}).join('')}</div>`;
+ return h}
+ACT.evStart=eid=>{const e=EVOS.find(x=>x.id===eid);if(S.evo.active[eid])return;if(S.coins<e.cost)return toast('Not enough coins');const done=S.evo.done[eid]||[];
+ const l=Object.keys(S.owned).map(Number).map(i=>P[i]).filter(p=>e.ok(p)&&!evoOf(p.id)&&!done.includes(p.id)&&!listed(p.id)).sort((a,b)=>S.squad.xi.includes(b.id)-S.squad.xi.includes(a.id)||b.ovr-a.ovr);
+ sheet(`<h3>${e.n}</h3><p class="sub">${e.el}. Costs ${fmt(e.cost)} coins. Players in your starting XI are listed first.</p><div class="plist">${l.map(p=>`<button class="prow" data-a="evPick" data-v="${eid}:${p.id}"><span class="rb t-${tier(p)}">${p.ovr}</span><span class="pf">${facePic(p)}</span><span class="pi"><b>${esc(p.first[0])}. ${esc(p.last)}</b><small>${p.pos} · ${esc(CLUBS[p.club].n)}</small></span>${flag(p.nat,'fl2')}<span class="tag ${S.squad.xi.includes(p.id)?'ok':'mid'}">${S.squad.xi.includes(p.id)?'In XI':'Bench'}</span></button>`).join('')||'<p class="note">No eligible players in your club right now.</p>'}</div>`)};
+ACT.evPick=async v=>{const[eid,pid]=v.split(':'),e=EVOS.find(x=>x.id===eid);if(S.coins<e.cost)return toast('Not enough coins');if(ONLINE()){/* one id per purchase, kept until the server has answered: trying again after a lost answer is not paid twice */if(S._evo?.v!==v)S._evo={v,tx:crypto.randomUUID()};save();const x=await econ('evo',{e:eid,id:+pid,tx:S._evo.tx});if(x.ok||x.st===400||x.st===409){delete S._evo;save()}if(!x.ok)return toast(eMsg(x))}else S.coins-=e.cost;S.evo.active[eid]={e:eid,pid:+pid,prog:{}};save();setCoins();ACT.close();go('club');toast(P[+pid].last+' started '+e.n)};
+ACT.evXI=pid=>{pid=+pid;const p=P[pid],sl=FORM[S.squad.f],xi=S.squad.xi;let i=sl.findIndex((s,j)=>s.p===p.pos&&fit(P[xi[j]],s.p)<1);if(i<0){let lo=1e9;sl.forEach((s,j)=>{if(s.p===p.pos&&P[xi[j]].ovr<lo){lo=P[xi[j]].ovr;i=j}})}
+ if(i<0)return toast(`No ${p.pos} spot in your ${FN[S.squad.f]}. Change formation in Squad.`);/* from the bench: the two change places */S.squad.bench=(S.squad.bench||[]).map(x=>x===pid?xi[i]:x);xi[i]=pid;save();go('club');toast(p.last+' is in the starting XI')};
+function evoTrack(M,w){const out=[],xi=M.sq[0].xi,gl=(M.gid||[[]])[0]||[],as=(M.aid||[[]])[0]||[];
+ for(const a of Object.values(S.evo.active)){if(!xi.includes(a.pid))continue;const was=evoReady(a),g=gl.filter(x=>x===a.pid).length,s=as.filter(x=>x===a.pid).length,pr=a.prog;
+  pr.apps=(pr.apps||0)+1;if(w===0)pr.wins=(pr.wins||0)+1;pr.goals=(pr.goals||0)+g;pr.assists=(pr.assists||0)+s;pr.ga=(pr.ga||0)+g+s;if(M.g[1]===0)pr.cs=(pr.cs||0)+1;
+  if(!was&&evoReady(a))out.push(P[a.pid].last)}
+ return out}
+ACT.evClaim=eid=>{const a=S.evo.active[eid];if(!a||!evoReady(a))return;const e=EVOS.find(x=>x.id===eid),p=P[a.pid],before=card(p),o0=p.ovr;
+ const b=S.boost[p.id]||{o:0,st:[0,0,0,0,0,0],k:0},st=p.pos==='GK'&&e.gk?e.gk:e.up.st;b.o+=e.up.o;b.st=b.st.map((v,i)=>v+st[i]);b.k++;S.boost[p.id]=b;
+ delete S.evo.active[eid];(S.evo.done[eid]=S.evo.done[eid]||[]).push(p.id);applyBoosts();save();go('club');evoAnim(before,p,o0,e)};
+async function evoAnim(before,p,o0,e){const o=document.createElement('div');o.className='po ffo';o.style.setProperty('--glow','#21f0b3');
+ o.innerHTML=`<div class="rays" style="opacity:.3"></div><div class="ffx"><small>${e.n}</small><b>${esc(p.last)}</b><div class="reveal ev1"><div class="tilt">${before}</div></div><span class="evup">Evolving…</span></div>`;$('#ov').append(o);SFX.rise(1.4);
+ await sleep(1450);SFX.reveal();vib([40,30,80]);o.classList.add('flash');const r=o.querySelector('.reveal');r.innerHTML=`<div class="tilt">${card(p,'shine')}</div>`;r.classList.remove('ev1');void r.offsetWidth;r.classList.add('ev2');
+ o.querySelector('.evup').textContent=`${o0} → ${p.ovr} OVR`;o.querySelector('.ffx').insertAdjacentHTML('beforeend',`<span>${upText(e,p)}</span><button class="btn" data-a="ffClose">Continue</button>`);o.insertAdjacentHTML('beforeend',confetti());setTimeout(SFX.win,400)}
