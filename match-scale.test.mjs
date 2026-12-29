@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {client} from './tools/lab/lab.mjs';
 
 test('the clear goal opening accounts for the whole ball at either end',()=>{
@@ -121,4 +122,15 @@ test('the scenes outside the match keep the taller men their cameras were built 
   const run=client();
   run('window.setup(714)');
   assert.deepEqual(run(`(()=>{const pitch=G3C.PS,m=M;M={hq:1};const scene=G3C.PS;M=null;const none=G3C.PS;M=m;return [pitch,scene,none]})()`),[1.14,1.32,1.14]);
+});
+
+test('signing: the contract keeps its size under the pen, and he holds the shirt he will play in',()=>{
+  const src=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
+  /* .pen is the shoot-out panel: its layout may never land on the contract */
+  assert.doesNotMatch(src,/classList\.add\('pen'\)/);assert.match(src,/\.sgng \.cr-sig path/);
+  const run=client();
+  const bad=run(`(()=>{const out=[],d=(a,b)=>{const p=g3Hex(a),q=g3Hex(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+    for(const[c1,c2]of[['#c8102e','#ffffff'],['#ffffff','#1746d1'],['#101418','#ffffff'],['#1d2b4f','#101418'],['#8b94a6','#ffffff'],['#2b3a63','#ffd200']]){const k=CR._.kitTr({c1,c2});if(d(k.body,c1)<.42)out.push(['top like the shirt',c1,k.body]);if(d(k.body,k.trim)<.2)out.push(['trim lost',c1,k.trim])}
+    return out})()`);
+  assert.deepEqual([...bad],[]);
 });
