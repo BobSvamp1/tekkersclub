@@ -228,3 +228,9 @@ test('weeks on the bench lead to a talk, then to a loan with something to play f
   o.good=go(7.3,99);o.bad=go(5.6,2);return o`),m=JSON.stringify(r);console.log(m);
  assert.deepEqual(r.seen,['bn','ln'],m);assert.equal(r.want,'loan');assert.ok(r.good.at&&r.good.ok===1&&r.good.role>=2&&r.good.t>=57,m);assert.ok(r.bad.at&&r.bad.ok===0&&r.bad.t<r.good.t&&r.bad.stt<=1,m);assert.ok(r.good.says.includes(String(r.good.n))&&!/undefined|NaN/.test(m),m);
 });
+test('the first screen knows who is waiting and what comes next, and only reads the save',()=>{
+ const r=J(`const o={};const w=born(77,4,'ST');for(let i=0;i<5;i++)K.auto(7);K.keep();const key=Object.keys({a:1})&&'tekkers-career:'+(AC.user&&AC.user.id||'guest'),b=localStorage.getItem(key);K.C=null;const q=CR.sum();o.q=[q.f,q.l,q.club===w.cl[w.my].n,!!q.h&&!!q.a&&(q.h.n===q.club||q.a.n===q.club),q.lg,q.t];o.same=localStorage.getItem(key)===b&&K.C===null;
+  w.end={};K.C=w;o.end=CR.sum().t;delete w.end;w.end=null;w.ret=1;o.ret=CR.sum().t;w.ret=0;K.C=null;localStorage.removeItem(key);o.none=CR.sum();localStorage.setItem(key,'{"v":1,"x":');o.bad=CR.sum();localStorage.removeItem(key);
+  const h=gateHTML();o.gate=[/gateUp/.test(h),/gateIn/.test(h),/data-a="privacy"/.test(h),/undefined|NaN/.test(h),h.includes('ld-car')===CAREER];return o`),m=JSON.stringify(r);
+ assert.deepEqual(r.q.slice(0,4),['Test','Man',true,true],m);assert.match(r.q[4],/^\d+(st|nd|rd|th) in /);assert.match(r.q[5],/Matchday \d+|Cup/i);assert.ok(r.same,m);assert.match(r.end,/is over/);assert.equal(r.ret,'Career over');assert.equal(r.none,null);assert.equal(r.bad,null);assert.deepEqual(r.gate,[true,true,true,false,true]);
+});
