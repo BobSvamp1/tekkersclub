@@ -46,6 +46,10 @@ test('a camera on a tripod stands still and keeps him in the picture; one held i
   const{evalCam,at,check}=pure(),men=[{id:1,path:[{t:0,x:20,z:80},{t:3,x:44,z:84},{t:5,x:44,z:84}]}],mk=o=>check({v:1,len:6,men,cams:[{t:0,e:[34,3,100],a:[20,1,80],v:30,...o}]});
   const T=mk({fl:0,tr:1});let last=null,rate=null;for(let t=0;t<6;t+=1/60){const c=evalCam(T,t),q=at(T.men[0].path,t);assert.deepEqual(plain(c.e),[34,3,100]);const an=(x,z)=>Math.atan2(x-34,100-z);let d=an(c.a[0],c.a[2]);assert.ok(Math.abs(d-an(q.x,q.z))<.05,'loses him at '+t);/* it speeds up and slows down softly */if(last!=null){const w=d-last;if(rate!=null)assert.ok(Math.abs(w-rate)<.0012,'jerks at '+t);rate=w}last=d}
   const amp=n=>{const S=mk({sh:n});let m=0;for(let t=0;t<8;t+=1/60){const c=evalCam(S,t);m=Math.max(m,Math.hypot(c.a[0]-20,c.a[1]-1,c.a[2]-80)/24.4*57.3)}return m},A=[1,2,3].map(amp);
-  assert.ok(A[0]>.2&&A[0]<.8&&A[1]>A[0]*1.5&&A[2]>A[1]*1.2&&A[2]<2.2,A.join());assert.deepEqual(plain(evalCam(mk({sh:2}),2.5)),plain(evalCam(mk({sh:2}),2.5)));assert.deepEqual(plain(evalCam(mk({sh:3}),2.5,0,1).a),[20,1,80]);
+  assert.ok(A[0]>.2&&A[0]<.8&&A[1]>A[0]*1.5&&A[2]>A[1]*1.2&&A[2]<2.2,A.join());assert.deepEqual(plain(evalCam(mk({sh:2}),2.5)),plain(evalCam(mk({sh:2}),2.5)));assert.deepEqual(plain(evalCam(mk({sh:3}),2.5,1).a),[20,1,80]);
   assert.equal(mk({tr:1}).cams[0].tr,undefined);assert.equal(mk({sh:9}).cams[0].sh,undefined);
+});
+test('one film for every screen: an older code with two views keeps the wide one',()=>{
+  const c=pure().check({v:1,len:4,men:[{id:1,path:[{t:0,x:3,z:3}]}],cams:[{t:0,e:[1,2,3],a:[4,5,6],v:46,sh:1,d:{e:[7,8,9],a:[1,1,1],v:20}}]}).cams;
+  assert.deepEqual(plain(c),[{t:0,e:[7,8,9],a:[1,1,1],v:20,sh:1}]);
 });

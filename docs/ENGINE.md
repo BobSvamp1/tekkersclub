@@ -93,5 +93,5 @@ The shared part lives in the game as `SCN` (index.html): `check` cleans a scene 
 `SCN.SL` are the places in the game (`slot`). To give the game a scene for good: put the JSON after `TKS1` in `SCN.GAME` under its slot. A maker's own scenes (`u`) lie in his browser under `tk-studio-use` and go first.
 Played by: `SCN.start/step/stop/cam` in a match (his moments in `e2Mom`, goals of side 0 in `e2Dead`), `scPlay` for the signing and the cup, and for the walk-out only the cameras (`g3Intro`).
 Authored at the left line (moments) and in the corner x 68, z 105 (goals); turned over for the other side. Never online. A scene that ends hands over to what would have come anyway (kick-off, replay).
-A camera may hold a view of its own for wide screens (`d`). `st` is the stage: '' the pitch, 'wall' the sponsors' board, 'cup' the gathering.
+One film for every screen: a tall one shows the middle of the wide picture. `st` is the stage: '' the pitch, 'wall' the sponsors' board, 'cup' the gathering.
 In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT` (which recording, arms only, how far into it).
