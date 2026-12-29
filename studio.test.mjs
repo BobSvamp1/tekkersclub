@@ -34,7 +34,14 @@ const play=(kind,flip)=>JSON.parse(run(`(()=>{window.setup(33);for(let i=0;i<120
 for(const[kind,flip]of[['mom',0],['goal',0],['goal',1]])test(`a scene in a match (${kind}${flip?', other goal and side':''}): he is where the scene says, in seconds of real time, and afterwards everybody is free again`,()=>{
   const r=play(kind,flip);assert.ok(r.far<.35,JSON.stringify(r));assert.ok(Math.abs(r.secs-4)<.15,JSON.stringify(r));assert.equal(r.sides,'0,0,1');assert.equal(r.dup,3);assert.ok(r.clean&&r.over&&r.fin,JSON.stringify(r));assert.equal(r.k,'ko');
 });
-test('without a scene from the studio nothing is taken over',()=>{assert.equal(run("Object.keys(SCN.SL).filter(k=>SCN.get(k)).length"),run('Object.keys(SCN.GAME).length'))});
+test('the scenes that belong to the game are whole, and only their own places are taken over',()=>{
+  const r=JSON.parse(run(`JSON.stringify({at:Object.keys(SCN.SL).filter(k=>SCN.get(k)),own:Object.keys(SCN.GAME).filter(k=>SCN.SL[k]),bad:Object.keys(SCN.GAME).filter(k=>{const s=SCN.check(SCN.GAME[k]);return!s||JSON.stringify(s.men.map(m=>[m.path,m.acts]))!==JSON.stringify(SCN.GAME[k].men.map(m=>[m.path,m.acts]))||s.cams.length!==SCN.GAME[k].cams.length})})`));
+  assert.deepEqual(r.at,r.own);assert.deepEqual(r.bad,[]);
+});
+test('the knee slide is the scene from the studio, the other celebrations are not, and never against the club that made him',()=>{
+  const f=o=>run(`(()=>{window.setup(33);return SCN.goalSlot({s:1,scorer:pl(0,9),...${JSON.stringify(o)}}).join()})()`);
+  assert.equal(f({cel:1}),'goal,cel1');assert.equal(f({cel:4}),'goal');assert.equal(f({cel:1,mute:1}),'goal');assert.equal(f({cel:1,s:0}),'');
+});
 test('a camera on a tripod stands still and keeps him in the picture; one held in the hand shakes a little, always the same way',()=>{
   const{evalCam,at,check}=pure(),men=[{id:1,path:[{t:0,x:20,z:80},{t:3,x:44,z:84},{t:5,x:44,z:84}]}],mk=o=>check({v:1,len:6,men,cams:[{t:0,e:[34,3,100],a:[20,1,80],v:30,...o}]});
   const T=mk({fl:0,tr:1});let last=null,rate=null;for(let t=0;t<6;t+=1/60){const c=evalCam(T,t),q=at(T.men[0].path,t);assert.deepEqual(plain(c.e),[34,3,100]);const an=(x,z)=>Math.atan2(x-34,100-z);let d=an(c.a[0],c.a[2]);assert.ok(Math.abs(d-an(q.x,q.z))<.05,'loses him at '+t);/* it speeds up and slows down softly */if(last!=null){const w=d-last;if(rate!=null)assert.ok(Math.abs(w-rate)<.0012,'jerks at '+t);rate=w}last=d}
