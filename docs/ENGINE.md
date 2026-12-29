@@ -88,7 +88,7 @@ Patient passer among his own backs (`side in own third`): nearest opponent 2.8 -
 
 Open the game with `?studio` after the address. Fetched only then. Men with paths and movements, cameras, ball and effects on a time line, drawn by the match engine.
 A scene leaves it as `TKS1 {json}`: metres on the pitch (x 0-68, z 0-105), seconds. `men[].path` places `{t,x,z,f}` (f: which way he faces when he stands), `men[].acts` movements `{t,k,s}` (names in `MV`),
-`cams[]` `{t,e,a,v}` eye, target, field of view (`m` glides there, otherwise a cut; `fl` follows man number fl), `ball[]`, `fx[]`, `note` what it is for.
+`cams[]` `{t,e,a,v}` eye, target, field of view (`m` glides there, otherwise a cut; `fl` goes with man number fl, with `tr` it stands still and turns after him; `sh` 1-3 held in the hand), `ball[]`, `fx[]`, `note` what it is for.
 The shared part lives in the game as `SCN` (index.html): `check` cleans a scene from outside, `at`/`actAt`/`yawOf`/`evalCam` are pure functions of time.
 `SCN.SL` are the places in the game (`slot`). To give the game a scene for good: put the JSON after `TKS1` in `SCN.GAME` under its slot. A maker's own scenes (`u`) lie in his browser under `tk-studio-use` and go first.
 Played by: `SCN.start/step/stop/cam` in a match (his moments in `e2Mom`, goals of side 0 in `e2Dead`), `scPlay` for the signing and the cup, and for the walk-out only the cameras (`g3Intro`).

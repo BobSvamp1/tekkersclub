@@ -35,3 +35,10 @@ for(const[kind,flip]of[['mom',0],['goal',0],['goal',1]])test(`a scene in a match
   const r=play(kind,flip);assert.ok(r.far<.35,JSON.stringify(r));assert.ok(Math.abs(r.secs-4)<.15,JSON.stringify(r));assert.equal(r.sides,'0,0,1');assert.equal(r.dup,3);assert.ok(r.clean&&r.over&&r.fin,JSON.stringify(r));assert.equal(r.k,'ko');
 });
 test('without a scene from the studio nothing is taken over',()=>{assert.equal(run("Object.keys(SCN.SL).filter(k=>SCN.get(k)).length"),run('Object.keys(SCN.GAME).length'))});
+test('a camera on a tripod stands still and keeps him in the picture; one held in the hand shakes a little, always the same way',()=>{
+  const{evalCam,at,check}=pure(),men=[{id:1,path:[{t:0,x:20,z:80},{t:3,x:44,z:84},{t:5,x:44,z:84}]}],mk=o=>check({v:1,len:6,men,cams:[{t:0,e:[34,3,100],a:[20,1,80],v:30,...o}]});
+  const T=mk({fl:0,tr:1});let last=null,rate=null;for(let t=0;t<6;t+=1/60){const c=evalCam(T,t),q=at(T.men[0].path,t);assert.deepEqual(plain(c.e),[34,3,100]);const an=(x,z)=>Math.atan2(x-34,100-z);let d=an(c.a[0],c.a[2]);assert.ok(Math.abs(d-an(q.x,q.z))<.05,'loses him at '+t);/* it speeds up and slows down softly */if(last!=null){const w=d-last;if(rate!=null)assert.ok(Math.abs(w-rate)<.0012,'jerks at '+t);rate=w}last=d}
+  const amp=n=>{const S=mk({sh:n});let m=0;for(let t=0;t<8;t+=1/60){const c=evalCam(S,t);m=Math.max(m,Math.hypot(c.a[0]-20,c.a[1]-1,c.a[2]-80)/24.4*57.3)}return m},A=[1,2,3].map(amp);
+  assert.ok(A[0]>.2&&A[0]<.8&&A[1]>A[0]*1.5&&A[2]>A[1]*1.2&&A[2]<2.2,A.join());assert.deepEqual(plain(evalCam(mk({sh:2}),2.5)),plain(evalCam(mk({sh:2}),2.5)));assert.deepEqual(plain(evalCam(mk({sh:3}),2.5,0,1).a),[20,1,80]);
+  assert.equal(mk({tr:1}).cams[0].tr,undefined);assert.equal(mk({sh:9}).cams[0].sh,undefined);
+});
