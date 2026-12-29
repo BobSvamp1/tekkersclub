@@ -36,11 +36,11 @@ for(const[kind,flip]of[['mom',0],['goal',0],['goal',1]])test(`a scene in a match
 });
 test('the scenes that belong to the game are whole, and only their own places are taken over',()=>{
   const r=JSON.parse(run(`JSON.stringify({at:Object.keys(SCN.SL).filter(k=>SCN.get(k)),own:Object.keys(SCN.GAME).filter(k=>SCN.SL[k]),bad:Object.keys(SCN.GAME).filter(k=>{const s=SCN.check(SCN.GAME[k]);return!s||JSON.stringify(s.men.map(m=>[m.path,m.acts]))!==JSON.stringify(SCN.GAME[k].men.map(m=>[m.path,m.acts]))||s.cams.length!==SCN.GAME[k].cams.length})})`));
-  assert.deepEqual(r.at,r.own);assert.deepEqual(r.bad,[]);
+  assert.deepEqual(r.at.sort(),r.own.sort());assert.deepEqual(r.bad,[]);
 });
 test('the knee slide is the scene from the studio, the other celebrations are not, and never against the club that made him',()=>{
   const f=o=>run(`(()=>{window.setup(33);return SCN.goalSlot({s:1,scorer:pl(0,9),...${JSON.stringify(o)}}).join()})()`);
-  assert.equal(f({cel:1}),'goal,cel1');assert.equal(f({cel:4}),'goal');assert.equal(f({cel:1,mute:1}),'goal');assert.equal(f({cel:1,s:0}),'');
+  assert.equal(f({cel:1}),'goal,cel1');assert.equal(f({cel:4}),'goal');assert.equal(f({cel:4,all:1}),'goal');assert.equal(f({cel:1,mute:1}),'goal');assert.equal(f({cel:1,s:0}),'');
 });
 test('a camera on a tripod stands still and keeps him in the picture; one held in the hand shakes a little, always the same way',()=>{
   const{evalCam,at,check}=pure(),men=[{id:1,path:[{t:0,x:20,z:80},{t:3,x:44,z:84},{t:5,x:44,z:84}]}],mk=o=>check({v:1,len:6,men,cams:[{t:0,e:[34,3,100],a:[20,1,80],v:30,...o}]});
