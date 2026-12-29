@@ -53,3 +53,10 @@ test('one film for every screen: an older code with two views keeps the wide one
   const c=pure().check({v:1,len:4,men:[{id:1,path:[{t:0,x:3,z:3}]}],cams:[{t:0,e:[1,2,3],a:[4,5,6],v:46,sh:1,d:{e:[7,8,9],a:[1,1,1],v:20}}]}).cams;
   assert.deepEqual(plain(c),[{t:0,e:[7,8,9],a:[1,1,1],v:20,sh:1}]);
 });
+test('he takes as many strides in the match as in the studio: the same run, the same legs',()=>{
+  const r=JSON.parse(run(`(()=>{window.setup(500,72,72);const S=SCN.check(SCN.GAME.debs),E=M.e2,p=pl(0,9),h=1000/60;M.ctl=null;p.g3=null;E.dead={k:'mom',t:0,q:{},p,X:0,Y:0,d:5,next:{k:'throw',t:0}};SCN.begin(E,E.dead,S,p,null);
+   let a0=null,a=0,b0=null,b=0,v=0,w=0;for(let i=0;i<60*S.len+5;i++){e2Tick(h,1000+i*h);if(!E.dead.sc)break;g3Pose(p,1000+i*h,h);a0??=p.g3.ph;a=p.g3.ph-a0;v=Math.max(v,Math.hypot(p.vx,p.vy*105/68))}
+   const e2=M.e2,q={...p,g3:null,e:null};M.e2=null;for(let i=0;i<60*S.len;i++){const z=SCN.at(S.men[0].path,i/60);q.x=z.x/68;q.y=z.z/105;q.vx=z.vx/68000;q.vy=z.vz/105000;w=Math.max(w,Math.hypot(q.vx,q.vy*105/68));SCN.pose(q,S.men[0],i/60,z,[0,0,0]);g3Pose(q,1000+i*h,h);b0??=q.g3.ph;b=q.g3.ph-b0}M.e2=e2;
+   return JSON.stringify({a,b,v:v/w})})()`)),m=JSON.stringify(r);
+  assert.ok(r.b>15&&Math.abs(r.a/r.b-1)<.03,m);assert.ok(r.v>.94&&r.v<1.03,m);
+});
