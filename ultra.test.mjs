@@ -75,3 +75,15 @@ test('depth reconstruction matches both the broadcast clip plane and standard pe
     for(const error of errors)assert.ok(error<.001);
   }
 });
+
+test('guest preview is limited to loopback on the local static server',()=>{
+  const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
+  const mode=html.match(/const localDev=.*?;[\s\S]*?const localPreview=.*?;/)[0];
+  const boot=html.match(/if\(!AC.token[^\n]*gateShow\(\);mdBoot\(\);/)[0];
+  const check=new Function('location','AC','gateShow','mdBoot',mode+'\n'+boot);
+  for(const [hostname,port,gate] of [['localhost','8080',false],['127.0.0.1','8080',false],['localhost','8787',true],['test.tekkersclub.com','8080',true],['tekkersclub.com','',true]]){
+    const calls=[];
+    check({hostname,port},{},()=>calls.push('login'),()=>calls.push('boot'));
+    assert.deepEqual(calls,gate?['login','boot']:['boot']);
+  }
+});
