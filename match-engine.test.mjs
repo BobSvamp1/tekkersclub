@@ -1711,3 +1711,27 @@ test('a side waits in its block while the backs pass it about, and goes when the
  const deep=go("{m:'def',pr:-.5}"),plain=go('{}'),high=go("{m:'att',pr:.7}"),m=JSON.stringify({deep,plain,high});
  assert.ok(deep[1]<.15&&plain[1]<.4&&plain[1]>.02&&plain[2]>6,m);assert.ok(high[1]>plain[1]+.15,m);
 });
+
+test('a throw-in is a throw: no higher than a house, no longer than his arms, and it still finds a team mate',()=>{
+ const r=run(`(()=>{const H=[],R=[];let lost=0;for(let z=0;z<24;z++){window.setup(500+z*13,72,72);M.ctl=null;const E=M.e2;let now=1000;for(let i=0;i<150;i++){e2Tick(1000/60,now);now+=1000/60}
+  const s=z%2;E.own=null;E.kick=E.pass=E.shot=null;E.lts=1-s;e2Out('throw',s,z%4<2?.1:67.9,15+((z*37)%75));let rel=0,top=0;
+  for(let i=0;i<840;i++){e2Tick(1000/60,now);now+=1000/60;if(!rel&&E.pass&&E.pass.throw){rel=1;const t=E.pass.to;if(t)R.push(e2h(t.e.x-E.ball.x,t.e.y-E.ball.y))}if(rel){top=Math.max(top,E.ball.z);if(E.own){if(E.own.side!==s)lost++;break}}}
+  if(rel)H.push(top)}
+  const V=[5,12,20,24].map(d=>e2ThrowV({slot:3,e:{},id:pl(0,3).id,c:pl(0,3).c},d)[0]);return{n:H.length,top:Math.max(...H),far:Math.max(...R),lost,V}})()`),m=JSON.stringify(r);
+ assert.ok(r.n>20&&r.top<4.5&&r.far<27&&r.lost<5,m);assert.ok(r.V.every((v,i)=>v>8&&v<17&&(!i||v>=r.V[i-1])),m);
+});
+
+test('a man who keeps hurting them gets a shadow goal side of him before the ball comes, and a good side sees it sooner',()=>{
+ const go=(thr,hard)=>run(`(()=>{let near=0,n=0;for(let z=0;z<6;z++){window.setup(700+z*11,76,76,1);const E=M.e2,m=pl(0,10),o=pl(0,6);M.hard=${hard};M.ctl={jx:0,jy:0,me:o,press:null,mode:''};E.dead=E.kick=E.pass=E.shot=null;
+  e2Gain(E,o,0);E.possT=E.t-9;if(${thr})e2Feared(E,m.id,${thr});
+  for(let i=0;i<150&&!E.dead;i++){o.e.x=34;o.e.y=44;o.e.vx=o.e.vy=0;m.e.x=24+z*3;m.e.y=34;m.e.vx=m.e.vy=0;E.own=o;o.e.got=E.t-5;E.kick=null;M.ctl.me=o;e2Tick(1000/60,1000+i*16.67);if(i<30)for(const q of M.pl)if(q!==o&&q!==m&&q.e.tx!=null){q.e.x=q.e.tx;q.e.y=q.e.ty}if(i<90)continue;
+   let d=99;for(const q of e2Team(1))if(q.slot&&q.e.y<m.e.y-.3)d=Math.min(d,e2h(q.e.x-m.e.x,q.e.y-m.e.y));near+=d;n++}}M.ctl=null;M.hard=0;return near/n})()`);
+ const calm=go(0,0),feared=go(1.2,0),good=go(1.2,.9),m=JSON.stringify({calm,feared,good});console.log(m);
+ assert.ok(feared<calm-1&&good<=feared+.4&&good<3,m);
+});
+
+test('midfielders the ball has gone past run home, they do not stroll',()=>{
+ const r=run(`(()=>{window.setup(41,76,76,1);const E=M.e2,o=pl(0,10),q=e2Team(1).find(p=>p.e.role==='MID');M.ctl=null;E.dead=E.kick=E.pass=E.shot=null;e2Gain(E,o,0);E.possT=E.t-9;o.e.x=34;o.e.y=24;q.e.x=20;q.e.y=36;q.e.vx=q.e.vy=0;q.e.hs=null;let top=0;
+  for(let i=0;i<60&&!E.dead;i++){o.e.x=34;o.e.y=24;E.own=o;E.kick=null;o.e.got=E.t;e2Tick(1000/60,1000+i*16.67);top=Math.max(top,-q.e.vy)}return[q.e.y,top]})()`);
+ assert.ok(r[1]>4.8&&r[0]<33.5,JSON.stringify(r));
+});

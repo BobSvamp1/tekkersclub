@@ -8079,7 +8079,7 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
   if(go&&D[1]&&e2h(D[1].e.x-o.e.x,D[1].e.y-o.e.y)<(hu?20:14)&&Math.abs(o.e.y-gy)<(hu?50:40)){const p=D[1],c=hu?past?Math.min(4-2.2*Math.min(1,e2Hard(1-o.side)/.6),ul*.45):ul<27?Math.min(5,ul*.45):3.5:6;p.e.tx=o.e.x+ux/ul*c+o.e.vx*(hu?.3:0);p.e.ty=o.e.y+uy/ul*c+o.e.vy*(hu?.3:0);p.e.run=1;p.e.jog=0;p.e.role2='cover'}
   /* in midfield a second man goes too when the ball has been held for a while: sooner the better the side */
   if(go&&hu&&D[1]&&ul>27&&E.t-(o.e.got||E.t)>3.4-1.3*Math.min(1.4,e2Hard(1-o.side))&&e2h(D[1].e.x-o.e.x,D[1].e.y-o.e.y)<16){const p=D[1],sx=p.e.x>o.e.x?1:-1;p.e.tx=o.e.x+sx*1.1+o.e.vx*lead;p.e.ty=o.e.y+uy/ul*.5+o.e.vy*lead;p.e.run=1;p.e.jog=0;p.e.role2='press2'}
-  if(hu&&D[2]&&ul<30){const p=D[2],c=Math.min(ul*.55,9);p.e.tx=o.e.x+ux/ul*c;p.e.ty=o.e.y+uy/ul*c;p.e.run=1;p.e.jog=0;p.e.role2='cover'}
+  if(hu&&D[2]&&ul<30+14*Math.min(1,lv+.6*e2Threat(E,o))){const p=D[2],c=Math.min(ul*.55,9+Math.max(0,ul-30)*.4);p.e.tx=o.e.x+ux/ul*c;p.e.ty=o.e.y+uy/ul*c;p.e.run=1;p.e.jog=0;p.e.role2='cover'}
   /* near goal: one goes, one covers, one stands in the way of the shot. The rest leave him to them and pick up a man each */
   if(ul<(hu?34:32)){const G=1-o.side,near=q=>e2h(q.e.x-34,q.e.y-gy),men=e2Team(o.side).filter(p=>p!==o&&p.slot&&near(p)<27).sort((a,b)=>near(a)-near(b)),free=D.slice(1).filter(p=>!p.e.role2);
    for(const m of men){let d=null,bd=15;for(const p of free){const v=e2h(p.e.x-m.e.x,p.e.y-m.e.y);if(v<bd){bd=v;d=p}}if(!d)continue;free.splice(free.indexOf(d),1);const mx=34-m.e.x,my=gy-m.e.y,ml=e2h(mx,my)||1;d.e.tx=m.e.x+mx/ml*1.5;d.e.ty=m.e.y+my/ml*1.5;d.e.run=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y)>1.5?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'}
@@ -8092,6 +8092,10 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
    const inHalf=Math.abs(o.e.y-e2oy(o.side))<52+pr*16;
    if(go&&hi&&inHalf){const opts=e2Team(o.side).filter(p=>p!==o&&p.slot>0).sort((p,q)=>e2h(p.e.x-o.e.x,p.e.y-o.e.y)-e2h(q.e.x-o.e.x,q.e.y-o.e.y)).slice(0,(high?2:1)+(pr>.6?1:0)),free=D.slice(1).filter(p=>!p.e.role2);
     opts.forEach((m,i)=>{const d=free.sort((p,q)=>e2h(p.e.x-m.e.x,p.e.y-m.e.y)-e2h(q.e.x-m.e.x,q.e.y-m.e.y))[0];if(!d)return;free.splice(free.indexOf(d),1);const ux=o.e.x-m.e.x,uy=o.e.y-m.e.y,ul=e2h(ux,uy)||1;/* goal side and a step towards the ball: close enough to go with him, but not glued to the pass */const vx=34-m.e.x,vy=gy-m.e.y,vl=e2h(vx,vy)||1;d.e.tx=m.e.x+ux/ul*.7+vx/vl*1.7;d.e.ty=m.e.y+uy/ul*.7+vy/vl*1.7;d.e.run=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y)>1.5?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'})}}
+  /* the man who has hurt them has a shadow: the nearest free defender stays goal side of him before the ball comes, the closer the more there is to fear. Good sides do it at once, poor ones when they have learned */
+  {const ds=1-o.side,lv=Math.min(1,e2Hard(ds));let m=null,tv=.34;for(const p of e2Team(o.side)){if(p===o||!p.slot||p.gone)continue;const v=e2Threat(E,p)*(.55+.45*lv)+(e2Lone(p)?.35*lv:0);if(v>tv&&e2h(p.e.x-34,p.e.y-gy)<46){tv=v;m=p}}
+   if(m&&!D.some(p=>p.e.role2==='mark'&&e2h(p.e.tx-m.e.x,p.e.ty-m.e.y)<2.6)){const mx=34-m.e.x,my=gy-m.e.y,ml=e2h(mx,my)||1;let d=null,bd=16;for(const p of D){if(p===D[0]||p.e.role2&&p.e.role2!=='mark')continue;const v=e2h(p.e.x-(m.e.x+mx/ml*2),p.e.y-(m.e.y+my/ml*2));if(v<bd){bd=v;d=p}}
+    if(d){const g=2.6-1.3*Math.min(1,tv),bx=o.e.x-m.e.x,by=o.e.y-m.e.y,bl=e2h(bx,by)||1;d.e.tx=m.e.x+mx/ml*g+bx/bl*.5+m.e.vx*.35;d.e.ty=m.e.y+my/ml*g+by/bl*.5+m.e.vy*.35;const q=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y);d.e.run=q>1.4?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'}}}
   /* just lost it, high up: the ones who are near do not turn and run, they hunt it for a few seconds, one at the man and one in the way of his easiest pass. A matter of the side's idea of football:
      a coach who wants to press does it longer and with more men, one who sits deep does not do it at all */
   {const ds=1-o.side,tac=(M.tc&&M.tc[ds])||{},pr=tac.pr||0,C=e2CtlOf(o.side),since=E.t-(E.possT||0),will=tac.m==='def'||pr<-.35?0:2.2+1.6*pr+(tac.s==='poss'?.6:0)+(tac.m==='att'?.5:0),high=Math.abs(o.e.y-e2oy(ds));
@@ -8159,6 +8163,10 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
  {const z=e2cl((e2h(b.x-e.x,b.y-e.y)-9)/22,0,1)*3.2,h=e.hs;if(h&&E.t-h[2]<.6&&h[3]===att&&!E.dead&&e2h(tx-h[0],ty-h[1])<z){tx=h[0];ty=h[1];h[2]=E.t}else e.hs=[tx,ty,E.t,att]}
  /* nobody sprints for ninety minutes. Flat out only when it is needed: they are behind the ball and have to get back, or a break is on. Otherwise a steady run */
  if(e2h(tx-e.x,ty-e.y)>(e2h(b.x-e.x,b.y-e.y)>30?17:12)){const late=!att&&(b.y-e.y)*-dir>4||att&&e2Break(E,s)&&e.role==='ATT';e.run=1;e.jog=0;e.eco=late?0:1}else e.eco=0
+ /* the ball has gone past him: he turns and runs home, he does not stroll back. The nearer it is to their goal the more it matters. A forward stays up unless they are a good side */
+ /* and the line runs back with a ball that comes at it, level or nearly level with it: walking home is how a man gets in behind */
+ if(!att&&!E.dead&&e.role==='DEF'&&Math.abs(b.y-oy)<45&&(e.y-b.y)*dir>-7&&b.vy*-dir>3.2-.8*Math.min(1,e2Hard(s))&&(ty-e.y)*-dir>2.5){e.run=1;e.jog=0;e.eco=0}
+ if(!att&&!E.dead&&e.role!=='DEF'){const lv=Math.min(1,e2Hard(s)),up=(e.y-b.y)*dir;if(up>1.5-lv&&Math.abs(b.y-oy)<34+14*lv&&(e.role==='MID'?(ty-e.y)*-dir>5-2.5*lv:lv>.5&&up<9&&(ty-e.y)*-dir>4)){e.run=1;e.jog=0;e.eco=0}}
  /* a short way back with the play in front of him: he backs off and keeps his eyes on it. Far to go, or somebody running past him: he turns round and runs */
  if(!att&&!E.dead&&e.role!=='ATT'&&(ty-e.y)*-dir>.8){const l=e2h(tx-e.x,ty-e.y),bd=e2h(b.x-e.x,b.y-e.y);if(l<(e.fb>E.t?9:6.5)&&(b.y-e.y)*dir>3&&bd>5&&bd<34&&!e2Team(1-s).some(q=>q!==E.own&&q.slot&&(q.e.y-e.y)*-dir>-1.5&&Math.abs(q.e.x-e.x)<9&&q.e.vy*-dir>4))e.fb=E.t+.18}
  e.tx=tx;e.ty=ty}
@@ -8829,6 +8837,10 @@ function e2Lob(d,z0){const v=e2cl(13+d*.4,15,30);let lo=2,hi=22;for(let i=0;i<15
 function e2Strike(E,o,tx,ty,k,press){const e=o.e,b=E.ball,sp=e2h(e.vx,e.vy),ax=tx-b.x,ay=ty-b.y,al=e2h(ax,ay)||1,f=sp>.8?[e.vx/sp,e.vy/sp]:e.lf||[ax/al,ay/al],dot=(f[0]*ax+f[1]*ay)/al,cr=(f[0]*ay-f[1]*ax)/al,turn=Math.atan2(Math.abs(cr),dot),gap=Math.abs(e2h(b.x-e.x,b.y-e.y)-.55);
  const free=k.pen||k.set||k.throw||e.kst===E.tid?0:1,q=free*(.85*e2cl((turn-.45)/2,0,1)*(.45+.55*Math.min(1,sp/5))+.35*e2cl((sp-4)/4.5,0,1)+.30*Math.min(1,Math.abs(o.cut||0))+.28*e2cl(gap/.5,0,1)+(o.pose==='wobble'||e.wbT>E.t?.45:0)+(k.first||k.volley?.40:0)+(b.z>.25?.2:0))+.50*press*(1-.4*e2cl((e2At(o).phy-60)/35,0,1))*(k.pen?0:1)+(k.wk?.40:0);
  return{d:q,side:cr>0?-1:1}}
+/* how far he can throw it: arms and back. A keeper with one hand gets it further */
+const e2ThrowR=o=>o.slot===0?33:17+7*e2cl((e2At(o).phy-45)/45,0,1);
+/* a throw is flat and quick: it leaves his hands at the speed it needs, rises a little and comes down to feet or chest. What is out of his reach falls short, it does not go higher */
+function e2ThrowV(o,d0){const d=Math.min(d0,e2ThrowR(o)),v=o.slot===0?e2cl(8+d*.4,9,20):e2cl(7.4+d*.42,8.8,16.5),T=d/v*(1+.004*d);return[v,(.45-(o.slot===0?2:2.4))/T+E2C.G*T/2]}
 function e2Launch(E,k){const c0=k.k,rk=E.rsK;E.rsK=null;const o=k.by,b=E.ball,a=e2At(o),press=e2Press(o),s=o.side;E.own=null;E.kickT=E.t;E.lt=o;E.lts=s;E.tid++;E.chain=E.chain||[];
  const z0=k.throw?(o.slot>0?2.4:2):k.punt?.7:b.z;b.z=z0;
  if(k.k==='shot'){e2ShotStart(E,k,a,press);if((rk==='fk'||k.set)&&E.shot)E.shot.fk=1;return}
@@ -8837,10 +8849,6 @@ function e2Launch(E,k){const c0=k.k,rk=E.rsK;E.rsK=null;const o=k.by,b=E.ball,a=
  else{const v0=e2cl(9.0+d0*.45,9.8,27)*vk;b.vx=ux*v0;b.vy=uy*v0;b.vz=0;b.w=v0*.3}
  E.pass={s,by:o,y0:o.e.y,to:k.to||null,t:E.t,live:1,air:k.air||0,mode:k.mode,throw:k.throw&&o.slot>0?1:0,ko:k.ko,off:e2OffList(E,o,rk)};E.ps=E.ps||[[0,0],[0,0]];E.ps[s][0]++;E.pend=s;E.lastPass={by:o,t:E.t};if(!rk&&k.mode!=='l'&&!k.throw&&!k.cross)e2Give(E,o,k,d0,uy);SFX.kick(k.mode==='l'?1:.6);
  if(k.mode==='t')psTag(o,'inc');if(k.mode==='l'&&d0>35&&Math.random()<.5)psTag(o,'lng')}
-/* how far he can throw it: arms and back. A keeper with one hand gets it further */
-const e2ThrowR=o=>o.slot===0?33:17+7*e2cl((e2At(o).phy-45)/45,0,1);
-/* a throw is flat and quick: it leaves his hands at the speed it needs, rises a little and comes down to feet or chest. What is out of his reach falls short, it does not go higher */
-function e2ThrowV(o,d0){const d=Math.min(d0,e2ThrowR(o)),v=o.slot===0?e2cl(8+d*.4,9,20):e2cl(7.4+d*.42,8.8,16.5),T=d/v*(1+.004*d);return[v,(.45-(o.slot===0?2:2.4))/T+E2C.G*T/2]}
 /* how the striker hits it: laces for a power shot, side-foot curl for a placed finish, or a plain strike */
 function e2ShotStyle(o,k){if(k.head)return'shot';const a=e2At(o),b=M.e2.ball,d=e2h(k.tx-b.x,k.ty-b.y);if(d>20&&a.sho+a.phy>150)return'power';if(a.sho>=80&&d>12)return'placed';return d>18?'power':'shot'}
 /* your own shots: how much of the spread is left, and how much better the keeper reads them, so that aiming decides more than luck */
@@ -8853,13 +8861,13 @@ function e2ShotStart(E,k,a,press){const o=k.by;if(M.cr&&!o.side&&o.id===M.cr.id)
  const lp=E.lastPass,as=lp&&lp.by.side===s&&lp.by!==o&&E.t-lp.t<7?lp.by.slot:null,sp=E.spk&&E.t-E.spk.t<6&&E.spk.s===s?E.spk.k:null;
  /* Match reporting only. Fit open-play odds to the game, keeping penalties separate. */
  const base=e2Xg(s,b.x,b.y)/.78;
- const xg0=k.pen?.76:2.4*base/(1+1.4*base)*(k.head?.6:1)*(1-.35*e2Block(o));E.shot={s,sh:o.slot,as,xg:e2cl(xg0,.01,.8),ty:k.head?'head':k.volley?'vol':pw?'pow':fin?'fin':null,sp,t:E.t,done:0,x0:b.x,y0:b.y,pen:k.pen?1:0,aimed:k.aimed?1:0};E.pass=null;
+ const xg0=k.pen?.76:2.4*base/(1+1.4*base)*(k.head?.6:1)*(1-.35*e2Block(o));E.shot={s,sh:o.slot,as,xg:e2cl(xg0,.01,.8),pid:o.id,ty:k.head?'head':k.volley?'vol':pw?'pow':fin?'fin':null,sp,t:E.t,done:0,x0:b.x,y0:b.y,pen:k.pen?1:0,aimed:k.aimed?1:0};E.pass=null;
  SFX.kick(pw?2.2:1.6);{const nw=performance.now(),kf=e2cl((a.sho-55)/35,0,1);M.hitT=nw+(pw?95:60)*(.6+kf*.6);M.shkT=nw+320;M.shkA=(pw?6:3.5)*(.5+kf*.8);(M.rings=M.rings||[]).push({x:b.x/68,y:b.y/105,t:nw,k:(pw?1.5:1.1)*(.7+kf*.5)})}
  if(pw)psTag(o,'pow');else if(fin)psTag(o,'fin');ambLevel(.13);e2Plan(E)}
 /* What a keeper can get to: metres to the side, height, seconds until the ball is level with him. First he has to see it (a man in the way, a ball hit first time or a
    header take him by surprise, and moving the wrong way costs him), then his arms go, then he pushes off. m: how much further he reaches than he needs to.
    No luck but a hundredth of a second in his reaction */
-function e2GkCan(E,gk,off,z,t,sh){const g=e2cl((e2At(gk).gk-50)/45,0,1.1),b=E.ball,e=gk.e,h=.10*e2Hard(gk.side);let rt=.245-.07*g-.03*h;
+function e2GkCan(E,gk,off,z,t,sh){const g=e2cl((e2At(gk).gk-50)/45,0,1.1),b=E.ball,e=gk.e,h=.17*Math.min(.9,e2Hard(gk.side));let rt=.245-.07*g-.03*h;
  let blind=0;if(sh&&!sh.pen)for(const p of M.pl){if(p===gk||p.gone||!p.slot||p===E.lt)continue;const dx=e.x-b.x,dy=e.y-b.y,l=e2h(dx,dy)||1,al=((p.e.x-b.x)*dx+(p.e.y-b.y)*dy)/l,sd=Math.abs((p.e.x-b.x)*dy-(p.e.y-b.y)*dx)/l;if(al>1&&al<l-1.5&&sd<.45)blind=Math.max(blind,.075*(1-sd/.6))}
  rt+=blind;if(sh&&(sh.ty==='vol'||sh.ty==='head'))rt+=.025;if(sh&&sh.defl)rt+=.06;if(b.cu&&b.ct===E.tid)rt+=.12*Math.abs(b.cu);if(Math.abs(e.vx)>.6&&e.vx*off<0)rt+=Math.min(.10,.028*Math.abs(e.vx));rt+=e2rn()*.010;
  const T=Math.max(0,t-rt),d=Math.abs(off),reach=Math.min(.47+Math.min(1,T/.12)*(.40+.08*g)+(3.45+1.85*g+h*4)*Math.max(0,T-.08),2.36+.42*g+Math.max(0,T-.5)*3.2),need=d+Math.max(0,z-1.95)*1.15+(z<.35&&d>.9?.14:0)+(z>1.2&&d>1.6?.10:0)+/* one that is really struck is past his hand before it is all the way out */(d>.8?.045*Math.max(0,e2h(b.vx,b.vy)-25):0);
@@ -8953,7 +8961,10 @@ function e2GkDive(E,pl,gk,dir){const b=E.ball,ta=b.vy?(gk.e.y-b.y)/b.vy:.3,lead=
  pl.dvD=D;pl.dvDir=dir;if(wait>.04){pl.dvAt=E.t+wait;setPose(gk,'ready',Math.round(wait*1000)+60)}else{pl.dvAt=0;e2DiveNow(gk,pl,ta)}}
 /* no time to push off: he is already on his way, so that his gloves are there when the ball is */
 function e2DiveNow(gk,pl,ta){const far=Math.abs(gk.e.x-pl.x)>1.75;setPose(gk,'dive',pl.dvD,pl.dvDir*(far?2:1));if(pl.save&&ta<.3)gk.pt=Math.min(170,(.3-ta)*1000)}
-function e2ShotEnd(E,res){const sh=E.shot;if(!sh||sh.done)return;sh.done=1;sh.res=res;if(M.cr&&!sh.s&&(res==='goal'||res==='save')&&M.sq[0].xi[sh.sh]===M.cr.id)M.cr.sot++;if(E.so){if(res!=='goal')e2SoRes(E,0,sh.s);return}const ev={k:'chance',side:sh.s,sh:sh.sh,as:res==='goal'?sh.as:null,res,xg:sh.xg,ty:sh.ty,sp:sh.sp};applyEv(M,ev);
+/* who is dangerous today: everybody sees who has had the chances and who has scored */
+const e2Threat=(E,p)=>{const T=E.thr&&E.thr.get(p.id);return T?e2cl(T,0,1):0};
+const e2Feared=(E,id,v)=>{if(id==null)return;const T=E.thr||(E.thr=new Map());T.set(id,(T.get(id)||0)+v)};
+function e2ShotEnd(E,res){const sh=E.shot;if(!sh||sh.done)return;sh.done=1;sh.res=res;if(!E.so&&!sh.pen)e2Feared(E,sh.pid,res==='goal'?.55:.18);if(M.cr&&!sh.s&&(res==='goal'||res==='save')&&M.sq[0].xi[sh.sh]===M.cr.id)M.cr.sot++;if(E.so){if(res!=='goal')e2SoRes(E,0,sh.s);return}const ev={k:'chance',side:sh.s,sh:sh.sh,as:res==='goal'?sh.as:null,res,xg:sh.xg,ty:sh.ty,sp:sh.sp};applyEv(M,ev);
  if(sh.pen&&res!=='goal'&&M.keep)mkSave();
  if(res==='save'){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&Math.random()<.5&&!e2Locked(sc))setPose(sc,'rue',1300)}
  if(res==='miss'&&sh.xg>.05){SFX.ooh();const sc=M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh);if(sc&&!e2Locked(sc))setPose(sc,'rue',1300);const mt=sc&&e2Team(sh.s).filter(p=>p!==sc&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-sc.e.x,p.e.y-sc.e.y)<25)[0];if(mt&&Math.random()<.5)e2Later(E,.8,()=>{if(!e2Locked(mt))setPose(mt,'clap',1500)})}}
@@ -11118,7 +11129,7 @@ const ntKeep=N=>`crn${C.seed}.${C.season}.${N.where==='q'?'q':'c'}${N.i}`;
 function ntKick(){const N=ntNext();if(busy2||M||!N)return;const m=meP(),ro=ntRole(),n=m.n,home=N.where==='q'?!!N.home:true,T0=ro.min;stOff();C.gl=goalsFor(60+N.i,ro.start);C.up=0;const A={...ntSide(n,ro),cr:1},B=ntSide(N.op);unload();plen=P.length;for(const[X,k]of[[A,n],[B,N.op]])for(const id of[...X.xi,...X.bench,...(X.out?[X.out]:[])]){P[id]=toP(id-PB,NT0+k);loaded.push(id)}
  let resume=null;if(!ro.start){const g0=ntG(n,N.op),g=g0.map(v=>Math.random()<T0/94?v:Math.floor(v/2));resume=late(T0,g,[ro.x,ntXI(N.op)],['433','433'],A,B,ro.j)}
  document.body.classList.remove('cron');if(root)root.hidden=true;
- startMatch(A,B,{cr:{id:PB+C.me,I:{nt:1,N,n:{h:NT0+(home?n:N.op),a:NT0+(home?N.op:n)},ro,home,big:ntWeight(N),mo:C.cap[0]?null:{h:'First cap',t:`${m.f} ${m.l} for ${NATIONS[n].n}`,m:1,sub:!ro.start,e:home?0:1},fg:C.cap[1]?'':`First goal for ${NATIONS[n].n}`}},away:!home,title:N.t,hard:N.ko?.02:.07,ko:N.ko,keep:ntKeep(N),resume,back:'home'},r=>ntEnd(N,r));
+ startMatch(A,B,{cr:{id:PB+C.me,I:{nt:1,N,n:{h:NT0+(home?n:N.op),a:NT0+(home?N.op:n)},ro,home,big:ntWeight(N),mo:C.cap[0]?null:{h:'First cap',t:`${m.f} ${m.l} for ${NATIONS[n].n}`,m:1,sub:!ro.start,e:home?0:1},fg:C.cap[1]?'':`First goal for ${NATIONS[n].n}`}},away:!home,title:N.t,hard:N.ko?.9:.75,ko:N.ko,keep:ntKeep(N),resume,back:'home'},r=>ntEnd(N,r));
  const c=M.cr;c.p=m.p;if(c.on==null){c.on=T0;c.gb0=M.g[1]}if((!M.kept||!M.kept.id)&&M.sta&&M.sta[0])M.sta[0][ro.j]=cl(58+C.fit*.42,55,100)}
 function ntEnd(N,r){const id=PB+C.me,x=live(),D='BSD'.includes(RG[meP().p]);x.over=1;x.w=r.w===0?1:r.w===1?-1:0;x.rat=+rateOf(M.cr.p||meP().p,x).toFixed(2);M.rat['0-'+id]=x.rat;const mine=r.all.find(q=>q.s===0&&q.id===id);if(mine)mine.r=x.rat;const n0=(C.mo||[]).length;ntLog(N,{x:r.ga,y:r.gb,w:N.ko&&r.ga===r.gb?r.w===0:null,min:x.min,g:x.g,a:x.a,rat:x.rat});if(x.rat>=7.8)cheer(2);keep();const T=C.nt,c=T.c,G=N.where==='q'?qMine():N.i<3?ntW().f[c.k].g.find(q=>q.g.includes(meP().n)):null;
  const cells=D?[[x.int+x.tk,'Ball recoveries'],[x.key,'Key passes'],[`${x.ok}/${x.ps}`,'Passes'],[x.ga,'Conceded']]:[[x.g,'Goals'],[x.a,'Assists'],[`${x.ok}/${x.ps}`,'Passes'],[x.won,'Ball recoveries']];
@@ -11132,7 +11143,7 @@ function kick(){if(busy2||M)return;if(ntNext()){render();return}const n=next();i
  const d=myDiv(),hard=hardD(d);document.body.classList.remove('cron');if(root)root.hidden=true;
  startMatch(A,B,{cr:{id:PB+C.me,I:{n,ro,home,big:{...weight(n),tf:home&&n.k==='L'&&n.r<2?1:0},mo:momOf(n,ro,home,op),fg:firstG(),hate:!home&&old(op)&&supV(op)<25?1:0,mute:old(op)&&supV(op)>=46?1:0}},away:!home,title:n.k==='L'?`${lgName(d)}, matchday ${n.r+1}`:`${cupNm()}, ${crn(n.r).toLowerCase()}`,hard,ko:n.k==='C'?1:0,keep:`cr${C.seed}.${C.season}.${n.t}`,resume,back:'home'},r=>done(n,ro,r,home));
  const c=M.cr;c.p=meP().p;if(c.on==null){c.on=T0;c.gb0=M.g[1]}if(!M.kept||!M.kept.id){if(M.sta&&M.sta[0])M.sta[0][ro.j]=cl(58+C.fit*.42,55,100)}M.rat['0-'+c.id]=rateOf(c.p,live());}
-/* how hard they make it, counted from the top. Where there are fewer divisions the lowest is still the easiest */const hardD=d=>[.16,.06][d+Math.max(0,2-lastD())]||0;
+/* how hard they make it, counted from the top. Where there are fewer divisions the lowest is still the easiest */const hardD=d=>[.95,.8][d+Math.max(0,2-lastD())]||.65;
 const tone=v=>v>=8?'a':v>=7?'b':v>=6?'c':'d',sg=v=>v>0?'+'+v:v<0?'−'+-v:'0';
 /* the final whistle */
 function done(n,ro,r,home){const id=PB+C.me,x=live();x.over=1;x.w=r.w===0?1:r.w===1?-1:0;x.rat=+rateOf(M.cr.p||meP().p,x).toFixed(2);M.rat['0-'+id]=x.rat;const mine=r.all.find(q=>q.s===0&&q.id===id);if(mine)mine.r=x.rat;const best=r.all.slice().sort((a,b)=>b.r-a.r)[0],mom=!!best&&best.id===id;

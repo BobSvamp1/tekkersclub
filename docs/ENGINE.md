@@ -95,3 +95,9 @@ Played by: `SCN.start/step/stop/cam` in a match (his moments in `e2Mom`, goals o
 Authored at the left line (moments) and in the corner x 68, z 105 (goals); turned over for the other side. Never online. A scene that ends hands over to what would have come anyway (kick-off, replay).
 One film for every screen: a tall one shows the middle of the wide picture. `st` is the stage: '' the pitch, 'wall' the sponsors' board, 'cup' the gathering.
 In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT` (which recording, arms only, how far into it).
+
+## Throw-ins and the opponent's defence (29 Dec)
+- `e2ThrowR` / `e2ThrowV`: a throw has a reach (17–24 m, keeper 33) and a flat flight. Targets outside the reach are not offered.
+- `E.thr` / `e2Threat`: a side remembers who shoots and scores. In `e2Targets` the most feared man gets a shadow goal side of him; `e2Hard` decides how early.
+- `e2Shape`: midfielders the ball has gone past, and backs with the ball coming at them, run home.
+- Career difficulty `hardD`: top .95, second .8, lower .65. National team .75, knock-out .9.
