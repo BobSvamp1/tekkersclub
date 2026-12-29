@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {client} from './tools/lab/lab.mjs';
+
+test('mowing follows the match light, plain grass stays neutral and the pitch is repeatable',()=>{
+  const run=client();
+  const result=run(`(()=>{
+    window.setup(714);
+    const create=document.createElement;
+    try{
+      let pixels;
+      const image=(w,h)=>({data:new Uint8ClampedArray(w*h*4).fill(120)});
+      const ctx={getImageData:(x,y,w,h)=>image(w,h),createImageData:image,
+        putImageData:d=>{pixels=d.data},drawImage(){}};
+      document.createElement=()=>({getContext:()=>ctx});
+      const dst={save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(){}};
+      function sample(pattern,sun){
+        M.g3={W:{sun:[sun,.8,-.25]}};
+        softCut(dst,0,0,810,1180,pattern);
+        let hash=0;
+        for(let i=1;i<pixels.length;i+=124)hash=(Math.imul(hash,31)+pixels[i])|0;
+        return hash;
+      }
+      return ST_GR.map(gr=>[gr,sample(gr,-.6),sample(gr,.6),sample(gr,-.6)]);
+    }finally{document.createElement=create}
+  })()`);
+  for(const [gr,a,b,c] of result){
+    assert.equal(a,c,gr);
+    assert.equal(a===b,gr==='plain',gr);
+  }
+  assert.equal(new Set(result.map(r=>r[1])).size,result.length);
+});
+
+test('static shading respects covered, open and missing stands in every stadium',()=>{
+  const run=client();
+  const values=run(`ARV.flat().flatMap(A=>[A.W,A.E,A.N,A.S].map((q,i)=>{
+    const d=.5+.82*q.r;
+    const at=v=>standAO(A,...[[-9-v,52],[77+v,52],[34,-9-v],[34,114+v]][i]);
+    return [q.r,q.f,at(0),at(d)];
+  }))`);
+  for(const [rows,roof,front,back] of values){
+    assert.equal(front,1);
+    if(!rows)assert.equal(back,1);
+    else assert.ok(back>=.7 && back<front && (roof?back<.85:back>.85));
+  }
+});
