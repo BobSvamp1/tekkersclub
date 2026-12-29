@@ -116,3 +116,9 @@ test('overlapping opponents cannot send a first touch or a player to NaN',()=>{
  })()`);
  assert.ok(values.every(Number.isFinite));
 });
+
+test('the scenes outside the match keep the taller men their cameras were built around',()=>{
+  const run=client();
+  run('window.setup(714)');
+  assert.deepEqual(run(`(()=>{const pitch=G3C.PS,m=M;M={hq:1};const scene=G3C.PS;M=null;const none=G3C.PS;M=m;return [pitch,scene,none]})()`),[1.14,1.32,1.14]);
+});
