@@ -6741,7 +6741,8 @@ function mvRow(p,now,T,kd){const t=now/1000+p.k*3.7,kind=kd!=null?kd:p.rk!=null?
  if(kind>=6){/* a stance: feet wider than the hips, toes out, both legs strong, and the weight wanders slowly from one to the other */const m=Math.sin(t*.37)*.018,a=.5+.5*clamp(Math.sin(t*.37)*1.6,-1,1);put(1,mvMul(mvAx(0,0,1,m*.7),mvAx(1,0,0,-.055-br)));for(const[j,s,q]of[[9,1,a],[12,-1,1-a]]){const X1=s*.145+m,X2=s*.105+m;put(j,mvTo(X1,-1,.045+.05*q,s*.16));put(j+1,mvTo(X2,-1,-.045-.06*q,s*.12));put(j+2,mvMul(mvAx(0,0,1,-X2*.0),mvAx(0,1,0,s*(.20+.05*(p.k%3)))))}}else{/* feet a little apart and turned out; the weight on one leg, the other knee soft */const a=.5+.5*clamp(Math.sin(t*.43)*2.2,-1,1);for(const[j,s,q]of[[9,1,a],[12,-1,1-a]]){put(j,mvTo(s*.075+sw*.8,-1,.02+.10*q,s*.10));put(j+1,mvTo(s*.03+sw*.8,-1,-.03-.12*q,s*.10));put(j+2,mvAx(0,1,0,s*(.16+.06*(p.k%3))))}}
  return T}
 /* two bones to a point: keeps the knee on the side where the clip has it */
-function mvLeg(h,t,xa,qf,O,s){const B=G3B;let dx=t[0]-h[0],dy=t[1]-h[1],dz=t[2]-h[2],D=hyp3(dx,dy,dz)||1e-4;const M2=B.th+B.sh-.003,E=clamp(D,.16,M2);dx/=D;dy/=D;dz/=D;
+function mvLeg(h,t,xa,qf,O,s,soft=0){const B=G3B;let dx=t[0]-h[0],dy=t[1]-h[1],dz=t[2]-h[2],D=hyp3(dx,dy,dz)||1e-4;// Near full extension a hard clamp makes the knee snap straight in one frame.
+ const M2=B.th+B.sh-.003,E=soft>0&&D>M2-soft?M2-soft*Math.exp(-(D-M2+soft)/soft):clamp(D,.16,M2);dx/=D;dy/=D;dz/=D;
  /* hinge across the leg, square to the line from hip to ankle */
  let k=xa[0]*dx+xa[1]*dy+xa[2]*dz,x=xa[0]-dx*k,y=xa[1]-dy*k,z=xa[2]-dz*k,l=hyp3(x,y,z)||1;x/=l;y/=l;z/=l;const fx=y*dz-z*dy,fy=z*dx-x*dz,fz=x*dy-y*dx,/* minus forward */ca=clamp((B.th*B.th+E*E-B.sh*B.sh)/(2*B.th*E),-1,1),sa=Math.sqrt(1-ca*ca),kn=[h[0]+B.th*(dx*ca-fx*sa),h[1]+B.th*(dy*ca-fy*sa),h[2]+B.th*(dz*ca-fz*sa)],an=[h[0]+dx*E,h[1]+dy*E,h[2]+dz*E];
  const put=(key,a,b)=>{const yx=a[0]-b[0],yy=a[1]-b[1],yz=a[2]-b[2],q=hyp3(yx,yy,yz)||1,Y=[yx/q,yy/q,yz/q],Z=[y*Y[2]-z*Y[1],z*Y[0]-x*Y[2],x*Y[1]-y*Y[0]];O[key]={x:[x,y,z],y:Y,z:Z,p:a}};put('th'+s,h,kn);put('sh'+s,kn,an);O['ft'+s]={q:qf,p:an};return an}
@@ -6900,6 +6901,14 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     constrainBoot(t,toe,ball,weight,PS)
    }
   }
+  // Keep the receiving foot on its approach after the stance and transition solvers.
+  // Never warp the ball or move the support foot. Fade into the recorded trap.
+  if((rk||p.pose==='trap'&&sx===-J.plant)&&M.ball.z<.14){
+   const b=M.ball,goal=toL(b.x*68,.11+b.z*3.2,b.y*105);
+   const w=rk?st.rw*free:1-mvE((p.pt||0)/145);
+   const near=1-mvE((hyp3(goal[0],goal[2])-.8)/.55);
+   constrainBoot(t,mvRot(foot,0,0,.09),goal,w*near,PS);
+  }
   if(o.steadyRun && free>0 && !p.pose && !(J.carry&&J.carry.foot===sx&&J.carry.weight>.1)){
     const w=free*o.steadyRun*(1-clamp(-(p.drive||0),0,1));
     const cycle=o.phase-o.fc[2*i];
@@ -6913,7 +6922,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     t[2]+=.045*w*landing;
     foot=mvMul(foot,mvAx(1,0,0,w*(.12*trailing*recovery-.075*landing)));
   }
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S)});
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!J.carry?.big ? .06*(o.steadyRun||0):0)});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
