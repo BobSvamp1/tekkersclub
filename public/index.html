@@ -4846,7 +4846,7 @@ const fitsGoal=(x,z)=>Math.abs(x-34)<=FRAME.half-FRAME.ball&&z<=FRAME.height-2*F
 // PS: how much larger than life the men are drawn. On the pitch close to life size, or the goal looks small.
 // The scenes outside the match (the creator, the home screen, the signing, the trophy, the photographs) were
 // built around taller men: their cameras, tables and cups stand at that height, so there he keeps his size.
-const G3C={E:38,FOV:30,get PS(){return typeof M!=='undefined'&&M&&M.hq?1.32:1.14},BR:FRAME.ball,GH:FRAME.height+FRAME.post,Z:.96};
+const G3C={E:38,FOV:30,get PS(){return typeof M!=='undefined'&&M&&M.hq&&!M.real?1.32:1.14},BR:FRAME.ball,GH:FRAME.height+FRAME.post,Z:.96};
 const g3M=()=>{const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m};
 const g3Cp=m=>new Float32Array(m);
 function g3Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++){const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];for(let r=0;r<4;r++)o[c*4+r]=a[r]*b0+a[4+r]*b1+a[8+r]*b2+a[12+r]*b3}return o}
@@ -7237,10 +7237,10 @@ function rbPose(K,r,C,q,near,eye,mv){const B=skBones(K,r),A=C.A,D=RD,T=RT,W=RS,g
 /* ---- recorded movements on his own skeleton (men/moves.bin): the shoulders, the spine and the fingers come along. One runs into the next, and into whatever he did before */
 const RQ=new Float64Array(9),RBPL={1:['wide','call'],2:['fist','punch','pump'],3:['jump','roar'],7:['wide','wave2','clapup'],8:['fist','punch','pump'],9:['jump','roar']},RBRUN={1:'wide',2:'fist',3:'wave2',8:'punch',9:'roar'};
 /* what he is doing that there is a recording of. Only while he stands: a man who runs keeps his run */
-function rbWant(p,c){c.arm=0;if(p.cl)return p.cl;if(p.pose==='kneeslide'){c.arm=1;return'wide'}const sp=Math.hypot((p.vx||0)*68,(p.vy||0)*105)*1000,po=p.pose;if(sp>(c.k&&!c.armed?1.5:.9)||p.walk){if(po==='cheer'&&RBRUN[p.dd]&&!p.walk){c.arm=1;return RBRUN[p.dd]}return null}const L=po==='cheer'?RBPL[p.dd]:po==='fist'?RBPL[2]:po==='clap'?['clap']:po==='dejected'&&!p.ref?['low']:null;
+function rbWant(p,c){c.arm=0;if(p.cl){c.arm=p.clA||0;return p.cl}if(p.pose==='kneeslide'){c.arm=1;return'wide'}const sp=Math.hypot((p.vx||0)*68,(p.vy||0)*105)*1000,po=p.pose;if(sp>(c.k&&!c.armed?1.5:.9)||p.walk){if(po==='cheer'&&RBRUN[p.dd]&&!p.walk){c.arm=1;return RBRUN[p.dd]}return null}const L=po==='cheer'?RBPL[p.dd]:po==='fist'?RBPL[2]:po==='clap'?['clap']:po==='dejected'&&!p.ref?['low']:null;
  if(L){if(c.po!==po||p.pt<c.pt){c.po=po;c.n=(c.n??p.k*7|0)+1}c.pt=p.pt;return L[c.n%L.length]}c.po=null;
  if(!po&&M.hq&&!p.liftB){if(p.mood==='low'||p.mood==='tired')return'low';if(c.ex&&c.k===c.ex&&!c.end)return c.ex;c.ex=null;if(M.lively&&!M.still&&(c.it=(c.it||0)+1)>c.nx){c.nx=420+Math.random()*700;c.it=0;c.ex=['look','arms','hair','look'][Math.random()*4|0];return c.ex}c.nx=c.nx||500;return'idle'}return null}
-function rbStep(q,s,p,dt){const h=q.mv;if(!h)return;const c=s.cl||(s.cl={k:null,t:0,w:0,b:null,x:1}),k=rbWant(p,c),d=dt*.001;let w=k&&h.c[k]?1:0;/* running or on his knees only the arms are recorded. From that to the whole man goes by way of nothing */if(w&&c.w>.02&&!!c.armed!==!!c.arm)w=0;else if(w)c.armed=c.arm;if(w&&c.k!==k){if(c.w>.02&&c.k){c.b={k:c.k,t:c.t};c.x=0}else{c.b=null;c.x=1}c.k=k;c.t=h.c[k].l?(p.k*1.7)%h.c[k].T:0;c.end=0}
+function rbStep(q,s,p,dt){const h=q.mv;if(!h)return;const c=s.cl||(s.cl={k:null,t:0,w:0,b:null,x:1}),k=rbWant(p,c),d=dt*.001;let w=k&&h.c[k]?1:0;/* running or on his knees only the arms are recorded. From that to the whole man goes by way of nothing */if(w&&c.w>.02&&!!c.armed!==!!c.arm)w=0;else if(w)c.armed=c.arm;if(w&&c.k!==k){if(c.w>.02&&c.k){c.b={k:c.k,t:c.t};c.x=0}else{c.b=null;c.x=1}c.k=k;c.t=h.c[k].l?(p.k*1.7)%h.c[k].T:0;c.end=0}if(p.clT!=null&&c.k===k&&k)/* the studio says how far into it he is */c.t=h.c[k].l?p.clT%h.c[k].T:Math.min(p.clT,h.c[k].T-.02);
  if(c.k){const C=h.c[c.k];c.t+=d;if(C.l)c.t%=C.T;else if(c.armed&&c.t>=C.T*.78&&k===c.k)c.t=C.T*.30;else if(c.t>=C.T-.02){c.t=C.T-.02;if(!c.end){c.end=1;if(p.pose&&!p.cl){c.n++;c.pt=p.pt}else if(!M.hq)w=0}}if(c.b){const B=h.c[c.b.k];c.b.t=B.l?(c.b.t+d)%B.T:Math.min(B.T-.02,c.b.t+d);c.x+=d/.38;if(c.x>=1){c.x=1;c.b=null}}}
  if(c.end&&!M.hq&&!(k&&c.k===k))w=0;c.w=M.hq&&!c.on?w:clamp(c.w+(w?d/.28:-d/.22),0,1);c.on=1}
 function rbQ(h,c,t,i,o){const f=clamp(t/c.T*(c.n-(c.l?0:1)),0,c.n-1.0001),a=f|0,b=c.l?(a+1)%c.n:Math.min(c.n-1,a+1),u=f-a,D=h.d,A=c.o+a*h.w+i*4,B=c.o+b*h.w+i*4;if(i<0){const P=c.o+a*h.w+h.b*4,Q=c.o+b*h.w+h.b*4;for(let k=0;k<3;k++)o[k]=(D[P+k]*(1-u)+D[Q+k]*u)/32767*2;return}const s=D[A]*D[B]+D[A+1]*D[B+1]+D[A+2]*D[B+2]+D[A+3]*D[B+3]<0?-u:u;for(let k=0;k<4;k++)o[k]=(D[A+k]*(1-u)+D[B+k]*s)/32767}
@@ -11944,6 +11944,8 @@ CR={on:0,rating:()=>M&&M.cr?live().rat:null,lg:()=>C?String(cntIn(C.cn).lg||'').
 })();
 ntLoad();
 if(!AC.token)gateShow();mdBoot();
+/* the scene studio (public/studio.js): a tool for making celebrations and other scenes. Only for whoever writes ?studio after the address */
+if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script');q.src='/studio.js';q.onload=()=>window.tkStudio({get M(){return M},set M(v){M=v},P,CLUBS,ST_DEF,SFX,emKey,kitX,g3New,g3Frame,g3Pose,g3W});document.head.append(q)}
 }
 
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));

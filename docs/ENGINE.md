@@ -83,3 +83,11 @@ lower with a pressing manager or when behind, higher for one that defends). Belo
 poor touch (1), pass backwards (2), a man by the side line (3), somebody who dwells on it (4), a long spell (5). Then 3-5 s of pressing and about 5 s of rest. Just after losing it: a short hunt.
 Nobody runs after a pass that will get there first unless they are pressing.
 Patient passer among his own backs (`side in own third`): nearest opponent 2.8 -> 11 m on average, within 4 m 63 % -> 13 % of the time; against `att` with `pr:.7` still 62 %.
+
+## Scene studio (`public/studio.js`)
+
+Open the game with `?studio` after the address. Fetched only then. Men with paths and movements, cameras, ball and effects on a time line, drawn by the match engine.
+A scene leaves it as `TKS1 {json}`: metres on the pitch (x 0-68, z 0-105), seconds. `men[].path` places `{t,x,z,f}` (f: which way he faces when he stands), `men[].acts` movements `{t,k,s}` (names in `MV`),
+`cams[]` `{t,e,a,v}` eye, target, field of view (`m` glides there, otherwise a cut; `fl` follows man number fl), `ball[]`, `fx[]`, `note` what it is for.
+`check` cleans a scene from outside, `at`/`evalCam` are pure functions of time: use these to play a scene back in the game. Nothing in the game plays scenes yet.
+In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT` (which recording, arms only, how far into it).
