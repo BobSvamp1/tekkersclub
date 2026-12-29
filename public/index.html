@@ -4830,7 +4830,11 @@ const SHC={};function shd(hex,amt){const k=hex+amt;if(SHC[k])return SHC[k];if(!h
 /*G3>*/
 /* ================= 3D match renderer: WebGL2, one sun with a soft shadow map, ACES tone mapping ================= */
 /* world space: X = across the pitch (0..68 m), Y = up, Z = along the pitch (0..105 m); the camera sits on the +Z side */
-const G3C={E:38,FOV:30,PS:1.32,BR:.17,GH:2.62,Z:.96};
+// World metres. The goal dimensions are the clear opening. Frame coordinates
+// are centre lines, while the match stores ball height at its bottom.
+const FRAME={half:3.66,height:2.44,post:.06,ball:.11};
+const fitsGoal=(x,z)=>Math.abs(x-34)<=FRAME.half-FRAME.ball&&z<=FRAME.height-2*FRAME.ball;
+const G3C={E:38,FOV:30,PS:1.14,BR:FRAME.ball,GH:FRAME.height+FRAME.post,Z:.96};
 const g3M=()=>{const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m};
 const g3Cp=m=>new Float32Array(m);
 function g3Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++){const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];for(let r=0;r<4;r++)o[c*4+r]=a[r]*b0+a[4+r]*b1+a[8+r]*b2+a[12+r]*b3}return o}
@@ -5164,8 +5168,9 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
  const GH=G3C.GH,post=g3Lathe([[0,0,0],[0,.062,.062],[-.004,.062,.062],[-.996,.062,.062],[-1,.062,.062],[-1,0,0]],10),addCyl=(G,x0,y0,z0,x1,y1,z1,r,c)=>{const L=Math.hypot(x1-x0,y1-y0,z1-z0),m=g3M();g3T(m,x0,y0,z0);const dx=x1-x0,dy=y1-y0,dz=z1-z0;
   g3RY(m,Math.atan2(dx,dz));g3RX(m,-(Math.PI/2+Math.atan2(dy,Math.hypot(dx,dz))));g3S(m,r/.062,L,r/.062);g3Add(G,post,m,c)};
  const P=g3G(),white=H('#f4f6f8'),grey=H('#8b939f');
- for(const gz of[0,105]){const s=gz?1:-1,b=gz+2.1*s;for(const x of[34-3.66,34+3.66]){addCyl(P,x,0,gz,x,GH,gz,.062,white);addCyl(P,x,GH,gz,x,GH*.86,b,.03,grey);addCyl(P,x,GH*.86,b,x,0,b,.03,grey)}
-  addCyl(P,34-3.72,GH,gz,34+3.72,GH,gz,.062,white);addCyl(P,34-3.66,GH*.86,b,34+3.66,GH*.86,b,.03,grey);addCyl(P,34-3.66,.02,b,34+3.66,.02,b,.025,grey)}
+ const postX=FRAME.half+FRAME.post;
+ for(const gz of[0,105]){const s=gz?1:-1,b=gz+2.1*s;for(const x of[34-postX,34+postX]){addCyl(P,x,0,gz,x,GH,gz,FRAME.post,white);addCyl(P,x,GH,gz,x,GH*.86,b,.03,grey);addCyl(P,x,GH*.86,b,x,0,b,.03,grey)}
+  addCyl(P,34-(postX+FRAME.post),GH,gz,34+(postX+FRAME.post),GH,gz,FRAME.post,white);addCyl(P,34-postX,GH*.86,b,34+postX,GH*.86,b,.03,grey);addCyl(P,34-postX,.02,b,34+postX,.02,b,.025,grey)}
  /* corner flag poles */
  for(const[x,z]of[[0,0],[68,0],[0,105],[68,105]])addCyl(P,x,0,z,x,1.62,z,.022,H('#f0f0f0'));
  g.mS=g3Mesh(gl,S);g.mR=g3Mesh(gl,R);g.mP=g3Mesh(gl,P);if(A.out)outside(g,A,ST.ar.sd);arenaBuild(g,{A,K0});
@@ -5189,7 +5194,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
    const t=g3Tex(gl,c);for(const f of list){const G=g3G();const w=f.L/2,h=.44;G.p.push(-w,-h,0,w,-h,0,w,h,0,-w,h,0);G.n.push(0,0,1,0,0,1,0,0,1,0,0,1);G.u.push(0,1,1,1,1,0,0,0);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,1,2,0,2,3);g.boards.push({mesh:g3Mesh(gl,g3Add(g3G(),G,f.m)),t,c:H(b.bg)})}}}
  /* nets: a fine grid texture on the four panels; the back panel is rebuilt when the ball hits it */
  {/* thin cord for the replays, a stouter one for the match, where the goal is far away */const net=w=>{const c=g3Cv(64,64),x=c.getContext('2d');x.strokeStyle='#fff';x.lineWidth=w;x.beginPath();x.moveTo(0,32);x.lineTo(64,32);x.moveTo(32,0);x.lineTo(32,64);x.stroke();return g3Tex(gl,c,{rep:1,aniso:4})};g.tNet=net(9);g.tNetR=net(3);
-  g.nets=[0,105].map(gz=>{const s=gz?1:-1,b=gz+2.1*s,xl=34-3.66,xr=34+3.66,G=g3G(),quad=(a,bb,cc,d)=>{const o=G.p.length/3;G.p.push(...a,...bb,...cc,...d);for(let i=0;i<4;i++)G.n.push(0,1,0),G.c.push(1,1,1);G.u.push(0,0,1,0,1,1,0,1);G.i.push(o,o+1,o+2,o,o+2,o+3)};
+  g.nets=[0,105].map(gz=>{const s=gz?1:-1,b=gz+2.1*s,xl=34-postX,xr=34+postX,G=g3G(),quad=(a,bb,cc,d)=>{const o=G.p.length/3;G.p.push(...a,...bb,...cc,...d);for(let i=0;i<4;i++)G.n.push(0,1,0),G.c.push(1,1,1);G.u.push(0,0,1,0,1,1,0,1);G.i.push(o,o+1,o+2,o,o+2,o+3)};
    const uvq=(a,bb,cc,d,uw,vh)=>{quad(a,bb,cc,d);const n=G.u.length;G.u[n-8]=0;G.u[n-7]=0;G.u[n-6]=uw;G.u[n-5]=0;G.u[n-4]=uw;G.u[n-3]=vh;G.u[n-2]=0;G.u[n-1]=vh};
    uvq([xl,GH,gz],[xr,GH,gz],[xr,GH*.86,b],[xl,GH*.86,b],61,18);
    for(const x of[xl,xr])uvq([x,GH,gz],[x,GH*.86,b],[x,0,b],[x,0,gz],18,22);g3Norm(G);
@@ -6020,7 +6025,7 @@ function g3Carry(p,J,u,side,ball){
   if(stride?.n===2 && n===stride.b+1 && !M.rep)tap=0;
   /* the big touch of a sharp turn */const q=p.tap||0;if(Math.abs(q)>1.05)tap=Math.sign(q)*Math.max(tap*q>0?Math.abs(tap):0,Math.min(1,(Math.abs(q)-1.05)/.6));tap=st.tp2=(st.tp2||0)+(tap-(st.tp2||0))*(1-Math.exp(-(st.mvdt??.016)/.025))}
   else{tap=clamp(tap,-1,1);const q=st.tp||0,k=1-Math.exp(-(st.mvdt??.016)/(Math.abs(tap)>Math.abs(q)?.028:.06));tap=st.tp=q&&tap&&q*tap<0&&Math.abs(q)>.15?q*.5:q+(tap-q)*k}}
- let foot=Math.sign(tap),w=Math.abs(tap),height=.105,back=.34,lateral=.045;
+ let foot=Math.sign(tap),w=Math.abs(tap),height=.105,back=.155+.09*G3C.PS,lateral=.045;
  if(pz==='drag'){
   foot=side;w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
  }else if(pz==='stepover'){
@@ -6399,7 +6404,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   const w=(1-ikw)*(1-(J.plantWeight||0))*E(clamp((sp-1.9)/1.3,0,1));
   J.runWeight=w;J.cycle=ph/(2*Math.PI)-.5;J.pace=r;
   J.step=strideLength(sp,live?p.drive:0,live?p.cut:0)*st.rat/G3C.PS;
-  J.stance=Math.min(.21,.245/J.step);
+  J.stance=Math.min(.21,.28/J.step);
   J.drop+=(Math.max(J.drop,.075+.015*r)-J.drop)*w;
   J.lift+=((.032+.035*r)*s*s-J.lift)*w;
   // Shoulders counter the pelvis. Drive the elbows back during sprinting.
@@ -6453,8 +6458,8 @@ const airNear=p=>{const x=((p.pt||0)-(p.hc??200))/(p.pt<(p.hc??200)?130:190);ret
 function mvAir(p,Q,hip,build,PS,toL){const A=p.air,head=p.pose!=='chest',B=G3B,q=j=>[Q[j*4],Q[j*4+1],Q[j*4+2],Q[j*4+3]],qp=q(0),qt=q(1),qh=q(2),a=mvRot(qp,0,.02+B.sp,0),b=mvRot(qt,0,B.tor*build.height+.12,0),c=head?mvRot(qh,0,.11+.12,.24):null,d=head?null:mvRot(qt,0,.30,.27);
  const at=i=>a[i]+(head?b[i]+c[i]+(i===1?.008:0):d[i]),w=airNear(p),want=(A[2]+G3C.BR*.8)/PS-at(1),low=B.hip-.02,up=hip[1]-low;
  if(head&&up>.02){/* off the ground: the whole jump higher or lower, so it stays one jump */const st=p.g3,top=st.airT!==p.pose||p.pt<(st.airP||0)?(st.airM=.05):st.airM=Math.max(st.airM,up);st.airT=p.pose;st.airP=p.pt;const tp=Math.max(top,p.pose==='header'?.40:0),k=clamp((want-low)/tp,0,1.5);hip[1]=low+up*k;hip[1]+=clamp(want-hip[1],-.14,.10)*w}
- else hip[1]+=clamp(want-hip[1],head?-.24:-.14,.07)*w;
- const l=toL(A[0],A[1]),x=l[0]-hip[0]-at(0),z=l[1]-hip[2]-at(2),m=Math.hypot(x,z)||1,f=Math.min(1,.26/m)*w;hip[0]+=x*f;hip[2]+=z*f}
+ else hip[1]+=clamp(want-hip[1],head?-.24:-.14,.13)*w;
+ const l=toL(A[0],A[1]),x=l[0]-hip[0]-at(0),z=l[1]-hip[2]-at(2),m=Math.hypot(x,z)||1,f=Math.min(1,.345/(PS*m))*w;hip[0]+=x*f;hip[2]+=z*f}
 function g3LegA(H,sx,tg,sw){const B=G3B,PS=G3C.PS,d=[tg[0]-H[12],tg[1]-H[13],tg[2]-H[14]],q=PS*PS,lx=(H[0]*d[0]+H[1]*d[1]+H[2]*d[2])/q,ly=(H[4]*d[0]+H[5]*d[1]+H[6]*d[2])/q,lz=(H[8]*d[0]+H[9]*d[1]+H[10]*d[2])/q;
  const ab=clamp(Math.atan2(sx*lx,-ly),-.2,.5),Y=-hyp3(lx,ly),Z=lz,L1=B.th,L2=B.sh,D=clamp(hyp3(Y,Z),.08,L1+L2-.004),ph=Math.atan2(Z,-Y),al=Math.acos(clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1)),ga=Math.acos(clamp((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1)),thA=-(ph+al),knA=Math.PI-ga;
  return[ab,thA,knA,-(thA+knA)-.3*Math.sin(Math.PI*Math.max(0,sw||0))]}
@@ -6860,7 +6865,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    const k=st.tw,y=Math.max(sole?.26:.085,Math.min(.6,b.z*3.2/PS+.09)),X=z[0]-t[0],Y=y-t[1],Zz=z[2]-t[2],m=hyp3(X,Y,Zz),c1=k*Math.min(1,.7/(m||1));t=[t[0]+X*c1,t[1]+Y*c1,t[2]+Zz*c1];if(!sole)foot=mvMul(foot,mvAx(0,1,0,(st.vr===2?.5:-.7)*sx*k*-1))}
   else if(p.pose!=='trap'&&!st.rk)st.twp=0;
   if(o.tr&&J.carry&&J.carry.foot===sx)free=mvE((t[1]-.09)/.08);
-  if(J.carry&&J.carry.foot===sx){const z=toL(J.carry.x,J.carry.y,J.carry.z),k=J.carry.weight*(J.carry.tk?1:free)*(1-mvE((hyp3(z[0]-t[0],z[1]-t[1],z[2]-t[2])-(J.carry.tk?.9:J.carry.big?.45:.3))/.4));t=t.map((v,n)=>v+(z[n]-v)*k);if(J.carry.turn)foot=mvMul(foot,mvAx(0,1,0,J.carry.turn*k*.7))}
+  if(J.carry&&J.carry.foot===sx){const z=toL(J.carry.x,J.carry.y,J.carry.z),k=J.carry.weight*(J.carry.tk?1:free)*(1-mvE((hyp3(z[0]-t[0],z[1]-t[1],z[2]-t[2])-(J.carry.tk?.9:J.carry.big?.45:.38))/.4));t=t.map((v,n)=>v+(z[n]-v)*k);if(J.carry.turn)foot=mvMul(foot,mvAx(0,1,0,J.carry.turn*k*.7))}
   /* the same for everything that is no stride: taking the ball down, tricks, headers, a pass on the move. The boot stays put, and when
      the body has gone too far for it, it is lifted and set down again instead of gliding along */
   {const Z=st.mvG||(st.mvG=[{x:0,z:0,X:.5,Z:.5,s:0,sx:.5,sz:.5,on:0,w0:null},{x:0,z:0,X:.5,Z:.5,s:0,sx:.5,sz:.5,on:0,w0:null}]),l=Z[i],q=Z[1-i];if(cut||far){l.on=0;l.x=l.z=l.s=0}
@@ -6888,7 +6893,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    const b=M.ball,ball=toL(b.x*68,.11+b.z*3.2,b.y*105);
    const toe=mvRot(foot,0,0,.09);
    const distance=hyp3(ball[0]-t[0]-toe[0],ball[1]-t[1]-toe[1],ball[2]-t[2]-toe[2])*PS;
-   const weight=free*mvE(J.carry.weight*1.35)*(1-mvE((distance-.32)/.16));
+   const weight=free*mvE(J.carry.weight*1.5)*(1-mvE((distance-.36)/.18));
    constrainBoot(t,toe,ball,weight,PS)
   }
   // Last constraint before the two-bone solve. Bring the striking surface,
@@ -7518,7 +7523,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  g.lb=[bx,by,bz];const showBall=!(M.intro&&!M.intro.g)&&!M.bhide;const bm=g3Cp(g.bR);bm[12]=bx;bm[13]=by;bm[14]=bz;/* Keep the ball legible at wide zoom without changing its collision radius. */
  let shadowRadius=G3C.BR;
  if(showBall&&M.e2&&!hold){
-  const radius=clamp(2.35/Math.max(.01,g3W(bx,by,bz).s),G3C.BR,.27);
+  const radius=clamp(2.35/Math.max(.01,g3W(bx,by,bz).s),G3C.BR,.185);
   shadowRadius=radius;bm[13]+=radius-G3C.BR;g3S(bm,radius)
  }else g3S(bm,G3C.BR);
  const pr=g.pr,I=g3M();gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
@@ -7613,7 +7618,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  if(M.lab)labDraw(c,rigs);
  /* where your corner comes down */
  if(M.corA&&M.ctl&&M.e2&&M.e2.dead&&M.e2.dead.k==='corner'){const A=M.corA,q=g3W(A.x,0,A.y),r=q.s*1.35;reticle(c,q.X,q.Y,r,r*.6,'#ffc83d')}
- if((M.aimP||M.aimS)&&M.ctl){const A=M.aimP||M.aimS,q=g3W(A.x,A.z,0),r=clamp(q.s*.27,7,14);reticle(c,q.X,q.Y,r,r,A.z>E2C.GH-.1?'#ff5a5a':'#ffc83d')}
+ if((M.aimP||M.aimS)&&M.ctl){const A=M.aimP||M.aimS,q=g3W(A.x,A.z+FRAME.ball,0),r=clamp(q.s*.27,7,14);reticle(c,q.X,q.Y,r,r,!fitsGoal(A.x,A.z)?'#ff5a5a':'#ffc83d')}
  /* the player on the ball */
  /* (only your own men, and never the one you steer: he has his star) */const ca=M.shot||M.carrier&&(M.carrier.side||M.ctl&&M.ctl.me===M.carrier)?null:M.carrier;if(ca&&!ca.tag&&!ca.ref){const r=rigs.find(r=>r.p===ca);if(r){const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),pp=P[ca.id],fs=Math.max(10,Math.min(13,q.s*.52));c.font=`700 ${fs}px 'Big Shoulders TC','Arial Narrow',sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';const tt=pp.last,tw=c.measureText(tt).width,rw=fs*1.5,bw=tw+rw+10,bh=fs*1.25,/* a name never covers the ball or the player you steer: then it goes under his feet or beside him instead */over=(y,x0)=>{const box=(X,Y,w,h)=>X+w>x0&&X-w<x0+bw&&Y>y&&Y-h<y+bh,lb=g.lb&&g3W(g.lb[0],g.lb[1],g.lb[2]),me=M.ctl&&M.ctl.me,m=me&&me!==ca&&g3W(me.x*68,0,me.y*105);return lb&&box(lb.X,lb.Y+3,4,7)||m&&box(m.X,m.Y,m.s*.6,m.s*2.5)},ft=g3W(ca.x*68,0,ca.y*105),ym=(q.Y+ft.Y)/2-bh/2,sx=q.s*.75+5,at=[[q.X-bw/2,q.Y-fs*1.4],[q.X-bw/2,ft.Y+fs*.55],[q.X+sx,ym],[q.X-sx-bw,ym]],T=g.tgP&&g.tgP.p===ca?g.tgP:g.tgP={p:ca,i:0,t:0};/* once moved it stays there for a moment, so it does not hop about */if(over(at[T.i][1],at[T.i][0])||T.i&&now-T.t>900){const i=at.findIndex(a=>!over(a[1],a[0]));T.i=i<0?0:i;T.t=now}const[x0,y0]=at[T.i];
   c.lineJoin='round';c.lineWidth=2.5;c.strokeStyle='rgba(10,16,12,.55)';c.fillStyle='#fff';c.strokeText(tt,x0+bw/2,y0+fs*.98);c.fillText(tt,x0+bw/2,y0+fs*.98)}}
@@ -7638,7 +7643,7 @@ function meMark(c,x,y,w){const h=w*.95,tri=()=>{c.beginPath();c.moveTo(x-w,y-h);
 /* metres and seconds; side 0 attacks towards y=0, side 1 towards y=105 */
 /* how long your matches are, in minutes. Chosen in Settings, kept on this device. Against a friend it is always four */
 const MLEN={v:(()=>{try{const v=+localStorage.getItem('tekkers-len');return[4,6,10].includes(v)?v:4}catch(e){return 4}})()};
-const E2C={SPD:1.22,HOLD:7.3,/* six seconds of real time */LEN:420,PLAY:290,/* your matches: 2 x 2 minutes with stoppage time (290 / 1.22 = 238 s for 90'), more when you have chosen longer ones (MLEN) */GH:2.62,GW:3.66,BR:.11,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
+const E2C={SPD:1.22,HOLD:7.3,/* six seconds of real time */LEN:420,PLAY:290,/* your matches: 2 x 2 minutes with stoppage time (290 / 1.22 = 238 s for 90'), more when you have chosen longer ones (MLEN) */GH:FRAME.height,GW:FRAME.half,BR:FRAME.ball,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
 const e2gy=s=>s?105:0,e2oy=s=>s?0:105,e2dir=s=>s?1:-1;
 const e2h=(x,y)=>Math.sqrt(x*x+y*y),e2cl=(v,a,b)=>v<a?a:v>b?b:v,e2rn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return(u-2)*1.73};
 function e2Role(s,i){const r=slotPos(M.sq[s],i)||'CM';return r==='GK'?'GK':/B$|CB|WB/.test(r)?'DEF':/ST|CF|LW|RW/.test(r)?'ATT':'MID'}
@@ -8149,7 +8154,7 @@ function e2Decide(E,o,only){const e=o.e,a=e2At(o),s=o.side,dir=e2dir(s),opp=e2Te
  return best}
 function e2Block(o){let n=0;const gy=e2gy(o.side);for(const r of M.pl){if(r.gone||r.side===o.side||r.slot===0)continue;const ux=34-o.e.x,uy=gy-o.e.y,L2=ux*ux+uy*uy,u=((r.e.x-o.e.x)*ux+(r.e.y-o.e.y)*uy)/L2;if(u<0||u>1)continue;const d=e2h(r.e.x-(o.e.x+ux*u),r.e.y-(o.e.y+uy*u));if(d<1.4)n+=1-d/1.4}return e2cl(n*.55,0,1)}
 /* height at the goal for a held shot: along the ground, into the net at waist and head height, under the bar at about four fifths, over it when you hold too long */
-const SHOT_MAX=.86,e2ShotZ=pw=>{const u=e2cl((pw-.3)/.7,0,1);return .2+2.05*Math.pow(u/SHOT_MAX,1.35)+(u>SHOT_MAX?(u-SHOT_MAX)/(1-SHOT_MAX)*1.5:0)};
+const SHOT_MAX=.86,e2ShotZ=pw=>{const u=e2cl((pw-.3)/.7,0,1);return .2+(FRAME.height-2*FRAME.ball-.23)*Math.pow(u/SHOT_MAX,1.35)+(u>SHOT_MAX?(u-SHOT_MAX)/(1-SHOT_MAX)*1.5:0)};
 /* where you are aiming: the angle between the stick and the middle of the goal, seen from the ball. Straight at the goal is the middle,
    a little to the side is a little to the side, and about 40 degrees is right inside the post. Null with the stick at rest */
 const AIM_A=.66,AIM_X=3.12;
@@ -8702,7 +8707,7 @@ function e2Corner(E,o,gk){const b=E.ball,gy=e2gy(o.side),S=e2cl((e2At(o).sho-45)
 /* the keeper sees where it is going and decides if he can get there */
 function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if(!gk)return;const F={tid:E.tid,ball:{...b}};let t=0,cr=null,at=null;const ky=gk.e.y;
  for(;t<2.5;t+=.02){const y0=F.ball.y;e2Ball(F,.02);/* where it passes him: standing further out means less ground to cover, but also less time */if(!at&&(y0-ky)*(F.ball.y-ky)<=0&&Math.abs(b.y-gy)>Math.abs(ky-gy)+1)at={x:F.ball.x,z:F.ball.z,t:t+.02};if((y0-gy)*(F.ball.y-gy)<=0){const f=(gy-y0)/(F.ball.y-y0||1);cr={x:F.ball.x-F.ball.vx*.02*(1-f),z:F.ball.z,t:t+.02*f};break}}
- if(!cr){sh.plan=null;return}const on=Math.abs(cr.x-34)<E2C.GW&&cr.z<E2C.GH;sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;if(!gk.pose&&!sh.pen&&cr.t>.2)setPose(gk,'ready',Math.round(Math.min(cr.t,.9)*1000));
+ if(!cr){sh.plan=null;return}const on=fitsGoal(cr.x,cr.z);sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;if(!gk.pose&&!sh.pen&&cr.t>.2)setPose(gk,'ready',Math.round(Math.min(cr.t,.9)*1000));
  const q=at||cr,sp=e2h(b.vx,b.vy),G=e2GkCan(E,gk,(q.x-gk.e.x)*Math.max(.3,Math.abs(b.vy)/(sp||1)),q.z,q.t,sh),p0=sh.plan;p0.m=G.m;p0.save=G.m>=0;p0.mo=.7+.6*e2cl(-G.m,0,1);
  /* clean in both hands, and not more than they can take: he holds it. Otherwise it comes off his gloves, or his fingertips */p0.catch=G.m>.24&&sp*(1-.2*Math.min(1,q.t))<G.hold;p0.rt=E.t+G.rt;if(sh.pen)p0.rt=E.t+.15;
  /* the ball never goes through him. From close range he throws himself at it on reflex; and one that is not stopped has to pass beside him:
@@ -8787,8 +8792,10 @@ function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px==null?b.x:E.px
  b.y=b.y<0?-1.9:106.9;b.vx*=.2;b.vy=0;b.vz=Math.min(b.vz,0)}if(Math.abs(b.x-34)>3.5&&(b.y<0||b.y>105)){b.x=34+Math.sign(b.x-34)*3.5;b.vx=0}}return}
  for(const gy of[0,105]){if((py-gy)*(b.y-gy)<=0&&py!==b.y){const s=gy===0?0:1;
    /* woodwork */
-   const pd=Math.min(Math.abs(Math.abs(b.x-34)-E2C.GW),9),bar=Math.abs(b.z-E2C.GH)<.14&&Math.abs(b.x-34)<E2C.GW;if((pd<.17&&b.z<E2C.GH)||bar){/* round iron: it comes back the way it hit it, fuller on the middle, off to the side at the edge */const sg=Math.sign(b.x-34)||1,f=bar?0:e2cl((Math.abs(b.x-34)-E2C.GW)/.17,-1,1)*sg,v0=e2h(b.vx,b.vy),g=bar?e2cl((b.z-E2C.GH)/.14,-1,1):0;if(bar){b.vy*=-.60*(1-.35*Math.abs(g));b.vz=g*v0*.45-Math.abs(b.vz)*.25;b.z=Math.max(.1,E2C.GH+g*.16)}else{const c=Math.sqrt(Math.max(0,1-f*f)),vy=b.vy;b.vy=-vy*.62*(1-2*(1-c)*.6);b.vx=b.vx*.6+f*Math.abs(vy)*.62}b.y=gy===0?.3:104.7;SFX.post();if(E.lts===0)vib(24);M.shkT=performance.now()+260;M.shkA=3;feed(M,pick(['Off the post!','Rattles the woodwork!','Off the bar!']),'fl');if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');return}
-   if(Math.abs(b.x-34)<E2C.GW&&b.z<E2C.GH){e2Goal(E,s,b.x);return}
+   if(fitsGoal(b.x,b.z)){e2Goal(E,s,b.x);return}
+   const edge=E2C.GW+FRAME.post,top=E2C.GH+FRAME.post-E2C.BR,reach=FRAME.post+E2C.BR;
+   const pd=Math.abs(Math.abs(b.x-34)-edge),bar=Math.abs(b.z-top)<reach&&Math.abs(b.x-34)<=edge+FRAME.post;
+   if((pd<reach&&b.z<=top)||bar){/* round iron: it comes back the way it hit it, fuller on the middle, off to the side at the edge */const sg=Math.sign(b.x-34)||1,f=bar?0:e2cl((Math.abs(b.x-34)-edge)/reach,-1,1)*sg,v0=e2h(b.vx,b.vy),g=bar?e2cl((b.z-top)/reach,-1,1):0;if(bar){b.vy*=-.60*(1-.35*Math.abs(g));b.vz=g*v0*.45-Math.abs(b.vz)*.25;b.z=Math.max(.1,top+g*reach)}else{const c=Math.sqrt(Math.max(0,1-f*f)),vy=b.vy;b.vy=-vy*.62*(1-2*(1-c)*.6);b.vx=b.vx*.6+f*Math.abs(vy)*.62}b.y=gy===0?.3:104.7;SFX.post();if(E.lts===0)vib(24);M.shkT=performance.now()+260;M.shkA=3;feed(M,pick(['Off the post!','Rattles the woodwork!','Off the bar!']),'fl');if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');return}
    if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');
    const att=s;if(E.lts===att)e2Out('gk',1-att,b.x<34?28:40,gy===0?5.5:99.5);else{M.co[att]++;feed(M,`Corner to ${esc(M.sq[att].ab)}.`,'fl');e2Out('corner',att,b.x<34?.6:67.4,gy===0?.6:104.4)}return}}
  if(b.x<-.12||b.x>68.12){if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');const s=1-E.lts;e2Out('throw',s,b.x<0?.1:67.9,e2cl(b.y,1,104))}}
@@ -9555,7 +9562,9 @@ function matchLens(C,E,dt,active){
  C.pull=lensPull(C.pull||0,dt,Math.hypot(b.vx,b.vy),range,active&&range>12&&!matchMotion.matches);
  return 1-C.pull*.4;
 }
-function camSideStep(G,C,b,dt,now){const E=M.e2,D=E.dead,me=M.ctl&&M.ctl.me,z=vwZ()*matchLens(C,E,dt,!D&&!M.carrier&&!M.rep&&!M.shot&&!camMe()&&VW.v==='tv'),mine=camMe(),cor=D&&D.k==='corner'?(M.corT=E.t,1):E.t-(M.corT??-9)<2.2&&!M.carrier&&!D,k=Math.min(G.W/29,G.H/21)*z*(cor?.86:M.zoomT&&now<M.zoomT?1.1:1);let x=b.x*68,y=b.y*105,run=null;if(D&&D.k==='goal'&&D.t>.8)run=D.scorer||null;if(run){x=run.x*68;y=run.y*105}
+// Show more field along the touchline on a tall display. Keep the wide-screen crop.
+function sideScale(G){return Math.min(G.W/(29+3*clamp((1-G.W/G.H)*2,0,1)),G.H/21)}
+function camSideStep(G,C,b,dt,now){const E=M.e2,D=E.dead,me=M.ctl&&M.ctl.me,z=vwZ()*matchLens(C,E,dt,!D&&!M.carrier&&!M.rep&&!M.shot&&!camMe()&&VW.v==='tv'),mine=camMe(),cor=D&&D.k==='corner'?(M.corT=E.t,1):E.t-(M.corT??-9)<2.2&&!M.carrier&&!D,k=sideScale(G)*z*(cor?.86:M.zoomT&&now<M.zoomT?1.1:1);let x=b.x*68,y=b.y*105,run=null;if(D&&D.k==='goal'&&D.t>.8)run=D.scorer||null;if(run){x=run.x*68;y=run.y*105}
  const free=!M.carrier&&!D,s=M.carrier?M.carrier.side:M.carSide,g=1-Math.exp(-dt*.006);let lx=0,ly=0;
  if(!run){if(mine){const px=me.x*68,py=me.y*105;lx=clamp((x-px)*.3,-6,6);ly=clamp((y-py)*.3,-9,9);x=px;y=py}else{ly=VW.v==='tv'?(free?0:(s?1:-1)*1.15+clamp((M.carrier?.e?.vy||0)*.26,-2,2)):(s?1:-1)*3.5+(free?clamp(E.ball.vy*.15,-5,5):0);if(me&&M.ctl.lock!=null&&M.carrier!==me&&e2Free(D)){ly+=clamp((me.y*105-y)*.28,-9,9);lx=clamp((me.x*68-x)*.25,-6,6)}}}
  if(free&&!mine&&!run&&VW.v==='tv'){
@@ -9588,7 +9597,7 @@ function camStep1(dt){const G=M.geo,C=M.cam,now=performance.now();{const e=vwE1(
   else if((it-=E)<7100){const u=e3((it-2500)/3200);x=CAMX0+u*(CAMX1-CAMX0);y=52.5;k=kb*1.3;sh=1}
   else{x=34;y=52.5;k=kb;sh=2}
   if(M.camShot!==sh){if(M.camShot!=null&&!M.shot)M.cutT=now;M.camShot=sh}C.x=x;C.y=y;C.k=k;return}
- {const v=camSide();if(M.cSide!==v){if(M.cSide!=null){M.cutT=now;C.x=v?34+(b.x*68-34)*.74:b.x*68;C.y=b.y*105;C.k=v?Math.min(G.W/29,G.H/21)*vwZ():kb;C.pull=0;C.leadX=C.leadY=0;C.sx=C.sy=null;M.corV=null;if(M.ctl)e2StickAgain()}M.cSide=v;M.el.classList.toggle('side',v)}if(v){camSideStep(G,C,b,dt,now);return}}
+ {const v=camSide();if(M.cSide!==v){if(M.cSide!=null){M.cutT=now;C.x=v?34+(b.x*68-34)*.74:b.x*68;C.y=b.y*105;C.k=v?sideScale(G)*vwZ():kb;C.pull=0;C.leadX=C.leadY=0;C.sx=C.sy=null;M.corV=null;if(M.ctl)e2StickAgain()}M.cSide=v;M.el.classList.toggle('side',v)}if(v){camSideStep(G,C,b,dt,now);return}}
  const fw=(M.carrier?M.carrier.side:M.carSide)?1:-1;let tx=b.x*68,ty=b.y*105+(M.rep?0:fw*3)-b.z*2,kt=M.rep?kb*1.38:(M.zoomT&&now<M.zoomT)?kb*1.42:M.hlz?kb*1.14:kb;
  if(M.sp&&!M.rep){const S=M.sp;if(S.k==='corner'){const n=S.cx>.5?1:-1,ak=M.act&&M.act.k;tx=S.go?b.x*68:ak==='meet'?S.cx*68-n*12:34+n*7;ty=yOf(S.s,.9)*105;kt=kb*.92}else if(S.k==='pen'){tx=34;ty=yOf(S.s,.86)*105;kt=kb*1.05}else if(S.k==='fk'){tx=(b.x*68+34)/2;ty=(b.y*105+yOf(S.s,.97)*105)/2;kt=kb*.88}}
  /* a key moment: pull back so the man on the ball and everyone he can pick are in shot, above the choice panel */
