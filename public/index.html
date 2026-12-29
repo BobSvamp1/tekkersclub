@@ -8833,10 +8833,14 @@ function e2Launch(E,k){const c0=k.k,rk=E.rsK;E.rsK=null;const o=k.by,b=E.ball,a=
  const z0=k.throw?(o.slot>0?2.4:2):k.punt?.7:b.z;b.z=z0;
  if(k.k==='shot'){e2ShotStart(E,k,a,press);if((rk==='fk'||k.set)&&E.shot)E.shot.fk=1;return}
  const hd=1-.45*e2Hard(s),d0=e2h(k.tx-b.x,k.ty-b.y)||1,Q=e2Strike(E,o,k.tx,k.ty,k,press),bs=Math.pow((100-a.pas)/100,1.3)*.17+.006,/* most of the error comes from the situation, a little is only human */an=hd*bs*(Q.side*.85*Q.d+e2rn()*.42)+(k.mode==='l'?e2rn()*.012:0),c=Math.cos(an),sn=Math.sin(an),ux0=(k.tx-b.x)/d0,uy0=(k.ty-b.y)/d0,ux=ux0*c-uy0*sn,uy=ux0*sn+uy0*c,vk=1+hd*(-.35*bs*Q.d*(k.mode==='l'?1.4:1)+e2rn()*(.012+.35*bs));
- if(k.mode==='l'||k.throw||k.cross){const vh=(k.throw?e2cl(6+d0*.4,7,14):e2cl(8+d0*.33,11,25))*vk,T=d0/vh*(1+.0035*d0);if(k.air){const da=d0*(1+(vk-1)*.35),V=e2Lob(da,z0);k.air={x:e2cl(b.x+ux*da,1,67),y:e2cl(b.y+uy*da,1,104),t:E.t+V[2]};/* where it really comes down: everyone can read the flight *//* bends in towards the goal */const w=k.bend?k.bend*.24:0,B={tid:1,ball:{x:0,y:0,z:z0,vx:V[0],vy:0,vz:V[1],cu:w,ct:1}};if(w)for(let t=0;t<V[2];t+=1/60)e2Ball(B,1/60);const tn=w?-Math.atan2(B.ball.y,B.ball.x):0,cs=Math.cos(tn),sn2=Math.sin(tn);b.vx=(ux*cs-uy*sn2)*V[0];b.vy=(ux*sn2+uy*cs)*V[0];b.vz=V[1];b.cu=w;b.ct=E.tid}else{b.vx=ux*vh;b.vy=uy*vh;b.vz=(E2C.G*T/2)*(k.cross?.82:1)-(z0-0)/T*.5}b.w=k.throw?2:k.cross?0:-2.5/* cut underneath: backspin */}
+ if(k.mode==='l'||k.throw||k.cross){const th=k.throw&&!k.air?e2ThrowV(o,d0):null,vh=(th?th[0]:e2cl(8+d0*.33,11,25))*vk,T=d0/vh*(1+.0035*d0);if(k.air){const da=d0*(1+(vk-1)*.35),V=e2Lob(da,z0);k.air={x:e2cl(b.x+ux*da,1,67),y:e2cl(b.y+uy*da,1,104),t:E.t+V[2]};/* where it really comes down: everyone can read the flight *//* bends in towards the goal */const w=k.bend?k.bend*.24:0,B={tid:1,ball:{x:0,y:0,z:z0,vx:V[0],vy:0,vz:V[1],cu:w,ct:1}};if(w)for(let t=0;t<V[2];t+=1/60)e2Ball(B,1/60);const tn=w?-Math.atan2(B.ball.y,B.ball.x):0,cs=Math.cos(tn),sn2=Math.sin(tn);b.vx=(ux*cs-uy*sn2)*V[0];b.vy=(ux*sn2+uy*cs)*V[0];b.vz=V[1];b.cu=w;b.ct=E.tid}else{b.vx=ux*vh;b.vy=uy*vh;b.vz=th?th[1]:(E2C.G*T/2)*(k.cross?.82:1)-(z0-0)/T*.5}b.w=k.throw?2:k.cross?0:-2.5/* cut underneath: backspin */}
  else{const v0=e2cl(9.0+d0*.45,9.8,27)*vk;b.vx=ux*v0;b.vy=uy*v0;b.vz=0;b.w=v0*.3}
  E.pass={s,by:o,y0:o.e.y,to:k.to||null,t:E.t,live:1,air:k.air||0,mode:k.mode,throw:k.throw&&o.slot>0?1:0,ko:k.ko,off:e2OffList(E,o,rk)};E.ps=E.ps||[[0,0],[0,0]];E.ps[s][0]++;E.pend=s;E.lastPass={by:o,t:E.t};if(!rk&&k.mode!=='l'&&!k.throw&&!k.cross)e2Give(E,o,k,d0,uy);SFX.kick(k.mode==='l'?1:.6);
  if(k.mode==='t')psTag(o,'inc');if(k.mode==='l'&&d0>35&&Math.random()<.5)psTag(o,'lng')}
+/* how far he can throw it: arms and back. A keeper with one hand gets it further */
+const e2ThrowR=o=>o.slot===0?33:17+7*e2cl((e2At(o).phy-45)/45,0,1);
+/* a throw is flat and quick: it leaves his hands at the speed it needs, rises a little and comes down to feet or chest. What is out of his reach falls short, it does not go higher */
+function e2ThrowV(o,d0){const d=Math.min(d0,e2ThrowR(o)),v=o.slot===0?e2cl(8+d*.4,9,20):e2cl(7.4+d*.42,8.8,16.5),T=d/v*(1+.004*d);return[v,(.45-(o.slot===0?2:2.4))/T+E2C.G*T/2]}
 /* how the striker hits it: laces for a power shot, side-foot curl for a placed finish, or a plain strike */
 function e2ShotStyle(o,k){if(k.head)return'shot';const a=e2At(o),b=M.e2.ball,d=e2h(k.tx-b.x,k.ty-b.y);if(d>20&&a.sho+a.phy>150)return'power';if(a.sho>=80&&d>12)return'placed';return d>18?'power':'shot'}
 /* your own shots: how much of the spread is left, and how much better the keeper reads them, so that aiming decides more than luck */
@@ -9660,7 +9664,7 @@ function e2CtlPick(E,o,C){const thr=E.rsK==='throw';E.col=[];e2Decide(E,o,'pass'
  const g=e2dir(o.side);let dx=m>.2?C.jx/m:e.dd?e.dd[0]:0,dy=m>.2?C.jy/m:e.dd?e.dd[1]:g;
  /* crosses and through balls have buttons of their own: Pass keeps it on the ground when there is somebody that way */
  if(C.gr&&!thr&&!E.dead&&o.slot){const G=L.filter(c=>c.mode==='g');if(G.some(c=>((c.tx-e.x)*dx+(c.ty-e.y)*dy)/(e2h(c.tx-e.x,c.ty-e.y)||1)>.5))L=G}
- let best=null,bs=-9,alt=null,av=-9;for(const c of L){const tx=c.tx-e.x,ty=c.ty-e.y,tl=e2h(tx,ty)||1,al=(tx*dx+ty*dy)/tl;if(thr&&tl>26)continue;if(al<.5){/* nobody that way: the man closest to it, out to square */const v=al-tl*.01+(c.ps||.5)*.2-(c.off?.45:0);if(al>-.1&&v>av){av=v;alt=c}continue}const sc=al*(m>.2?3.4:1.6)+(c.ps||.5)*.9-Math.max(0,tl-22)*.012+(c.mode==='t'?.1:0)-(c.off?.45:0)-(thr?Math.max(0,tl-14)*.05:0)+(c.to&&c.to===C.tgp?.4:0);if(sc>bs){bs=sc;best=c}}
+ let best=null,bs=-9,alt=null,av=-9;for(const c of L){const tx=c.tx-e.x,ty=c.ty-e.y,tl=e2h(tx,ty)||1,al=(tx*dx+ty*dy)/tl;if(thr&&tl>e2ThrowR(o))continue;if(al<.5){/* nobody that way: the man closest to it, out to square */const v=al-tl*.01+(c.ps||.5)*.2-(c.off?.45:0);if(al>-.1&&v>av){av=v;alt=c}continue}const sc=al*(m>.2?3.4:1.6)+(c.ps||.5)*.9-Math.max(0,tl-22)*.012+(c.mode==='t'?.1:0)-(c.off?.45:0)-(thr?Math.max(0,tl-14)*.05:0)+(c.to&&c.to===C.tgp?.4:0);if(sc>bs){bs=sc;best=c}}
  if(!best)best=alt;if(!best){const d=thr?10:16;best={k:'pass',mode:'g',to:null,tx:e2cl(e.x+dx*d,1,67),ty:e2cl(e.y+dy*d,1,104),d}}
  return best}
 
@@ -9704,7 +9708,7 @@ function e2KmSlow(E){const t=performance.now()-M.kmSlow.t0,live=E.kick||(E.shot&
 function e2Later(E,t,f){(E.later=E.later||[]).push({t,f})}
 
 /* a dead ball gives the taker time: he takes a pass that is likely to arrive, the best of those, and never just lumps it to nobody */
-function e2SetPass(E,tk){E.col=[];e2Decide(E,tk,'pass');const C=(E.col||[]).filter(c=>c.k==='pass');E.col=null;if(!C.length)return null;
+function e2SetPass(E,tk){E.col=[];e2Decide(E,tk,'pass');let C=(E.col||[]).filter(c=>c.k==='pass');E.col=null;if(E.rsK==='throw'){/* only somebody he can reach */const R=e2ThrowR(tk);C=C.filter(c=>e2h(c.tx-tk.e.x,c.ty-tk.e.y)<=R)}if(!C.length)return null;
  /* crosses into the box stay on the table: they are judged on the chance they make, not on keeping the ball */
  const a=e2At(tk),need=.62+(a.pas-60)/400,pool=C.filter(c=>c.cross||c.ps>=need);if(pool.length)return pool.sort((x,y)=>y.u-x.u)[0];return C.sort((x,y)=>(y.ps||0)-(x.ps||0))[0]}
 
