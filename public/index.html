@@ -5902,8 +5902,9 @@ const g3Late=p=>{/* what is left in the tank, the same number the bench sees */c
 function g3Stride(p,st,sp,ms){
  const own=p===M.carrier,want=own||st.mode||p.slot===0?1:1+(1.07*g3Style(p).str*(1-.04*g3Late(p))-1)*g3Ramp(sp,1.9,4.6),d=st.lph==null?9:p.ph-st.lph;st.lph=p.ph;
  st.rat=(st.rat||1)+(want-(st.rat||1))*(1-Math.exp(-ms/180));
- if(st.ph==null||d<-.01||d>2){st.ph=p.ph+(own?.5:0);return}
+ if(st.ph==null||d<-.01||d>2){st.ph=p.ph;return}
  st.ph+=d/st.rat;
+ if(own){let e=p.ph+.5-st.ph;e-=Math.round(e/(2*Math.PI))*2*Math.PI;st.ph+=clamp(e,-.4*d,.4*d)}
 }
 /* The foot he strikes with. First of all the one the ball lies at, seen the way he is going to play it; then the one that is swinging forward, so he hits it in his
    stride; to somebody on his left he uses the inside of the right foot, and the other way round; and when it is all the same, his better foot. Kept with the kick, so the replay shows the same foot. */
@@ -6238,7 +6239,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  if(pose)st.mode=0;
  if(pose!=='kick'&&pose!=='throw'&&pose!=='throwin')st.kickY=null;
  const live=M.e2&&p.e&&!p.ref&&!M.intro;
- const rate=live?(M.rep?.rate??M.speed??1):1;
+ const rate=live?(M.rep?.rate??M.speed??1)*E2C.SPD:1;
  const elapsed=M.paused?0:dt*Math.min(3,rate);
  st.mvdt=elapsed/1000;
  if(p!==M.carrier||pose)st.tp2=st.tp=0;
