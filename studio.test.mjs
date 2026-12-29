@@ -1,25 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8'),src=fs.readFileSync(new URL('./public/studio.js',import.meta.url),'utf8');
-/* the pure part of the studio, without a page */
-const pure=()=>{const a=src.indexOf('const KEY='),b=src.indexOf('/* ---------- scenes'),c=src.indexOf('const has='),d=src.indexOf('/* ---------- where everybody'),e=src.indexOf('function at(L,t)'),f=src.indexOf('/* ---------- the engine');
-  return new Function('api','S',src.slice(a,b)+'const ID=()=>0;'+src.slice(c,d)+src.slice(e,f)+';return{check,at,evalCam}')};
-const api={P:[{look:{}},{look:{}}],CLUBS:[{n:'A'},{n:'B'}]};
+const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
+import {client} from './tools/lab/lab.mjs';
+/* the functions the studio and the game share */
+const run=client(),pure=()=>run('({check:SCN.check,at:SCN.at,evalCam:SCN.evalCam})'),plain=x=>JSON.parse(JSON.stringify(x));
 
 test('the studio is fetched for ?studio and for nobody else',()=>{
-  assert.equal(html.split('/studio.js').length-1,2);/* the comment and the one place that fetches it */
+  assert.equal(html.split("src='/studio.js'").length-1,1);
   assert.match(html,/if\(\/\[\?&\]studio\\b\/\.test\(location\.search\)\)\{/);
 });
 test('a scene code from outside: wrong numbers are put right, unknown movements and broken cameras are left out',()=>{
-  const{check}=pure()(api,null);
+  const{check}=pure();
   for(const x of[null,{},{v:2,men:[]},{v:1},{v:1,men:'x'}])assert.equal(check(x),null);
   const s=check({v:1,len:1e9,name:'x'.repeat(500),men:[{id:-4,path:'no',acts:[{t:1,k:'__proto__'},{t:2,k:'roar',s:NaN}]},{id:1,path:[{t:3,x:1e9,z:5},{t:1,x:2,z:3}]}],cams:[{t:0,e:[1],a:2},{t:0,e:[1,2,3],a:[4,5,6],v:999,fl:7}],fx:[{k:'constructor'},{k:'conf',t:1,s:2}]});
-  assert.equal(s.len,40);assert.equal(s.name.length,60);assert.deepEqual(s.men[0].acts,[{t:2,k:'roar',s:2}]);assert.deepEqual(s.men[1].path.map(k=>k.t),[1,3]);assert.equal(s.men[1].path[1].x,80);
-  assert.equal(s.cams.length,1);assert.equal(s.cams[0].v,80);assert.equal(s.cams[0].fl,undefined);assert.deepEqual(s.fx,[{t:1,k:'conf',s:2}]);assert.deepEqual(check(s),s,'a second time changes nothing');
+  assert.equal(s.len,40);assert.equal(s.name.length,60);assert.deepEqual(plain(s.men[0].acts),[{t:2,k:'roar',s:2}]);assert.deepEqual(plain(s.men[1].path.map(k=>k.t)),[1,3]);assert.equal(s.men[1].path[1].x,80);
+  assert.equal(s.cams.length,1);assert.equal(s.cams[0].v,80);assert.equal(s.cams[0].fl,undefined);assert.deepEqual(plain(s.fx),[{t:1,k:'conf',s:2}]);assert.deepEqual(plain(check(s)),plain(s),'a second time changes nothing');
 });
 test('a path goes through its places without a jerk, and a camera that follows keeps its distance',()=>{
-  const men=[{path:[{t:0,x:10,z:10},{t:1,x:16,z:12},{t:2,x:20,z:18},{t:4,x:20,z:18}]}],S={men,cams:[{t:0,e:[10,2,20],a:[10,1,10],v:30,fl:0}]},{at,evalCam}=pure()(api,S),L=men[0].path;
+  const men=[{path:[{t:0,x:10,z:10},{t:1,x:16,z:12},{t:2,x:20,z:18},{t:4,x:20,z:18}]}],S={men,cams:[{t:0,e:[10,2,20],a:[10,1,10],v:30,fl:0}]},{at,evalCam}=pure(),L=men[0].path;
   for(const k of L){const q=at(L,k.t);assert.ok(Math.hypot(q.x-k.x,q.z-k.z)<1e-6)}
-  let v=null;for(let t=0;t<4;t+=1/60){const q=at(L,t);if(v)assert.ok(Math.hypot(q.vx-v.vx,q.vz-v.vz)<.8,'jerk at '+t);v=q;const c=evalCam(t);assert.ok(Math.abs(c.e[0]-q.x)<1e-6&&Math.abs(c.e[2]-q.z-10)<1e-6)}
+  let v=null;for(let t=0;t<4;t+=1/60){const q=at(L,t);if(v)assert.ok(Math.hypot(q.vx-v.vx,q.vz-v.vz)<.8,'jerk at '+t);v=q;const c=evalCam(S,t);assert.ok(Math.abs(c.e[0]-q.x)<1e-6&&Math.abs(c.e[2]-q.z-10)<1e-6)}
 });
+/* a scene in a match, without a picture */
+const play=(kind,flip)=>JSON.parse(run(`(()=>{window.setup(33);for(let i=0;i<120;i++)e2Tick(1000/60);const E=M.e2;
+ const S=SCN.check({v:1,len:4,slot:'goal',ball:[],fx:[],men:[{id:1,name:'a',side:0,path:[{t:0,x:44,z:92},{t:3,x:62,z:99}],acts:[{t:3,k:'roar',s:1}]},{id:2,name:'b',side:0,path:[{t:0,x:40,z:84},{t:3.5,x:60.5,z:97}],acts:[]},{id:3,name:'c',side:1,path:[{t:0,x:30,z:80}],acts:[{t:0,k:'rue',s:4}]}],cams:[{t:0,e:[56,4,104],a:[48,1,92],v:30}]}),
+  me=pl(0,9),next={k:'ko',t:0,s:0,taker:pl(0,10),x:34,y:52.5},f=${flip?'{mx:1,mz:1}':'null'},out=[];
+ E.own=null;E.kick=E.pass=E.shot=null;
+ if('${kind}'==='mom'){E.dead={k:'mom',t:0,q:{h:'x'},p:me,X:v=>v,Y:47,d:5.4,next}}else{E.lt=me;e2Goal(E,0,34);E.dead.t=1.6}
+ const D=E.dead;D.scd=1;SCN.begin(E,D,S,me,f);let far=0,n=0,t1=0;
+ for(let i=0;i<1200;i++){const c=D.sc;if(c){n++;t1=c.t;const q=SCN.at(S.men[0].path,Math.min(c.t,S.len)),x=f?68-q.x:q.x,z=f?105-q.z:q.z;if(c.t>.02)far=Math.max(far,Math.hypot(me.e.x-x,me.e.y-z));out.sides=c.men.map(p=>p.side).join();out.dup=new Set(c.men).size}e2Tick(1000/60);if(n&&!D.sc&&E.dead!==D)break}
+ return JSON.stringify({far,secs:n/60,t1,sides:out.sides,dup:out.dup,clean:M.pl.every(p=>!p.scn&&!p.cl),over:!D.sc,k:E.dead&&E.dead.k,fin:M.pl.every(p=>isFinite(p.e.x+p.e.y+p.e.vx))})})()`));
+for(const[kind,flip]of[['mom',0],['goal',0],['goal',1]])test(`a scene in a match (${kind}${flip?', other goal and side':''}): he is where the scene says, in seconds of real time, and afterwards everybody is free again`,()=>{
+  const r=play(kind,flip);assert.ok(r.far<.35,JSON.stringify(r));assert.ok(Math.abs(r.secs-4)<.15,JSON.stringify(r));assert.equal(r.sides,'0,0,1');assert.equal(r.dup,3);assert.ok(r.clean&&r.over&&r.fin,JSON.stringify(r));assert.equal(r.k,'ko');
+});
+test('without a scene from the studio nothing is taken over',()=>{assert.equal(run("Object.keys(SCN.SL).filter(k=>SCN.get(k)).length"),run('Object.keys(SCN.GAME).length'))});
