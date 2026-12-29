@@ -75,3 +75,11 @@ Cost of a step per picture (median / 95 %): 0.110 / 0.415 ms before, 0.105 / 0.3
 nearer the closer he is to his own goal. He goes in when the ball is away from the boot, or when he has waited (sooner with cover behind). Backwards tops out at 4.3 m/s; outpaced he turns and runs (`e2JockeyRun`).
 `e.fb`: this man backs with his face to the ball (set by `e2Jockey` and, for a short way back, by `e2Shape`). Drawing: low, half turned stance `st.sk` in `mvPlan`.
 Computer v computer, dribbler running at a set defender: charges 58 % -> 32 % of the time, backs 28 % -> 44 %, median distance 2.5 -> 3.8 m. Goals 3.1 -> 3.3 (40 matches, noise about 0.4).
+
+## When a side presses, and when it waits (branch `pressa-ratt`)
+
+`e2Engage` decides ten times a second whether the side without the ball goes for it. `e2EngageLine`: the height where it starts (45 m from the goal of the side in possession for a plain side,
+lower with a pressing manager or when behind, higher for one that defends). Below it they wait in the block (role `wait`: the nearest stands 8-10 m off, in the way of the pass inside) until a trigger:
+poor touch (1), pass backwards (2), a man by the side line (3), somebody who dwells on it (4), a long spell (5). Then 3-5 s of pressing and about 5 s of rest. Just after losing it: a short hunt.
+Nobody runs after a pass that will get there first unless they are pressing.
+Patient passer among his own backs (`side in own third`): nearest opponent 2.8 -> 11 m on average, within 4 m 63 % -> 13 % of the time; against `att` with `pr:.7` still 62 %.
