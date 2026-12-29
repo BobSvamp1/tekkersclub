@@ -1678,3 +1678,25 @@ for(const speed of [0,1.5,3,4.5,6,7.5])for(const ang of Array.from({length:16},(
  }
 });
 }
+
+test('a defender in front of a dribbler gives ground with his face to the ball, then goes in; outpaced he turns and runs',()=>{
+ const go=sp=>run(`(()=>{
+  window.setup(5,76,76);const E=M.e2,o=pl(0,9),k=pl(1,3);E.dead=E.kick=E.pass=E.shot=E.du=null;E.tkT=0;
+  const park=()=>{for(const p of M.pl)if(p!==o&&p!==k&&p.slot)Object.assign(p.e,{x:p.side?66:2,y:60+p.slot*3,vx:0,vy:0})};
+  for(const p of M.pl){p.pose=null;p.e.skill=null;p.e.jy=null}
+  Object.assign(o.e,{x:33,y:62,vx:0,vy:-${sp},dd:[0,-1],got:E.t-1,ft:null,oc:null});Object.assign(k.e,{x:34,y:50,vx:0,vy:0,tk:0,rob:0});
+  E.own=o;E.lt=o;E.lts=0;E.possT=E.t-9;Object.assign(E.ball,{x:33,y:61.5,z:0,vx:0,vy:-${sp},vz:0,cu:0});
+  const C=M.ctl={jx:0,jy:0,me:o,lock:o.id,press:null,mode:'att',gr:1};let backing=0,near=99,top=0,went=0,early=0;
+  for(let i=0;i<270&&!E.dead;i++){
+   C.me=o;const g=Math.atan2(34-o.e.x,-o.e.y);C.jx=Math.sin(g)*Math.min(1,${sp}/7);C.jy=Math.cos(g)*Math.min(1,${sp}/7);o.e.sf=${sp}/8;park();
+   e2Tick(1000/60,i*16.67);if(E.own!==o||k.pose==='lunge'){went=i/60;break}
+   const v=-k.e.vy,d=e2h(o.e.x-k.e.x,o.e.y-k.e.y);if(v>1){backing+=1/60;near=Math.min(near,d);if(k.e.fb>E.t)top=Math.max(top,v)}
+   if(i>45&&v<-4)early++;
+  }
+  M.ctl=null;return [backing,near,top,went,early]
+ })()`);
+ const [slow,quick]=[go(3.5),go(8)];
+ /* he backs for more than a second, never closer than a stride, no faster than a man can run backwards, and does go in in the end */
+ assert.ok(slow[0]>1&&slow[1]>1&&slow[2]<4.6&&slow[3]>2&&slow[4]===0,JSON.stringify(slow));
+ assert.ok(quick[0]>1&&quick[4]===0,JSON.stringify(quick));
+});

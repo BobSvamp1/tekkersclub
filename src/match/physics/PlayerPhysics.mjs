@@ -21,6 +21,7 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api){
   const dx=tx-e.x,dy=ty-e.y,d=matchLength(dx,dy);
   const vmax=(5.2+a.pac/100*4.8)*(e.slow?.42:e.run?1:e.jog?.74:.88)*(primary&&primary.me===p||secondary&&secondary.me===p?e.sf??1:1)*(p.slot===0?.98:speedScale*(1+.05*api.difficulty(p.side)))*(p===E.own?(.78+a.dri/100*.18)*(api.human(p)?1-.09*matchClamp((E.t-(e.got||E.t)-2)/3,0,1):.92):1),acc=(5+a.pac/100*3+(e.run?1:0)+(api.human(p)?2+a.dri/100*3:0))*1.32;
   let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*8.4*Math.max(0,d-.2)));/* he saves his legs: as fast as the distance asks for, no faster */if(e.eco&&!e.role2&&p!==E.own&&!E.dead&&!api.human(p))wv=Math.min(wv,6.1);else if(e.role2==='sup'&&!E.dead&&!api.human(p))wv=Math.min(wv,3.6+.8*d);
+  /* backing off with his face to the ball: that has its own top speed */if(e.fb>E.t&&p!==E.own&&!api.human(p))wv=Math.min(wv,4.3);
   if(calm){/* sets off when it is worth it, and stops before he is quite there */if(d<.45)e.go=0;else if(d>1.15)e.go=1;const v=1+Math.max(0,d-1)*(.50+.55*near);wv=e.go?Math.min(wv,v,vmax):0}
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
   /* personal space from team-mates */

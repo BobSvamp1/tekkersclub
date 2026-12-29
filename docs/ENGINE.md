@@ -68,3 +68,10 @@ Cost of a step per picture (median / 95 %): 0.110 / 0.415 ms before, 0.105 / 0.3
 - The situation `count` can differ slightly the first time it is run after another one.
 - `managers.test.mjs` "a new manager" and the career test "he chooses one thing" fail now and then; neither uses the match engine.
 - Not seen on film: replays and online play of headers and saves. Not measured: Xbox, phones after this work. Sounds have not been listened to.
+
+## Defenders who back off (branch `forsvar-backa`)
+
+`e2Jockey` steers the nearest man when he stands in front of someone who runs at him: closes quickly, then gives ground at the other man's pace 2-3 m off and half a step inside,
+nearer the closer he is to his own goal. He goes in when the ball is away from the boot, or when he has waited (sooner with cover behind). Backwards tops out at 4.3 m/s; outpaced he turns and runs (`e2JockeyRun`).
+`e.fb`: this man backs with his face to the ball (set by `e2Jockey` and, for a short way back, by `e2Shape`). Drawing: low, half turned stance `st.sk` in `mvPlan`.
+Computer v computer, dribbler running at a set defender: charges 58 % -> 32 % of the time, backs 28 % -> 44 %, median distance 2.5 -> 3.8 m. Goals 3.1 -> 3.3 (40 matches, noise about 0.4).
