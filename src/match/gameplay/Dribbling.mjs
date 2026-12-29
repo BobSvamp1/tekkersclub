@@ -13,7 +13,12 @@ export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt
  }
  oc.looseAt=null;
  const speedDelta=matchLength(b.vx-e.vx,b.vy-e.vy);
- if(!hit&&!hold&&speedDelta<2.8&&E.t-oc.last<.68)return;
+ // Intercept an overrun on the approaching stride, before the ball slips
+ // behind the hips during acceleration. Preserve free roll between touches.
+ const closing=sp>2.2 && (b.x-e.x)*gx+(b.y-e.y)*gy<.31 &&
+   (b.vx-e.vx)*gx+(b.vy-e.vy)*gy<-.25 && E.t-oc.last>.075;
+ if(!hit&&!hold&&!closing&&speedDelta<2.8&&E.t-oc.last<.68)return;
+ if(closing){oc.n=1;oc.u=[gx,gy];o.tap=oc.s}
  const step=strideLength(sp,o.drive,o.cut)/Math.max(2*sp,1);
  const horizon=hold ? .075 : matchClamp(step*oc.n,.12,.64);
  // Roll toward the next contact foot. A two-step push returns to the
