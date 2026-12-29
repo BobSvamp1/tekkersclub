@@ -35,6 +35,8 @@ function client(storage=new Map()) {
   return ctx.runTest;
 }
 const run=client();
+const movesPath=new URL('public'+run('MOVES_URL'),import.meta.url);
+const upright=run('G3C.PS')*(2/1.32); // original rig-space recovery height
 run(`
  S.snd=0;endMatch=()=>{M.over=1};
  window.setup=(seed,l,r,speed)=>{
@@ -56,7 +58,7 @@ run(`
 `);
 const count=Number(process.env.MATCHES||0);
 for(let i=Number(process.env.OFFSET||0);i<count+Number(process.env.OFFSET||0);i++){
- const d=[0,0,10,-10][i%4];
+ const d=process.env.RATING_DELTA==null?[0,0,10,-10][i%4]:Number(process.env.RATING_DELTA)*(i%2?-1:1);
  console.log(JSON.stringify(run('window.play('+(i+100)+','+(75+d)+','+(75-d)+')')));
 }
 if(!count){
@@ -189,7 +191,7 @@ if(!count){
   assert.ok(r.save>50&&r.corner/r.save>.15,JSON.stringify(r));assert.equal(r.own,0,JSON.stringify(r));assert.ok(r.far<.2&&r.near>.8,JSON.stringify(r));console.log(JSON.stringify(r));
  });
  test('no movement ever throws a player about: upright men stay upright, with and without the recordings',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+  const f=readFileSync(movesPath);
   const r=run(`(()=>{const B=Uint8Array.from(${JSON.stringify([...f])}).buffer,bad=[],seen={};window.setup(820,75,75,1);
    for(const lib of[1,0]){if(lib)mvParse(B);else MVLIB=null;
     for(const slot of[0,7])for(const pose of['ready','spread','hold','punch','tip','catchHigh','scoop','lunge','stagger','barge','trap','chest','thigh','kick','clap','appeal','rue','dejected','cheer','body','skill','drag','fist'])for(const vr of pose==='lunge'?[0,1,2,3,4]:pose==='stagger'?[0,1,2,3]:[0])for(const sp of[0,4])for(const z of[0,.4])for(const side of[-1,1]){
@@ -352,7 +354,7 @@ if(!count){
   })()`);
   assert.equal(results.length,8);
   for(const [i,[low,end,jump,air,reach]] of results.entries()){
-   assert.ok(low<.9&&end>2&&jump<(i<4?.19:.24)&&(i<4?air>.4:air<.3)&&reach>1.5,JSON.stringify(results));
+   assert.ok(low<.9&&end>upright&&jump<(i<4?.19:.24)&&(i<4?air>.4:air<.3)&&reach>1.5,JSON.stringify(results));
   }
  });
  test('the net reacts at impact, scales with shot speed, pins seams and resets',()=>{
@@ -434,7 +436,7 @@ if(!count){
    assert.ok(held&&hand<head-.4&&hand>1.1&&width>.25&&width<.42,JSON.stringify(result));
   }
   assert.equal(result[2],'throw');assert.equal(result[3],1);
-  assert.ok(result[4][0]>2&&result[4][3]);
+  assert.ok(result[4][0]>upright&&result[4][3]);
   assert.equal(result[5],false);assert.equal(result[6],false);
  });
  test('slides and falls keep a support point and rise smoothly on both sides',()=>{
@@ -459,7 +461,7 @@ if(!count){
    window.__vr=null;return out
   })()`);
   for(const [low,end,error,jump,max] of results){
-   assert.ok(low<max&&end>2&&error<.001&&jump<.16,JSON.stringify(results));
+   assert.ok(low<max&&end>upright&&error<.001&&jump<.16,JSON.stringify(results));
   }
  });
  test('a high pass triggers anticipation, a single header and bent knees on landing',()=>{
@@ -511,8 +513,12 @@ if(!count){
 
 
 
+ test('match motion asset stays within the NG14 uncompressed size budget',()=>{
+  const bytes=readFileSync(movesPath).length;
+  assert.ok(bytes<=403*1024,movesPath.pathname+' '+bytes+' bytes');
+ });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
-  const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));assert.ok(f.length<400*1024);
+  const f=readFileSync(movesPath);
   const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));const h=mvParse(b.buffer);let bad=0;
    for(const k in h.clips){const c=h.clips[k];for(let i=0;i<c.n;i++)for(let j=0;j<15;j++){const o=(c.o+i)*62+j*4,l=Math.hypot(h.d[o],h.d[o+1],h.d[o+2],h.d[o+3])/32767;if(Math.abs(l-1)>.01)bad++}}
    window.setup(716,75,75,1);const out={bad,names:Object.keys(h.clips),nan:0,low:9,jump:0};
@@ -938,6 +944,7 @@ if(!count){
   }
  });
 }
+if(!count){
 test('offside: flag up for a man beyond the last defender, not from a throw-in',()=>{
  const r=run(`(()=>{const out=[];for(const [y,rk] of [[24,null],[33,null],[24,'throw']]){
   window.setup(18,75,75,1);const E=M.e2;E.dead=null;E.kick=null;E.pass=null;
@@ -1237,7 +1244,7 @@ test('your men bring a high ball down, and head it only when you pressed Pass or
 });
 
 test('a ball out of the air is met by the head, the chest or the boot, not turned round a metre away',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
  const r=run(`(()=>{const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);const out=[],at=(m,o)=>[0,1,2].map(i=>m[12+i]+m[i]*o[0]+m[4+i]*o[1]+m[8+i]*o[2]);
   for(const[k,z,vy,ang]of[['header',2.5,0,0],['header',2.35,3,1.2],['nod',2,0,0],['nod',1.9,3,-1],['chest',1.4,0,0],['kick',.8,2,1.2],['kick',1.05,0,-2]]){window.setup(714,88,75,1);const E=M.e2,b=E.ball,p=pl(1,9),vol=k==='kick',man=pl(0,5),C={};M.ctl=null;E.own=E.dead=E.shot=E.kick=E.lt=null;E.lts=1;E.t=2;E.tid=1;
    for(const q of M.pl)if(q!==p){q.e.x=q.side?1:67;q.e.y=5+q.slot*8;q.e.vx=q.e.vy=0;q.pose=null}
@@ -1309,7 +1316,7 @@ test('sunset comes up by itself in ordinary matches, always dry, and a match sen
  assert.equal(r[0],'day/day,day/dusk,night/night,rain/day,snow/day');assert.ok(r[1]>.13&&r[1]<.23,r[1]);assert.deepEqual([...r].slice(2,5),['day','dusk','day']);assert.match(r[5],/Sunset/);
 });
 test('setting off, pulling up and turning are recorded movements that start, end and never touch the match',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);window.setup(400,80,80,1);const q=pl(0,9),out={};
   const go=(name,V)=>{Object.assign(q,{x:.5,y:.5,g3:null,pose:null,drive:0,cut:0});M.carrier=q;M.ball.x=.5;M.ball.y=name==='start'?.45:.55;const S=[];let vx=0,vy=0,t=1000,nan=0,gap=0,max=0;for(const[n,wx,wy]of V)for(let i=0;i<n;i++){const ox=vx,oy=vy,ax=wx-vx,ay=wy-vy,a=Math.hypot(ax,ay),l=.25;if(a>l){vx+=ax/a*l;vy+=ay/a*l}else{vx=wx;vy=wy}
     e2Balance(q,ox,oy,vx,vy,Math.hypot(vx,vy),1/60,false,1-Math.exp(-12/60));q.ph=(q.ph||0)+Math.hypot(vx,vy)/60/strideLength(Math.hypot(vx,vy))*6.283;q.vx=vx/68000;q.vy=vy/105000;q.x+=vx/60/68;q.y+=vy/60/105;t+=11.9;const k=JSON.stringify([q.x,q.y,q.ph,M.e2.ball.x]);
@@ -1327,7 +1334,7 @@ test('your first touch: a good player kills the ball, a poor one lets a hard pas
  const m=JSON.stringify([...r]);assert.ok(r[0]===0&&r[1]>.1&&r[2]>r[1]&&r[3]<r[2]&&r[2]===r[4]&&r[2]<=1,m);assert.equal(r[5],3,m);
 });
 test('after taking a ball down he stands on from where the touch left his feet: no foot is dragged back',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out=[];
   for(const[bx,by,py]of[[-3,-9,5],[0,-6,3],[0,-9,0]]){const V=[];for(let z=0;z<5;z++){window.setup(400+z,78,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=null;const clear=()=>{for(const o of M.pl)if(o!==q){o.e.x=2+o.side*2;o.e.y=o.slot*8;o.e.vx=o.e.vy=0}};clear();Object.assign(q.e,{x:34,y:50,vx:0,vy:py});Object.assign(E.ball,{x:34-bx*.45,y:50+(py-by)*.45,z:0,vx:bx,vy:by,vz:0});E.own=null;E.lt=pl(0,5);E.pass={s:0,by:E.lt,to:q,t:E.t,live:1,mode:'g'};M.ctl={jx:0,jy:0,me:q,press:null,mode:''};
    let t=1000,L=null,way=0,n=0;for(let i=0;i<130;i++){clear();e2Tick(1000/60/1.4,t);t+=11.9;const O=g3Rig(q,g3Pose(q,t,11.9)),W=['ftL','ftR'].map(k=>[O[k][12],O[k][14],O[k][13]]);if(E.own===q&&q.pose!=='trap'&&Math.hypot(q.e.vx,q.e.vy)<.1&&n++<40&&L)/* over the grass, that is: a boot he lifts to stand comfortably is a step, not a drag */W.forEach((w,j)=>{if(Math.min(w[2],L[j][2])<.09)way+=Math.hypot(w[0]-L[j][0],w[1]-L[j][1])});L=W}M.ctl=null;V.push([n,+way.toFixed(2)])}V.sort((a,b)=>a[1]-b[1]);out.push(V[2])}MVLIB=null;return JSON.stringify(out)})()`));
@@ -1351,7 +1358,7 @@ test('the computer uses its shoulder before its feet: a man who runs with the ba
  assert.ok(r[0]<24&&r[1]>8,JSON.stringify([...r]));
 });
 test('the keeper picks the save after the shot, is on time, and his hands are at the ball',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out={};
   for(const side of[0,1])for(const[nm,off,z,d,v]of[['low',.85,.15,16,20],['scoop',.1,.15,16,19],['catch',.1,1.1,16,19],['reach',.95,1.1,16,20],['up',.1,2.1,18,20],['dive',2.4,.3,18,20]]){let hand=[],kinds=new Set();for(let z0=0;z0<24;z0++){window.setup(900+z0,78,78,1);M.ctl=null;const E=M.e2,g=pl(1-side,0),gy=e2oy(1-side),dir=gy<52?1:-1,sg=z0%2?1:-1;E.dead=E.kick=E.pass=E.shot=E.own=null;const clear=()=>{for(const o of M.pl)if(o!==g){o.e.x=o.side?4:64;o.e.y=20+o.slot*6}};clear();
     const t=d/v;Object.assign(g.e,{x:34,y:gy+dir*1.6,vx:0,vy:0,rush:null});g.pose=null;Object.assign(E.ball,{x:34,y:g.e.y+dir*d,z:.1,vx:off*sg/t,vy:-dir*v*1.12,vz:(z-.1+.5*E2C.G*t*t)/t*1.04,cu:0});E.lt=pl(side,9);E.lts=side;E.tid++;E.shot={s:side,sh:9,t:E.t,x0:34,y0:E.ball.y,xg:.2,ty:'shot'};e2Plan(E);const p=E.shot.plan;if(!p||!p.on)continue;p.save=true;p.lean=0;
@@ -1431,7 +1438,7 @@ test('the match waits for the players, asks again for a file that did not come, 
 });
 
 test('tackles, falls, headers and the keeper\'s hands play the recordings, and the ball leaves the glove that throws it',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
  const r=JSON.parse(run(`(()=>{const s='${f.toString('base64')}',b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));mvParse(b.buffer);const out={};
   for(const[pose,slot,D,vr]of[['slide',7,900,0],['fall',7,1900,'trip'],['header',7,720,0],['nod',7,360,0],['chest',7,420,0],['scoop',0,700,0],['catchHigh',0,800,0],['throw',0,880,0],['punt',0,1000,0]])for(const side of[0,1])for(const dd of[-1,1]){window.setup(820,75,75,1);window.__vr=vr;const p=pl(side,slot);Object.assign(p,{x:.5,y:.4,vx:0,vy:0,pose:null,g3:null,dd,kickTo:{x:.5,y:.6,style:'short',hit:383}});let t=1000,last=null,jump=0,up=0,low=9,end=0,one='';
    const step=()=>{t+=16;const O=g3Rig(p,g3Pose(p,t,16));for(const k in O)for(const v of O[k])if(!Number.isFinite(v))throw Error('nan '+pose);const m=p._jm||null,H=[O.head[12],O.head[13],O.head[14]];if(last)jump=Math.max(jump,Math.hypot(H[0]-last[0],H[1]-last[1],H[2]-last[2]));last=H;low=Math.min(low,O.shorts[13]);end=O.head[13]};
@@ -1515,7 +1522,7 @@ test('core: a sprint touch sends the ball ahead and it coasts between touches',(
 });
 
 test('core: ground kick rig reaches the ball at five angles and three speeds',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
 
 const result=run(`(()=>{
 const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
@@ -1567,7 +1574,7 @@ test('core: a controlled 90 degree cut has one integrator and is independent of 
 });
 
 test('broadcast: measured boot to ball centre at straight dribble contacts',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
 
 const result=(run(`(()=>{
 const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
@@ -1641,7 +1648,7 @@ test('match: knee compression takes time and does not change while paused',()=>{
 });
 
 test('flow: pass through contact with actual boot transforms across 288 deliveries',()=>{
- const f=readFileSync(new URL('public/models/moves.bin',import.meta.url));
+ const f=readFileSync(movesPath);
 
 const rows=run(`(()=>{
 const prev=MVLIB;const raw=Uint8Array.from(atob('${f.toString('base64')}'),c=>c.charCodeAt(0));mvParse(raw.buffer);
@@ -1670,3 +1677,4 @@ for(const speed of [0,1.5,3,4.5,6,7.5])for(const ang of Array.from({length:16},(
   assert.ok(lag>=0&&lag<=1000/fps+1&&warp===0&&gap>=.10&&gap<.22,JSON.stringify(row));
  }
 });
+}

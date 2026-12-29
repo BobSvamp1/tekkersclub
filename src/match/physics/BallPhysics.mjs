@@ -58,3 +58,41 @@ export function integrateBall(E,dt,rules,surface,cushioned){
  b.vy*=next/speed;
  return 0;
 }
+
+// Both shot prediction and the live referee use the same segment, in metres.
+// z is the height of the bottom of the ball. A shot is settled only when
+// the trailing edge clears the line. Check the frame before that instant.
+export function goalSegment(x,y,z,b,gy,frame){
+ const sign=gy?1:-1,start=(y-gy)*sign,end=(b.y-gy)*sign;
+ const r=frame.ball+frame.post;
+ if(end<=start||end < -r||start>=frame.ball)return null;
+ const dx=b.x-x,dy=end-start,dz=b.z-z;
+ const finish=(frame.ball-start)/dy;
+ const post=frame.half+frame.post,bar=frame.height+frame.post-frame.ball;
+ let first=Infinity,part=null;
+ // Ray against the two posts, crossbar and the rounded joints.
+ function hit(u,v,du,dv,kind){
+  const a=du*du+dy*dy+dv*dv,d=u*du+start*dy+v*dv;
+  const c=u*u+start*start+v*v-r*r;
+  const disc=d*d-a*c;
+  if(disc<=0||d>=0&&c>=0)return;
+  const t=Math.max(0,(-d-Math.sqrt(disc))/a);
+  if(t>1||t>finish||t>=first)return;
+  if(kind==='post'&&z+t*dz>bar)return;
+  if(kind==='bar'&&Math.abs(x+t*dx-34)>post)return;
+  first=t;part=kind;
+ }
+ if(Math.min(z,b.z)<=bar){
+  hit(x-34-post,0,dx,0,'post');
+  hit(x-34+post,0,dx,0,'post');
+ }
+ if(Math.max(z,b.z)>=bar-r){
+  hit(0,z-bar,0,dz,'bar');
+  hit(x-34-post,z-bar,dx,dz,'joint');
+  hit(x-34+post,z-bar,dx,dz,'joint');
+ }
+ if(!part&&finish>1)return null;
+ const f=part?first:Math.max(0,-start/dy);
+ const X=x+dx*f,Z=z+dz*f;
+ return {x:X,z:Z,f,part,on:!part&&Math.abs(X-34)<post&&Z<bar};
+}
