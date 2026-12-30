@@ -84,9 +84,11 @@ poor touch (1), pass backwards (2), a man by the side line (3), somebody who dwe
 Nobody runs after a pass that will get there first unless they are pressing.
 Patient passer among his own backs (`side in own third`): nearest opponent 2.8 -> 11 m on average, within 4 m 63 % -> 13 % of the time; against `att` with `pr:.7` still 62 %.
 
-## Scene studio (`public/studio.js`)
+The numbers behind all this lie in one table and can be tuned in Gameplay Studio: see `docs/GAMEPLAY-STUDIO.md`. `node tools/lab/same.mjs` says whether the match is still the same match.
 
-Open the game with `?studio` after the address. Fetched only then. Men with paths and movements, cameras, ball and effects on a time line, drawn by the match engine.
+## Scene studio (`public/studio/scenes.js`)
+
+Open the game with `?studio=scener` after the address. Fetched only then. Men with paths and movements, cameras, ball and effects on a time line, drawn by the match engine.
 A scene leaves it as `TKS1 {json}`: metres on the pitch (x 0-68, z 0-105), seconds. `men[].path` places `{t,x,z,f}` (f: which way he faces when he stands), `men[].acts` movements `{t,k,s}` (names in `MV`),
 `cams[]` `{t,e,a,v}` eye, target, field of view (`m` glides there, otherwise a cut; `fl` goes with man number fl, with `tr` it stands still and turns after him; `sh` 1-3 held in the hand), `ball[]`, `fx[]`, `note` what it is for.
 The shared part lives in the game as `SCN` (index.html): `check` cleans a scene from outside, `at`/`actAt`/`yawOf`/`evalCam` are pure functions of time.

@@ -23,7 +23,7 @@ function e2MayTackle(E,q,o,dt){const e=q.e,dx=e.x-o.e.x,dy=e.y-o.e.y,d=e2h(dx,dy
  const D=E.du&&E.du.o===o&&E.du.q===q?E.du:null;
  if(D&&D.k==='shield')return D.t>1.05-.35*hd;
  if(v>2.3){if((dx*o.e.vx+dy*o.e.vy)/(d*v)<.5)return!!D&&D.t>1.35-.35*hd;return e.jk>.18-.08*hd&&d<1.5}
- return e.jk>GP.tackle.wait-.15*hd}
+ return e.jk>.45-.15*hd}
 /* A challenge has no outcome until it happens. The tackling boot is a thing in the world: it goes out from his body along a line he has chosen, and what it
    meets first, the ball or a leg, is what it hits. What he can do (def, phy) decides how quickly it is there, how far it reaches, how well he reads where the
    ball is going and how much he can still correct, not whether he wins. The ball gets the speed the boot gives it and belongs to nobody until somebody has it.
@@ -123,7 +123,7 @@ function e2TkMan(E,t,o,vx,vy){const q=t.q,b=E.ball;t.man=1;const rx=vx-o.e.vx,ry
  const k=x<GP.tackle.stagger?'wobble':x<GP.tackle.fall?'stagger':'fall';
  /* the referee looks at what happened. Ball first and then the man is a fair tackle, unless it comes from straight behind or far too hard. The man first is a foul
     when it stops him; if he just stumbles and still has the ball, play goes on */
- const wild=x>(t.hit?GP.tackle.wild:GP.tackle.late),foul=!(E.dead&&E.dead.free)&&(t.hit?wild||t.bk&&t.k==='slide'&&x>1.2:k!=='wobble'||!has&&x>.8);
+ const wild=x>GP.tackle.wild,foul=!(E.dead&&E.dead.free)&&(t.hit?wild||t.bk&&t.k==='slide'&&x>GP.tackle.behind:k!=='wobble'||!has&&x>GP.tackle.late);
  if(k==='wobble')e2Wobble(o,sd,560);else setPose(o,k,k==='fall'?(foul?1900:1000):460,sd);if(k!=='wobble')dust(o.x,o.y,k==='fall'?8:3);
  if(foul){e2Foul(E,q,o,{slide:t.k==='slide',behind:t.bk,ugly:t.k==='slide'&&t.bk&&!t.hit});return}
  if(has&&k!=='wobble'){/* he goes over, the ball runs on */if(E.kick&&E.kick.by===o)E.kick=null;b.vx=o.e.vx*.8+vx*.12;b.vy=o.e.vy*.8+vy*.12;b.vz=0;E.own=null;E.lt=o;E.lts=o.side;E.tid++;E.chain=[];E.du=null;E.scr=E.t+.5;o.e.rob=E.t+.35;if(!t.hit)q.e.rob=E.t+.2}}

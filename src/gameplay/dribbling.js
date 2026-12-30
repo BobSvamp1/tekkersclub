@@ -88,7 +88,7 @@ function e2Dribble(E,dt){
  /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*D.shield,e.y+lf[1]*D.shield,11,4,dt);b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
  const fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
  const x=e.x+fx*.42,y=e.y+fy*.42;
- if(e2h(b.x-x,b.y-y)>D.tapOut||b.z>1.2){E.own=null;return}
+ if(e2h(b.x-x,b.y-y)>3.4||b.z>1.2){E.own=null;return}
  if(E.kick&&E.kick.by===o&&/^(corner|fk|pen|gk)$/.test(E.rsK||'')){/* it lies still by the flag until he strikes it, or it would roll out */b.vx=b.vy=0;return}
  if(E.kick&&E.kick.by===o){/* the ball is a stride away: he gets to it first, with the leg drawn back */const k=E.kick;if(!E.dead&&o.slot&&!k.throw&&!e2Near(E,o,1.05)&&(k.wt=(k.wt||0)+dt)<.4){k.t=Math.max(k.t,.07);if(o.pose==='kick'&&o.kickTo)o.pt=Math.min(o.pt,Math.max(0,(o.kickTo.hit||105)-k.t*1000));e.tx=b.x;e.ty=b.y;e.run=1;e.jog=0;return}
   if(!e2Near(E,o,1.05))return;

@@ -1,12 +1,14 @@
+/* sounds have dice of their own: how a kick sounds must never change what happens next in the match */
+const sndR=Math.random;
 /* ---------- UI plumbing ---------- */
 /* ---------- sound (synthesised, no files) ---------- */
 const SND={ctx:null,on:S.snd!==0,amb:null,nb:null,last:{}};
 function ac(){if(!SND.on)return null;if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)();SND.out=SND.ctx.createDynamicsCompressor();SND.out.connect(SND.ctx.destination)}catch(e){SND.on=false;return null}}/* iPhones call it 'interrupted' after a phone call */if(SND.ctx.state!=='running'&&!document.hidden)SND.ctx.resume().catch(()=>{});return SND.ctx}
 /* put away or locked: the crowd must not go on in your pocket */
 document.addEventListener('visibilitychange',()=>{const c=SND.ctx;if(!c)return;if(document.hidden)c.suspend().catch(()=>{});else if(SND.on)c.resume().catch(()=>{})});
-function nbuf(c){if(SND.nb)return SND.nb;const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return SND.nb=b}
+function nbuf(c){if(SND.nb)return SND.nb;const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=sndR()*2-1;return SND.nb=b}
 function tone(fq,dur,{type='sine',vol=.2,at=0,slide=0,att=.005}={}){const c=ac();if(!c)return;try{const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(fq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,fq*slide),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(SND.out);o.start(t);o.stop(t+dur+.05)}catch(e){}}
-function noise(dur,{vol=.2,at=0,type='bandpass',fq=1000,q=1,f2=0,att=.01}={}){const c=ac();if(!c)return;try{const t=c.currentTime+at,sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=nbuf(c);sr.loop=true;sr.loopStart=Math.random();fl.type=type;fl.frequency.setValueAtTime(fq,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);sr.connect(fl).connect(g).connect(SND.out);sr.start(t,Math.random());sr.stop(t+dur+.05)}catch(e){}}
+function noise(dur,{vol=.2,at=0,type='bandpass',fq=1000,q=1,f2=0,att=.01}={}){const c=ac();if(!c)return;try{const t=c.currentTime+at,sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=nbuf(c);sr.loop=true;sr.loopStart=sndR();fl.type=type;fl.frequency.setValueAtTime(fq,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);sr.connect(fl).connect(g).connect(SND.out);sr.start(t,sndR());sr.stop(t+dur+.05)}catch(e){}}
 const once=(k,ms)=>{const n=performance.now();if(SND.last[k]&&n-SND.last[k]<ms)return false;SND.last[k]=n;return true};
 const SFX={
  tap:()=>once('tap',60)&&tone(1350,.045,{type:'triangle',vol:.05}),
@@ -19,8 +21,8 @@ const SFX={
  card:i=>tone(520+i*80,.12,{type:'triangle',vol:.05}),
  whistle:n=>{lvEv('s','whistle',n);for(let i=0;i<n;i++){const at=i*.45,d=i===n-1&&n>1?.8:.3;tone(2950,d,{vol:.09,at,att:.02});tone(3180,d,{vol:.05,at,att:.02});noise(d,{vol:.03,at,type:'highpass',fq:4000})}},
  /* boot on ball: a low body, the slap of the leather and, for a real shot, some air behind it */
- kick:v=>{v=v||1;lvEv('s','kick',v);const k=Math.min(1.35,.45+v*.45),p=.94+Math.random()*.12;tone(128*p,.10+.05*k,{vol:.20*k,slide:.42,att:.002});noise(.05+.03*k,{vol:.20*k,type:'lowpass',fq:1500*p,f2:260,att:.002});noise(.022,{vol:.07*k,fq:2600*p,q:.8,att:.001});if(v>=1.4){tone(62,.22,{vol:.26,slide:.5,att:.003});noise(.16,{vol:.05,fq:900,f2:2400,q:.7,att:.03,at:.02})}},
- touch:()=>{if(!once('touch',150))return;const p=.9+Math.random()*.2;tone(170*p,.05,{vol:.028,slide:.6,att:.002});noise(.03,{vol:.030,type:'lowpass',fq:900*p,f2:300,att:.002})},
+ kick:v=>{v=v||1;lvEv('s','kick',v);const k=Math.min(1.35,.45+v*.45),p=.94+sndR()*.12;tone(128*p,.10+.05*k,{vol:.20*k,slide:.42,att:.002});noise(.05+.03*k,{vol:.20*k,type:'lowpass',fq:1500*p,f2:260,att:.002});noise(.022,{vol:.07*k,fq:2600*p,q:.8,att:.001});if(v>=1.4){tone(62,.22,{vol:.26,slide:.5,att:.003});noise(.16,{vol:.05,fq:900,f2:2400,q:.7,att:.03,at:.02})}},
+ touch:()=>{if(!once('touch',150))return;const p=.9+sndR()*.2;tone(170*p,.05,{vol:.028,slide:.6,att:.002});noise(.03,{vol:.030,type:'lowpass',fq:900*p,f2:300,att:.002})},
  /* the ball coming down on the grass, two bodies meeting, and your own man's boots when he runs. Heard when it happens, from what happens. No luck in here: the match draws from the same well */
  bounce:v=>{lvEv('s','bounce',v);if(!once('bnc',70))return;tone(96,.07,{vol:.05+.10*v,slide:.5,att:.002});noise(.05,{vol:.03+.07*v,type:'lowpass',fq:700,f2:200,att:.002})},
  body:v=>{lvEv('s','body',v);if(!once('bdy',260))return;tone(74,.10,{vol:.06+.14*v,slide:.6,att:.003});noise(.09,{vol:.04+.08*v,type:'lowpass',fq:520,f2:160,att:.004})},
@@ -34,7 +36,7 @@ const SFX={
  clap:(k=1)=>{if(once('clap',2200))crowdPlay('clap',.30*k,.35,1.3,1.4)},
  beat:(k=1)=>crowdPlay('beat',.24*k,.02,3.5,.9),
  /* whistles from the stands: a dozen of them, never quite the same note */
- jeer:(k=1)=>{if(!once('jeer',2600))return;const q=k*crwK();crowdPlay('ooh',.20*k,.25,.6,.8);for(let i=0;i<11;i++){const f=1900+Math.random()*1300;tone(f,.45+Math.random()*.6,{vol:(.008+Math.random()*.012)*q,at:Math.random()*.7,slide:.84+Math.random()*.36,att:.06})}},
+ jeer:(k=1)=>{if(!once('jeer',2600))return;const q=k*crwK();crowdPlay('ooh',.20*k,.25,.6,.8);for(let i=0;i<11;i++){const f=1900+sndR()*1300;tone(f,.45+sndR()*.6,{vol:(.008+sndR()*.012)*q,at:sndR()*.7,slide:.84+sndR()*.36,att:.06})}},
  ooh:()=>{lvEv('s','ooh');crowdPlay('ooh',.42,.12,.5,1)},
  win:()=>[523,659,784,1047,1319].forEach((fq,i)=>tone(fq,.55,{type:'triangle',vol:.07,at:i*.09})),
  lose:()=>[392,330,262].forEach((fq,i)=>tone(fq,.6,{type:'triangle',vol:.07,at:i*.18}))};
@@ -44,21 +46,21 @@ const SFX={
 function crowdSynth(){const SR=22050,mk=(sec)=>{const n=Math.floor(SR*sec);return[new Float32Array(n),new Float32Array(n)]};
  const grain=(L,R,at,dur,f0,f1,q,amp,pan,shape)=>{const n=Math.floor(dur*SR),st=Math.floor(at*SR),N=L.length;let x1=0,x2=0,y1=0,y2=0,b0=0,a1=0,a2=0;const gl=Math.sqrt(1-pan),gr=Math.sqrt(pan);
   for(let i=0;i<n;i++){if((i&63)===0){const f=f0+(f1-f0)*(i/n),w=2*Math.PI*f/SR,al=Math.sin(w)/(2*q),a0=1+al;b0=al/a0;a1=-2*Math.cos(w)/a0;a2=(1-al)/a0}
-   const x=Math.random()*2-1,y=b0*x-b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;const t=i/n,e=shape?Math.pow(Math.sin(Math.PI*Math.pow(t,.55)),1.4):Math.sin(Math.PI*t)**2,v=y*e*amp,k=(st+i)%N;L[k]+=v*gl;R[k]+=v*gr}};
- const pink=(L,R,amp,lp)=>{let b0=0,b1=0,b2=0,l=0,r=0;for(let i=0;i<L.length;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;const p=(b0+b1+b2+w*.1848)*.12;l+=(p-l)*lp;r+=((Math.random()*2-1)*.12-r)*lp*.5;L[i]+=l*amp;R[i]+=(l*.8+r*.4)*amp}};
+   const x=sndR()*2-1,y=b0*x-b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;const t=i/n,e=shape?Math.pow(Math.sin(Math.PI*Math.pow(t,.55)),1.4):Math.sin(Math.PI*t)**2,v=y*e*amp,k=(st+i)%N;L[k]+=v*gl;R[k]+=v*gr}};
+ const pink=(L,R,amp,lp)=>{let b0=0,b1=0,b2=0,l=0,r=0;for(let i=0;i<L.length;i++){const w=sndR()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;const p=(b0+b1+b2+w*.1848)*.12;l+=(p-l)*lp;r+=((sndR()*2-1)*.12-r)*lp*.5;L[i]+=l*amp;R[i]+=(l*.8+r*.4)*amp}};
  const norm=(b,peak)=>{let m=0;for(let ch=0;ch<2;ch++){const d=b[ch];for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}const k=peak/(m||1);for(let ch=0;ch<2;ch++){const d=b[ch];for(let i=0;i<d.length;i++)d[i]*=k}};
  /* the bed: low rumble plus a constant murmur of voices; it loops without a seam because grains wrap around */
  const bed=mk(6),bL=bed[0],bR=bed[1];pink(bL,bR,.28,.22);
-  for(let i=0;i<700;i++){const f=300+Math.random()*1200;grain(bL,bR,Math.random()*6,.3+Math.random()*.5,f,f*(.92+Math.random()*.16),1.3+Math.random()*1.5,.3+Math.random()*.3,Math.random(),1)}
+  for(let i=0;i<700;i++){const f=300+sndR()*1200;grain(bL,bR,sndR()*6,.3+sndR()*.5,f,f*(.92+sndR()*.16),1.3+sndR()*1.5,.3+sndR()*.3,sndR(),1)}
   norm(bed,.5);
  /* the cheer for a goal: thousands of voices rising together */
  const ch=mk(4.2),cL=ch[0],cR=ch[1];pink(cL,cR,.7,.3);
- for(let i=0;i<420;i++){const at=Math.random()*.5+Math.random()*1.3,f=450+Math.random()*1500;grain(cL,cR,at,.5+Math.random()*.9,f*.92,f*(1.04+Math.random()*.2),1.4+Math.random()*2,.35+Math.random()*.4,Math.random(),1)}
+ for(let i=0;i<420;i++){const at=sndR()*.5+sndR()*1.3,f=450+sndR()*1500;grain(cL,cR,at,.5+sndR()*.9,f*.92,f*(1.04+sndR()*.2),1.4+sndR()*2,.35+sndR()*.4,sndR(),1)}
  norm(ch,.9);
  /* the "ooh" for a near miss: an o-vowel that rises and falls */
  const oh=mk(1.8),oL=oh[0],oR=oh[1];
- for(let i=0;i<170;i++){const f=320+Math.random()*300;grain(oL,oR,Math.random()*.22,1.1+Math.random()*.5,f*1.1,f*.82,2.5+Math.random()*2,.5+Math.random()*.5,Math.random(),1)}
- for(let i=0;i<70;i++){const f=700+Math.random()*500;grain(oL,oR,Math.random()*.2,1+Math.random()*.4,f*1.1,f*.85,2.5,.22,Math.random(),1)}
+ for(let i=0;i<170;i++){const f=320+sndR()*300;grain(oL,oR,sndR()*.22,1.1+sndR()*.5,f*1.1,f*.82,2.5+sndR()*2,.5+sndR()*.5,sndR(),1)}
+ for(let i=0;i<70;i++){const f=700+sndR()*500;grain(oL,oR,sndR()*.2,1+sndR()*.4,f*1.1,f*.85,2.5,.22,sndR(),1)}
  norm(oh,.8);
  return{bed,cheer:ch,ooh:oh}}
 
@@ -68,12 +70,12 @@ function crowdBufs(c){if(SND.cb&&SND.cb.ctx===c)return SND.cb;if(!SND.cr){crowdP
  const mk=a=>{const b=c.createBuffer(2,a[0].length,22050);b.copyToChannel(a[0],0);b.copyToChannel(a[1],1);return b};SND.cb={ctx:c,bed:mk(SND.cr.bed),cheer:mk(SND.cr.cheer),ooh:mk(SND.cr.ooh)};return SND.cb}
 setTimeout(()=>{try{crowdPrep()}catch(e){}},2500);
 /* six hundred people do not sound like fifty thousand */const crwK=()=>{const m=typeof M!=='undefined'&&M,a=m&&m.st&&m.st.ar;return(a?[1,.72,.40][a.lv]:1)*(m&&m.big?[.82,1,1.2,1.35][m.big.v]:1)};
-function crowdPlay(buf,vol,att,hold,rel,at=0){vol*=crwK();const c=ac();if(!c)return;try{const b=crowdBufs(c);if(!b)return;if(!b[buf])b[buf]=handBuf(c,buf);const sr=c.createBufferSource(),g=c.createGain(),t=c.currentTime+at;sr.buffer=b[buf];sr.playbackRate.value=.94+Math.random()*.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+att+hold);g.gain.exponentialRampToValueAtTime(.0005,t+att+hold+rel);sr.connect(g).connect(SND.out);sr.start(t);sr.stop(t+att+hold+rel+.1)}catch(e){}}
+function crowdPlay(buf,vol,att,hold,rel,at=0){vol*=crwK();const c=ac();if(!c)return;try{const b=crowdBufs(c);if(!b)return;if(!b[buf])b[buf]=handBuf(c,buf);const sr=c.createBufferSource(),g=c.createGain(),t=c.currentTime+at;sr.buffer=b[buf];sr.playbackRate.value=.94+sndR()*.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+att+hold);g.gain.exponentialRampToValueAtTime(.0005,t+att+hold+rel);sr.connect(g).connect(SND.out);sr.start(t);sr.stop(t+att+hold+rel+.1)}catch(e){}}
 /* hands: 'clap' is a stand applauding, 'beat' the same hands in time. Made the first time they are needed */
 function handBuf(c,k){const SR=22050,T=k==='beat'?4.6:3.2,b=c.createBuffer(2,SR*T|0,SR),L=b.getChannelData(0),R0=b.getChannelData(1),beat=[0,.62,1.24,1.55,1.86,2.48,2.79,3.10,3.41];
- const hit=(at,a,pan)=>{const n=SR*(.010+Math.random()*.012)|0,st=at*SR|0,f=.16+Math.random()*.30;let y=0,z=0;for(let i=0;i<n;i++){const x=(Math.random()*2-1)*Math.exp(-i/n*5);y+=(x-y)*f*1.6;z+=(y-z)*.10;const v=(y-z)*a,q=st+i;if(q>=0&&q<L.length){L[q]+=v*Math.sqrt(1-pan);R0[q]+=v*Math.sqrt(pan)}}};
- if(k==='beat')for(const t of beat)for(let i=0;i<70;i++)hit(t+.05+(Math.random()+Math.random()-1)*.045,.35+Math.random()*.5,Math.random());
- else for(let i=0;i<1500;i++){const t=Math.random()*T;hit(t,(.3+Math.random()*.6)*Math.min(1,t*3),Math.random())}
+ const hit=(at,a,pan)=>{const n=SR*(.010+sndR()*.012)|0,st=at*SR|0,f=.16+sndR()*.30;let y=0,z=0;for(let i=0;i<n;i++){const x=(sndR()*2-1)*Math.exp(-i/n*5);y+=(x-y)*f*1.6;z+=(y-z)*.10;const v=(y-z)*a,q=st+i;if(q>=0&&q<L.length){L[q]+=v*Math.sqrt(1-pan);R0[q]+=v*Math.sqrt(pan)}}};
+ if(k==='beat')for(const t of beat)for(let i=0;i<70;i++)hit(t+.05+(sndR()+sndR()-1)*.045,.35+sndR()*.5,sndR());
+ else for(let i=0;i<1500;i++){const t=sndR()*T;hit(t,(.3+sndR()*.6)*Math.min(1,t*3),sndR())}
  let m=0;for(const d of[L,R0])for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]));for(const d of[L,R0])for(let i=0;i<d.length;i++)d[i]*=.8/(m||1);return b}
 function ambStart(){const c=ac();if(!c||SND.amb)return;const tok=SND.ambTok={};
  const go=()=>{const cb=crowdBufs(c);if(!cb||SND.ambTok!==tok||SND.amb)return;try{const sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=cb.bed;sr.loop=true;fl.type='lowpass';fl.frequency.value=3800;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.06*AMBK*crwK(),c.currentTime+1.5);sr.connect(fl).connect(g).connect(SND.out);sr.start();SND.amb={sr,g,fl}}catch(e){}};

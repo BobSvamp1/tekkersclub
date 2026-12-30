@@ -1,4 +1,4 @@
-/* ---------- scenes made in the studio (public/studio.js) ----------
+/* ---------- scenes made in the studio (public/studio/scenes.js) ----------
    A scene is men with paths and movements, cameras and effects on a time line, a pure function of time: `at`, `actAt`, `yawOf`, `evalCam`. SL is where in the game it can be shown.
    GAME holds those that belong to the game (the text after TKS1 from the studio, by slot). Someone who makes scenes can also try his own on his own device: they lie in his browser
    and go before the others. With neither, everything is as it always was */
