@@ -13,7 +13,8 @@ ACT.mctl=()=>{if(!M||!M.e2)return;const on=!M.ctl;M.el.classList.toggle('ctlon',
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);
  el.querySelectorAll('.pbt button').forEach(bt=>{
   bt.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();inDev(ev.pointerType==='mouse'?IN.dev:'touch');if(bt.dataset.c!=='a'||fcOn())bt.setPointerCapture(ev.pointerId);ctlDown(bt.dataset.c)});
-  const rel=()=>ctlUp(bt.dataset.c);
+  let at=null;if(bt.dataset.c==='c'){bt.addEventListener('pointerdown',ev=>{at=[ev.clientX,ev.clientY]});bt.addEventListener('pointermove',ev=>{const C=M&&M.ctl;if(at&&C&&C.mode==='att')skDrag(C,ev.clientX-at[0],ev.clientY-at[1],inNow())})}
+  const rel=()=>{if(at){at=null;if(M&&M.ctl)skDragEnd(M.ctl,inNow())}ctlUp(bt.dataset.c)};
   bt.addEventListener('pointerup',rel);/* the phone took the touch away (a call, the app switcher): not a shot */bt.addEventListener('pointercancel',()=>{const C=M&&M.ctl;if(C){if(C.hd)delete C.hd[bt.dataset.c];if(bt.dataset.c==='b')C.charge=null;if(bt.dataset.c==='c')C.skD=null}})});
  jz.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse')inDev('touch')});inDev(IN.dev);
  M.hud=null};
@@ -62,8 +63,20 @@ function fcDown(k){const C=M&&M.ctl;if(!C||ctlStale(C,k))return;const H=C.hd||(C
  else if(k==='c'){if(C.mode==='att')inDown('c',1);else if(!ball)P('b')}
  else{H[k]=1;if(!ball&&(k==='lb'&&C.lock==null||k==='rb'&&C.lock!=null))P('b')}}
 function fcUp(k){const C=M&&M.ctl;if(!C)return;if(C.hd)delete C.hd[k];if(k==='b'||k==='c')inUp(k)}
-/* the right stick: a flick is a feint to that side, two are a spin, back the way he came is a turn. Without the ball it changes player */
-function fcStick(x,y,now){const C=M.ctl,m=Math.hypot(x,y);if(m<.35){C.rsU=0;return}if(m<.65||C.rsU)return;C.rsU=1;if(C.mode==='att'){const v=camStick(x/m,y/m),j=Math.hypot(C.jx,C.jy);C.sk2=v;C.press=j>.3&&(v[0]*C.jx+v[1]*C.jy)/j<-.7?'c3':C.rsT&&now-C.rsT<330?'c2':'c';C.rsT=now}else if(C.mode==='def'&&C.lock==null)C.press='b'}
+/* the right stick: tricks, read from the way he faces (readStick in src/match/gameplay/Skills.mjs). Without the ball it changes player.
+   LB and RB held and the left stick pulled back is a drag back too. sx, sy: the stick on the screen */
+const skFace=C=>{const me=C.me,e=me&&me.e;if(!e)return 0;return me.look!=null?me.look:e2h(e.vx,e.vy)>.6?Math.atan2(e.vx,e.vy):e.lf?Math.atan2(e.lf[0],e.lf[1]):me.side?0:Math.PI};
+function skRead(C,sx,sy,now,held){const v=sx||sy?camStick(sx,sy):[0,0],S=C.rs||(C.rs={}),r=readStick(S,v[0],v[1],skFace(C),now/1000,held);if(r){C.press=`c:${r[0]}:${r[1]>0?'l':r[1]<0?'r':''}`}return r}
+function fcStick(x,y,now){const C=M.ctl,m=Math.hypot(x,y);
+ if(C.mode==='att'){const H=C.hd||{};C.rsU=m>.35?1:0;
+  if(H.lb&&H.rb){const j=Math.hypot(C.jx,C.jy);if(j>.5&&!C.lsB&&Math.abs(Math.atan2(Math.sin(Math.atan2(C.jx,C.jy)-skFace(C)),Math.cos(Math.atan2(C.jx,C.jy)-skFace(C))))>2){C.lsB=1;C.press='c:drag:'}}else C.lsB=0;
+  skRead(C,x,y,now,{lane:H.lb&&!H.rb,run:H.rt});return}
+ C.rs=null;if(m<.35){C.rsU=0;return}if(m<.65||C.rsU)return;C.rsU=1;if(C.mode==='def'&&C.lock==null)C.press='b'}
+/* on a phone the Skill button is the right stick as well: put the thumb on it and draw the trick */
+function skDrag(C,dx,dy,now){const m=Math.hypot(dx,dy),R=34;if(m>14)C.skD=null;const k=Math.min(1,m/R)/(m||1);C.rsD=[dx*k,dy*k];skRead(C,dx*k,dy*k,now,{})}
+/* a thumb that lies still, and a flick that waits for the next one: they are read with every picture */
+function skHold(now){const C=M&&M.ctl,S=C&&C.rs;if(!S||C.mode!=='att'||C.press||IN.dev==='gp'||!S.on&&!S.pend)return;if(S.on)skRead(C,...(C.rsK||C.rsD||[0,0]),inNow(),{});else skRead(C,0,0,inNow(),{})}
+function skDragEnd(C,now){C.rsD=null;if(C.rs&&C.rs.on)skRead(C,0,0,now,{})}
 function ctlFlags(){const C=M&&M.ctl;if(!C)return;if(!fcOn()){C.con=C.rsh=C.hlp=C.slw=C.gr=0;C.spr=null;return}const H=C.hd||{};C.con=H.a||H.lt?1:0;C.rsh=H.y?1:0;C.hlp=H.rb?1:0;C.slw=H.lt?1:0;C.gr=1;C.spr=IN.dev==='touch'||CTL.spr==='auto'?null:H.rt?1:0}
 /* does he run flat out: by himself with the stick right out, or while Sprint is held */
 const e2Rn=(C,m)=>C.slw?0:C.spr==null?m>.75?1:0:C.spr&&m>.3?1:0,e2Jg=(C,m)=>e2Rn(C,m)||C.spr!=null&&!C.slw&&m>.6?0:1;
@@ -79,7 +92,7 @@ function inDev(d){IN.dev=d;nuHints();document.querySelectorAll('.pxhint[data-h]'
 /* pause and carry on with the same button */
 function inPause(){if(!M||M.over)return;/* a sheet on top of it is closed first */if(shUp()){ACT.close();return}if(inPlay()){ACT.mpause();setTimeout(()=>{if(M&&M.paused&&!IN.nav)inNavStart()},420)}else if(M.paused&&M.pmode==='pause'&&M.el.querySelector('.htp')){inNavOff();ACT.htGo()}}
 const IN_DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},IN_BT={KeyJ:'a',KeyK:'b',KeyL:'c'};
-function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.raw=[x/m,y/m];[C.jx,C.jy]=camStick(x/m,y/m)}
+function inKeyStick(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.keys){if(IN.skk&&IN.skk.has(k))continue;const d=IN_DIR[k];if(d){x+=d[0];y+=d[1]}}x=Math.sign(x);y=Math.sign(y);const m=Math.hypot(x,y)||1;C.raw=[x/m,y/m];[C.jx,C.jy]=camStick(x/m,y/m)}
 /* the picture has been turned while the thumb was down */const e2StickAgain=()=>{const C=M.ctl;if(C&&C.raw&&(C.jx||C.jy))[C.jx,C.jy]=camStick(...C.raw)};
 const inType=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable=true]'));
 function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur();return}if(e.ctrlKey||e.metaKey||e.altKey||inType(e.target))return;const c=e.code;if(c==='KeyV'&&!e.repeat&&inPlay()&&M.cr){ACT.camMode();return}
@@ -87,6 +100,7 @@ function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur(
  if(c==='Escape'){if(e.repeat)return;if(M){if(shUp()||inPlay()||M.paused&&M.pmode==='pause'){e.preventDefault();inPause()}}else inBack();return}
  if(inPlay()){const mv=IN_DIR[c],b=ctlBt(c);if(!mv&&!b){if(c==='Space'||c==='Enter'){e.preventDefault();if(!e.repeat&&M.e2&&(M.e2.rep||M.shot))ACT.rskip()}return}
   e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(IN.dev!=='key')inDev('key');IN.keys.add(c);
+  if(mv&&skKeyOn()){(IN.skk||(IN.skk=new Set())).add(c);skKeys();return}
   if(mv)inKeyStick();else if(M.e2&&(M.e2.rep||M.shot)){if(b.length<2)ACT.rskip()}else ctlDown(b);return}
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')&&(c==='Space'||c==='Enter'||c==='KeyJ')){e.preventDefault();if(!e.repeat)ACT.rskip();return}
  if((c==='KeyQ'||c==='KeyE')&&!e.repeat&&tabStep(c==='KeyQ'?-1:1)){e.preventDefault();return}
@@ -94,8 +108,11 @@ function inKeyDown(e){if(e.code==='Escape'&&inType(e.target)&&!M){e.target.blur(
  if(IN.tap&&(c==='Enter'||c==='Space')){e.preventDefault();if(!e.repeat)IN.tap();return}
  if(c.startsWith('Arrow')){const d=IN_DIR[c];if(d[1]&&!inList().length&&inScroll(d[1]*90)){e.preventDefault();return}if(inNavMove(d[0],d[1]))e.preventDefault()}
  else if(c==='Enter'&&IN.nav&&IN.nav.isConnected&&document.activeElement!==IN.nav){e.preventDefault();if(!e.repeat)IN.nav.click()}}
-function inKeyUp(e){const c=e.code;if(!IN.keys.delete(c))return;if(IN_DIR[c])inKeyStick();else ctlUp(ctlBt(c))}
-function inRelease(){IN.keys.clear();if(M&&M.ctl){M.ctl.jx=M.ctl.jy=0;M.ctl.charge=null;M.ctl.skD=null;M.ctl.hd=null}}
+function inKeyUp(e){const c=e.code;if(!IN.keys.delete(c))return;if(IN.skk&&IN.skk.delete(c)){skKeys();return}if(ctlBt(c)==='c'&&IN.skk&&IN.skk.size){IN.skk.clear();skKeys();inKeyStick()}if(IN_DIR[c])inKeyStick();else ctlUp(ctlBt(c))}
+/* with Skill held down the direction keys draw the trick, as the right stick does: he goes on the way he ran */
+const skKeyOn=()=>{const C=M&&M.ctl;return!!(C&&C.mode==='att'&&[...IN.keys].some(k=>ctlBt(k)==='c'))};
+function skKeys(){const C=M&&M.ctl;if(!C)return;let x=0,y=0;for(const k of IN.skk){const d=IN_DIR[k];x+=d[0];y+=d[1]}C.skD=null;C.rsK=x||y?[x/Math.hypot(x,y),y/Math.hypot(x,y)]:null;skRead(C,...(C.rsK||[0,0]),inNow(),{})}
+function inRelease(){IN.keys.clear();if(IN.skk)IN.skk.clear();if(M&&M.ctl){M.ctl.jx=M.ctl.jy=0;M.ctl.charge=null;M.ctl.skD=null;M.ctl.hd=null}}
 /* menus without a mouse: move a frame between the things you can press, nearest in that direction */
 const inSeen=el=>{const r=el.getBoundingClientRect();if(r.width<8||r.height<8||el.disabled)return null;const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return null;const t=document.elementFromPoint(x,y);return t&&(t===el||el.contains(t))?{el,x,y,r}:null};
 const inList=()=>[...document.querySelectorAll('button,a[href],input,[data-a]')].filter(e=>!e.matches('.stage,.joyz')).map(inSeen).filter(Boolean);
@@ -125,6 +142,7 @@ function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];i
  if(IN.dev!=='gp')return;if(hit(9)){inPause();return}if(hit(8)&&inPlay()&&M.cr){ACT.camMode();return}
  if(inPlay()){const C=M.ctl;C.raw=[x,y];[C.jx,C.jy]=camStick(x,y);if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
   if(fcOn()){FC_PAD.forEach((k,i)=>{if(hit(i))fcDown(k);if(off(i))fcUp(k)});fcStick(g.axes[2]||0,g.axes[3]||0,now);return}
+  if(C.mode==='att')skRead(C,g.axes[2]||0,g.axes[3]||0,now,{});
   if(hit(0))inDown('a');if(hit(1))inDown('b');if(off(1))inUp('b');if(hit(2)||hit(3))inDown('c');if(off(2)||off(3))inUp('c');if((hit(4)||hit(5))&&C.mode==='def')inDown('b');return}
  if(M&&!M.paused&&!M.over&&!M.el.querySelector('.htp')){if(hit(0)||hit(1))ACT.rskip();return}
  const dt=Math.min(50,now-(IN.padT||now));IN.padT=now;

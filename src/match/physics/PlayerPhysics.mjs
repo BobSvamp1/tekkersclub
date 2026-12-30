@@ -11,7 +11,7 @@ export function steerVelocity(vx,vy,wx,wy,L,dt){
 export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,tune=gameplayDefaults()){
  const T=tune.move,B=tune.body,balanceGain=1-Math.exp(-dt*12);
  for(const p of players){if(p.gone)continue;const e=p.e,a=api.attributes(p);
-  p.tap=0;p.look=null;
+  p.tap=0;p.look=null;p.dip=0;
   e.resistance=B.balance+matchClamp(a.phy,0,100)*B.balancePhy;
   e.loadX??=0;e.loadY??=0;
   if(p!==E.own&&e.skill){
@@ -37,6 +37,8 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,t
   if(!locked&&E.kick?.by===p&&E.kick.stride&&!E.kick.wt&&!E.dead&&!E.rsK){
    wx=E.kick.stride[0];wy=E.kick.stride[1];
   }
+  /* in the middle of a trick his feet do as the trick says */if(!locked&&p===E.own&&e.skill&&e.skill.wish){wx=e.skill.wish[0];wy=e.skill.wish[1]}
+  else if(p===E.own&&e.push>E.t&&e.cap){const w=matchLength(wx,wy);if(w>e.cap){wx*=e.cap/w;wy*=e.cap/w}}
   const prevX=e.vx,prevZ=e.vy;
   if(locked){const k=Math.exp(-dt*(kn?1.35:p.pose==='dive'?1.2:p.pose==='stagger'?1.5:3));e.vx*=k;e.vy*=k}
   else{let ax=wx-e.vx,ay=wy-e.vy;const am=matchLength(ax,ay);
@@ -47,8 +49,8 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,t
     const v=matchLength(e.vx,e.vy),top=(T.base+a.pac/100*T.pace)*speedScale,q=Math.min(1,v/top),hu=api.human(p),own=p===E.own,light=1-(a.phy-70)*T.weight;
     const up=(acc*T.push)*light*(1-T.fall*Math.pow(q,T.fallCurve)),dn=acc*T.brake*light,sd=acc*light*(T.turn-T.turnSpeed*q)*(own?T.turnBall+a.dri/100*T.turnBallDri:T.turnOff+a.dri/100*T.turnOffDri);
      let lag=1;if(e.late>E.t){lag=hu?.6:.3;ax*=lag;ay*=lag}
-    if(own){/* what he wants and what he can: his boots plan the next touch by it */(e.want||(e.want=[0,0]))[0]=wx;e.want[1]=wy;const L=e.lim||(e.lim=[0,0,0]);L[0]=up;L[1]=dn;L[2]=sd}
-    const n=steerVelocity(e.vx,e.vy,e.vx+ax,e.vy+ay,[v<.6?up*lag:up,dn,sd],dt);ax=n[0]-e.vx;ay=n[1]-e.vy}
+    if(own){/* what he wants and what he can: his boots plan the next touch by it */(e.want||(e.want=[0,0]))[0]=wx;e.want[1]=wy;const L=e.lim||(e.lim=[0,0,0]);const z=e.push>E.t||e.skill&&e.skill.wish?1.35:1;L[0]=up*z;L[1]=dn*z;L[2]=sd*z}
+    const n=steerVelocity(e.vx,e.vy,e.vx+ax,e.vy+ay,own?[v<.6?e.lim[0]*lag:e.lim[0],e.lim[1],e.lim[2]]:[v<.6?up*lag:up,dn,sd],dt);ax=n[0]-e.vx;ay=n[1]-e.vy}
    e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);

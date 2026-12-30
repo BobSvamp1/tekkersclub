@@ -39,8 +39,8 @@ test('in a whole match the boots are on the ball too, whoever has it, and the st
 });
 test('a friend and the replay get the same boot in the same place',()=>{
  const r=JSON.parse(run(`(()=>{window.setup(5,76,76);const E=M.e2,p=pl(0,7);E.dead=E.kick=E.pass=null;M.ctl={...window.pad(),me:p,jx:0,jy:-1};Object.assign(p.e,{x:34,y:60,vx:0,vy:-5});E.own=p;Object.assign(E.ball,{x:34,y:59.5,z:0,vx:0,vy:-5,vz:0});for(const q of M.pl)if(q!==p){q.e.x=2;q.e.cd=q.e.tk=9}
-  LV={seq:0,ev:[]};let a=null,own=null;for(let i=0;i<80;i++){for(const q of M.pl)if(q!==p){q.e.x=2;q.e.cd=q.e.tk=9}e2Tick(13.7,i*13.7);const f=lvSnap(E).p[M.pl.indexOf(p)];if(Math.abs(p.tap)>.9&&i>30){a=f[7];own=[p.tap,p.surf,p.tcx,p.tcy,p.tcn,p.tcs,p.look];break}}LV=null;M.ctl=null;return JSON.stringify({a,own})})()`));
- assert.equal(r.a.length,7);r.a.forEach((v,i)=>assert.ok(Math.abs(v-r.own[i])<.006,JSON.stringify(r)));
+  LV={seq:0,ev:[]};let a=null,own=null;for(let i=0;i<80;i++){for(const q of M.pl)if(q!==p){q.e.x=2;q.e.cd=q.e.tk=9}e2Tick(13.7,i*13.7);const f=lvSnap(E).p[M.pl.indexOf(p)];if(Math.abs(p.tap)>.9&&i>30){a=f[7];own=[p.tap,p.surf,p.tcx,p.tcy,p.tcn,p.tcs,p.look,p.dip||0];break}}LV=null;M.ctl=null;return JSON.stringify({a,own})})()`));
+ assert.equal(r.a.length,8);r.a.forEach((v,i)=>assert.ok(Math.abs(v-r.own[i])<.006,JSON.stringify(r)));
 });
 /* hip, knee and ankle against what a body can do (public/studio/gameplay/anatomy.js). A leg that is drawn to the ball but looks broken is worse than a boot that just misses it */
 test('no leg looks broken: hips, knees and ankles stay within what they can do, and the shins keep apart',()=>{

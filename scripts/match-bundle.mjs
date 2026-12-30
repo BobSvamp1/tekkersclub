@@ -5,7 +5,7 @@ const modules=[
  'core/Math','core/Tuning','core/FixedStep','core/MatchState','core/MatchEngine',
  'animation/Locomotion','animation/FootIK','physics/PlayerPhysics',
  'physics/ContactSolver','physics/BallPhysics','ai/Positioning','ai/SpaceMap',
- 'gameplay/Strike','gameplay/Dribbling',
+ 'gameplay/Strike','gameplay/Dribbling','gameplay/Skills',
  'integration/BroadcastCamera','integration/RendererAdapter','integration/InputAdapter','integration/CareerAdapter'
 ];
 const names=new Set(),parts=[];

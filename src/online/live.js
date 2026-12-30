@@ -77,14 +77,14 @@ const r2=v=>Math.round(v*100)/100;
 function lvEv(...a){if(M&&M.on==='host'&&LV)LV.ev.push(a)}
 const LV_AIR=new Set(['lunge','slide','header','nod','chest','thigh','bicycle','kick']);
 function lvSnap(E){const D=E.dead,C=M.ctl2,ix=p=>p?M.pl.indexOf(p):-1,b=E.ball;
- const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),p.look!=null?[r2(p.tap||0),p.surf||0,r2(p.tcx||0),r2(p.tcy||0),r2(p.tcn||0),p.tcs||0,r2(p.look)]:r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0,r2(p.kickTo.vol||0)]);/* a ball out of the air: where it meets him */if(p.air&&LV_AIR.has(p.pose)){if(a.length<15)a.push(0);a.push([r2(p.air[0]),r2(p.air[1]),r2(p.air[2]),r2(p.ay||0),Math.round(p.hc||0)])}}return a});
+ const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),p.look!=null?[r2(p.tap||0),p.surf||0,r2(p.tcx||0),r2(p.tcy||0),r2(p.tcn||0),r2(p.tcs||0),r2(p.look),r2(p.dip||0)]:r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0,r2(p.kickTo.vol||0)]);/* a ball out of the air: where it meets him */if(p.air&&LV_AIR.has(p.pose)){if(a.length<15)a.push(0);a.push([r2(p.air[0]),r2(p.air[1]),r2(p.air[2]),r2(p.ay||0),Math.round(p.hc||0)])}}return a});
  return{t:'f',n:++LV.seq,h:Math.round(performance.now()),p,b:[r2(b.x),r2(b.y),r2(b.z),r2(b.vx),r2(b.vy)],r:M.ref&&M.ref.e?[r2(M.ref.e.x),r2(M.ref.e.y),r2(M.ref.e.vx),r2(M.ref.e.vy)]:0,o:ix(E.own),l:E.lts,g:M.g,m:M.clkT||'',mn:M.min,q:LV.cut||0,
   d:D?[D.k,D.s==null?0:D.s,ix(D.taker),D.t>=(D.wait||0)?1:0,r2(D.x||0),r2(D.y||0),D.gkh?1:0]:0,
   c:C?[ix(C.me),C.mode,ix(C.tgp),C.tgo?1:0,E.t<(C.skT||0)?1:0]:0}}
-function lvHostSend(){const L=LV;if(!L||!M||M.on!=='host'||!M.e2||M.paused||!L.peer||L.ws&&L.ws.bufferedAmount>60000)return;const f=lvSnap(M.e2);if(M.ctl2&&M.ctl2.msg){L.ev.push(['spin']);M.ctl2.msg=0}if(L.ev.length){f.e=L.ev.splice(0,30)}lvSend(f)}
+function lvHostSend(){const L=LV;if(!L||!M||M.on!=='host'||!M.e2||M.paused||!L.peer||L.ws&&L.ws.bufferedAmount>60000)return;const f=lvSnap(M.e2);if(M.ctl2&&M.ctl2.msg){L.ev.push(['spin',M.ctl2.msg]);M.ctl2.msg=0}if(L.ev.length){f.e=L.ev.splice(0,30)}lvSend(f)}
 function lvInput(m){const C=M.ctl2,n=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0;let x=-n(m.x),y=-n(m.y);const k=Math.hypot(x,y);if(k>1){x/=k;y/=k}C.jx=x;C.jy=y;const f=Number.isInteger(m.f)?m.f:0;C.con=f&1;C.rsh=f&2;C.hlp=f&4;C.slw=f&8;C.spr=f&16?f&32?1:0:null;C.gr=f&64;
  if(m.c){if(C.charge==null)C.charge=performance.now()}else C.charge=null;
- if(typeof m.p==='string'&&['a','b','c','c2','c3','s','l','t','tl'].includes(m.p)){if(m.p==='b'){C.pw=Number.isFinite(m.w)?Math.max(.3,Math.min(1,m.w)):.6;C.charge=null}C.press=m.p}}
+ if(typeof m.p==='string'&&(['a','b','c','c2','c3','s','l','t','tl'].includes(m.p)||/^c:[a-z]{3,5}:[lr]?$/.test(m.p))){if(m.p==='b'){C.pw=Number.isFinite(m.w)?Math.max(.3,Math.min(1,m.w)):.6;C.charge=null}C.press=m.p}}
 /* --- guest: show it, turned round --- */
 function lvFrame(m){const L=LV,now=performance.now();if(!Array.isArray(m.p)||m.p.length!==M.pl.length)return;if(m.n<=(L.ln||0))return;L.ln=m.n;const off=now-m.h;/* follow the quickest frames, forget slowly in case the clocks drift */L.off=L.off==null||off<L.off?off:L.off+Math.min(.25,(off-L.off)*.02);L.fat=now;L.buf.push(m);if(L.buf.length>40)L.buf.shift();
  if(m.e)for(const a of m.e)L.ev.push([m.h,a])}
@@ -95,7 +95,7 @@ function lvEvent(a){const E=M.e2;switch(a[0]){
  case'g':celebrate(a[1]?0:1,String(a[2]||'').slice(0,24),a[3]>=0&&a[3]<22?M.pl[(a[3]+11)%22]:null);sbGoal(a[1]?0:1);M.goalT=performance.now();break;
  case's':if(['kick','whistle','roar','ooh','net','post','tackle','glove','bounce','body'].includes(a[1]))SFX[a[1]](Number(a[2])||1);break;
  case'n':M.net={s:a[1]?0:1,power:+a[2]||.5,x:1-(+a[3]||.5),height:+a[4]||.5,hit:true,t:0};break;
- case'spin':{const p=M.ctl&&M.ctl.me;if(p)p.tag={t:'Spin needs '+SPIN_DRI+' DRI',c:'#ff7b7b',life:1100,mv:1};break}
+ case'spin':{const p=M.ctl&&M.ctl.me;if(p)p.tag={t:skillMove(a[1])?skillMove(a[1]).name+' needs '+STAR(skillMove(a[1]).star):'Not one of his tricks',c:'#ff7b7b',life:1100,mv:1};break}
  case'tag':{const p=M.pl[(a[1]+11)%22];if(p&&typeof a[2]==='string')p.tag={t:a[2].slice(0,24),c:a[3]?'#ffd24a':'#7fd3ff',life:1200,mv:1};break}}}
 function lvGuest(dt,now){const L=LV,E=M.e2;if(!L||!E)return;lvPadStep(now);
  if(!L.buf.length){if(L.fat&&now-L.fat>1800&&!M.over&&!L.ended)lvHold(`Waiting for ${L.with}`);return}
@@ -104,7 +104,7 @@ function lvGuest(dt,now){const L=LV,E=M.e2;if(!L||!E)return;lvPadStep(now);
  const f=B[0],n=B[1]&&B[1].q===f.q?B[1]:f,gap=n.h-f.h,cut=L.cq!==f.q;if(cut){L.cq=f.q;if(L.cq&&M.cam){M.cutT=now;M.corV=null;M.cam.x=68-f.b[0];M.cam.y=105-f.b[1]}}
  const u=gap>0?clamp((T-f.h)/gap,0,1):0,mix=(a,b)=>a+(b-a)*u,ex=gap>0?0:clamp((T-f.h)/1000,0,.12);/* no newer picture yet: carry on the way they were going, briefly */
  M.pl.forEach((p,i)=>{const j=(i+11)%22,a=f.p[j],c=n.p[j]||a,e=p.e;if(!a){p.gone=1;return}p.gone=0;const jump=Math.hypot(c[0]-a[0],c[1]-a[1])>250,m=(k,s=1)=>jump?a[k]*s:mix(a[k],c[k])*s;
-  e.vx=-m(2)/50;e.vy=-m(3)/50;e.x=68-m(0)/100+e.vx*ex;e.y=105-m(1)/100+e.vy*ex;const wrap=c[4]<a[4]-3;p.ph=wrap?a[4]:mix(a[4],c[4]);p.drive=mix(a[5],c[5]);p.cut=mix(a[6],c[6]);{const T=a[7];if(Array.isArray(T)){[p.tap,p.surf]=T;p.tcx=-T[2];p.tcy=-T[3];p.tcn=T[4]+Math.PI;p.tcs=T[5];p.look=T[6]+Math.PI}else{p.tap=T;p.look=null}}p.bumpX=-m(8);p.bumpY=-m(9);
+  e.vx=-m(2)/50;e.vy=-m(3)/50;e.x=68-m(0)/100+e.vx*ex;e.y=105-m(1)/100+e.vy*ex;const wrap=c[4]<a[4]-3;p.ph=wrap?a[4]:mix(a[4],c[4]);p.drive=mix(a[5],c[5]);p.cut=mix(a[6],c[6]);{const T=a[7];if(Array.isArray(T)){[p.tap,p.surf]=T;p.tcx=-T[2];p.tcy=-T[3];p.tcn=T[4]+Math.PI;p.tcs=T[5];p.look=T[6]+Math.PI;p.dip=T[7]||0}else{p.tap=T;p.look=null;p.dip=0}}p.bumpX=-m(8);p.bumpY=-m(9);
   if(a[10]){p.pose=a[10];p.pt=c[10]===a[10]&&c[11]>=a[11]?mix(a[11],c[11]):a[11]+ex*1000;p.pd=a[12];p.dd=LV_FLIP.has(a[10])?-a[13]:a[13];p.kickTo=a[14]?{x:1-a[14][0],y:1-a[14][1],style:a[14][2],hit:a[14][3],vol:a[14][4]||0}:null;{const v=a[15];if(Array.isArray(v)){p.air=[-v[0],-v[1],v[2]];p.ay=v[3]+Math.PI;p.hc=v[4]}else p.air=null}}else p.pose=null;
   if(p.tag){p.tag.life-=dt;if(p.tag.life<=0)p.tag=null}});
  const b=E.ball,far=Math.hypot(n.b[0]-f.b[0],n.b[1]-f.b[1])>3.5,mb=k=>far?f.b[k]:mix(f.b[k],n.b[k]);b.vx=-mb(3);b.vy=-mb(4);b.x=68-mb(0)+b.vx*ex;b.y=105-mb(1)+b.vy*ex;b.z=Math.max(0,mb(2));

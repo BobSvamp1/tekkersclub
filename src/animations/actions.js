@@ -58,7 +58,8 @@ function g3BallFoot(p,J,b){
  const f=Math.sign(tap),w=Math.min(1,Math.abs(tap)),PS=G3C.PS,n=p.tcn||0,sf=p.surf||2,wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),r=wr(n-J.yaw),x=p.x*68+p.tcx,z=p.y*105+p.tcy;
  /* turned out as far as a hip goes, turned in much less */const out=a=>clamp(a*f,-.55,1.05)*f;
  let yaw,rad=G3BOOT.side,y=.055*PS,pitch=0,fore=G3BOOT.fore*PS,X,Z;
- if(sf===3){/* the sole on top of it: the boot lies over the ball, toes up */yaw=out(clamp(r*f>0?.25:-.1,-.3,.5)*f);const a=J.yaw+yaw;y=2*G3C.BR+.050*PS+(1-w)*.05;pitch=-.16;X=x-Math.sin(a)*fore*.75;Z=z-Math.cos(a)*fore*.75}
+ if(sf===4){/* through the air, on a way of its own */yaw=out(wr(n-J.yaw)+f*.12);const a=J.yaw+yaw,h=p.tcs||0;y=.055*PS+h*PS;pitch=h>.08?.10:-.02;X=x-Math.sin(a)*fore*.4;Z=z-Math.cos(a)*fore*.4}
+ else if(sf===3){/* the sole on top of it: the boot lies over the ball, toes up */yaw=out(clamp(r*f>0?.25:-.1,-.3,.5)*f);const a=J.yaw+yaw;y=2*G3C.BR+.050*PS+(1-w)*.05;pitch=-.16;X=x-Math.sin(a)*fore*.75;Z=z-Math.cos(a)*fore*.75}
  else{
   yaw=sf===2?out(r-f*.12):sf===1?out(r+f*1.25):out(r-f*.95);if(sf===2){rad=G3BOOT.tip;pitch=.20}
   const a=J.yaw+yaw,d=G3C.BR+rad*PS+/* it comes to the ball from behind, never through it */(p.tcs>0?.10*(1-w):0);

@@ -77,9 +77,11 @@ const e2AimSee=C=>{if(e2h(C.jx,C.jy)>.22)C.aj={x:C.jx,y:C.jy,t:inNow()}};
 /* the time from the decision to the strike: a short pass is a flick of the ankle, a long one or a shot needs the leg drawn back. Quicker with a man on him */
 function e2Wind(o,c){const W=GP.pass,t=c.k==='shot'?GP.shot.wind:c.k==='clear'?.15:c.cross||c.mode==='l'?W.windLoft:c.mode==='t'||(c.d||0)>15?W.windLong:W.wind;return t-(e2Press(o)>.7?W.windHurry:0)}
 function e2Act(E,o,c){const e=o.e;e.cd=(GP.ai.think+Math.random()*GP.ai.thinkAdd)*(1-.4*e2Hard(o.side));
- if(c.k==='skill'){const a=e2At(o),pool=[['body',0],['step',60],['drag',68],['cro',70],['roul',76],['elas',82],['nut',80],['rain',87]].filter(([k,m])=>a.dri>=m),k=c.mv||pool[Math.floor(Math.random()*pool.length)][0],ok=null;
-  const heading=Math.atan2(34-e.x,e2gy(o.side)-e.y);
-  e.skill={k,t:E.t,D:c.D,ok,ps:c.ps,side:Math.random()<.5?-1:1,fx:Math.sin(heading),fy:Math.cos(heading)};e.skT=E.t;e.cd=.6;setPose(o,k==='step'?'stepover':k==='roul'?'spin':k==='body'||k==='drag'?k:'skill',k==='roul'?820:600,e.skill.side);if(o.side===0||Math.random()<.5)tagP(o,SKN[k],1);e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;return}
+ if(c.k==='skill'){const st=e2Stars(o),pool=['body','step','roll','step','cro','roul','stop','elas'].filter(k=>skillMove(k).star<=st),k=c.mv||pool[Math.floor(Math.random()*pool.length)],face=e.look!=null&&E.t-(e.lookT??-9)<.1?e.look:e2h(e.vx,e.vy)>.6?Math.atan2(e.vx,e.vy):e.lf?Math.atan2(e.lf[0],e.lf[1]):Math.atan2(34-e.x,e2gy(o.side)-e.y);
+  /* sw: the clock of the match, for as long as he waits for the ball to come to his boot */
+  e.skill={k,t:E.t,t0:E.t,wait:1,D:c.D,ok:null,ps:c.ps,side:c.sd||(Math.random()<.5?-1:1),h0:face,v0:e2h(e.vx,e.vy),exit:0,fx:Math.sin(face),fy:Math.cos(face)};e.skT=E.t;e.cd=.6;
+  /* the computer goes for the goal, on the side he has picked */if(!e2Hu(o)){const g=Math.atan2(34-e.x,e2gy(o.side)-e.y);e.skill.ang=skillExit(k,e.skill.side,skillMove(k).ang>=90?null:Math.atan2(Math.sin(g+e.skill.side*.75-face),Math.cos(g+e.skill.side*.75-face)))}
+  if(o.side===0||Math.random()<.5)tagP(o,skillMove(k).name,1);e.run=0;e.jog=1;return}
  if(c.k==='drib'){e.dd=[c.ux,c.uy];e.tx=e.x+c.ux*7;e.ty=e.y+c.uy*7;e.run=e2Press(o)<.4&&c.u>.05?1:0;e.jog=0;return}
  if(c.k==='hold'){const s=o.side,dir=e2dir(s);let bx=0,by=0;for(const r of e2Team(1-s)){const d=e2h(r.e.x-e.x,r.e.y-e.y);if(d<6){bx-=(r.e.x-e.x)/d;by-=(r.e.y-e.y)/d}}const l=e2h(bx,by);e.dd=l?[bx/l,by/l]:[0,dir];e.tx=e.x+e.dd[0]*3;e.ty=e.y+e.dd[1]*3;e.run=0;e.jog=1;e.cd=.22;return}
  const k={by:o,t:c.punt?.44:c.throw&&!o.slot?.40:e2Wind(o,c),...c};if(c.cross)k.cross=1;if(c.k==='shot'){const gk=e2GK(1-o.side),side=gk&&gk.e.x>34?-1:1,sd=c.aim!=null&&Math.abs(c.aim)>.3?Math.sign(c.aim):side;if(c.aim!=null||c.pen||!gk){k.tx=34+sd*(E2C.GW-.5-Math.random()*1.0);k.tz=.25+Math.random()*Math.random()*1.9}else{const q=e2Corner(E,o,gk);k.tx=q[0];k.tz=q[1]}k.ty=e2gy(o.side);if(c.aim!=null&&!c.pen){const X=e2ShotAim(o.side,E.ball.x,E.ball.y,c.aim,c.aimY||0);k.tx=X!=null?X:34+side*2.2;/* no direction at all: the open side */k.aimed=1}if(c.pw!=null&&!c.pen)k.tz=e2ShotZ(c.pw)+Math.random()*.25}
@@ -92,17 +94,17 @@ function e2Act(E,o,c){const e=o.e;e.cd=(GP.ai.think+Math.random()*GP.ai.thinkAdd
  o.kickTo={x:(k.tx??e.x)/68,y:(k.ty??e.y)/105,style,hit:(Math.ceil(k.t*60)-1)*1000/60};if(c.pw!=null)o.kickTo.pw=c.pw;{const cu=o.slot&&custOf(o.id);if(cu&&(cu.ft==='L'||cu.ft==='R'))o.kickTo.ft=kd}
  setPose(o,o.slot===0&&c.throw?'throw':o.slot===0&&c.punt?'punt':'kick',o.slot===0?(c.punt?1000:c.throw?880:420):Math.round(o.kickTo.hit+205),kd)}
 const e2GK=s=>M.pl.find(p=>p.side===s&&p.slot===0&&!p.gone);
-/* how long a trick keeps the ball: a full turn needs longer than a feint, or nobody sees it */
-const skTime=k=>k.k==='roul'?.64:.42;
+/* how many stars he has for tricks: his dribbling, and one more for a Technical player */
+const e2Stars=o=>skillStars(matchCard(o).st[3],hasPS(P[o.id],'tech'));
 /* Does he fall for it? He does when he has his weight the wrong way: when he comes in fast, when he is already moving to the other side, when the trick is done at the right
    distance, not on top of him and not three metres off. How good the two are moves the line (ps, from their skills), it does not draw lots */
 function e2SkillFool(E,o,k){const D=k.D;if(!D)return 1;const dx=o.e.x-D.e.x,dy=o.e.y-D.e.y,d=e2h(dx,dy)||1,cl=(D.e.vx*dx+D.e.vy*dy)/d,lat=(D.e.vx*dy-D.e.vy*dx)/d*(k.side||1);
  return k.ps-.5+e2cl(.055*(cl-1.2),-.12,.24)+e2cl(lat*.05,-.12,.15)-.28*Math.max(0,Math.abs(d-1.35)-.55)+(D.pose==='wobble'?.12:0)+e2rn()*.03}
-function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(E.t-k.t<skTime(k))return;e.skill=null;if(k.ok==null){k.fool=e2SkillFool(E,o,k);k.ok=k.fool>0}
- if(k.hu&&k.ok&&E.own===o)e2SkillOut(E,o,k);
+function e2SkillRes(E,o){const e=o.e,k=e.skill,D=k.D;if(k.wait||E.t-k.t<skillLength(k.k)-.009)return;e.skill=null;if(k.ok==null){k.fool=e2SkillFool(E,o,k);k.ok=k.fool>0}
+ if(E.own===o)e2SkillOut(E,o,k);
  // The challenge may already have been settled during the feint.
  if(!D||D.gone||e2Committed(D)||E.own!==o)return;
- const s=o.side,dir=e2dir(s),g=Math.atan2(34-e.x,(e2gy(s)-e.y)),side=k.side;
+ const s=o.side,dir=e2dir(s),side=k.side;
  if(k.ok){/* past him: wrong-footed defender, burst away at an angle */const hu=k.hu;D.e.beat=hu?{tap:.8,spin:1.25,turn:.7}[hu]:1.3;D.e.tk=hu?D.e.beat:1.1;const falls=hu!=='turn'&&k.fool>(hu==='spin'?.30:.38)&&e2h(D.e.vx,D.e.vy)>2.5;setPose(D,falls?'fall':'stagger',falls?1050:480,-side);rt(M,s,o.slot,.08);if(hu)return;
-  const an=g+side*.75,ux=Math.sin(an),uy=Math.cos(an);e.dd=[ux,uy];e.tx=e.x+ux*8;e.ty=e.y+uy*8;e.run=1;e.jog=0;e.cd=.45;const b=E.ball;b.vx=ux*(e2h(e.vx,e.vy)+3.2);b.vy=uy*(e2h(e.vx,e.vy)+3.2);if(Math.random()<.3)feed(M,`${nm(M,s,o.slot)} ${pick(['leaves his man on the floor','dances past','skins','turns inside out'])} ${nm(M,D.side,D.slot)}.`,'fl')}
+  e.cd=.45;if(Math.random()<.3)feed(M,`${nm(M,s,o.slot)} ${pick(['leaves his man on the floor','dances past','skins','turns inside out'])} ${nm(M,D.side,D.slot)}.`,'fl')}
  else{/* he has read it: he goes in, and what his boot meets decides */rt(M,s,o.slot,-.03);if(!e2Mine(D)&&!(E.tks&&E.tks.length))e2TkStart(E,D,'lunge')}}

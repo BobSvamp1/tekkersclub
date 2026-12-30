@@ -26,7 +26,7 @@ function e2Replay(E,dt){const R2=E.rep,q=R2.pass?R2.tt<R2.ks-120?.62:R2.tt<R2.g+
   p.bumpX=mix(q[13]||0,r[13]||0);p.bumpY=mix(q[14]||0,r[14]||0);
   const T=q[17],V=r[17],one=T&&V&&T[0]===V[0]&&(q[12]||0)*(r[12]||0)>=0;
   p.tap=f.c===n.c&&(one||!T)?mix(q[12]||0,r[12]||0):(q[12]||0);
-  p.look=T?T[5]:null;p.surf=T?T[0]:0;p.tcn=T?T[3]:0;p.tcs=T?T[4]:0;p.tcx=T?one&&T[1]!=null&&V[1]!=null?mix(T[1],V[1]):T[1]:null;p.tcy=T?one&&T[2]!=null&&V[2]!=null?mix(T[2],V[2]):T[2]:null;
+  p.look=T?T[5]:null;p.dip=T?T[6]||0:0;p.surf=T?T[0]:0;p.tcn=T?T[3]:0;p.tcs=T?T[4]:0;p.tcx=T?one&&T[1]!=null&&V[1]!=null?mix(T[1],V[1]):T[1]:null;p.tcy=T?one&&T[2]!=null&&V[2]!=null?mix(T[2],V[2]):T[2]:null;
  });tickFx(dt*.5);
  // Replay the recorded impact clock, including slow motion and skipped frames.
  M.net=f.net!=null&&E.gnet?.hit?{...E.gnet,t:n.net==null?f.net:mix(f.net,n.net)}:null;

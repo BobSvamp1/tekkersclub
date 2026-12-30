@@ -202,6 +202,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  if(live&&!pose&&!p.walk&&!p._hb&&!gk)g3Balance(J,p,sp,s,st.mode);else st.kneeLoad=0;
  /* off balance: his arms go out, he tips over to one side and back again and catches himself with his feet, still running */
  if(wob){const k=Math.sin(Math.PI*Math.min(1,u*1.12)),w=Math.sin(u*7.5)*(1-u);J.roll-=dd*(.34*k*(1-u)+.10*w);J.lean+=.30*k;J.tw+=dd*.26*w;J.drop+=.10*k;J.abL=Math.max(J.abL,(dd>0?.95:.55)*k);J.abR=Math.max(J.abR,(dd>0?.55:.95)*k);J.al=J.al*(1-k)+(-.35+.75*w)*k;J.ar=J.ar*(1-k)+(-.35-.75*w)*k;J.el=J.er=J.el*(1-k)+.45*k;J.tuckL=J.tuckR=0}
+ /* a feint: the shoulder goes down on the side he pretends to go (Skills.mjs) */if(p.dip&&p.look!=null&&!pose){J.roll+=.40*p.dip;J.tw-=.38*p.dip;J.hy=(J.hy||0)-.18*p.dip;J.ab+=.22*Math.abs(p.dip);J.drop=Math.max(J.drop||0,.05*Math.abs(p.dip))}
  if(live&&p===M.carrier&&!gk&&!p.walk)g3Carry(p,J,u,dd,b);
  if(live&&!p.walk&&!p._hb&&(!pose||pose==='lunge'||pose==='barge'||pose==='stagger')){
   g3Contact(p,J);
