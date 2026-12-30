@@ -28,7 +28,7 @@ function h3Sync(){if(!H3||!HQ)return;const d=HQ.d,m=H3.m,g=m.g3,pt=hqSub()==='co
 const all0=k=>H3&&k!==H3.key;
 /* build the stands again and give the old ones back to the graphics card */
 function h3Scene(g){const gl=g.gl,old=g.res;g.res=[];const kinds=['Texture','Buffer','VertexArray'];for(const k of kinds)gl['create'+k]=function(){const o=Object.getPrototypeOf(gl)['create'+k].call(gl);g.res.push([k,o]);return o};
- const T=['tGround','tDet'].map(k=>g[k]);try{g3Scene(g)}finally{for(const k of kinds)delete gl['create'+k]}
+ const T=['tGround','tDet','tNrm'].map(k=>g[k]);try{g3Scene(g)}finally{for(const k of kinds)delete gl['create'+k]}
  for(const t of T)gl.deleteTexture(t);if(old)for(const[k,o]of old)gl['delete'+k](o)}
 /* where the camera stands for each thing you can edit: eye, target, lens */
 function h3Cam(asp){const t=HQ.tab,q=hqSub(),w=asp<1.500;

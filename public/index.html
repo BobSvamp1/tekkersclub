@@ -3134,7 +3134,7 @@ function h3Sync(){if(!H3||!HQ)return;const d=HQ.d,m=H3.m,g=m.g3,pt=hqSub()==='co
 const all0=k=>H3&&k!==H3.key;
 /* build the stands again and give the old ones back to the graphics card */
 function h3Scene(g){const gl=g.gl,old=g.res;g.res=[];const kinds=['Texture','Buffer','VertexArray'];for(const k of kinds)gl['create'+k]=function(){const o=Object.getPrototypeOf(gl)['create'+k].call(gl);g.res.push([k,o]);return o};
- const T=['tGround','tDet'].map(k=>g[k]);try{g3Scene(g)}finally{for(const k of kinds)delete gl['create'+k]}
+ const T=['tGround','tDet','tNrm'].map(k=>g[k]);try{g3Scene(g)}finally{for(const k of kinds)delete gl['create'+k]}
  for(const t of T)gl.deleteTexture(t);if(old)for(const[k,o]of old)gl['delete'+k](o)}
 /* where the camera stands for each thing you can edit: eye, target, lens */
 function h3Cam(asp){const t=HQ.tab,q=hqSub(),w=asp<1.500;
@@ -4967,6 +4967,10 @@ const GRASS_SURFACE=` vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23
  float footprint=max(length(dFdx(wp)),length(dFdy(wp)));
  n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
  n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
+ /* the paint was sprayed on blades that lean every way: near the lens its edge wanders a couple of centimetres with them and is soft, not cut with a knife */
+ {float near=(1.-smoothstep(.012,.07,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.);
+  vec2 j=(texture(uDet,wp*vec2(.55,.85)+.3,-.8).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
+  base=mix(base,pow((texture(uTex,u+j+k).rgb+texture(uTex,u+j*.6-k).rgb)*.5,vec3(2.2)),near);}
  /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel. A packed picture keeps one tint for
     several points in a row, so the green next to a line is taken out of it here */
  float ln=smoothstep(.12,.36,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
@@ -4980,6 +4984,11 @@ const GRASS_SURFACE=` vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23
  float bl=dot(d1,vec3(.33))-1.,b2=dot(d2,vec3(.33))-1.,b3=dot(d3,vec3(.33))-1.;
  float closeDetail=1.-smoothstep(.014,.11,footprint);
  float tuft=clamp(1.+(bl*.72+b3*.80)*mix(.58,1.,closeDetail)+b2*.24,.46,1.56);
+ /* the same blades as slopes, turned the way each layer lies. Far away they even out by themselves, and what is left there is the soft unevenness of the ground */
+ vec2 s1=(texture(uNrm,wp*vec2(.20,.62),-.4).rg-.502)*vec2(.55,1.),s3=(texture(uNrm,mat2(.6,-.8,.8,.6)*wp*vec2(.62,1.5)+vec2(.13,.71),-.4).rg-.502)*mat2(.6,-.8,.8,.6),s2=texture(uNrm,wp*.047+.21,1.).rg-.502;
+ vec2 lean=(s1*1.15+s3)*closeDetail+s2*.38;
+ /* finer than the blades: the grain that is only there close to the lens */
+ float grain=(vn(wp*61.)-.5)*(1.-smoothstep(.004,.018,footprint));tuft*=1.+grain*.22;
  vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35);
  float pv=vn(wp*.13)*.6+vn(mat2(.8,-.6,.6,.8)*wp*.41+9.)*.4,pw=vn(mat2(.6,-.8,.8,.6)*wp*.07+4.)*.55+vn(wp*.23+17.)*.3+vn(wp*1.7+3.)*.15;
  float worn=0.;vec3 tint=mix(vec3(1.03,1.,.94),vec3(.97,1.,1.02),smoothstep(.2,.8,pv))*(.96+.08*smoothstep(.15,.85,pw));
@@ -4988,14 +4997,22 @@ const GRASS_SURFACE=` vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23
  /* tired turf: drier and thinner where most of the running is done */
  {vec2 q=(wp-vec2(34.,52.5))*vec2(.045,.02);float w=exp(-dot(q,q))*smoothstep(.42,.78,vn(wp*.55+31.)*.6+vn(wp*1.9)*.4);tint*=mix(vec3(1),vec3(1.06,1.,.93),w*.5);
   /* most of all in the goalmouths, on the spots and in the middle, and more of it the longer the match goes on */
-  vec2 g=vec2(wp.x-34.,min(wp.y,105.-wp.y)),c=wp-vec2(34.,52.5);float m=exp(-dot(g*vec2(.30,.42)-vec2(0.,.8),g*vec2(.30,.42)-vec2(0.,.8)))+.7*exp(-dot(g-vec2(0.,11.),g-vec2(0.,11.))*.8)+.45*exp(-dot(c,c)*.11)+.35*exp(-dot(g*vec2(.12,.30)-vec2(0.,4.6),g*vec2(.12,.30)-vec2(0.,4.6)));
+  vec2 g=vec2(wp.x-34.,min(wp.y,105.-wp.y)),c=wp-vec2(34.,52.5);float m=exp(-dot(g*vec2(.30,.42)-vec2(0.,.8),g*vec2(.30,.42)-vec2(0.,.8)))+.85*exp(-dot(g-vec2(0.,11.),g-vec2(0.,11.))*.55)+.62*exp(-dot(c,c)*.085)+.35*exp(-dot(g*vec2(.12,.30)-vec2(0.,4.6),g*vec2(.12,.30)-vec2(0.,4.6)));
+  /* where they turn and jump: the edge of the area and the way out to the corners of the six-yard box */
+  m+=.26*exp(-dot(g*vec2(.10,.34)-vec2(0.,5.6),g*vec2(.10,.34)-vec2(0.,5.6)))+.22*exp(-pow(abs(g.x)*.42-3.8,2.)-pow(g.y*.30-1.5,2.));
   // Broken wear around the restart arc, softened toward the edges.
   m+=.32*(1.-smoothstep(.15,1.65,abs(length(c)-9.15)))*smoothstep(.28,.65,pv);
   float k=vn(wp*2.3+5.)*.5+vn(wp*5.9)*.3+vn(wp*.8)*.2;worn=smoothstep(.40,.72,k*(.55+.45*uWorn)+m*.34*uWorn-.06)*min(m,1.)*uWorn*(1.-uSnow);}
+ /* the paint sits on the blades, not on the soil: the gaps between them stay green and dark, the edge follows the tufts, and it is thinner where they have run */
+ {float edge=4.*ln*(1.-ln),gap=smoothstep(.12,-.22,bl*.6+b3*.8)*closeDetail;ln=clamp(ln+edge*((bl*.9+b3*1.1)*closeDetail+(n4-.5)*.35-.06),0.,1.);
+  base=mix(base,mix(base,vec3(.085,.17,.055),.62),(1.-uSnow)*ln*clamp(gap*.95+.10+.28*worn+.05*(1.-closeDetail),0.,.85));}
  // Reuse filtered blade detail so paint stays continuous in wide shots.
  base*=1.-ln*(1.-uSnow)*(.045+.20*closeDetail*smoothstep(.43,.87,n1*.6+n4*.4)+.13*worn);
  base=mix(base,base*det*tint*vec3(.94,.97,.94)*(.93+.14*n2),grass);base=mix(base,vec3(.085,.070,.030)*(.7+.5*tuft),worn*.62*grass);
- N=normalize(N+vec3(n4-.5+bl*.6,0.,n1-.5-bl*.4)*.12*grass*(1.-uWet*.6));spec*=1.-.7*grass;
+ /* the lines are grass too, only painted */float turf=max(grass,ln*.7)*(1.-uSnow*.7);N=normalize(N+vec3(lean.x,0.,lean.y)*1.5*turf*(1.-uWet*.35)+vec3(n4-.5,0.,n1-.5)*.07*turf);
+ /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
+ float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);
+ spec*=mix(1.,mix(1.9,.25,rough),grass);gl=mix(gl,mix(20.,5.,rough),grass);
  /* a pitch that has been cleared and snowed on again: a thin, even layer with the grass and the mowing stripes coming through it, broken up blade by blade
     and not in big clouds. What was cleared lies deep outside the lines, and it is trodden away where they play the most */
  if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.21)*.30+vn(mat2(.6,-.8,.8,.6)*wp*.83+3.7)*.30+vn(mat2(.96,-.28,.28,.96)*wp*2.9+8.)*.25+mix(vn(wp*8.3+2.),.5,smoothstep(.35,1.,8.3*footprint))*.15;
@@ -5023,7 +5040,7 @@ const GRASS_LIGHT=` /* a wet pitch mirrors the grey sky and, further out, the la
   col=mix(col,col*min(col*3.4,vec3(1.6)),.24*grass);}
  // Low-angle sheen of the cut and subtle spill from the touchlines.
  float rake=1.-clamp(V.y,0.,1.);
- float nap=(.32+.68*pv)*grass*(1.-uSnow)*rake*rake;
+ float nap=(1.12-.85*rough)*(1.+dot(lean,normalize(V.xz+.0001))*2.2)*grass*(1.-uSnow)*rake*rake;
  col+=nap*(.018+.020*uWet)*uSky;
  col*=ao;
  /* the lit boards throw their colour on the grass in front of them, and a wet or dewy pitch shows them as long streaks */
@@ -5058,7 +5075,7 @@ uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uExp,uFog0,uWrap;unif
 uniform vec4 uUVT;uniform sampler2D uTex;
 
 #ifdef GROUND
-uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet;uniform vec3 uDetM;
+uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;
 #endif
 out vec4 o;
 /* whole-number noise: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch */
@@ -5179,6 +5196,10 @@ const g3Cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h
 const mixHex=(a,b,k)=>{const p=g3Hex(a),q=g3Hex(b);return'#'+[0,1,2].map(i=>Math.round((p[i]*(1-k)+q[i]*k)*255).toString(16).padStart(2,'0')).join('')};
 /* photographers behind the goals */
 const PHOTO=[];for(const z of[-5.5,110.5])for(const x of[14.5,17.2,19.1,21,22.6,24.6,43.3,45.2,46.9,49.4,52.1])PHOTO.push([x+(z>0?.5:0),z]);
+/* the shape of a picture as slopes: light blades lie high and dark gaps low. Red and green lean sideways, blue is the height. The picture repeats, so the edges meet */
+function g3Normal(d,N,k=1.5){const cv=g3Cv(N,N),x=cv.getContext('2d'),im=x.createImageData(N,N),o=im.data,h=new Float32Array(N*N),W=N-1;for(let i=0;i<h.length;i++)h[i]=(d[i*4]*.3+d[i*4+1]*.55+d[i*4+2]*.15)/255;
+ for(let y=0;y<N;y++)for(let i=0;i<N;i++){const a=y*N,u=((y-1)&W)*N,v=((y+1)&W)*N,l=(i-1)&W,r=(i+1)&W,q=(a+i)*4;const nx=((h[a+l]-h[a+r])*2+h[u+l]-h[u+r]+h[v+l]-h[v+r])*k,ny=((h[u+i]-h[v+i])*2+h[u+l]-h[v+l]+h[u+r]-h[v+r])*k,s=127/Math.hypot(nx,ny,1);o[q]=128+nx*s;o[q+1]=128+ny*s;o[q+2]=h[a+i]*255;o[q+3]=255}
+ x.putImageData(im,0,0);return cv}
 /* @file src/graphics/stadium.js */
 /* ---------- grounds ----------
    ar.lv: 0 a big arena, 1 a town ground, 2 a village pitch. ar.sd picks one of the designs, so that a club always has the same one.
@@ -5285,7 +5306,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   x.lineCap='round';const cols=['#2e5520','#3a6527','#467230','#527f37','#5e8b3d','#6c9844','#7aa34a','#8bab4f','#9bb35a','#41622a','#6a8a3a'];
   for(let i=0;i<30000;i++){const px=r()*N,py=r()*N,a=r()*Math.PI*2,l=3+r()*9,c=cols[Math.floor(r()*cols.length)];x.strokeStyle=c;x.lineWidth=1+r()*1.8;x.globalAlpha=.5+r()*.5;
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
-  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;g.detM=[R/n/255,Gs/n/255,B/n/255];g.tDet=g3Tex(gl,cv,{rep:1,aniso:4})}
+  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;g.detM=[R/n/255,Gs/n/255,B/n/255];g.tDet=g3Tex(gl,cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,g3Normal(d,N),{rep:1,aniso:4})}
  /* ground: the painted pitch canvas */
  {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */
@@ -7774,7 +7795,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(M.wall){wallDraw(g,()=>{cur=use(pr.m)},dr);skDraw(g,rigs);if(M.hold)hsDraw(g,()=>{cur=use(pr.m)},dr);gl.bindVertexArray(null);return}
  skyDraw(g,t);
  /* ground with contact shadows and the carrier ring */
- cur=use(pr.g);{const U=cur.U;gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.uniform3fv(U.uDetM,g.detM)}
+ cur=use(pr.g);{const U=cur.U;gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.tNrm);gl.uniform1i(U.uNrm,3);gl.uniform3fv(U.uDetM,g.detM)}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  shDraw(g,rigs,showBall?[bx,bm[13],bz,shadowRadius]:null);
  /* stands, roofs, posts, boards */
@@ -12380,4 +12401,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 834b01bedb2fcb4e -->
+<!-- built from src: bb30d530d8c532f2 -->

@@ -53,3 +53,7 @@ const g3Cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h
 const mixHex=(a,b,k)=>{const p=g3Hex(a),q=g3Hex(b);return'#'+[0,1,2].map(i=>Math.round((p[i]*(1-k)+q[i]*k)*255).toString(16).padStart(2,'0')).join('')};
 /* photographers behind the goals */
 const PHOTO=[];for(const z of[-5.5,110.5])for(const x of[14.5,17.2,19.1,21,22.6,24.6,43.3,45.2,46.9,49.4,52.1])PHOTO.push([x+(z>0?.5:0),z]);
+/* the shape of a picture as slopes: light blades lie high and dark gaps low. Red and green lean sideways, blue is the height. The picture repeats, so the edges meet */
+function g3Normal(d,N,k=1.5){const cv=g3Cv(N,N),x=cv.getContext('2d'),im=x.createImageData(N,N),o=im.data,h=new Float32Array(N*N),W=N-1;for(let i=0;i<h.length;i++)h[i]=(d[i*4]*.3+d[i*4+1]*.55+d[i*4+2]*.15)/255;
+ for(let y=0;y<N;y++)for(let i=0;i<N;i++){const a=y*N,u=((y-1)&W)*N,v=((y+1)&W)*N,l=(i-1)&W,r=(i+1)&W,q=(a+i)*4;const nx=((h[a+l]-h[a+r])*2+h[u+l]-h[u+r]+h[v+l]-h[v+r])*k,ny=((h[u+i]-h[v+i])*2+h[u+l]-h[v+l]+h[u+r]-h[v+r])*k,s=127/Math.hypot(nx,ny,1);o[q]=128+nx*s;o[q+1]=128+ny*s;o[q+2]=h[a+i]*255;o[q+3]=255}
+ x.putImageData(im,0,0);return cv}
