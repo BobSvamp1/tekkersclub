@@ -5555,7 +5555,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle e5f4eeea8bc99c9849ea900e930b9b64dc88cf7e5cb8e178d9b7ff1e9d721a47>
+// <match-bundle 89f429d6c984fe367b152ad4515517c0f2449ae1000287ab23a66b79aa4dc952>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -6067,7 +6067,10 @@ function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt,T=game
  const closing=sp>2.2 && (b.x-e.x)*gx+(b.y-e.y)*gy<D.early &&
    (b.vx-e.vx)*gx+(b.vy-e.vy)*gy<-.25 && E.t-oc.last>.075;
  if(!hit&&!hold&&!closing&&speedDelta<2.8&&E.t-oc.last<.68)return;
- if(closing){oc.n=1;oc.u=[gx,gy];o.tap=oc.s}
+ // In a long curve at full pace the line of a two-step push grows old while he
+ // turns. A touch along it would send the ball out to his side again and again.
+ const old=!hit&&!hold&&!closing&&speedDelta>=2.8&&oc.u&&oc.u[0]*gx+oc.u[1]*gy<.985;
+ if(closing||old){oc.n=1;oc.u=[gx,gy];o.tap=oc.s}
  const step=strideLength(sp,o.drive,o.cut)/Math.max(2*sp,1);
  const horizon=hold ? .075 : matchClamp(step*oc.n,.12,.64);
  // Roll toward the next contact foot. A two-step push returns to the
@@ -12559,4 +12562,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: a14eb686d94ea64b -->
+<!-- built from src: 296adcec89c9486e -->
