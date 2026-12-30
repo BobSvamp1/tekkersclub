@@ -5,32 +5,37 @@ const GRASS_SURFACE=` vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23
  n4=mix(n4,.5,smoothstep(.35,1.,23.*footprint));
  n1=mix(n1,.5,smoothstep(.35,1.,6.3*footprint));
  /* the paint was sprayed on blades that lean every way: near the lens its edge wanders a couple of centimetres with them and is soft, not cut with a knife */
- {float near=(1.-smoothstep(.012,.07,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.);
+ {float near=(1.-smoothstep(.006,.024,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.);
   vec2 j=(texture(uDet,wp*vec2(.55,.85)+.3,-.8).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
   base=mix(base,pow((texture(uTex,u+j+k).rgb+texture(uTex,u+j*.6-k).rgb)*.5,vec3(2.2)),near);}
  /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel. A packed picture keeps one tint for
     several points in a row, so the green next to a line is taken out of it here */
- float ln=smoothstep(.12,.36,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
+ float ln=smoothstep(.10,.55,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
  float grass=smoothstep(.56,.8,base.g/(base.r+base.b+.05));
- {float l=dot(base,vec3(.3,.55,.15));// Keep the club's turf hue in the cut. Lift blue in cool weather.
-  vec3 gc=vec3(l)*mix(vec3(.198,.407,.132),vec3(.194,.382,.121),max(uNight,uWet));
-  base=mix(base,mix(gc,base*vec3(.66,.43,.42),.25),grass);}
+ /* measured on film of a real pitch: the light passes are pale, almost grey-green, the dark ones deep and saturated, and there is little blue in either */
+ {float l=dot(base,vec3(.3,.55,.15)),mid=(uCut.x+uCut.y)*.5,cut=smoothstep(-.1,1.1,(l-uCut.x)/max(uCut.y-uCut.x,.001));
+  vec3 gc=mix(vec3(.243,.418,.080),vec3(.272,.436,.120),cut)*mid*mix(.94,1.13,cut);/* a line thinner than a pixel, and the soft edge of a thick one, is lighter than the grass */gc*=max(1.,l/(uCut.y*1.15));gc=mix(gc,gc*vec3(.90,1.,1.22),max(uNight,uWet)*.6);/* a low, red sun warms the pitch but does not turn it brown */gc*=mix(vec3(1),vec3(.95,1.17,1.45),smoothstep(1.15,1.4,uSunC.r/uSunC.g));
+  base=mix(base,gc*mix(vec3(1),base/max(l,.001)*vec3(1.75,.62,1.75),.18),grass);}
  /* real turf is cut to 2.5 cm: from the stand it is a fine, even grain, and single blades only show up close. So the
     blades keep their true size and blur together with distance; what is left is soft, uneven tone over metres */
- vec3 d1=texture(uDet,wp*vec2(.20,.62),-.6).rgb/uDetM,d2=texture(uDet,mat2(.8,-.6,.6,.8)*wp*.085+.37).rgb/uDetM,d3=texture(uDet,mat2(.6,-.8,.8,.6)*wp*vec2(.62,1.5)+vec2(.13,.71),-.6).rgb/uDetM;
- float bl=dot(d1,vec3(.33))-1.,b2=dot(d2,vec3(.33))-1.,b3=dot(d3,vec3(.33))-1.;
- float closeDetail=1.-smoothstep(.014,.11,footprint);
- float tuft=clamp(1.+(bl*.72+b3*.80)*mix(.58,1.,closeDetail)+b2*.24,.46,1.56);
- /* the same blades as slopes, turned the way each layer lies. Far away they even out by themselves, and what is left there is the soft unevenness of the ground */
- vec2 s1=(texture(uNrm,wp*vec2(.20,.62),-.4).rg-.502)*vec2(.55,1.),s3=(texture(uNrm,mat2(.6,-.8,.8,.6)*wp*vec2(.62,1.5)+vec2(.13,.71),-.4).rg-.502)*mat2(.6,-.8,.8,.6),s2=texture(uNrm,wp*.047+.21,1.).rg-.502;
- vec2 lean=(s1*1.15+s3)*closeDetail+s2*.38;
+ vec3 d1=texture(uDet,wp*vec2(.55,1.15)).rgb/uDetM,d3=texture(uDet,mat2(.86,-.51,.51,.86)*wp*vec2(.95,1.7)+vec2(.13,.71)).rgb/uDetM;
+ float bl=dot(d1,vec3(.33))-1.,b3=dot(d3,vec3(.33))-1.;
+ float closeDetail=1.-smoothstep(.006,.045,footprint);
+ /* from the stand the cut is almost even: a percent or two of grain. Only near the lens do the blades stand out */
+ float tuft=clamp(1.+(bl*.62+b3*.70)*mix(.5,1.,closeDetail),.46,1.56);
+ /* the same blades as slopes, turned the way each layer lies. There is nothing wider than the blades in it: a pitch is rolled flat, and any wider relief looks like creased leather in a low sun */
+ vec2 lean=((texture(uNrm,wp*vec2(.55,1.15)).rg-.502)*vec2(.7,1.)+(texture(uNrm,mat2(.86,-.51,.51,.86)*wp*vec2(.95,1.7)+vec2(.13,.71)).rg-.502)*mat2(.86,-.51,.51,.86))*closeDetail;
  /* finer than the blades: the grain that is only there close to the lens */
- float grain=(vn(wp*61.)-.5)*(1.-smoothstep(.004,.018,footprint));tuft*=1.+grain*.22;
- vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35);
+ float grain=(vn(wp*61.)-.5)*(1.-smoothstep(.004,.018,footprint));tuft*=1.+grain*.18;
+ vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35*closeDetail+.1);
  float pv=vn(wp*.13)*.6+vn(mat2(.8,-.6,.6,.8)*wp*.41+9.)*.4,pw=vn(mat2(.6,-.8,.8,.6)*wp*.07+4.)*.55+vn(wp*.23+17.)*.3+vn(wp*1.7+3.)*.15;
- float worn=0.;vec3 tint=mix(vec3(1.03,1.,.94),vec3(.97,1.,1.02),smoothstep(.2,.8,pv))*(.96+.08*smoothstep(.15,.85,pw));
- /* the mower's rollers leave faint, broken lines along each pass */
- tint*=1.+.05*(vn(vec2(wp.x*.10,wp.y*3.1))-.5)*(1.-smoothstep(.1,.5,footprint));
+ float worn=0.;vec3 tint=mix(vec3(1.025,1.,.95),vec3(.98,1.,1.01),smoothstep(.2,.8,pv))*(.975+.05*smoothstep(.15,.85,pw));
+ /* what the mower leaves along each pass: short, broken streaks, most of them across the stripes from the cut before, and the joints between its runs */
+ {float far=1.-smoothstep(.05,.22,footprint);tint*=1.+((vn(vec2(wp.x*5.1,wp.y*.42))-.5)*.075+(vn(vec2(wp.x*2.3+9.,wp.y*.21))-.5)*.06+(vn(vec2(wp.x*.55,wp.y*5.3))-.5)*.04)*far+(vn(vec2(wp.x*.10,wp.y*1.9+7.))-.5)*.04+(vn(wp*1.35+13.)-.5)*.045;
+  /* an older cut the other way still shows through */tint*=1.+.022*sin(wp.x*1.142+.6)*smoothstep(.3,.6,pw);
+  /* studs and slides: small dark nicks and a few pale ones, thinly spread */
+  float s=vn(mat2(.8,-.6,.6,.8)*wp*vec2(3.1,5.2)+40.)*.62+vn(mat2(.6,.8,-.8,.6)*wp*vec2(6.7,4.1)+11.)*.38;s=mix(s,.5,smoothstep(.03,.12,footprint));float busy=.55+.9*smoothstep(.45,.7,vn(wp*.19+23.));
+  tint*=1.-.15*busy*(.5+.5*uWorn)*smoothstep(.70,.86,s)*(1.-uSnow);tint*=1.+vec3(.09,.06,.05)*busy*smoothstep(.30,.17,s)*(1.-uSnow);}
  /* tired turf: drier and thinner where most of the running is done */
  {vec2 q=(wp-vec2(34.,52.5))*vec2(.045,.02);float w=exp(-dot(q,q))*smoothstep(.42,.78,vn(wp*.55+31.)*.6+vn(wp*1.9)*.4);tint*=mix(vec3(1),vec3(1.06,1.,.93),w*.5);
   /* most of all in the goalmouths, on the spots and in the middle, and more of it the longer the match goes on */
@@ -39,14 +44,15 @@ const GRASS_SURFACE=` vec2 wp=vW.xz;float n1=vn(wp*6.3),n2=vn(wp*.9),n4=vn(wp*23
   m+=.26*exp(-dot(g*vec2(.10,.34)-vec2(0.,5.6),g*vec2(.10,.34)-vec2(0.,5.6)))+.22*exp(-pow(abs(g.x)*.42-3.8,2.)-pow(g.y*.30-1.5,2.));
   // Broken wear around the restart arc, softened toward the edges.
   m+=.32*(1.-smoothstep(.15,1.65,abs(length(c)-9.15)))*smoothstep(.28,.65,pv);
-  float k=vn(wp*2.3+5.)*.5+vn(wp*5.9)*.3+vn(wp*.8)*.2;worn=smoothstep(.40,.72,k*(.55+.45*uWorn)+m*.34*uWorn-.06)*min(m,1.)*uWorn*(1.-uSnow);}
+  float k=vn(wp*2.3+5.)*.5+vn(wp*5.9)*.3+vn(wp*.8)*.2;worn=smoothstep(.40,.72,k*(.55+.45*uWorn)+m*.34*uWorn-.06)*min(m,1.)*uWorn*(1.-uSnow);
+  /* it goes in flecks: bare spots with green left between them */worn*=mix(.62,smoothstep(.30,.66,vn(wp*7.7+3.)*.6+vn(wp*17.)*.4),1.-smoothstep(.02,.09,footprint));}
  /* the paint sits on the blades, not on the soil: the gaps between them stay green and dark, the edge follows the tufts, and it is thinner where they have run */
  {float edge=4.*ln*(1.-ln),gap=smoothstep(.12,-.22,bl*.6+b3*.8)*closeDetail;ln=clamp(ln+edge*((bl*.9+b3*1.1)*closeDetail+(n4-.5)*.35-.06),0.,1.);
   base=mix(base,mix(base,vec3(.085,.17,.055),.62),(1.-uSnow)*ln*clamp(gap*.95+.10+.28*worn+.05*(1.-closeDetail),0.,.85));}
  // Reuse filtered blade detail so paint stays continuous in wide shots.
  base*=1.-ln*(1.-uSnow)*(.045+.20*closeDetail*smoothstep(.43,.87,n1*.6+n4*.4)+.13*worn);
- base=mix(base,base*det*tint*vec3(.94,.97,.94)*(.93+.14*n2),grass);base=mix(base,vec3(.085,.070,.030)*(.7+.5*tuft),worn*.62*grass);
- /* the lines are grass too, only painted */float turf=max(grass,ln*.7)*(1.-uSnow*.7);N=normalize(N+vec3(lean.x,0.,lean.y)*1.5*turf*(1.-uWet*.35)+vec3(n4-.5,0.,n1-.5)*.07*turf);
+ base=mix(base,base*det*tint*vec3(.94,.97,.94)*(.975+.05*n2),grass);base=mix(base,vec3(.108,.098,.036)*(.7+.5*tuft),worn*.62*grass);
+ /* the lines are grass too, only painted */float turf=max(grass,ln*.7)*(1.-uSnow*.7);N=normalize(N+vec3(lean.x,0.,lean.y)*1.2*turf*(1.-uWet*.35)+vec3(n4-.5,0.,n1-.5)*.03*turf*closeDetail);
  /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
  float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);
  spec*=mix(1.,mix(1.9,.25,rough),grass);gl=mix(gl,mix(20.,5.,rough),grass);

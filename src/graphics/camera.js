@@ -109,7 +109,7 @@ function softCut(x,X0,Y0,W,H,pattern){
  const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
  let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41),L=new Float32Array(4096).map(()=>r()-.5);
  const n=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,p=f*f*(3-2*f),q=g*g*(3-2*g),t=(a,b)=>L[(a&63)+(b&63)*64];return(t(i,j)*(1-p)+t(i+1,j)*p)*(1-q)+(t(i,j+1)*(1-p)+t(i+1,j+1)*p)*q};
- for(let y=0;y<h;y++)for(let X=0;X<w;X++){const dx=(n(X*.035,y*.09)*.5+n(X*.21,y*.33)*.5+(r()-.5)*1.5),dy=(n(X*.03+20,y*.05)*.5+n(X*.19+9,y*.27)*.5+(r()-.5)*1.5),sx=Math.max(0,Math.min(w-1,Math.round(X+dx))),sy=Math.max(0,Math.min(h-1,Math.round(y+dy))),i=(y*w+X)*4,j=(sy*w+sx)*4;const px=sx/k-6.5,pz=sy/k-6.5,cx=px-34,cz=pz-52.5;
+ for(let y=0;y<h;y++)for(let X=0;X<w;X++){const dx=(n(X*.035,y*.09)*.5+n(X*.21,y*.33)*.5+(r()-.5)*.5),dy=(n(X*.03+20,y*.05)*.5+n(X*.19+9,y*.27)*.5+(r()-.5)*.5),sx=Math.max(0,Math.min(w-1,Math.round(X+dx))),sy=Math.max(0,Math.min(h-1,Math.round(y+dy))),i=(y*w+X)*4,j=(sy*w+sx)*4;const px=sx/k-6.5,pz=sy/k-6.5,cx=px-34,cz=pz-52.5;
   let pass=Math.floor(pz/(pattern==='wide'?10.5:5.25)),dir=along;
   if(check)pass+=Math.floor(px/8.5);
   if(diagonal)pass=Math.floor((cz-cx)*Math.SQRT1_2/5);

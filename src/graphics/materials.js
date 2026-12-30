@@ -27,7 +27,7 @@ uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uExp,uFog0,uWrap;unif
 uniform vec4 uUVT;uniform sampler2D uTex;
 
 #ifdef GROUND
-uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;
+uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
 #endif
 out vec4 o;
 /* whole-number noise: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch */

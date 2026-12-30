@@ -17,7 +17,7 @@ function postDraw(g){if(g.noPost||!g.q||GFX.v==='smooth'||M.solo||M.wall)return;
   else{gl.bindTexture(gl.TEXTURE_2D,P.t);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,W,H)}
   gl.generateMipmap(gl.TEXTURE_2D);const nt=L.lamps,s=H/720;/* as wide a glow on every screen */
   gl.useProgram(P.p.p);gl.bindVertexArray(P.vao);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);
-  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22,.20);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05,.20);else gl.uniform4f(P.p.U.uK,.76,.98,.16,.20);
+  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22,.13);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05,.13);else gl.uniform4f(P.p.U.uK,.76,.98,.16,.13);
   gl.drawArrays(gl.TRIANGLES,0,3);if(!P.ok){P.ok=1;if(gl.getError())g.noPost=1}}
  catch(e){/* the picture is whole without it */g.noPost=1}
  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(null)}
