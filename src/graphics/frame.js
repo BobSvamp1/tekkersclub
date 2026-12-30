@@ -17,7 +17,7 @@ function troMesh(g){if(g.troM)return g.troM;const G=g3G(),pr=[[0,.001],[0,.088],
 function troDraw(g,rigs,use,dr){const T=M.tro,q=rigs.find(q=>q.p===T.p);if(!q)return;const a=g3Pt(q.O.hnL,0,-.07,.01),b=g3Pt(q.O.hnR,0,-.07,.01),sc=T.s||1.25,w=q.p.lift||0,up=clamp((w-.25)/.6,0,1),yw=Math.atan2(-(b[2]-a[2]),b[0]-a[0]),m=g3M();g3T(m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);g3RY(m,yw);g3RX(m,.12*(1-up)-.06*up);g3S(m,sc);g3T(m,0,-.255,0);use();const gl=g.gl,[A,B]=troMesh(g);gl.disable(gl.CULL_FACE);dr(A,m,{col:TROC[T.c]||TROC.gold,spec:1.5,gloss:46,rim:.55,em:.10});dr(B,m,{col:[.05,.05,.06],spec:.5,gloss:40});gl.enable(gl.CULL_FACE)}
 function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.dtc=dt;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
- if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
+ if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.po&&!g.noPost)g.noPost=1;else if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
  g3More(g,now);g3Size(G.W,G.H);
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
@@ -77,7 +77,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  /* nets last, see-through */
  cur=use(pr.m);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);const nc=g3Hex((M.st||ST_DEF).net||'#ffffff');
  const nt=M.rep||M.shot||M.hq?g.tNetR:g.tNet;for(const n of g.nets){g3NetBulge(g,n);dr(n.m,null,{tex:nt,col:nc,a:1,spec:0,em:.22});dr(n.back,null,{tex:nt,col:nc,a:1,spec:0,em:.22})}
- gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);postDraw(g);
  g3Over(now,rigs)}
 function g3NetBulge(g,n){
  const gl=g.gl,N=M.net,on=N&&((N.s===1)===(n.gz===105));

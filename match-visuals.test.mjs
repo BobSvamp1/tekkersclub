@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {client} from './tools/lab/lab.mjs';
 
 test('mowing follows the match light, plain grass stays neutral and the pitch is repeatable',()=>{
@@ -43,4 +44,13 @@ test('static shading respects covered, open and missing stands in every stadium'
     if(!rows)assert.equal(back,1);
     else assert.ok(back>=.7 && back<front && (roof?back<.85:back>.85));
   }
+});
+
+test('the glow after the picture: one copy and one pass, never with "Smooth", on a phone that cannot, or over a picture that must be see-through; and it goes before anything else',()=>{
+  const post=readFileSync(new URL('src/graphics/post.js',import.meta.url),'utf8'),frame=readFileSync(new URL('src/graphics/frame.js',import.meta.url),'utf8');
+  assert.match(post,/if\(g\.noPost\|\|!g\.q\|\|GFX\.v==='smooth'\|\|M\.solo\|\|M\.wall\)return/);
+  assert.match(post,/catch\(e\)\{[^}]*g\.noPost=1/);
+  assert.equal((post.match(/drawArrays\(/g)||[]).length,1);
+  assert.match(frame,/if\(g\.po&&!g\.noPost\)g\.noPost=1;else if\(g\.q\)g\.q=0/);
+  assert.ok(frame.indexOf('postDraw(g)')<frame.lastIndexOf('g3Over(now,rigs)'),'names and arrows are drawn on top, without glow');
 });
