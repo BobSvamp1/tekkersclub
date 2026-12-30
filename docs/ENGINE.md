@@ -122,4 +122,10 @@ In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT
 
 Shielding, tricks and the last tenth of a second before a pass or a shot still lead the ball with `e2Lead`.
 
+### The legs
+
+A believable leg comes before a perfect contact. `legStrain` (Dribbling.mjs) says how hard a place is for a boot; `nextBoot` takes the boot for which the ball will lie well, `easySide` uses the sole when the right side of the boot cannot get there, a boot lets go when his body has come round too far, and he takes one extra step when the ball lies where neither leg goes. `e2Look` turns his hips towards a ball that is out to his side.
+In the drawing (`recorded.js`): `legRoom` keeps the ankle where a leg can be (never straight, across the body only in front of the other leg, room for the other foot), the weight of the ball on the leg fades when the place is out of reach, the pelvis sinks, shifts and turns towards the ball, `kneeLimit` keeps the hinge pointing between in and out, `ankleLimit` the foot against the shin and the toes above the grass.
+The limits are in `public/studio/gameplay/anatomy.js`. `node tools/lab/legs.mjs [page]` measures all situations, `ball-contact.test.mjs` keeps them. Before (30 Dec 2026): a joint more than 6 degrees outside in 7-50 % of the steps. After: under 1 %.
+
 `node tools/lab/touch.mjs [page]` measures it with the drawn boots, `ball-contact.test.mjs` keeps it. Before and after (30 Dec 2026), share of all changes of the ball's speed with no boot within 9 cm: run and turn 90: 37 % -> 0, stop: 81 % -> 0, zigzag 55 % -> 0. Time to turn unchanged.

@@ -7397,7 +7397,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
   if(tb){const O2=st.fd&&st.fd[1-i]||st.ff&&st.ff[1-i],z0=toL(tb.x,tb.y,tb.z),z=legRoom(h,z0,sx,h[0]-sx*.095,O2);
    /* where the leg cannot go it does not go: the further it would miss, the more it stays with his stride */
-   const k=tb.w*(1-mvE((hyp3(z[0]-z0[0],z[1]-z0[1],z[2]-z0[2])-.09)/.20));for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;t=legRoom(h,t,sx,h[0]-sx*.095,O2);
+   const k=tb.w*(1-mvE((hyp3(z[0]-z0[0],z[1]-z0[1],z[2]-z0[2])-.09)/.20));for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;{const r=legRoom(h,t,sx,h[0]-sx*.095,O2),q=Math.min(1,tb.w*2);for(let n=0;n<3;n++)t[n]+=(r[n]-t[n])*q}
    /* the knee points between the hips and the toes, never to the side */const a=clamp(tb.yaw*sx*.5,-.26,.42)*sx,q=mvMul(mvAx(0,1,0,a+clamp(tb.yaw-a,-.5,.5)),mvAx(1,0,0,tb.pitch)),F=[...foot,0,0];mvMix(F,[...q,0,0],k,0,1);foot=F.slice(0,4);
    xa[0]+=(Math.cos(a)-xa[0])*k;xa[1]*=1-k;xa[2]+=(-Math.sin(a)-xa[2])*k}
   else if(p.look!=null&&!p.pose&&!o.floor){/* the leg he stands on: when his body comes round over it he pivots, the boot does not stay behind on the wrong side of the other */
@@ -12725,4 +12725,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 606cb9990e6879f7 -->
+<!-- built from src: 1feb485a659f20fb -->
