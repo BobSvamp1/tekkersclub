@@ -101,3 +101,9 @@ In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT
 - `E.thr` / `e2Threat`: a side remembers who shoots and scores. In `e2Targets` the most feared man gets a shadow goal side of him; `e2Hard` decides how early.
 - `e2Shape`: midfielders the ball has gone past, and backs with the ball coming at them, run home.
 - Career difficulty `hardD`: top .95, second .8, lower .65. National team .75, knock-out .9.
+
+## Space, shape and natures (30 Dec)
+- `tools/lab/shape.mjs` + `shape.py` compare how our sides move with real tracking data. The data itself is never committed.
+- Against it our sides stood too deep and too stretched. In `e2Shape` the block now stands higher in both phases, is shorter without the ball and follows it sideways sooner. Players still sprint far more than real ones; that is the tempo of the game and left as it is.
+- `src/match/ai/SpaceMap.mjs`: a 12 by 18 grid of who gets where first, new five times a second. `e2Pockets` (those without a task find the hole near their place), `e2Runs` (room behind the line) and `e2Holes` (the free man where it hurts gets somebody near him) read it.
+- `src/gameplay/personality.js`: five natures from a man's numbers and name. `e2Lean` tips close decisions in `e2Decide`; never for the man you steer.

@@ -3343,7 +3343,7 @@ function peekOpen(s){if(!LP||LP.s!==s)return;/* gone from the screen while the f
  LP.open=1;vib(15);tone(880,.08,{type:'triangle',vol:.05});
  const el=document.createElement('div');el.className='peek';el.style.setProperty('--ox',(r.left+r.width/2-innerWidth/2).toFixed(0)+'px');el.style.setProperty('--oy',(r.top+r.height/2-innerHeight/2).toFixed(0)+'px');
  el.innerHTML=`<div class="pkc"><div class="pcard" style="filter:drop-shadow(0 0 26px ${GLOW[tier(p)]}aa)">${card(p,'shine')}</div><div class="pinf"><b>${esc(p.first)} ${esc(p.last)}</b><span>${flag(p.nat,'fl2')} ${esc(k.n)} · ${LEAGUES[k.lg]}</span>
- <div class="ptags">${sl?`<span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural '+sl.p:ft>=.9?'Playing '+sl.p+' (similar)':'Out of position at '+sl.p}</span><span class="tag ${ch?'ok':'bad'}">Chem ${ch}/3</span>`:`<span class="tag mid">${p.pos}</span>${S.owned[p.id]?`<span class="tag ok">${S.squad.xi.includes(p.id)?'In your XI':'In your club'}</span>`:''}`}${p.pos==='GK'?'':`<span class="tag mid">${x.sm}★ skills</span>`}<span class="tag mid">${x.wf}★ weak foot</span>${p.evo?'<span class="tag ok">Evolved</span>':''}${!dr&&!mq&&(S.focus||{})[p.id]?`<span class="tag ok">Focus: ${PS[S.focus[p.id]].n}</span>`:''}</div>${psChips(p)}
+ <div class="ptags">${sl?`<span class="tag ${ft===1?'ok':ft>=.9?'mid':'bad'}">${ft===1?'Natural '+sl.p:ft>=.9?'Playing '+sl.p+' (similar)':'Out of position at '+sl.p}</span><span class="tag ${ch?'ok':'bad'}">Chem ${ch}/3</span>`:`<span class="tag mid">${p.pos}</span>${S.owned[p.id]?`<span class="tag ok">${S.squad.xi.includes(p.id)?'In your XI':'In your club'}</span>`:''}`}${p.pos==='GK'?'':`<span class="tag mid">${x.sm}★ skills</span>`}<span class="tag mid">${x.wf}★ weak foot</span>${natOf(p.pos,p.st,(p.first||'')+p.last)?`<span class="tag mid">${NAT[natOf(p.pos,p.st,(p.first||'')+p.last).k][0]}</span>`:''}${p.evo?'<span class="tag ok">Evolved</span>':''}${!dr&&!mq&&(S.focus||{})[p.id]?`<span class="tag ok">Focus: ${PS[S.focus[p.id]].n}</span>`:''}</div>${psChips(p)}
  <div class="pbars">${p.st.map((v,j)=>`<div class="bar"><span>${lb[j]}</span><i><s style="width:${v}%;background:${statCol(v)};animation-delay:${(.12+j*.05).toFixed(2)}s"></s></i><b>${v}</b></div>`).join('')}</div></div></div>`;
  document.body.append(el);LP.el=el;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')))}
 function peekTilt(e){const c=LP.el&&LP.el.querySelector('.pcard');if(!c)return;const x=clamp((e.clientX-LP.x)/110,-1,1),y=clamp((e.clientY-LP.y)/110,-1,1);c.style.transform=`perspective(700px) rotateY(${(x*22).toFixed(1)}deg) rotateX(${(-y*22).toFixed(1)}deg)`;const cd=c.querySelector('.card');if(cd){cd.style.setProperty('--lx',(50-x*45).toFixed(1)+'%');cd.style.setProperty('--ly',(28-y*30).toFixed(1)+'%');cd.style.setProperty('--ga',(.35+Math.hypot(x,y)*.35).toFixed(2));cd.style.setProperty('--ex',(-x*.32).toFixed(3)+'em');cd.style.setProperty('--ey',(.14+y*.28).toFixed(3)+'em')}}
@@ -5514,7 +5514,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle fa3ec06a6afc21ab1e7057316b68bcd7eb7b1d10cf0b803e6e663e2b8aff6d8a>
+// <match-bundle 21ede3ddf9b6e9b7383fc87f1704fcd9689c6ab91de68cbe144bfdf88c96a1ce>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -5885,6 +5885,33 @@ function supportLane(e,x,y,time,carrier){
  }
  e.laneOwner=carrier;e.laneAt=time;
  e.laneX=x;e.laneY=y;
+}
+
+// src/match/ai/SpaceMap.mjs
+// The pitch as a coarse grid, 12 by 18 squares. For every square: how many
+// seconds the nearest man of a side needs to get there. A square the others
+// reach late is open. Runs, places between the lines and the defence read it.
+function spaceMap(men,out){
+ const M=out||[new Float32Array(216),new Float32Array(216)];
+ M[0].fill(9);M[1].fill(9);
+ for(const m of men){
+  // where he will be when he has seen it and turned
+  const X=m.x+m.vx*.35,Y=m.y+m.vy*.35,A=M[m.side],k=1/m.v;
+  for(let j=0,c=0;j<18;j++){
+   const dy=(j+.5)*35/6-Y,yy=dy*dy;
+   for(let i=0;i<12;i++,c++){
+    const dx=(i+.5)*17/3-X,t=.35+Math.sqrt(dx*dx+yy)*k;
+    if(t<A[c])A[c]=t;
+   }
+  }
+ }
+ return M;
+}
+// Seconds at any point, smooth between the squares.
+function mapAt(A,x,y){
+ const u=Math.min(11,Math.max(0,x*3/17-.5)),v=Math.min(17,Math.max(0,y*6/35-.5));
+ const i=Math.min(10,Math.floor(u)),j=Math.min(16,Math.floor(v)),a=u-i,b=v-j,c=j*12+i;
+ return(A[c]*(1-a)+A[c+1]*a)*(1-b)+(A[c+12]*(1-a)+A[c+13]*a)*b;
 }
 
 // src/match/gameplay/Strike.mjs
@@ -8224,7 +8251,7 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
     L.forEach((p,i)=>{const t=T[i];/* in the line of the pass, close enough to go for it */p.e.tx=t?o.e.x+(t.e.x-o.e.x)*.42:o.e.x+uy/ul*1.4;p.e.ty=t?o.e.y+(t.e.y-o.e.y)*.42:o.e.y-ux/ul*1.4;p.e.run=1;p.e.jog=0;p.e.role2='press2'})}}
   /* you asked the team to press: two more go */
   {const C=e2CtlOf(1-o.side);if(C&&C.lock!=null&&C.hunt>E.t)D.slice(1,3).forEach((p,i)=>{const w=i?1:-1;p.e.tx=o.e.x+ux/ul*.8+uy/ul*w*.9+o.e.vx*.3;p.e.ty=o.e.y+uy/ul*.8-ux/ul*w*.9+o.e.vy*.3;p.e.run=1;p.e.jog=0;p.e.role2='press2'})}
-  e2BoxRuns(E,o);
+  e2Holes(E,o,D);e2BoxRuns(E,o);
   /* the others: runs, overlaps and three men to pass to, without cancelling the box runs */
   const dir=e2dir(o.side);e2Mates(E,o);
   /* a team-mate never runs on top of the man you steer: he pulls away to the side */
@@ -8253,12 +8280,12 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
   if(o&&o.side!==s&&dg<30&&!E.dead){const dep=e2cl(3.5-Math.abs(dg-17)*.07,1.4,3.5),ux=(b.x-34)/Math.max(dg,1),uy=Math.abs(b.y-oy)/Math.max(dg,1);e.tx=34+e2cl(ux*dep*1.1,-2.9,2.9);e.ty=oy+dir*Math.max(.9,uy*dep);e.jog=1;e.run=0;return}
   const dep=e2cl(dg*.09,1,att?10:5),k=dep/Math.max(dg,1);e.tx=34+(b.x-34)*Math.min(.5,k*1.2);e.ty=oy+dir*dep;e.jog=1;e.run=0;return}
  /* the block has weight: it does not turn round for every pass or every ball that is lost and won again. Back it goes quickly, forward it grows */
- const K=E.blk||(E.blk=[]),B=K[s]&&E.t-K[s].t<1&&E.t>=K[s].t?K[s]:K[s]={t:E.t,bo:Math.abs(b.y-oy),x:b.x,a:att?1:0};if(E.t>B.t||E.dead){const h=E.t-B.t,q=Math.abs(b.y-oy);B.bo=E.dead?q:B.bo+(q-B.bo)*(1-Math.exp(-h/(q<B.bo?.3:.8)));B.x=E.dead?b.x:B.x+(b.x-B.x)*(1-Math.exp(-h/.5));B.a=E.dead?att?1:0:e2cl(B.a+(att?h/1.5:-h/.7),0,1);B.t=E.t;
+ const K=E.blk||(E.blk=[]),B=K[s]&&E.t-K[s].t<1&&E.t>=K[s].t?K[s]:K[s]={t:E.t,bo:Math.abs(b.y-oy),x:b.x,a:att?1:0};if(E.t>B.t||E.dead){const h=E.t-B.t,q=Math.abs(b.y-oy);B.bo=E.dead?q:B.bo+(q-B.bo)*(1-Math.exp(-h/(q<B.bo?.3:.8)));B.x=E.dead?b.x:B.x+(b.x-B.x)*(1-Math.exp(-h/.36));B.a=E.dead?att?1:0:e2cl(B.a+(att?h/1.5:-h/.7),0,1);B.t=E.t;
   /* the line reads the man on the ball. Nobody on him and his head up: the ball over the top is on, so they drop off. A man on him, his back to them, or the ball going backwards: they step up and squeeze */
   let ln=0;const o=E.own,P0=E.pass;if(!E.dead&&!att){if(o&&o.side!==s&&o.slot){const pr=e2Press(o),v=e2h(o.e.vx,o.e.vy),f=(v>1?o.e.vy/v:o.e.dd?o.e.dd[1]:0)*-dir;ln=pr<.3&&f>.2?-3.6:pr>.6||f<-.35?3.2:0}else if(P0&&P0.live&&P0.s!==s&&(P0.mode==='g'||P0.air))ln=(E.ball.vy*-dir)<-3?3.4:0;if(B.bo<30)ln=Math.min(0,ln)*.4}
   B.ln=(B.ln||0)+(ln-(B.ln||0))*(1-Math.exp(-h/.55))}
- const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,L=e2cl(B.bo*mx(.55,.48)+mx(9,-6)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(36,30),fromOwn=L+depth;
- let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(1.14,.78)+(B.x-34)*mx(.12,.34);
+ const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,L=e2cl(B.bo*mx(.55,.5)+mx(14,-2)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(35,27),fromOwn=L+depth;
+ let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(1.14,.78)+(B.x-34)*mx(.2,.4);
  /* Use the actual slot so a wide midfielder can provide width in a 3-5-2. */
  const lane=xs/100*68-34,wide=/^[LR][WM]$/.test(sl.p);
  if(!att&&tac.m==='def')tx=34+(tx-34)*.86;
@@ -8291,6 +8318,31 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
  /* a short way back with the play in front of him: he backs off and keeps his eyes on it. Far to go, or somebody running past him: he turns round and runs */
  if(!att&&!E.dead&&e.role!=='ATT'&&(ty-e.y)*-dir>.8){const l=e2h(tx-e.x,ty-e.y),bd=e2h(b.x-e.x,b.y-e.y);if(l<(e.fb>E.t?9:6.5)&&(b.y-e.y)*dir>3&&bd>5&&bd<34&&!e2Team(1-s).some(q=>q!==E.own&&q.slot&&(q.e.y-e.y)*-dir>-1.5&&Math.abs(q.e.x-e.x)<9&&q.e.vy*-dir>4))e.fb=E.t+.18}
  e.tx=tx;e.ty=ty}
+/* @file src/gameplay/space.js */
+/* ---------- where there is room ---------- */
+/* the map of who gets where first (src/match/ai/SpaceMap), a new one five times a second */
+function e2Map(E){const m=E.map;if(m&&E.t>=m.t&&E.t-m.t<.2)return m.T;const L=[];for(const p of M.pl)if(!p.gone&&p.slot)L.push({side:p.side,x:p.e.x,y:p.e.y,vx:p.e.vx,vy:p.e.vy,v:(5.2+e2At(p).pac/100*4.8)*E2SPD*(e2Locked(p)?.4:.85)});E.map={t:E.t,T:spaceMap(L,m&&m.T)};return E.map.T}
+/* how long the other side needs to get there: under half a second is occupied, over one is open */
+const e2Open=(E,s,x,y)=>mapAt(e2Map(E)[1-s],x,y);
+/* those who have nothing else to do do not stand on their spot in the formation behind somebody's back: they look for the hole near it. Between the lines, in front of the ball, on the
+   side where nobody is. The one who reads the game well finds the better place and goes further for it. He stays there a while: people do not twitch from square to square */
+function e2Pockets(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,ly=e2gy(s)-dir*(e2OffLine(E,s)+1.2),L=[];if(E.dead||(M.tc[s]||{}).s==='long'&&e2Break(E,s))return;
+ for(const p of T){const e=p.e,q=e.pk;if(q&&(e.role2||E.t>q.t+1.5||E.t<q.t||q.s!==E.possT))e.pk=null}
+ for(const p of T)if(p.e.pk)L.push(p.e.pk);
+ for(const p of T){const e=p.e,sp=FORM[p.f][p.slot].p;if(e.role2||e2Outlet(E,p,(M.tc[s]||{}).s)||e.role==='DEF'||sp==='CDM')continue;
+  if(!e.pk){const rd=e2Read(p),rad=6+6*rd,hx=e.tx,hy=e.ty,wide=/^[LR][WM]$/.test(sp),far=(hx-34)*(X-34)<0&&Math.abs(hx-34)>12,A=e2Map(E)[1-s];let b=null,bs=-9;
+   const i0=Math.max(0,Math.floor((hx-rad)*3/17)),i1=Math.min(11,Math.floor((hx+rad)*3/17)),j0=Math.max(0,Math.floor((hy-rad)*6/35)),j1=Math.min(17,Math.floor((hy+rad)*6/35));
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)*17/3,y0=(j+.5)*35/6,y=(y0-ly)*dir>0?ly:y0,dh=e2h(x-hx,y-hy);if(dh>rad+2||x<4||x>64)continue;const up=(y-Y)*dir,d=e2h(x-X,y-Y);if(d<7)continue;
+    let sc=1.1*Math.min(1.5,A[j*12+i])+5*e2V(s,x,y)-.055*dh-.03*e2h(x-e.x,y-e.y)+(up>4&&up<26?.35:up<0?-.3:0)+(d<30?.12*e2cl(e2Clear(O,X,Y,x,y),-1.5,2):0);
+    /* the wide man on the side where the ball is not comes in: nobody will find him out by the line */if(wide)sc+=far?-.09*Math.max(0,Math.abs(x-34)-13):-.03*Math.max(0,20-Math.abs(x-34));
+    for(const l of L){const g=e2h(l.x-x,l.y-y);if(g<11)sc-=(11-g)*.14}for(const q of T)if(q!==p&&!q.e.pk){const g=e2h(q.e.tx-x,q.e.ty-y);if(g<8)sc-=(8-g)*.1}
+    sc+=(1-rd)*(e2rn()-.5)*.5;if(sc>bs){bs=sc;b=[x,y]}}
+   if(!b)continue;e.pk={x:b[0]+(hx-b[0])*.2,y:b[1]+(hy-b[1])*.2,t:E.t-e2rn()*.4,s:E.possT};L.push(e.pk)}
+  e.tx=e.pk.x;e.ty=(e.pk.y-ly)*dir>0?ly:e.pk.y;const g=e2h(e.tx-e.x,e.ty-e.y);e.run=g>9?1:0;e.jog=1-e.run;e.eco=e.run}}
+/* the other way round: the one of them who has most room where it hurts gets somebody near him. Everybody shifts a little that way, a good side sooner and more */
+function e2Holes(E,o,D){const ds=1-o.side,gy=e2oy(ds),lv=Math.min(1,e2Hard(ds)||.55*e2TQ(ds));if(E.dead)return;const G=[];for(const m of e2Team(o.side)){if(m===o||!m.slot||m.gone)continue;const g=e2h(m.e.x-34,m.e.y-gy);if(g>48)continue;let n=99;for(const p of D){const v=e2h(p.e.x-m.e.x,p.e.y-m.e.y);if(v<n)n=v}if(n<5)continue;G.push([e2V(o.side,m.e.x,m.e.y)*Math.min(3,(n-3)/4),m])}
+ G.sort((a,b)=>b[0]-a[0]);const used=new Set();for(const[,m]of G.slice(0,1+Math.round(2*lv))){const mx=34-m.e.x,my=gy-m.e.y,ml=e2h(mx,my)||1,x=m.e.x+mx/ml*3.2,y=m.e.y+my/ml*3.2;let d=null,bd=17;for(const p of D){if(p.e.role2||used.has(p)||p.e.role==='ATT')continue;const v=e2h(p.e.tx-x,p.e.ty-y);if(v<bd){bd=v;d=p}}
+  if(d){used.add(d);const w=(.3+.35*lv)*(d.e.role==='DEF'?.8:1);d.e.tx+=(x-d.e.tx)*w;d.e.ty+=(y-d.e.ty)*w}}}
 /* @file src/gameplay/offball.js */
 /* ---------- team-mates off the ball: the same rules for both sides ---------- */
 /* how well he reads the game. It decides how soon he sees a gap, how well he times his run and how good a place he finds */
@@ -8301,7 +8353,7 @@ function e2Clear(O,x0,y0,x,y){const ux=x-x0,uy=y-y0,L2=ux*ux+uy*uy||1,L=Math.sqr
  for(const r of O){const X=r.e.x,Y=r.e.y,u=e2cl(((X-x0)*ux+(Y-y0)*uy)/L2,0,1),d=u*L<.5?9:e2h(X-x0-ux*u,Y-y0-uy*u)-Math.min(.75,.3+.25*u*L)-4.6*Math.max(0,u*T-.3),n=e2h(X-x,Y-y)*.75-1.2;if(d<m)m=d;if(n<m)m=n}return m}
 /* the man on the ball, or the man about to get it, always has somebody to give it to. Two at most run at a time, one overlaps, and three show for the ball */
 function e2Mates(E,c){const s=c.side,O=e2Team(1-s),T=e2Team(s).filter(p=>p!==c&&p.slot&&!e2Locked(p)&&!e2Lone(p));
- e2Runs(E,c,O,T);if(c.slot)e2Check(E,c,O,T);if(c.slot)e2Overlap(E,c,O,T);e2Support(E,c,O,T)}
+ e2Runs(E,c,O,T);if(c.slot)e2Check(E,c,O,T);if(c.slot)e2Overlap(E,c,O,T);e2Support(E,c,O,T);if(c.slot)e2Pockets(E,c,O,T)}
 /* runs in behind: when the man on the ball faces forward (less often with a man on him) and there is a gap to run into. He starts short of the line so that he
    crosses it at speed; if the ball does not come he bends away along the line and comes back onside */
 function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s),ly=gy-dir*ln,A=E.rn||(E.rn=[[],[]]);
@@ -8314,7 +8366,7 @@ function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s
   for(const p of T){const e=p.e,q=(ly-e.y)*dir;if(e.role2==='chase'||e.mv||(e.role!=='ATT'&&e.role!=='MID')||q<.3||q>(e.role==='ATT'?9:12)||e2h(e.x-c.e.x,e.y-c.e.y)>42)continue;
    const rd=e2Read(p),pc=e2At(p).pac;
    for(const[gx,w]of G){const lat=Math.abs(gx-e.x);if(lat>13||L.some(r=>Math.abs(r.e.mv.x-gx)<9))continue;const y=ly+dir*7,m=e2Clear(O.filter(r=>r.slot&&(r.e.y-ly)*dir<3),c.e.x,c.e.y,gx,y);
-    const sc=.25*e2cl(m,-2,3)+.09*Math.min(12,w)-.05*lat+(pc-70)/60+e2V(s,gx,y)*4+(q>1.5&&q<6?.2:0)-(1-rd)*.35*Math.random();if(sc>bs){bs=sc;bp=p;bg=gx}}}
+    const sc=.25*e2cl(m,-2,3)+.09*Math.min(12,w)-.05*lat+(pc-70)/60+e2V(s,gx,y)*4+.3*(e2cl(e2Open(E,s,gx,ly+dir*5),.4,1.8)-1)+(q>1.5&&q<6?.2:0)-(1-rd)*.35*Math.random();if(sc>bs){bs=sc;bp=p;bg=gx}}}
   if(bp){const rd=e2Read(bp);if(bs>.4&&Math.random()<(.11+.29*rd+(e2Break(E,s)?.13:0))*(1-.55*e2Press(c))){bp.e.mv={k:'behind',x:bg,t:E.t,until:E.t+2.8,tid:1,lag:(1-rd)*(.1+.45*Math.random())};L.push(bp);E.rnT[s]=E.t+.7+Math.random()*1.2}}}
  for(const p of L){const e=p.e,m=e.mv,q=(ly-e.y)*dir;if(e.role2==='chase')continue;e.role2='run';e.run=1;e.jog=0;
   /* the ball is on its way or about to be played to him: go */
@@ -8376,6 +8428,25 @@ function e2Support(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,A=E.sup|
   e.tx=e2cl(e.laneX,2.5,65.5);e.ty=e2cl((e.laneY-ly)*dir>0?ly:e.laneY,2,103);const d=e2h(e.tx-e.x,e.ty-e.y);e.run=d>5.5||e.supR&&d>2.5?1:0;e.supR=e.run;e.jog=1-e.run;e.role2='sup'}}
 /* nobody waits in an offside position: supporting runs stop level, and anyone caught comes back */
 function e2Onside(E,A){const o=E.own;if(!o||o.side!==A)return;const gy=e2gy(A),dir=e2dir(A),ln=e2OffLine(E,A),ly=gy-dir*(ln+.4);for(const p of e2Team(A)){if(p===o||p.slot===0||p.e.role2==='run'&&p.e.mv||p.e.role2==='chase')continue;if((p.e.ty-ly)*dir>0){p.e.ty=ly;if(e2IsOff(E,p,ln)){p.e.run=1;p.e.jog=0}}}}
+/* @file src/gameplay/personality.js */
+/* ---------- what kind of footballer he is ---------- */
+/* two men with the same numbers do not make the same choice. A nature comes from what he is good at and a little from who he is: the same man is always the same. [name, what the others
+   say about him, what he leans on, where he plays]. It tips a choice that is close, it never makes a bad one good */
+const NAT={shoot:['Shoots on sight','He sees the goal before he sees you.',s=>s[1]-s[2],'ST LW RW CAM CM'],thru:['Looks for the killer ball','Start your run early. He has already seen it.',s=>s[2]-s[1]*.5-s[5]*.5,'CAM CM LW RW CDM ST'],
+ drib:['Takes his man on','Give him the ball and give him room.',s=>s[3]*.7+s[0]*.3-s[2],'LW RW LM RM CAM ST LWB RWB'],safe:['Keeps it simple','He hardly ever gives it away.',s=>s[2]*.6+s[4]*.4-s[3],'CB CDM CM LB RB'],
+ long:['Plays it early and long','Look up when he gets it. It comes at once.',s=>s[2]*.6+s[5]*.4-s[3],'CB CDM CM LB RB']};
+const natOf=(pos,st,name)=>{if(pos==='GK'||!st)return null;let h=7;for(const c of name)h=(h*31+c.charCodeAt(0))|0;let b=null,bs=5;for(const k in NAT){if(!NAT[k][3].split(' ').includes(pos))continue;const v=e2cl(NAT[k][2](st),-14,14)*.6+hsh(h+k.charCodeAt(0)*131)%19;if(v>bs){bs=v;b=k}}return b&&bs>11?{k:b,v:e2cl(.45+(bs-11)/22,.45,1)}:null};
+const NATC=new WeakMap();
+function e2Nature(p){const c=P[p.id];if(!c||!p.slot)return null;let q=NATC.get(c);if(q===undefined)NATC.set(c,q=natOf(c.pos,c.st,(c.first||'')+c.last));return q}
+/* what it is worth to him, on top of what it is worth */
+function e2Lean(n,o,c,dg,press){if(!n||o.side===0&&M.ctl&&M.ctl.me===o)return 0;const v=n.v,p=c.k==='pass',u=Math.max(0,c.u);
+ switch(n.k){
+  case'shoot':return c.k==='shot'?v*(.30*u+(dg<24?.012:0)):p&&dg<20?-.006*v:0;
+  case'thru':return p&&c.mode==='t'&&c.ps>.5?v*(.24*u+.016):p&&c.mode==='g'&&(c.ty-o.e.y)*e2dir(o.side)>9&&c.ps>.55?v*(.10*u+.004):c.k==='shot'&&dg>16?-.12*u*v:0;
+  case'drib':return c.k==='drib'?v*(.10*u+(press>.15&&press<.8?.007:.003)):c.k==='skill'?v*(.12*u+.012):0;
+  case'safe':return p&&c.mode==='g'&&c.ps>.82&&c.d<22?v*.007:p&&c.ps<.7?-.012*v:c.k==='drib'||c.k==='skill'?-.006*v:0;
+  case'long':return p&&c.mode==='l'&&!c.cross&&c.d>24&&c.ps>.55?v*.025:c.k==='hold'||c.k==='drib'?-.003*v:0;
+ }return 0}
 /* @file src/gameplay/decisions.js */
 /* ---------- the man on the ball decides ---------- */
 /* Score viable passes only. Style never bypasses interception or reach checks. */
@@ -8401,7 +8472,7 @@ function e2Tempo(E,s){const C=E.tem||(E.tem=[]),c=C[s];if(c&&E.t-c[0]<.5&&E.t>=c
 function e2Decide(E,o,only){const e=o.e,a=e2At(o),s=o.side,dir=e2dir(s),opp=e2Team(1-s),mates=e2Team(s).filter(q=>q!==o),press=e2Press(o),gk=o.slot===0;
  const at0=(M.tc[s]||{}).at||0,/* a side told to attack takes the chance sooner, one told to be careful keeps the ball a little longer */chainT=E.t-(E.possT||E.t),risk=e2cl((chainT-6+at0*7)/12+Math.max(0,at0)*.25,0,1),vis=(a.pas*.6+a.ovr*.4)/100,hd=e2Hard(s),/* sharper sides see the pass, play forward and are not afraid to lose it high up */nz=()=>e2rn()*(1-.6*hd)*.022*Math.pow(Math.max(.05,1.15-vis),1.6),tq=.25+.5*e2TQ(s),near=e2h(e.x-34,e.y-e2gy(s))<34,lose=(x,y)=>((.15+.32*tq-.08*risk*(1-tq*.7))*e2V(1-s,x,y)+.004+.012*tq)*(1-.5*hd)*(near?1-.45*tq:1),cur=e2V(s,e.x,e.y);
  const tem=e2Tempo(E,s),pat=1-tem;
- let best={k:'hold',u:cur*(.9-press*.3)-press*lose(e.x,e.y)*.4+nz()};const take=c=>{if(E.col)E.col.push(c);if(c.u>best.u)best=c};
+ const nat=only||e2Hu(o)?null:e2Nature(o),dgn=e2h(e.x-34,e.y-e2gy(s));let best={k:'hold',u:cur*(.9-press*.3)-press*lose(e.x,e.y)*.4+nz()};const take=c=>{if(nat)c.u+=e2Lean(nat,o,c,dgn,press);if(E.col)E.col.push(c);if(c.u>best.u)best=c};
  const dg=e2h(e.x-34,e.y-e2gy(s)),/* getting into the box is worth something in itself */box=(x,y)=>dg>12&&Math.abs(y-e2gy(s))<14.5&&Math.abs(x-34)<13?(.015+.06*hd+.095*tq+.03*risk)*(1-e2cl((14-dg)/4,0,1)):0;
  if(!gk&&only!=='pass'&&dg<33){const xg=e2Xg(s,e.x,e.y)*(1-.5*e2Block(o))*(.72+a.sho/100*.5)*(1-.3*press);const far=dg<11?1:Math.exp(-(dg-11)/(5.8+e2cl((a.sho-70)/8,0,2.5)));take({k:'shot',u:xg*(3.7+.55*tq)*far*(1+.6*risk+.3*at0)+(dg<12?.03:0)+(dg<27&&a.sho>78?.012:0)+(press>.7&&dg<22?.015:0)+nz(),xg})}
  const vr=7.6;
@@ -12103,6 +12174,7 @@ function manSheet(i){const m=C.pl[i]||C.old&&C.old[i];if(!m)return;if(+i===C.me)
  sheet(`<div class="cr-man" style="--k:${k>=0?deep(k):'#26314f'}"><header>${face(m)}<div><h3>${esc(m.f)} ${esc(m.l)}</h3><p>${flag(m.n,'fl2')} ${POSN[m.p]||'Goalkeeper'}, ${m.a}</p>${k>=0?`<p>${cb(k,'s')} ${esc(C.cl[k].n)}</p>`:`<p>Retired</p>`}</div><strong>${Math.round(m.o)}</strong></header>
  ${k>=0?`<dl class="cr-strip big"><div><dt>Matches</dt><dd>${n}</dd></div><div><dt>Goals</dt><dd>${C.sc[i]||0}</dd></div><div><dt>Assists</dt><dd>${C.as[i]||0}</dd></div><div><dt>Average</dt><dd>${n?avgOf(i).toFixed(2):'–'}</dd></div></dl><p class="sub">Contract until ${till(m.y??C.season)}, worth ${money(val(m))}${m.x?`. Injured, out ${m.x} more match${m.x>1?'es':''}`:''}</p>`:''}
  ${f&&f[0]>=1?`<p class="tg">${f[0]} match${f[0]>1?'es':''} together${f[1]?`. He has set up ${f[1]} of your goals`:''}${f[2]?`. You have set up ${f[2]} of his`:''}</p>`:''}${rp&&rp.v>=1?`<p class="tg r">${esc(rp.w)}</p>`:''}
+ ${m.st&&natOf(m.p,m.st,(m.f||'')+m.l)?`<p class="tg"><b>${NAT[natOf(m.p,m.st,(m.f||'')+m.l).k][0]}.</b> ${NAT[natOf(m.p,m.st,(m.f||'')+m.l).k][1]}</p>`:''}
  ${H.length?`<table class="cr-hs"><thead><tr><th>Season</th><th>Club</th><th>M</th><th>G</th><th>A</th><th>Avg</th></tr></thead><tbody>${H.map(x=>`<tr><td>${sz(x[0])}</td><td>${cb(x[1],'s')}${esc(C.cl[x[1]].n)}</td><td>${x[2]}</td><td>${x[3]}</td><td>${x[4]}</td><td>${(x[5]/10).toFixed(1)}</td></tr>`).join('')}</tbody></table>`:''}
  <button class="btn2 w" data-a="close">Close</button></div>`)}
 /* a club, from the outside: where it stands, where it has been, who plays there and whether you would */
@@ -12308,4 +12380,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: e1ff800fddfdfadc -->
+<!-- built from src: 834b01bedb2fcb4e -->

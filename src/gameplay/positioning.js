@@ -165,7 +165,7 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
     L.forEach((p,i)=>{const t=T[i];/* in the line of the pass, close enough to go for it */p.e.tx=t?o.e.x+(t.e.x-o.e.x)*.42:o.e.x+uy/ul*1.4;p.e.ty=t?o.e.y+(t.e.y-o.e.y)*.42:o.e.y-ux/ul*1.4;p.e.run=1;p.e.jog=0;p.e.role2='press2'})}}
   /* you asked the team to press: two more go */
   {const C=e2CtlOf(1-o.side);if(C&&C.lock!=null&&C.hunt>E.t)D.slice(1,3).forEach((p,i)=>{const w=i?1:-1;p.e.tx=o.e.x+ux/ul*.8+uy/ul*w*.9+o.e.vx*.3;p.e.ty=o.e.y+uy/ul*.8-ux/ul*w*.9+o.e.vy*.3;p.e.run=1;p.e.jog=0;p.e.role2='press2'})}
-  e2BoxRuns(E,o);
+  e2Holes(E,o,D);e2BoxRuns(E,o);
   /* the others: runs, overlaps and three men to pass to, without cancelling the box runs */
   const dir=e2dir(o.side);e2Mates(E,o);
   /* a team-mate never runs on top of the man you steer: he pulls away to the side */
@@ -194,12 +194,12 @@ function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),
   if(o&&o.side!==s&&dg<30&&!E.dead){const dep=e2cl(3.5-Math.abs(dg-17)*.07,1.4,3.5),ux=(b.x-34)/Math.max(dg,1),uy=Math.abs(b.y-oy)/Math.max(dg,1);e.tx=34+e2cl(ux*dep*1.1,-2.9,2.9);e.ty=oy+dir*Math.max(.9,uy*dep);e.jog=1;e.run=0;return}
   const dep=e2cl(dg*.09,1,att?10:5),k=dep/Math.max(dg,1);e.tx=34+(b.x-34)*Math.min(.5,k*1.2);e.ty=oy+dir*dep;e.jog=1;e.run=0;return}
  /* the block has weight: it does not turn round for every pass or every ball that is lost and won again. Back it goes quickly, forward it grows */
- const K=E.blk||(E.blk=[]),B=K[s]&&E.t-K[s].t<1&&E.t>=K[s].t?K[s]:K[s]={t:E.t,bo:Math.abs(b.y-oy),x:b.x,a:att?1:0};if(E.t>B.t||E.dead){const h=E.t-B.t,q=Math.abs(b.y-oy);B.bo=E.dead?q:B.bo+(q-B.bo)*(1-Math.exp(-h/(q<B.bo?.3:.8)));B.x=E.dead?b.x:B.x+(b.x-B.x)*(1-Math.exp(-h/.5));B.a=E.dead?att?1:0:e2cl(B.a+(att?h/1.5:-h/.7),0,1);B.t=E.t;
+ const K=E.blk||(E.blk=[]),B=K[s]&&E.t-K[s].t<1&&E.t>=K[s].t?K[s]:K[s]={t:E.t,bo:Math.abs(b.y-oy),x:b.x,a:att?1:0};if(E.t>B.t||E.dead){const h=E.t-B.t,q=Math.abs(b.y-oy);B.bo=E.dead?q:B.bo+(q-B.bo)*(1-Math.exp(-h/(q<B.bo?.3:.8)));B.x=E.dead?b.x:B.x+(b.x-B.x)*(1-Math.exp(-h/.36));B.a=E.dead?att?1:0:e2cl(B.a+(att?h/1.5:-h/.7),0,1);B.t=E.t;
   /* the line reads the man on the ball. Nobody on him and his head up: the ball over the top is on, so they drop off. A man on him, his back to them, or the ball going backwards: they step up and squeeze */
   let ln=0;const o=E.own,P0=E.pass;if(!E.dead&&!att){if(o&&o.side!==s&&o.slot){const pr=e2Press(o),v=e2h(o.e.vx,o.e.vy),f=(v>1?o.e.vy/v:o.e.dd?o.e.dd[1]:0)*-dir;ln=pr<.3&&f>.2?-3.6:pr>.6||f<-.35?3.2:0}else if(P0&&P0.live&&P0.s!==s&&(P0.mode==='g'||P0.air))ln=(E.ball.vy*-dir)<-3?3.4:0;if(B.bo<30)ln=Math.min(0,ln)*.4}
   B.ln=(B.ln||0)+(ln-(B.ln||0))*(1-Math.exp(-h/.55))}
- const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,L=e2cl(B.bo*mx(.55,.48)+mx(9,-6)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(36,30),fromOwn=L+depth;
- let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(1.14,.78)+(B.x-34)*mx(.12,.34);
+ const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,L=e2cl(B.bo*mx(.55,.5)+mx(14,-2)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(35,27),fromOwn=L+depth;
+ let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(1.14,.78)+(B.x-34)*mx(.2,.4);
  /* Use the actual slot so a wide midfielder can provide width in a 3-5-2. */
  const lane=xs/100*68-34,wide=/^[LR][WM]$/.test(sl.p);
  if(!att&&tac.m==='def')tx=34+(tx-34)*.86;
