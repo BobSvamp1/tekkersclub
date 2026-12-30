@@ -97,7 +97,7 @@ export function makeBench(G){
  B.quick=quick;
  /* carry on from here with your own thumbs: what comes after is forgotten */
  B.takeOver=()=>{if(B.mode!=='play')return;B.frames.length=B.n;B.mode='live';B.end=0;emit('run')};
- function clock(e,dt){if(ff){e.rem=ff;ff=0;return}if(B.raw){G.queueMatchTime(e,dt,1,G.E2C.SPD);return}if(B.hold){if(one){e.rem=one;one=0}else e.rem=.999;return}if(e.rem>=.999&&e.rem<1)e.rem=0;G.queueMatchTime(e,dt,B.sp,G.E2C.SPD)}
+ function clock(e,dt){if(ff){e.rem=ff;ff=0;return}if(B.raw){G.queueMatchTime(e,dt,1,G.E2C.SPD);return}if(B.hold){/* one step at a time the bodies move on by that step too, or the legs would stand still while the ball rolls */if(one){e.rem=one;M().speed=cl(one*1000/B.tps()/Math.max(1,dt),1e-6,3.9);one=0}else{e.rem=.999;M().speed=1e-6}return}if(e.rem>=.999&&e.rem<1)e.rem=0;G.queueMatchTime(e,dt,B.sp,G.E2C.SPD)}
  function pre(e){const m=ME,C=m.ctl;e.mt=20.1;m.min=20;/* no replay on tape here: it runs on the clock on the wall, and the bench has a better one */m.rec=[];m.lab.clk=B.n*1000/B.tps();for(const p of m.pl)if(p.gps){p.e.cd=9;p.e.tk=9}
   if(C){if(B.mode==='play'){const f=B.frames[B.pick?B.pick(B.n):B.n];if(f){const x=C.jx,y=C.jy;put(C,f);/* as in a real match: the stick comes from the picture, and the match itself spreads it over its steps */if(B.pick){C.jx=x;C.jy=y}}}else if(B.frames.length<MAXT){const f=inputOf(C);put(C,f);B.frames[B.n]=f}}else if(B.mode==='live')B.frames[B.n]=null;
   if(m.lab.in0!=null)m.lab.in0=0;before(e)}

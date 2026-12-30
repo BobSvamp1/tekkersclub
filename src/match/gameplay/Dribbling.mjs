@@ -66,6 +66,10 @@ export function bootSide(s,n,facing,slow){
  if(a<.42)return 2;
  return r*s<0?1:-1;
 }
+/* the way he pushes it: from the speed it had to the speed it gets. A light touch along the run is a push from behind, whatever its smallest correction says */
+export function pushWay(b,q){
+ const l=matchLength(q.vx,q.vy)||1;return Math.atan2(q.vx-b.vx+q.vx/l*1.2,q.vy-b.vy+q.vy/l*1.2);
+}
 /* He is on the ball. One call for each step of the match, after he has moved and before the ball does.
    env: sp, gait, control, want (the way he wants to go, or null), home (the way he faces when he stands), surface, load (how hard this touch is for him) */
 export function ballContact(E,o,env,dt,Tune=gameplayDefaults()){
@@ -135,7 +139,7 @@ export function ballContact(E,o,env,dt,Tune=gameplayDefaults()){
    /* a push is over at once. To turn a rolling ball he stays on it for a moment, and the boot goes with it */
    const long=Math.min(D.guide,Math.max(0,(j-2.2)*.02));
    c.act={t:E.t,T:long,v:[b.vx,b.vy],end:E.t+long};c.u=want?q.head:null;c.part=q.part;c.jolt=j;
-   const n=Math.atan2(q.vx-b.vx,q.vy-b.vy);c.nn=j>.15?n:face;c.sf=bootSide(c.s,c.nn,e.look??Math.atan2(home[0],home[1]),sp<1.2);if(!want&&sp<1)c.sf=3;
+   c.nn=j>.15?pushWay(b,q):face;const sf=!want&&sp<1?3:bootSide(c.s,c.nn,e.look??Math.atan2(home[0],home[1]),sp<1.2),pre=c.pre;/* the side he had ready, if it still does */c.sf=pre&&pre.k===k&&Math.abs(wrapTurn(pre.n0-c.nn))<.7?pre.sf:sf;
    c.hit=1;c.x2=b.x;c.y2=b.y;
   }
  }
@@ -157,10 +161,10 @@ export function showTouch(E,o,c,env,dt,Tune){
  let to=0;if(!c.act&&tau<TOUCH_SWING){const q=1-tau/TOUCH_SWING,age=(E.t-c.from+dt)/Math.max(dt,c.tc-c.from);to=easeTouch(Math.min(q*1.25,age*1.1))}
  if(!past&&!to){o.tap=0;c.pre=null;return}
  if(to>=past){
-  const k=Math.max(0,1-.5*env.surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)));o.tcx=b.x+b.vx*(tau+dt)*k-e.x;o.tcy=b.y+b.vy*(tau+dt)*k-e.y;
+  const k=Math.max(0,1-.5*env.surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)));/* where they meet, seen from where he is then: ball and man move together, so the boot comes up behind the ball and does not wait ahead of it */const P=foreseeRunner(e,tau);o.tcx=b.x+b.vx*(tau+dt)*k-P.x;o.tcy=b.y+b.vy*(tau+dt)*k-P.y;
   /* the same sum the touch itself will do, so the boot comes from the right side */
-  if(!c.pre||E.t-c.pre.t>.03){const s=c.s,s2=c.s2,way=c.way;c.s=s2;c.s2=-s2;const q=aimTouch(E,o,c,env,.28,dt,Tune);c.s=s;c.s2=s2;c.way=way;const dx=q.vx-b.vx,dy=q.vy-b.vy,face=e.look??Math.atan2(env.home[0],env.home[1]),n=matchLength(dx,dy)>.15?Math.atan2(dx,dy):face;
-   c.pre={t:E.t,n,sf:!env.want&&env.sp<1?3:bootSide(s2,n,face,env.sp<1.2)}}
+  if(!c.pre||E.t-c.pre.t>.03){const s=c.s,s2=c.s2,way=c.way;c.s=s2;c.s2=-s2;const q=aimTouch(E,o,c,env,.28,dt,Tune);c.s=s;c.s2=s2;c.way=way;const face=e.look??Math.atan2(env.home[0],env.home[1]),n=pushWay(b,q),was=c.pre&&c.pre.k===c.k?c.pre:null,keep=was&&Math.abs(wrapTurn(was.n0-n))<.7;
+   c.pre={t:E.t,k:c.k,n0:keep?was.n0:n,n:was?was.n+wrapTurn(n-was.n)*.6:n,sf:keep?was.sf:!env.want&&env.sp<1?3:bootSide(s2,n,face,env.sp<1.2)}}
   o.tcs=1;o.tcn=c.pre.n;o.surf=c.pre.sf;o.tap=c.s2*to;
  }else{
   /* it follows the ball a hand's breadth and lets go */

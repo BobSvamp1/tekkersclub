@@ -443,8 +443,8 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    constrainBoot(t,mvRot(foot,0,0,.09),goal,w*near,PS);
   }
   const tb=J.touch&&J.touch.foot===sx?J.touch:null;
-  if(o.steadyRun && free>0 && !p.pose && !tb){
-    const w=free*o.steadyRun*(1-clamp(-(p.drive||0),0,1));
+  if(o.steadyRun && free>0 && !p.pose){
+    const w=free*o.steadyRun*(tb?1-tb.w:1)*(1-clamp(-(p.drive||0),0,1));
     const cycle=o.phase-o.fc[2*i];
     const swing=cycle-Math.floor(cycle);
     const recovery=mvE((swing-.12)/.16)*(1-mvE((swing-.39)/.22));
@@ -458,7 +458,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   }
   /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
   if(tb){const z=toL(tb.x,tb.y,tb.z),q=mvMul(mvAx(0,1,0,tb.yaw),mvAx(1,0,0,tb.pitch)),k=tb.w;for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;const F=[...foot,0,0],G=[...q,0,0];mvMix(F,G,k,0,1);foot=F.slice(0,4);const a=tb.yaw*.55*k,c1=Math.cos(a),s1=Math.sin(a),x0=xa[0];xa[0]=x0*c1+xa[2]*s1;xa[2]=xa[2]*c1-x0*s1}
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!tb ? .06*(o.steadyRun||0):0)});
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0)});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}

@@ -41,7 +41,7 @@ export function makeView(G,B,on,hooks){
   if(on.kon&&o&&o.slot){const r=(rigs||[]).find(r=>r.p===o),k=o.e.oc,bar=(a,z,col,w)=>ln(W(a[0],a[1],a[2]),W(z[0],z[1],z[2]),col,w);
    /* the ball's own way since the touches before, and where they were */
    const H=B.hits.filter(h=>h.n<=B.n).slice(-6),n0=H.length?B.n-H[0].n:0,t=B.trail,P=[];for(let i=Math.max(0,t.length/3-n0-1);i<t.length/3;i++)P.push(W(t[i*3],t[i*3+2]+.05,t[i*3+1]));poly(P,'#fff',2);
-   H.forEach((h,i)=>{const w=W(h.x,.05,h.y);if(!ok(w))return;c.fillStyle=h.early?'#ffc83d':COL.kon;c.beginPath();c.arc(w.X,w.Y,i===H.length-1?6:4,0,7);c.fill();if(i>H.length-3)txt(FOOT(h.s)+' '+SIDE[h.sf],w,c.fillStyle,-9)});
+   H.forEach((h,i)=>{const w=W(h.x,.05,h.y);if(!ok(w))return;c.fillStyle=h.early?'#ffc83d':COL.kon;c.beginPath();c.arc(w.X,w.Y,i===H.length-1?6:4,0,7);c.fill();if(i>H.length-3)txt(FOOT(h.s)+' '+SIDE[h.sf],w,h.early?'#ffc83d':COL.kon,20)});
    if(k&&k.tc!=null&&!k.act){const u=k.tc-E.t;if(o.tcx!=null&&o.tap&&o.tcs){const w=[o.e.x+o.tcx,o.e.y+o.tcy];ring(w[0],w[1],.10,COL.kon,2,[3,3]);txt('om '+u.toFixed(2).replace('.',',')+' s',W(w[0],.04,w[1]),COL.kon,16)}}
    if(r){const F=boots(r.O),B3=[m.ball.x*68,m.ball.z*3.2+BALL,m.ball.y*105],G2=F.map(f=>gapTo(f,B3)),up=low(F[0])<low(F[1])?0:1,on2=o.tap?(o.tap>0?0:1):-1;
     F.forEach((f,i)=>bar(f[0],f[1],i===on2?COL.kon:i===up&&low(f)<.12?'#5fd68a':'#8d99b8',i===on2||i===up?5:3));

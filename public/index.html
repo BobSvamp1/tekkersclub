@@ -5555,7 +5555,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle 895743af2b05f72a36dacc7c4dfd0d4b3382118c640c52832d7f2cd8d4ed07bc>
+// <match-bundle a4b87d58a412b825aef299e183dbd52b06a0fc2c6b0a99c213cdc5451d9977d9>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -6120,6 +6120,10 @@ function bootSide(s,n,facing,slow){
  if(a<.42)return 2;
  return r*s<0?1:-1;
 }
+/* the way he pushes it: from the speed it had to the speed it gets. A light touch along the run is a push from behind, whatever its smallest correction says */
+function pushWay(b,q){
+ const l=matchLength(q.vx,q.vy)||1;return Math.atan2(q.vx-b.vx+q.vx/l*1.2,q.vy-b.vy+q.vy/l*1.2);
+}
 /* He is on the ball. One call for each step of the match, after he has moved and before the ball does.
    env: sp, gait, control, want (the way he wants to go, or null), home (the way he faces when he stands), surface, load (how hard this touch is for him) */
 function ballContact(E,o,env,dt,Tune=gameplayDefaults()){
@@ -6189,7 +6193,7 @@ function ballContact(E,o,env,dt,Tune=gameplayDefaults()){
    /* a push is over at once. To turn a rolling ball he stays on it for a moment, and the boot goes with it */
    const long=Math.min(D.guide,Math.max(0,(j-2.2)*.02));
    c.act={t:E.t,T:long,v:[b.vx,b.vy],end:E.t+long};c.u=want?q.head:null;c.part=q.part;c.jolt=j;
-   const n=Math.atan2(q.vx-b.vx,q.vy-b.vy);c.nn=j>.15?n:face;c.sf=bootSide(c.s,c.nn,e.look??Math.atan2(home[0],home[1]),sp<1.2);if(!want&&sp<1)c.sf=3;
+   c.nn=j>.15?pushWay(b,q):face;const sf=!want&&sp<1?3:bootSide(c.s,c.nn,e.look??Math.atan2(home[0],home[1]),sp<1.2),pre=c.pre;/* the side he had ready, if it still does */c.sf=pre&&pre.k===k&&Math.abs(wrapTurn(pre.n0-c.nn))<.7?pre.sf:sf;
    c.hit=1;c.x2=b.x;c.y2=b.y;
   }
  }
@@ -6211,10 +6215,10 @@ function showTouch(E,o,c,env,dt,Tune){
  let to=0;if(!c.act&&tau<TOUCH_SWING){const q=1-tau/TOUCH_SWING,age=(E.t-c.from+dt)/Math.max(dt,c.tc-c.from);to=easeTouch(Math.min(q*1.25,age*1.1))}
  if(!past&&!to){o.tap=0;c.pre=null;return}
  if(to>=past){
-  const k=Math.max(0,1-.5*env.surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)));o.tcx=b.x+b.vx*(tau+dt)*k-e.x;o.tcy=b.y+b.vy*(tau+dt)*k-e.y;
+  const k=Math.max(0,1-.5*env.surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)));/* where they meet, seen from where he is then: ball and man move together, so the boot comes up behind the ball and does not wait ahead of it */const P=foreseeRunner(e,tau);o.tcx=b.x+b.vx*(tau+dt)*k-P.x;o.tcy=b.y+b.vy*(tau+dt)*k-P.y;
   /* the same sum the touch itself will do, so the boot comes from the right side */
-  if(!c.pre||E.t-c.pre.t>.03){const s=c.s,s2=c.s2,way=c.way;c.s=s2;c.s2=-s2;const q=aimTouch(E,o,c,env,.28,dt,Tune);c.s=s;c.s2=s2;c.way=way;const dx=q.vx-b.vx,dy=q.vy-b.vy,face=e.look??Math.atan2(env.home[0],env.home[1]),n=matchLength(dx,dy)>.15?Math.atan2(dx,dy):face;
-   c.pre={t:E.t,n,sf:!env.want&&env.sp<1?3:bootSide(s2,n,face,env.sp<1.2)}}
+  if(!c.pre||E.t-c.pre.t>.03){const s=c.s,s2=c.s2,way=c.way;c.s=s2;c.s2=-s2;const q=aimTouch(E,o,c,env,.28,dt,Tune);c.s=s;c.s2=s2;c.way=way;const face=e.look??Math.atan2(env.home[0],env.home[1]),n=pushWay(b,q),was=c.pre&&c.pre.k===c.k?c.pre:null,keep=was&&Math.abs(wrapTurn(was.n0-n))<.7;
+   c.pre={t:E.t,k:c.k,n0:keep?was.n0:n,n:was?was.n+wrapTurn(n-was.n)*.6:n,sf:keep?was.sf:!env.want&&env.sp<1?3:bootSide(s2,n,face,env.sp<1.2)}}
   o.tcs=1;o.tcn=c.pre.n;o.surf=c.pre.sf;o.tap=c.s2*to;
  }else{
   /* it follows the ball a hand's breadth and lets go */
@@ -7338,8 +7342,8 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    constrainBoot(t,mvRot(foot,0,0,.09),goal,w*near,PS);
   }
   const tb=J.touch&&J.touch.foot===sx?J.touch:null;
-  if(o.steadyRun && free>0 && !p.pose && !tb){
-    const w=free*o.steadyRun*(1-clamp(-(p.drive||0),0,1));
+  if(o.steadyRun && free>0 && !p.pose){
+    const w=free*o.steadyRun*(tb?1-tb.w:1)*(1-clamp(-(p.drive||0),0,1));
     const cycle=o.phase-o.fc[2*i];
     const swing=cycle-Math.floor(cycle);
     const recovery=mvE((swing-.12)/.16)*(1-mvE((swing-.39)/.22));
@@ -7353,7 +7357,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   }
   /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
   if(tb){const z=toL(tb.x,tb.y,tb.z),q=mvMul(mvAx(0,1,0,tb.yaw),mvAx(1,0,0,tb.pitch)),k=tb.w;for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;const F=[...foot,0,0],G=[...q,0,0];mvMix(F,G,k,0,1);foot=F.slice(0,4);const a=tb.yaw*.55*k,c1=Math.cos(a),s1=Math.sin(a),x0=xa[0];xa[0]=x0*c1+xa[2]*s1;xa[2]=xa[2]*c1-x0*s1}
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!tb ? .06*(o.steadyRun||0):0)});
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0)});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
@@ -12674,4 +12678,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 44ce8b3d024dc57c -->
+<!-- built from src: 1920a99a7f9e67be -->

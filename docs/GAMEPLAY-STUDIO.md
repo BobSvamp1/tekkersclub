@@ -22,6 +22,10 @@ Hooks in the game, all on `M.lab` and dead without it: `clock` (when steps are t
 
 The simulation is the same at every picture rate when the buttons are the same step by step (test: "the picture rate changes nothing"). What does differ on a real screen is how often the stick is read: once per picture. The tab Bildfrekvens shows both.
 
+## Ball contact
+
+`contact.js` measures the drawn boots against the ball: distance to its surface, changes of speed without a boot, a boot through the ball, the standing foot. The layer "Bollkontakt" shows it in the picture (pink: the boot on the ball, green: the standing one, dots: touches, yellow ones came early), the tab Bollkontakt measures the last run for one profile or two (`B.contact`). `tools/lab/touch.mjs` uses the same file.
+
 ## More tools in the studio
 
 `public/studio.js` holds the list `TOOLS`. A tool is a file in `public/studio/` that is given the game's `api`, with `nav()` for its top bar and `bind(element, leave)` for going to another tool.

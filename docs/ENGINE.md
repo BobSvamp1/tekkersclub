@@ -12,7 +12,7 @@ Nothing in a step may depend on the frame rate or on what is drawn (test: "1x th
 | 1 | `e2Step` | timers of poses and men, dead balls (`e2Dead`), things planned for later (`e2Later`) |
 | 2 | `e2Think` | ten times a second `e2Targets` gives everybody somewhere to be; your input (`e2Ctl`); the man on the ball decides (`e2Decide` -> `e2Calm` -> `e2Act`); challenges start (`e2Tackles`) |
 | 3 | `e2Move` | speed, acceleration, turning, stride phase; then bodies (`e2Contacts`), stepping round the ball (`e2StepRound`), shoulder duels (`e2Duel`) |
-| 4 | `e2Dribble` | the ball between touches and the touches themselves |
+| 4 | `e2Dribble` | the man on the ball: see The boot and the ball |
 | 5 | `e2Launch` | a kick whose wind-up is over: the ball leaves when the boot is there |
 | 6 | `e2Ball` | gravity, drag, bend, skid, roll, bounce |
 | 7 | `e2TkRun` | tackling boots against ball and legs, swept |
@@ -109,3 +109,17 @@ In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT
 - Against it our sides stood too deep and too stretched. In `e2Shape` the block now stands higher in both phases, is shorter without the ball and follows it sideways sooner. Players still sprint far more than real ones; that is the tempo of the game and left as it is.
 - `src/match/ai/SpaceMap.mjs`: a 12 by 18 grid of who gets where first, new five times a second. `e2Pockets` (those without a task find the hole near their place), `e2Runs` (room behind the line) and `e2Holes` (the free man where it hurts gets somebody near him) read it.
 - `src/gameplay/personality.js`: five natures from a man's numbers and name. `e2Lean` tips close decisions in `e2Decide`; never for the man you steer.
+
+## The boot and the ball
+
+`src/match/gameplay/Dribbling.mjs`. Between two touches the ball rolls freely; `ballContact` gives it speed only at a touch, and never moves it. Each touch has a plan (`e.oc`): the boot (`s2`), the step (`k`, `at`), the time (`tc`).
+
+1. `foreseeRunner` says where he will be, by the same rule that moves him (`steerVelocity` in PlayerPhysics), with the stick as it is being turned (`e.wr`).
+2. If the ball will not be where the boot expects it (`notice`), will be behind him (`early`) or he is stopping, a new plan is made: `nextBoot` finds the first boot that can be there. His steps (`o.ph`) are led to that moment, never faster than `rush`.
+3. At the touch the next one is planned first, then `aimTouch` gives the ball the speed that takes it there. More than `around` degrees round takes two touches or more. It is never sent closer to him than `clear` on the way. A hard change of direction keeps the boot on the ball for up to `guide` seconds.
+4. `showTouch` tells the drawing: `p.tap` (which boot, how much of it), `p.surf` (1 inside, -1 outside, 2 laces, 3 sole), `p.tcx/tcy` (where they meet, from his body), `p.tcn` (the way it is pushed), `p.look` (the way his body faces, `e2Look`). The same numbers go with replays and online.
+5. `g3BallFoot` (animations/actions.js) places the boot with that side against the ball; `mvRig` solves the leg to it last of all.
+
+Shielding, tricks and the last tenth of a second before a pass or a shot still lead the ball with `e2Lead`.
+
+`node tools/lab/touch.mjs [page]` measures it with the drawn boots, `ball-contact.test.mjs` keeps it. Before and after (30 Dec 2026), share of all changes of the ball's speed with no boot within 9 cm: run and turn 90: 37 % -> 0, stop: 81 % -> 0, zigzag 55 % -> 0. Time to turn unchanged.
