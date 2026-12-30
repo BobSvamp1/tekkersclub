@@ -136,3 +136,10 @@ test('buttons that are faded out in a match cannot be pressed: they lay on top o
  const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8'),css=html.slice(0,html.indexOf('<script>'));
  for(const sel of['.mx:has(.pmx) .mctl,','.mx:is(.cine,.cel) :is(.pad,.mctl'] ){const i=css.indexOf(sel);assert.ok(i>0,sel);const body=css.slice(css.indexOf('{',i),css.indexOf('}',i));assert.match(body,/visibility:hidden/,sel)}
 });
+
+test('the first screen: the slanted side marks itself with a controller, only the cards are placed by its rules, and the settings are in the corner',()=>{
+  const css=readFileSync(new URL('src/ui/css/firstscreen.css',import.meta.url),'utf8'),js=readFileSync(new URL('src/ui/start.js',import.meta.url),'utf8'),inp=readFileSync(new URL('src/controls/input.js',import.meta.url),'utf8');
+  assert.doesNotMatch(css,/\.mdx i\{/,'reaches into the cards and pulls number, flag and face out of place');
+  assert.match(js,/\$\{GEAR\('mdst'\)\}<\/header>/);
+  assert.match(inp,/matches\('\.mdo'\)/);assert.match(css,/\.mdo:is\(\.gpn,:focus-visible\)::after/);
+});
