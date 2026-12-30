@@ -1,7 +1,7 @@
 /* ---------- the goal, told like on tv: a close-up of the scorer, then the replay from a low camera beside the pitch and from behind the net ---------- */
 /* before kick-off: a low camera walks backwards in front of the teams, then glides along your line-up */
 function g3Intro(now){const C=M.cam,I=M.intro;if(!I||I.g||M.skip||M.speed>=4||!M.g3.sk)return false;const E0=M.introE||0,k=I.l?'ln':I.t<4300&&E0?'fl':'wk',cut=M.shot!==k,asp=M.geo.W/M.geo.H,tall=asp<1.1,E=M.introE||0;let e,a,f;
- if(cut){M.shot=k;M.cutT=now;M.el.classList.add('cine','intr')}
+ if(cut){/* only the first picture comes up out of the dark. After that the film has cuts of its own, at other times than these parts */if(!M.shot)M.cutT=now;M.shot=k;M.el.classList.add('cine','intr')}
  const sm=u=>{u=clamp(u,0,1);return u*u*u*(u*(u*6-15)+10)},mix=(p,q,u)=>p.map((v,i)=>v+(q[i]-v)*u);
  if(k==='fl'){/* over the heads of the crowd, out above the pitch and down towards the tunnel */const u=clamp(I.t/4300,0,1),v=u*u*(1.6-.6*u);e=mix(mix([60,14.5,131],[52,12.5,106],v),mix([52,12.5,106],[33,7.5,71],v),v);a=mix(mix([34,3,60],[16,2.5,44],v),mix([16,2.5,44],[-2,2.6,52.5],v),v);f=tall?52:42}
  else if(k==='wk'){/* from the other side of the pitch: two lines come out of the tunnel */const u=clamp((I.t-4300)/4700,0,1);e=mix([33,4.4,63],[29,6.4,57.5],u);a=mix([-3,2.2,52.5],[3,1.8,52.5],sm(u));f=tall?40-3*u:30-2*u}

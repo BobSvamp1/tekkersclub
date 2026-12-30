@@ -11,13 +11,13 @@ vec3 lit(vec2 p,float b){vec3 s=texture(uT,p,b).rgb;return s*smoothstep(uK.x,uK.
 void main(){vec3 c=lit(u,2.)*.12+(lit(u+vec2(4.,2.)*uD,3.)+lit(u+vec2(-2.,4.)*uD,3.)+lit(u+vec2(-4.,-2.)*uD,3.)+lit(u+vec2(2.,-4.)*uD,3.))*.13
  +(lit(u+vec2(14.,-7.)*uD,4.)+lit(u+vec2(7.,14.)*uD,4.)+lit(u+vec2(-14.,7.)*uD,4.)+lit(u+vec2(-7.,-14.)*uD,4.))*.10;
  vec2 q=u-.5;float v=1.-uK.w*smoothstep(.10,.52,dot(q,q));o=vec4(c*uK.z*v,v);}`;
-function postDraw(g){if(g.noPost||!g.q||GFX.v==='smooth'||M.solo||M.wall)return;const gl=g.gl,L=g.W,W=g.cv.width,H=g.cv.height;
+function postDraw(g){if(g.noPost||!g.q||GFX.v==='smooth'||M.solo||M.wall)return;const gl=g.gl,L=g.W,W=g.cv.width,H=g.cv.height,/* it goes out over a second, so that nobody sees the picture jump */on=g.poOut?1-(performance.now()-g.poOut)/1000:1;if(on<=0){g.noPost=1;return}
  try{const P=g.po||(g.po={vao:gl.createVertexArray(),p:g3Prog(gl,[],POFS,POVS)});gl.activeTexture(gl.TEXTURE0);
   if(P.W!==W||P.H!==H){if(P.t)gl.deleteTexture(P.t);gl.bindTexture(gl.TEXTURE_2D,P.t=gl.createTexture());for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_NEAREST],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,W,H,0);P.W=W;P.H=H}
   else{gl.bindTexture(gl.TEXTURE_2D,P.t);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,W,H)}
   gl.generateMipmap(gl.TEXTURE_2D);const nt=L.lamps,s=H/720;/* as wide a glow on every screen */
   gl.useProgram(P.p.p);gl.bindVertexArray(P.vao);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);
-  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22,.13);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05,.13);else gl.uniform4f(P.p.U.uK,.76,.98,.16,.13);
+  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22*on,.13*on);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05*on,.13*on);else gl.uniform4f(P.p.U.uK,.76,.98,.16*on,.13*on);
   gl.drawArrays(gl.TRIANGLES,0,3);if(!P.ok){P.ok=1;if(gl.getError())g.noPost=1}}
  catch(e){/* the picture is whole without it */g.noPost=1}
  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(null)}

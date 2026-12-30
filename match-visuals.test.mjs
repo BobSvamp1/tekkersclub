@@ -51,6 +51,13 @@ test('the glow after the picture: one copy and one pass, never with "Smooth", on
   assert.match(post,/if\(g\.noPost\|\|!g\.q\|\|GFX\.v==='smooth'\|\|M\.solo\|\|M\.wall\)return/);
   assert.match(post,/catch\(e\)\{[^}]*g\.noPost=1/);
   assert.equal((post.match(/drawArrays\(/g)||[]).length,1);
-  assert.match(frame,/if\(g\.po&&!g\.noPost\)g\.noPost=1;else if\(g\.q\)g\.q=0/);
+  assert.match(frame,/if\(g\.po&&!g\.noPost\)g\.poOut=g\.poOut\|\|now;else if\(g\.q\)g\.q=0/);
   assert.ok(frame.indexOf('postDraw(g)')<frame.lastIndexOf('g3Over(now,rigs)'),'names and arrows are drawn on top, without glow');
+});
+
+test('the walk-out goes dark once, at its start: not in the middle of a picture that stands still',()=>{
+  const run=client(),r=run(`(()=>{window.setup(3,75,75,1);const add=[],g0=M.g3,i0=M.intro;M.g3={sk:1};M.geo=M.geo||{W:400,H:800};M.cam=M.cam||{};M.el={classList:{add(){},remove(){},toggle(){}}};M.shot=null;M.cutT=undefined;M.introE=5000;M.intro={t:0};
+    let last;for(let t=0;t<12100;t+=33){M.intro.t=t;if(t>8900)M.intro.l=1;g3Shot(1000+t);if(M.cutT!==last){last=M.cutT;add.push(t)}}
+    M.g3=g0;M.intro=i0;return add})()`);
+  assert.deepEqual(JSON.parse(JSON.stringify(r)),[0]);
 });

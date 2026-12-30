@@ -7728,7 +7728,7 @@ function g3Size(W,H){
 /* ---------- the goal, told like on tv: a close-up of the scorer, then the replay from a low camera beside the pitch and from behind the net ---------- */
 /* before kick-off: a low camera walks backwards in front of the teams, then glides along your line-up */
 function g3Intro(now){const C=M.cam,I=M.intro;if(!I||I.g||M.skip||M.speed>=4||!M.g3.sk)return false;const E0=M.introE||0,k=I.l?'ln':I.t<4300&&E0?'fl':'wk',cut=M.shot!==k,asp=M.geo.W/M.geo.H,tall=asp<1.1,E=M.introE||0;let e,a,f;
- if(cut){M.shot=k;M.cutT=now;M.el.classList.add('cine','intr')}
+ if(cut){/* only the first picture comes up out of the dark. After that the film has cuts of its own, at other times than these parts */if(!M.shot)M.cutT=now;M.shot=k;M.el.classList.add('cine','intr')}
  const sm=u=>{u=clamp(u,0,1);return u*u*u*(u*(u*6-15)+10)},mix=(p,q,u)=>p.map((v,i)=>v+(q[i]-v)*u);
  if(k==='fl'){/* over the heads of the crowd, out above the pitch and down towards the tunnel */const u=clamp(I.t/4300,0,1),v=u*u*(1.6-.6*u);e=mix(mix([60,14.5,131],[52,12.5,106],v),mix([52,12.5,106],[33,7.5,71],v),v);a=mix(mix([34,3,60],[16,2.5,44],v),mix([16,2.5,44],[-2,2.6,52.5],v),v);f=tall?52:42}
  else if(k==='wk'){/* from the other side of the pitch: two lines come out of the tunnel */const u=clamp((I.t-4300)/4700,0,1);e=mix([33,4.4,63],[29,6.4,57.5],u);a=mix([-3,2.2,52.5],[3,1.8,52.5],sm(u));f=tall?40-3*u:30-2*u}
@@ -7781,13 +7781,13 @@ vec3 lit(vec2 p,float b){vec3 s=texture(uT,p,b).rgb;return s*smoothstep(uK.x,uK.
 void main(){vec3 c=lit(u,2.)*.12+(lit(u+vec2(4.,2.)*uD,3.)+lit(u+vec2(-2.,4.)*uD,3.)+lit(u+vec2(-4.,-2.)*uD,3.)+lit(u+vec2(2.,-4.)*uD,3.))*.13
  +(lit(u+vec2(14.,-7.)*uD,4.)+lit(u+vec2(7.,14.)*uD,4.)+lit(u+vec2(-14.,7.)*uD,4.)+lit(u+vec2(-7.,-14.)*uD,4.))*.10;
  vec2 q=u-.5;float v=1.-uK.w*smoothstep(.10,.52,dot(q,q));o=vec4(c*uK.z*v,v);}`;
-function postDraw(g){if(g.noPost||!g.q||GFX.v==='smooth'||M.solo||M.wall)return;const gl=g.gl,L=g.W,W=g.cv.width,H=g.cv.height;
+function postDraw(g){if(g.noPost||!g.q||GFX.v==='smooth'||M.solo||M.wall)return;const gl=g.gl,L=g.W,W=g.cv.width,H=g.cv.height,/* it goes out over a second, so that nobody sees the picture jump */on=g.poOut?1-(performance.now()-g.poOut)/1000:1;if(on<=0){g.noPost=1;return}
  try{const P=g.po||(g.po={vao:gl.createVertexArray(),p:g3Prog(gl,[],POFS,POVS)});gl.activeTexture(gl.TEXTURE0);
   if(P.W!==W||P.H!==H){if(P.t)gl.deleteTexture(P.t);gl.bindTexture(gl.TEXTURE_2D,P.t=gl.createTexture());for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_NEAREST],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,W,H,0);P.W=W;P.H=H}
   else{gl.bindTexture(gl.TEXTURE_2D,P.t);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,W,H)}
   gl.generateMipmap(gl.TEXTURE_2D);const nt=L.lamps,s=H/720;/* as wide a glow on every screen */
   gl.useProgram(P.p.p);gl.bindVertexArray(P.vao);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);
-  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22,.13);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05,.13);else gl.uniform4f(P.p.U.uK,.76,.98,.16,.13);
+  gl.uniform1i(P.p.U.uT,0);gl.uniform2f(P.p.U.uD,s/W,s/H);if(nt)gl.uniform4f(P.p.U.uK,.60,.95,.22*on,.13*on);else if(L.snow)gl.uniform4f(P.p.U.uK,.93,1.01,.05*on,.13*on);else gl.uniform4f(P.p.U.uK,.76,.98,.16*on,.13*on);
   gl.drawArrays(gl.TRIANGLES,0,3);if(!P.ok){P.ok=1;if(gl.getError())g.noPost=1}}
  catch(e){/* the picture is whole without it */g.noPost=1}
  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(null)}
@@ -7811,7 +7811,7 @@ function troMesh(g){if(g.troM)return g.troM;const G=g3G(),pr=[[0,.001],[0,.088],
 function troDraw(g,rigs,use,dr){const T=M.tro,q=rigs.find(q=>q.p===T.p);if(!q)return;const a=g3Pt(q.O.hnL,0,-.07,.01),b=g3Pt(q.O.hnR,0,-.07,.01),sc=T.s||1.25,w=q.p.lift||0,up=clamp((w-.25)/.6,0,1),yw=Math.atan2(-(b[2]-a[2]),b[0]-a[0]),m=g3M();g3T(m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);g3RY(m,yw);g3RX(m,.12*(1-up)-.06*up);g3S(m,sc);g3T(m,0,-.255,0);use();const gl=g.gl,[A,B]=troMesh(g);gl.disable(gl.CULL_FACE);dr(A,m,{col:TROC[T.c]||TROC.gold,spec:1.5,gloss:46,rim:.55,em:.10});dr(B,m,{col:[.05,.05,.06],spec:.5,gloss:40});gl.enable(gl.CULL_FACE)}
 function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50,now-(g.last||now));g.last=now;g.dtc=dt;g.frame++;
  /* keep it smooth: if frames run long, render fewer pixels */
- if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.po&&!g.noPost)g.noPost=1;else if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
+ if(dt>0&&!document.hidden&&!M.paused){g.ft=g.ft?g.ft*.95+dt*.05:16;if(g.frame%45===0&&g.frame>90&&g.ft>20&&GFX.v!=='high'){if(g.po&&!g.noPost)g.poOut=g.poOut||now;else if(g.q)g.q=0;else if(Math.min(g.cap||2,g.dpr||2)>(G.W*G.H>7e5?.7:1.05))g.cap=Math.max(G.W*G.H>7e5?.65:1,Math.min(g.dpr||2,2)*.8)}}
  g3More(g,now);g3Size(G.W,G.H);
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
@@ -7942,7 +7942,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  for(const r of rigs){const p=r.p;if(!p.tag||!r.on||M.shot||p.tag.t==='You')continue;const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),a=Math.min(1,p.tag.life/(p.tag.to?120:300)),fs=Math.round(clamp(q.s*.62,12,15)),tt=p.tag.t;c.globalAlpha=a;c.font=`700 ${fs}px 'Big Shoulders TC','Arial Narrow',sans-serif`;c.textAlign='center';c.textBaseline='middle';const tw=Math.round(c.measureText(tt).width),h=fs+6,x=Math.round(clamp(q.X,tw/2+10,W-tw/2-10)),y=Math.round(q.Y-h-3);
   c.fillStyle='rgba(9,14,32,.78)';c.fillRect(x-tw/2-6,y,tw+12,h);c.fillStyle=p.tag.c;c.fillRect(x-tw/2-6,y+h,tw+12,2);c.fillStyle='#fff';c.fillText(tt,x,y+h/2+.5);c.globalAlpha=1}
  wxDraw(c,W,H);radDraw(c,W,H);
- if(M.cutT){const a=1-(now-M.cutT)/220;if(a>0){c.fillStyle=`rgba(0,0,0,${(a*.75).toFixed(3)})`;c.fillRect(0,0,W,H)}}
+ /* two cuts right after each other are one dip */if(M.cutT){if(M.dipK!==M.cutT){M.dipK=M.cutT;if(!(M.cutT-M.dipT<350))M.dipT=M.cutT}const a=1-(now-M.dipT)/220;if(a>0){c.fillStyle=`rgba(0,0,0,${(a*.75).toFixed(3)})`;c.fillRect(0,0,W,H)}}
  for(const f of M.conf){c.save();c.globalAlpha=Math.min(1,f.life/500);c.translate(f.x,f.y);c.rotate(f.a);c.fillStyle=f.c;c.fillRect(-f.r,-f.r*.5,f.r*2,f.r);c.restore()}}
 
 /* one mark for everything that is aimed at: four short arcs and a point. Lies down on the grass when ry is smaller */
@@ -12454,4 +12454,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 9fca631ca78c4a9a -->
+<!-- built from src: ac8e8878a582bac9 -->

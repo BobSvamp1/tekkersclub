@@ -48,7 +48,7 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  for(const r of rigs){const p=r.p;if(!p.tag||!r.on||M.shot||p.tag.t==='You')continue;const hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),a=Math.min(1,p.tag.life/(p.tag.to?120:300)),fs=Math.round(clamp(q.s*.62,12,15)),tt=p.tag.t;c.globalAlpha=a;c.font=`700 ${fs}px 'Big Shoulders TC','Arial Narrow',sans-serif`;c.textAlign='center';c.textBaseline='middle';const tw=Math.round(c.measureText(tt).width),h=fs+6,x=Math.round(clamp(q.X,tw/2+10,W-tw/2-10)),y=Math.round(q.Y-h-3);
   c.fillStyle='rgba(9,14,32,.78)';c.fillRect(x-tw/2-6,y,tw+12,h);c.fillStyle=p.tag.c;c.fillRect(x-tw/2-6,y+h,tw+12,2);c.fillStyle='#fff';c.fillText(tt,x,y+h/2+.5);c.globalAlpha=1}
  wxDraw(c,W,H);radDraw(c,W,H);
- if(M.cutT){const a=1-(now-M.cutT)/220;if(a>0){c.fillStyle=`rgba(0,0,0,${(a*.75).toFixed(3)})`;c.fillRect(0,0,W,H)}}
+ /* two cuts right after each other are one dip */if(M.cutT){if(M.dipK!==M.cutT){M.dipK=M.cutT;if(!(M.cutT-M.dipT<350))M.dipT=M.cutT}const a=1-(now-M.dipT)/220;if(a>0){c.fillStyle=`rgba(0,0,0,${(a*.75).toFixed(3)})`;c.fillRect(0,0,W,H)}}
  for(const f of M.conf){c.save();c.globalAlpha=Math.min(1,f.life/500);c.translate(f.x,f.y);c.rotate(f.a);c.fillStyle=f.c;c.fillRect(-f.r,-f.r*.5,f.r*2,f.r);c.restore()}}
 
 /* one mark for everything that is aimed at: four short arcs and a point. Lies down on the grass when ry is smaller */
