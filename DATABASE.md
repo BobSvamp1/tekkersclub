@@ -1,7 +1,7 @@
 # Custom databases and packs
 
 A custom database is a football world that a career can start from: countries, clubs, players and how they look. Packs add pictures: portraits, badges and logos, kits and sponsors.
-This file is the full description of the formats, so that other programs can make files the game reads without any change to the game. Database format version 2, pack format version 1. Files in database version 1 are still read, see the end. Code: `public/index.html`, blocks "custom databases" and "packs". Tests: `database.test.mjs`. Ready-made files to look at: `examples/`.
+This file is the full description of the formats, so that other programs can make files the game reads without any change to the game. Database format version 3, pack format version 1. Files in database versions 1 and 2 are still read, see the end. Code: `public/index.html`, blocks "custom databases" and "packs". Tests: `database.test.mjs`. Ready-made files to look at: `examples/`.
 
 Tekkers Club ships only with its own made-up clubs, leagues and players. People who make or import a file are responsible for having the right to what is in it. The game has no place for sharing databases or packs.
 
@@ -32,7 +32,7 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
 ```json
 {
   "format": "tekkers-database",
-  "version": 2,
+  "version": 3,
   "id": "db-1a2b3c4d5e",
   "name": "My database",
   "rev": 3,
@@ -71,7 +71,7 @@ JSON in UTF-8, at most 24 MB. Any file name ending in `.json`. The game names ex
 
 `id`, `rev`, `created`, `updated`, `managers`, `assets` and `checksum` may be left out.
 
-The smallest database is one country with one division of four clubs with 16 players each. The largest has 24 countries, 400 clubs and 9,000 players. The official database has five countries with three divisions of ten clubs, and that is only an example of a shape.
+The smallest database is one country with one division of four clubs with 16 players each. The largest has 24 countries, 600 clubs and 18,000 players. The official database has five countries with three divisions of ten clubs, and that is only an example of a shape.
 
 ## A short database
 
@@ -108,10 +108,11 @@ Ids in the official world: countries `n1` England, `n2` Spain, `n3` Italy, `n4` 
 | Field | Rule |
 |---|---|
 | `id` | The country's id, `d` and 1 or 2 digits |
-| `name` | Up to 16 characters |
+| `name` | Up to 24 characters |
 | number of clubs | 4 to 24, odd numbers too. It is counted from the clubs that say they play there |
 | `level` | 30 to 95: the strength that clubs in this division are pulled towards over the years. Left out: the average strength of its clubs |
-| `promoted` | 0 to 12: how many clubs go up from this division to the one above. **As many come down**, so every division keeps its size. 0 means that nobody goes up or down there. The top division has none. Left out: about a fifth of the smaller of the two divisions, 1 to 3. At least one club in each division has to stay |
+| `promoted` | 0 to 12: how many clubs go up from this division to the parent division (by default the preceding division). **As many come down**, so every division keeps its size. 0 means that nobody goes up or down there. The top division has none. Left out: about a fifth of the smaller of the two divisions, 1 to 3. At least one club in each division has to stay |
+| `upTo` | Optional id of an earlier division in the same country. Multiple divisions may share a parent. Omit for a linear pyramid. |
 | `meetings` | 1 to 6: how many times everybody meets everybody. Left out: 2, and more where there are fewer than seven clubs. A season can have 46 rounds at most |
 
 ### Clubs
@@ -121,6 +122,7 @@ Ids in the official world: countries `n1` England, `n2` Spain, `n3` Italy, `n4` 
 | `id` | `c` and 1 to 5 digits |
 | `name`, `short` | Up to 28 and 3 characters. Without `short` the first three letters are used |
 | `division` | Id of a division |
+| `preferredGroup` | Optional regional division id in the same country. Used when filling relegation slots if there are parallel groups. |
 | `color1`, `color2` | `#rrggbb` |
 | `strength` | 30 to 95 |
 | `formation` | `433`, `442`, `4231` or `352`. Otherwise 433 |
@@ -338,9 +340,9 @@ Nothing in the season has a fixed number. It is read out of the database when th
 - **Calendar.** The whole world shares one. It is as long as the longest league and the deepest cup. Shorter leagues spread their rounds evenly over it, so that everybody starts in August and the last rounds are played at the same time. With more matches than there are weekends both Saturdays and Wednesdays are used.
 - **Leagues.** Everybody meets everybody `meetings` times, every other time at home. With an odd number of clubs one of them rests each round.
 - **Cups.** One for all clubs in a country, whatever their number. The best clubs come in one round later, as many as it takes for the rest to come out even (2 to the power of the number of rounds, minus the number of clubs). Rounds are named from the end: Final, Semi-final, Quarter-final. All finals are on the same evening.
-- **Up and down.** After the last round `promoted` clubs change places between each pair of divisions.
+- **Up and down.** After the last round each division sends its top `promoted` clubs to its parent, with an equal number coming down. Parallel groups fill the available places from regional preferences first, then balance their sizes. All movement is decided from the old standings. No playoffs.
 - **The rest follows.** The transfer window opens halfway through your own league. The two weeks for the national teams come after about a third and two thirds of it. How fast you develop, and how many minutes the awards ask for, is counted per season and not per match, so a year in a small league is worth about as much as in a large one.
-- **Where you start.** In the lowest division of the country you choose. If that is a strong league you start better, but still below its level.
+- **Where you start.** In one of the lowest divisions of the country you choose. If that is a strong league you start better, but still below its level.
 - **National teams.** If a small world has fewer than 18 players from a country that takes part, men who belong to no club in the database fill the gaps.
 
 ## Managers in a career
@@ -404,7 +406,7 @@ In the editor: colours, kits, stadium names, rivals, strength, attributes, poten
 
 A file says which version it is. The game reads its own version and all older ones, and turns away newer ones with a message. When a format changes in a way that older files do not follow, the number goes up by one and a conversion is added to `DBMIG`. New fields that may be left out do not raise the number.
 
-**Managers** came after version 2 and may be left out, so the number is still 2. A game from before them reads the file and ignores the list.
+**Managers** came after version 2 and may be left out, so the number was not raised for managers. A game from before them reads the file and ignores the list.
 
 **1 to 2.** Version 1 always had five countries, each with a `slot` from 0 to 4 (England, Spain, Italy, Germany, Sweden), three divisions and ten clubs in each. The conversion sorts the countries by `slot`, takes the flag from it and then drops it, and writes out what the game used to know by itself:
 
@@ -418,4 +420,6 @@ A file says which version it is. The game reads its own version and all older on
 
 with `promoted` 2 and `meetings` 2. A converted database gives the same world as before. Databases that were already stored on the device are converted when they are read. Short version 1 files (`"base": "official"`) are laid over the official world as before.
 
-**Careers.** A career that has begun is not touched. One from before version 2 has no numbers of its own in the save, and then the game uses three divisions, two up and two down, and two meetings, which is what it always did. New ones carry `lv`, `up`, `mt` and `nc` for each country, where they differ. Tests: `structure.test.mjs`.
+**2 to 3.** Version 2 files are still valid; migration sets the version to 3 without changing ids or existing league topology. Optional `upTo` and `preferredGroup` describe parallel leagues in v3. Limits are 600 clubs and 18,000 players. Old clients reject v3 rather than interpreting regional groups as successive tiers.
+
+**Careers.** A career that has begun is not touched. One from before version 2 has no numbers of its own in the save, and then the game uses three divisions, two up and two down, and two meetings, which is what it always did. New ones carry `lv`, `up`, `mt` and `nc` for each country, and branched countries also carry `to` and `pref`, where they differ. Tests: `structure.test.mjs`.
