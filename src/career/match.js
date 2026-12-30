@@ -33,7 +33,7 @@ function kick(){if(busy2||M)return;if(ntNext()){render();return}const n=next();i
  const d=myDiv(),hard=hardD(d);document.body.classList.remove('cron');if(root)root.hidden=true;
  startMatch(A,B,{cr:{id:PB+C.me,I:{n,ro,home,big:{...weight(n),tf:home&&n.k==='L'&&n.r<2?1:0},mo:momOf(n,ro,home,op),fg:firstG(),hate:!home&&old(op)&&supV(op)<25?1:0,mute:old(op)&&supV(op)>=46?1:0}},away:!home,title:n.k==='L'?`${lgName(d)}, matchday ${n.r+1}`:`${cupNm()}, ${crn(n.r).toLowerCase()}`,hard,ko:n.k==='C'?1:0,keep:`cr${C.seed}.${C.season}.${n.t}`,resume,back:'home'},r=>done(n,ro,r,home));
  const c=M.cr;c.p=meP().p;if(c.on==null){c.on=T0;c.gb0=M.g[1]}if(!M.kept||!M.kept.id){if(M.sta&&M.sta[0])M.sta[0][ro.j]=cl(58+C.fit*.42,55,100)}M.rat['0-'+c.id]=rateOf(c.p,live());}
-/* how hard they make it, counted from the top. Where there are fewer divisions the lowest is still the easiest */const hardD=d=>[.95,.8][d+Math.max(0,2-lastD())]||.65;
+/* how hard they make it, counted from the top. Where there are fewer divisions the lowest is still the easiest */const hardD=d=>[.95,.8][tierN(d)+Math.max(0,2-tierN(lastD()))]||.65;
 const tone=v=>v>=8?'a':v>=7?'b':v>=6?'c':'d',sg=v=>v>0?'+'+v:v<0?'−'+-v:'0';
 /* the final whistle */
 function done(n,ro,r,home){const id=PB+C.me,x=live();x.over=1;x.w=r.w===0?1:r.w===1?-1:0;x.rat=+rateOf(M.cr.p||meP().p,x).toFixed(2);M.rat['0-'+id]=x.rat;const mine=r.all.find(q=>q.s===0&&q.id===id);if(mine)mine.r=x.rat;const best=r.all.slice().sort((a,b)=>b.r-a.r)[0],mom=!!best&&best.id===id;
