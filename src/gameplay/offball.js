@@ -7,7 +7,9 @@ function e2Clear(O,x0,y0,x,y){const ux=x-x0,uy=y-y0,L2=ux*ux+uy*uy||1,L=Math.sqr
  for(const r of O){const X=r.e.x,Y=r.e.y,u=e2cl(((X-x0)*ux+(Y-y0)*uy)/L2,0,1),d=u*L<.5?9:e2h(X-x0-ux*u,Y-y0-uy*u)-Math.min(.75,.3+.25*u*L)-4.6*Math.max(0,u*T-.3),n=e2h(X-x,Y-y)*.75-1.2;if(d<m)m=d;if(n<m)m=n}return m}
 /* the man on the ball, or the man about to get it, always has somebody to give it to. Two at most run at a time, one overlaps, and three show for the ball */
 function e2Mates(E,c){const s=c.side,O=e2Team(1-s),T=e2Team(s).filter(p=>p!==c&&p.slot&&!e2Locked(p)&&!e2Lone(p));
- e2Runs(E,c,O,T);if(c.slot)e2Check(E,c,O,T);if(c.slot)e2Overlap(E,c,O,T);e2Support(E,c,O,T);if(c.slot)e2Pockets(E,c,O,T)}
+ /* the man you are in the career: nobody tells him where to go, but the others see where he is and do not come and stand there */T.me=e2Team(s).find(p=>p!==c&&p.slot&&e2Lone(p))||null;
+ e2Runs(E,c,O,T);if(c.slot)e2Check(E,c,O,T);if(c.slot)e2Overlap(E,c,O,T);e2Support(E,c,O,T);if(c.slot)e2Pockets(E,c,O,T);
+ if(T.me){const m=T.me.e;for(const p of T){const e=p.e;if(e.role2&&e.role2!=='sup'&&e.role2!=='cov'||e.mv)continue;const dx=e.tx-m.x,dy=e.ty-m.y,d=e2h(dx,dy);if(d<8){const sg=Math.abs(dx)>.6?Math.sign(dx):m.x>34?-1:1;e.tx=e2cl(m.x+sg*8.5,3,65)}}}}
 /* runs in behind: when the man on the ball faces forward (less often with a man on him) and there is a gap to run into. He starts short of the line so that he
    crosses it at speed; if the ball does not come he bends away along the line and comes back onside */
 function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s),ly=gy-dir*ln,A=E.rn||(E.rn=[[],[]]);
@@ -64,7 +66,7 @@ function e2Overlap(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),W=c.e.x-34,sg
  let m=null,md=30;for(const q of T){if(q.e.role!=='MID'||q.e.role2)continue;const d=e2h(q.e.x-hx,q.e.y-hy)+(FORM[q.f][q.slot].p==='CDM'?-8:0);if(d<md){md=d;m=q}}
  if(m){m.e.tx=34+(hx-34)*.8;m.e.ty=hy;m.e.role2='cov';m.e.run=e2h(m.e.tx-m.e.x,m.e.ty-m.e.y)>12?1:0;m.e.jog=1-m.e.run}}
 /* three men to pass to: one near, one to the side or behind, one further forward. Each moves until nobody stands in the way of the pass */
-const E2SUP=[['fwd',[0,.35,-.35,.7,-.7,1.05,-1.05],[11,14.5,18,22]],['near',[.55,-.55,1.05,-1.05,1.5,-1.5],[7.5,10.5,14]],['back',[1.65,-1.65,2.15,-2.15,2.7,-2.7],[8.5,12.5,17]]];
+const E2SUP=[['fwd',[0,.35,-.35,.7,-.7,1.05,-1.05],[11,14.5,18,22]],['near',[.55,-.55,1.05,-1.05,1.5,-1.5],[9.5,12.5,15.5]],['back',[1.65,-1.65,2.15,-2.15,2.7,-2.7],[10,13.5,17.5]]];
 function e2Support(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,A=E.sup||(E.sup=[{},{}]),S=A[s],style=M.tc[s].s,ln=e2OffLine(E,s),ly=e2gy(s)-dir*(ln+.9);
  const free=T.filter(p=>!p.e.role2&&!e2Outlet(E,p,style));
  if(S.c!==c||!(E.t<S.t)){const was=S.L||[],L=[];S.c=c;S.t=E.t+.35;
@@ -72,8 +74,8 @@ function e2Support(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,A=E.sup|
    for(const p of free){if(L.some(l=>l.p===p))continue;const e=p.e,def=e.role==='DEF',cb=def&&!E2FB.test(FORM[p.f][p.slot].p);if(k==='fwd'&&def||k==='near'&&cb||k==='back'&&e.role==='ATT')continue;if(e2h(e.x-X,e.y-Y)>(k==='fwd'?34:26))continue;
     const old=was.find(l=>l.p===p&&l.k===k),rd=e2Read(p);
     for(const an of AN)for(const r0 of RR){const r=style==='poss'?r0*.88:r0,x=X+Math.sin(an)*r;let y=Y+dir*Math.cos(an)*r;if(x<2.5||x>65.5||y<2||y>103)continue;if((y-ly)*dir>0){if((ly-Y)*dir<3)continue;y=ly}
-     const go=e2h(x-e.x,y-e.y);if(go>18||e2h(x-X,y-Y)<5.5)continue;const cl=e2Clear(O,X,Y,x,y);let sc=Math.min(2.2,cl)*(.75+.25*rd)-(cl<.4?.9*rd:0)-go*(k==='fwd'?.085:.12)-e2h(x-e.tx,y-e.ty)*(def?.16:.045)+(y-Y)*dir*.03;
-     for(const q of T)if(q!==p){const d=e2h(q.e.x-x,q.e.y-y);if(d<7)sc-=(7-d)*.22}for(const l of L){const d=e2h(X+l.x-x,Y+l.y-y);if(d<8)sc-=(8-d)*.35}
+     const go=e2h(x-e.x,y-e.y);if(go>18||e2h(x-X,y-Y)<8)continue;const cl=e2Clear(O,X,Y,x,y);let sc=Math.min(2.2,cl)*(.75+.25*rd)-(cl<.4?.9*rd:0)-go*(k==='fwd'?.085:.12)-e2h(x-e.tx,y-e.ty)*(def?.16:.045)+(y-Y)*dir*.03;
+     for(const q of T)if(q!==p){const d=e2h(q.e.x-x,q.e.y-y);if(d<10)sc-=(10-d)*.17}if(T.me){const d=e2h(T.me.e.x+T.me.e.vx*.6-x,T.me.e.y+T.me.e.vy*.6-y);if(d<11)sc-=(11-d)*.3}for(const l of L){const d=e2h(X+l.x-x,Y+l.y-y);if(d<11)sc-=(11-d)*.28}
      if(old)sc+=.8+(e2h(X+old.x-x,Y+old.y-y)<3?.8:0);/* he would rather not turn round for it */if(go>1.5){const v=((x-e.x)*e.vx+(y-e.y)*e.vy)/go;if(v<0)sc+=v*.16};sc+=(1-rd)*(Math.random()-.5)*1.2;
      if(sc>bs){bs=sc;b={p,k,x:x-X,y:y-Y}}}}
    if(b&&bs>-2.2)L.push(b)}

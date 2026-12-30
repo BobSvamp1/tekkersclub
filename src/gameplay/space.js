@@ -15,6 +15,7 @@ function e2Pockets(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,ly=e2gy(
     let sc=1.1*Math.min(1.5,A[j*12+i])+5*e2V(s,x,y)-.055*dh-.03*e2h(x-e.x,y-e.y)+(up>4&&up<26?.35:up<0?-.3:0)+(d<30?.12*e2cl(e2Clear(O,X,Y,x,y),-1.5,2):0);
     /* the wide man on the side where the ball is not comes in: nobody will find him out by the line */if(wide)sc+=far?-.09*Math.max(0,Math.abs(x-34)-13):-.03*Math.max(0,20-Math.abs(x-34));
     for(const l of L){const g=e2h(l.x-x,l.y-y);if(g<11)sc-=(11-g)*.14}for(const q of T)if(q!==p&&!q.e.pk){const g=e2h(q.e.tx-x,q.e.ty-y);if(g<8)sc-=(8-g)*.1}
+    if(T.me){const g=e2h(T.me.e.x-x,T.me.e.y-y);if(g<11)sc-=(11-g)*.16}
     sc+=(1-rd)*(e2rn()-.5)*.5;if(sc>bs){bs=sc;b=[x,y]}}
    if(!b)continue;e.pk={x:b[0]+(hx-b[0])*.2,y:b[1]+(hy-b[1])*.2,t:E.t-e2rn()*.4,s:E.possT};L.push(e.pk)}
   e.tx=e.pk.x;e.ty=(e.pk.y-ly)*dir>0?ly:e.pk.y;const g=e2h(e.tx-e.x,e.ty-e.y);e.run=g>9?1:0;e.jog=1-e.run;e.eco=e.run}}
