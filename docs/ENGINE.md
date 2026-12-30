@@ -120,7 +120,15 @@ In the engine: `M.real` (match-sized men although `M.hq`), `p.cl`/`p.clA`/`p.clT
 4. `showTouch` tells the drawing: `p.tap` (which boot, how much of it), `p.surf` (1 inside, -1 outside, 2 laces, 3 sole), `p.tcx/tcy` (where they meet, from his body), `p.tcn` (the way it is pushed), `p.look` (the way his body faces, `e2Look`). The same numbers go with replays and online.
 5. `g3BallFoot` (animations/actions.js) places the boot with that side against the ball; `mvRig` solves the leg to it last of all.
 
-Shielding, tricks and the last tenth of a second before a pass or a shot still lead the ball with `e2Lead`.
+Only the last tenth of a second before a pass or a shot still leads the ball with `e2Lead`.
+
+### Tricks and shielding
+
+`src/match/gameplay/Skills.mjs`. A trick is a list of things the boots do (`SKILL_BOOK`): a touch (`with`, `to`), or a boot on a way of its own through the air (`way`). `skillStep` runs it, `skillWish` is how he moves, `skillFace` how he turns; the way out is an ordinary touch, so the dribbling goes on from there. `p.dip` is the shoulder that goes down, `p.surf` 4 a boot in the air.
+`readStick` reads the right stick from the way he faces, as EA FC and eFootball do: flick to a side body feint, roll from forward step-over, hold ball roll, back drag back, half a circle behind him elastico (feint and go below five stars), three quarters roulette, back or forward and then a side the two turns, LB and a side La Croqueta, sprint and forward a long touch (`e2KnockOn`). The Skill button on a phone and Skill with the direction keys go through the same function. Shoot and then Pass is a fake shot. `C.press` is then `c:trick:side`, also online.
+Stars: `skillStars` from dribbling. A trick he has not learned becomes the nearest one he has (`skillFor`).
+LT held with the ball (`C.slw`) shields: `e2Duel` turns him away, he walks, and `ballContact` keeps the ball on the far side.
+`node tools/lab/tricks.mjs [page]` measures all of them, `skills.test.mjs` keeps it. Not there: nutmeg, rainbow, heel tricks and juggling.
 
 ### The legs
 
