@@ -69,7 +69,10 @@ export function makeBench(G){
    G.e2Later(E,c.t,()=>{if(p.gone)return;if(c.k==='shot'){if(E.own===p)G.e2Act(E,p,{k:'shot',xg:.3})}else if(c.k==='cross'){if(E.own===p)G.e2Swing(E,p,34+Math.sign(34-p.e.x||1)*2,G.e2gy(p.side)-G.e2dir(p.side)*7)}else if(!p.pose)G.e2TkStart(E,p,c.k==='slide'?'slide':'lunge')})}}}
  /* back to where the situation starts: every trace of the last run is taken away first, or the same buttons would not give the same match */
  function start(){const m=ME,S=B.sc,e=m.e2,L=m.lab;
-  for(const k in m)if(!LEAVE.has(k)&&!(k in M0)&&plain(m[k]))delete m[k];for(const k in M0)m[k]=plainCopy(M0[k]);m.net=null;m.dust=[];m.conf=[];m.skid=[];m.flash=[];m.rings=[];m.rec=[];m.over=0;m.paused=0;m.km=null;m.rep=null;m.min=20;m.hard=S.hard;m.wx=S.wx;m.sta=m.sta.map(t=>t.map(()=>S.sta??100));m.tc[1].pr=S.pr||0;
+  for(const k in m)if(!LEAVE.has(k)&&!(k in M0)&&plain(m[k]))delete m[k];for(const k in M0)m[k]=plainCopy(M0[k]);m.net=null;m.dust=[];m.conf=[];m.skid=[];m.flash=[];m.rings=[];m.rec=[];m.over=0;m.paused=0;m.km=null;m.rep=null;m.min=20;
+  /* a goal has a camera, a film and words on the screen of its own: put away, or the picture stays with them */
+  m.shot=null;if(m.cam){m.cam.eye=null;m.cam.at=null;m.cam.sm=null}m.el.classList.remove('cine','intr','cel');for(const[q,c]of[['.rpl',['on']],['.gol',['on','s0','s1','wc']],['.stage canvas',['rpz','hlz','zoom']],['.nte',['on']]]){const x=m.el.querySelector(q);if(x)x.classList.remove(...c)}
+  m.hard=S.hard;m.wx=S.wx;m.sta=m.sta.map(t=>t.map(()=>S.sta??100));m.tc[1].pr=S.pr||0;
   m.pl.forEach((p,i)=>{for(const k in p)if(!(k in P0[i])&&!['lk','e','g3','_c','_k','look3'].includes(k))delete p[k];Object.assign(p,P0[i]);p.e={x:0,y:0,vx:0,vy:0,role:p.e.role,cd:0,beat:0,tk:0,wait:0};p.gps=0});
   for(const k in e)delete e[k];Object.assign(e,{on:1,rem:0,ps:[[0,0],[0,0]],tid:0,t:0,mt:20.1,half:1,stop:0,own:null,lt:null,lts:0,ball:{x:34,y:52.5,z:0,vx:0,vy:0,vz:0},dead:null,poss:[0,0],chain:[],cool:0,ev:[],shot:null,lastPass:null,ref:{x:40,y:55}});if(m.ref){m.ref.e={x:3,y:52.5,vx:0,vy:0};m.ref.force=null;Object.assign(m.ref,{ph:0,x:3/68,y:.5,vx:0,vy:0})}m.held=null;m.carrier=null;m.carSide=0;
   const c=m.ctl;m.ctl=S.ctl==='none'?null:{jx:0,jy:0,me:null,press:null,mode:'',lock:S.ctl==='auto'?null:m.sq[0].xi[S.ctl],raw:[0,0]};if(c&&m.ctl){m.ctl.hd=c.hd;m.ctl.raw=c.raw;m.ctl.jx=c.jx;m.ctl.jy=c.jy}B.ctl0=c||B.ctl0;m.hud=null;
@@ -94,7 +97,7 @@ export function makeBench(G){
  /* carry on from here with your own thumbs: what comes after is forgotten */
  B.takeOver=()=>{if(B.mode!=='play')return;B.frames.length=B.n;B.mode='live';B.end=0;emit('run')};
  function clock(e,dt){if(ff){e.rem=ff;ff=0;return}if(B.raw){G.queueMatchTime(e,dt,1,G.E2C.SPD);return}if(B.hold){if(one){e.rem=one;one=0}else e.rem=.999;return}if(e.rem>=.999&&e.rem<1)e.rem=0;G.queueMatchTime(e,dt,B.sp,G.E2C.SPD)}
- function pre(e){const m=ME,C=m.ctl;e.mt=20.1;m.min=20;m.lab.clk=B.n*1000/B.tps();for(const p of m.pl)if(p.gps){p.e.cd=9;p.e.tk=9}
+ function pre(e){const m=ME,C=m.ctl;e.mt=20.1;m.min=20;/* no replay on tape here: it runs on the clock on the wall, and the bench has a better one */m.rec=[];m.lab.clk=B.n*1000/B.tps();for(const p of m.pl)if(p.gps){p.e.cd=9;p.e.tk=9}
   if(C){if(B.mode==='play'){const f=B.frames[B.pick?B.pick(B.n):B.n];if(f)put(C,f)}else if(B.frames.length<MAXT){const f=inputOf(C);put(C,f);B.frames[B.n]=f}}else if(B.mode==='live')B.frames[B.n]=null;
   if(m.lab.in0!=null)m.lab.in0=0;before(e)}
  function post(e){B.n++;after(e);if(B.each)B.each(e);

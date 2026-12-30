@@ -115,3 +115,12 @@ test('every control in the studio reaches the match',()=>{
   use({});if(!hit)still.push(p.id)}
  assert.deepEqual(still,[]);
 });
+/* found with the studio: at full pace in a long curve the touch went on along the line he had left, and the ball ran out to his side */
+test('alone in a long curve at full pace he keeps the ball, and it still runs further from a poor dribbler',()=>{
+ use({});const run9=dri=>{let n=0,d=0,t=0;for(let z=1;z<=6;z++){const S=named('Fri dribbling');rest();B.load(checkScene({...S,seed:z,men:[man(0,9,34,66,0,0,[80,70,70,dri,60,70])]}));B.pause(0);const q=G.mulberry(z);let a=-1.5;for(let i=0;i<60*30;i++){const e=G.pl(0,9).e,C=G.M.ctl;a+=(q()-.5)*.25+Math.sin(i*.02)*.03;let x=Math.cos(a),y=Math.sin(a);if(e.x<10&&x<0||e.x>58&&x>0)x=-x;if(e.y<20&&y<0||e.y>85&&y>0)y=-y;C.jx=x;C.jy=y;G.e2Tick(1000/60,0);const b=G.M.e2.ball;d+=Math.hypot(b.x-e.x,b.y-e.y);t++}n+=B.log.filter(l=>l.k==='lost').length}return[n,d/t]};
+ const g=run9(92),m=run9(79),p=run9(35);assert.equal(g[0]+m[0],0);assert.ok(p[1]>g[1]*1.08,JSON.stringify([g,m,p]));
+});
+test('after a goal the camera and the match come back: from the start when a situation is over, to a kick-off in a whole match',()=>{
+ use({});rest();B.load(checkScene(named('Friläge')));const m=G.M;m.cam=m.cam||{};m.shot='goal';m.rep={};m.cam.eye=[1,2,3];B.reset();assert.equal(m.shot,null);assert.equal(m.rep,null);assert.equal(m.cam.eye,null);
+ rest();B.load(checkScene(full({ctl:'none'})));B.pause(0);for(let i=0;i<300;i++)G.e2Tick(1000/60,0);const e=G.M.e2;e.dead=e.kick=null;e.own=null;e.lt=G.pl(0,9);e.lts=0;Object.assign(e.ball,{x:34,y:3,z:.3,vx:0,vy:-24,vz:0});let goal=0,back=0;for(let i=0;i<60*40&&!back;i++){G.M.rec=Array(50).fill({t:0});G.e2Tick(1000/60,0);if(e.dead&&e.dead.k==='goal')goal=1;if(goal&&!e.dead&&!e.rep)back=B.n}assert.ok(goal&&back,JSON.stringify([goal,back,e.dead&&e.dead.k]));
+});
