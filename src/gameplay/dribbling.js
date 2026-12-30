@@ -19,6 +19,7 @@ function e2Control(o,dri,sp,fx,fy){
    over the side the ball is on (e.oc.way). The drawing turns him to it */
 function e2Look(E,o,sp,fx,fy,dt){const e=o.e,d=e.dd,wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),c=e.oc;let to=Math.atan2(fx,fy);
  if(d&&sp<6.5){let a=wr(Math.atan2(d[0],d[1])-to);if(Math.abs(a)>2.4&&c&&c.way)a=Math.abs(a)*c.way;to+=a*e2cl((6.5-sp)/2.6,.25,1)}
+ /* the ball lies out to his side: his hips come round towards it, or no leg gets there */if(c&&E.own===o&&!e.skill&&sp<6.5){const X=E.ball.x-e.x,Y=E.ball.y-e.y,a=wr(Math.atan2(X,Y)-to),m=1.0;if(Math.abs(a)>m)to+=Math.sign(a)*(Math.abs(a)-m)*e2cl((e2h(X,Y)-.42)/.2,0,1)}
  if(e.look==null||E.t-(e.lookT??-9)>.06||E.t<e.lookT){e.look=to;e.lookV=0}
  let a=wr(to-e.look);if(Math.abs(a)>2.4&&c&&c.way&&Math.sign(a)!==c.way)a+=c.way*2*Math.PI;
  const top=8.5;/* rad a second: as fast as a man turns */e.lookV+=e2cl(e2cl(a*18+(e.wr||0)*.8,-top,top)-e.lookV,-90*dt,90*dt);e.look=wr(e.look+(Math.abs(e.lookV*dt)>Math.abs(a)?a:e.lookV*dt));e.lookT=E.t;o.look=e.look}

@@ -10,5 +10,5 @@ window.labRun=(W,o={})=>{const G3=window;G3.setup(o.seed||300,76,76);const E=M.e
   if(E.own!==p&&!o.free){E.own=p;Object.assign(E.ball,{x:e.x+(e.vx||0)*.05,y:e.y+(e.vy||0)*.05,z:0,vx:e.vx,vy:e.vy,vz:0});T.push(null)}
   e2Tick(1000/60/E2C.SPD,now);now+=1000/60/E2C.SPD;const O=g3Rig(p,g3Pose(p,now,1000/60/E2C.SPD)),b=E.ball,g=p.g3;k++;
   /* turn the pictures into metres in the plane of the pitch */
-  T.push({k,ang,mag,x:e.x,y:e.y,vx:e.vx,vy:e.vy,bx:b.x,by:b.y,bz:b.z,bvx:b.vx,bvy:b.vy,yaw:g.yaw,ph:p.ph,own:E.own===p?1:0,tap:p.tap||0,boots:window.labBoots(p,O),hip:[O.shorts[12],O.shorts[13],O.shorts[14]],drive:p.drive||0,cut:p.cut||0,pose:p.pose||'',tr:g.tr?g.tr.k:'',ct:window.labCt?window.labCt(E,p):0})}
+  T.push({k,ang,mag,x:e.x,y:e.y,vx:e.vx,vy:e.vy,bx:b.x,by:b.y,bz:b.z,bvx:b.vx,bvy:b.vy,yaw:g.yaw,ph:p.ph,own:E.own===p?1:0,tap:p.tap||0,boots:window.labBoots(p,O),O:o.legs?Object.fromEntries(['shorts','thL','shL','ftL','thR','shR','ftR'].map(k=>[k,Array.from(O[k])])):0,hip:[O.shorts[12],O.shorts[13],O.shorts[14]],drive:p.drive||0,cut:p.cut||0,pose:p.pose||'',tr:g.tr?g.tr.k:'',ct:window.labCt?window.labCt(E,p):0})}
  return JSON.stringify({T,lost})};

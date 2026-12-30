@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {client} from './tools/lab/lab.mjs';
 import {CASES,table,probe} from './tools/lab/touch.mjs';
+import {legTable} from './tools/lab/legs.mjs';
+import {anatomy} from './public/studio/gameplay/anatomy.js';
 import {makeBench,READY,checkScene} from './public/studio/gameplay/bench.js';
 const run=client();run(probe());const G=run('labAPI()');
 const all=table(run),bench=()=>{const B=makeBench(G);B.open();B.restart=0;return B};
@@ -15,7 +17,7 @@ test('no boot goes through the ball, and it does not lie inside the leg he stand
  for(const n in all){const r=all[n],m=n+' '+JSON.stringify(r);assert.ok(r.clip<8,m);assert.ok(r.through<4,m);if(n!=='wild')assert.ok(r.behind<4,m)}
 });
 test('he stands on the other leg when he touches it, and it stays where it was put down',()=>{
- for(const n in all){if(n==='stand still')continue;const r=all[n],m=n+' '+JSON.stringify(r);assert.ok(r.prop>50,m);assert.ok(r.slide<1.1,m)}
+ for(const n in all){if(n==='stand still')continue;const r=all[n],m=n+' '+JSON.stringify(r);assert.ok(r.prop>50,m);/* wild: a new way three times a second. The boot he stands on is let round rather than left behind on the wrong side of the other leg (1.1 before the legs had limits) */assert.ok(r.slide<(n==='wild'?1.6:.8),m)}
 });
 test('alone with the ball he never loses it, and he comes round as fast as he did before the touches were planned',()=>{
  const was={45:[.07,.10],90:[.20,.28],135:[.25,.34],180:[.31,.40]};for(const n in all)assert.equal(all[n].lost,0,n);
@@ -39,4 +41,13 @@ test('a friend and the replay get the same boot in the same place',()=>{
  const r=JSON.parse(run(`(()=>{window.setup(5,76,76);const E=M.e2,p=pl(0,7);E.dead=E.kick=E.pass=null;M.ctl={...window.pad(),me:p,jx:0,jy:-1};Object.assign(p.e,{x:34,y:60,vx:0,vy:-5});E.own=p;Object.assign(E.ball,{x:34,y:59.5,z:0,vx:0,vy:-5,vz:0});for(const q of M.pl)if(q!==p){q.e.x=2;q.e.cd=q.e.tk=9}
   LV={seq:0,ev:[]};let a=null,own=null;for(let i=0;i<80;i++){for(const q of M.pl)if(q!==p){q.e.x=2;q.e.cd=q.e.tk=9}e2Tick(13.7,i*13.7);const f=lvSnap(E).p[M.pl.indexOf(p)];if(Math.abs(p.tap)>.9&&i>30){a=f[7];own=[p.tap,p.surf,p.tcx,p.tcy,p.tcn,p.tcs,p.look];break}}LV=null;M.ctl=null;return JSON.stringify({a,own})})()`));
  assert.equal(r.a.length,7);r.a.forEach((v,i)=>assert.ok(Math.abs(v-r.own[i])<.006,JSON.stringify(r)));
+});
+/* hip, knee and ankle against what a body can do (public/studio/gameplay/anatomy.js). A leg that is drawn to the ball but looks broken is worse than a boot that just misses it */
+test('no leg looks broken: hips, knees and ankles stay within what they can do, and the shins keep apart',()=>{
+ const T=legTable(run,{seeds:4});for(const n in T){const r=T[n],m=n+' '+JSON.stringify({...r,why:r.why.slice(0,6)}),w=n==='wild';assert.ok(r.badPct<(w?2.5:1.5),'broken: '+m);assert.ok(r.shinPct<(w?1.5:1.5),'shins: '+m);assert.ok(r.min>.03,'through each other: '+m);
+  for(const k of['abd','turn','knee','roll'])assert.ok(r.max[k]<(w?10:7),k+': '+m)}
+});
+test('the measure itself: a leg straight down is easy, one across the other is not, and the knee may not point backwards',()=>{
+ const I=(x,y,z,a=0)=>[1,0,0,0,0,Math.cos(a),Math.sin(a),0,0,-Math.sin(a),Math.cos(a),0,x,y,z,1],O=f=>({shorts:I(0,.95,0),thL:I(.1,.9,0),shL:I(f[0],.45,f[1]),ftL:I(f[2],.05,f[3]),thR:I(-.1,.9,0),shR:I(-.1,.45,.05),ftR:I(-.1,.05,0)}),big=q=>Math.max(...Object.values(anatomy(O(q)).over[0]));
+ assert.ok(big([.1,.05,.1,0])<1);assert.ok(big([-.25,.05,-.5,0])>6,'across');assert.ok(big([.1,-.12,.1,0])>30,'backwards');assert.ok(anatomy(O([.1,.05,.1,0])).shins>.15);
 });

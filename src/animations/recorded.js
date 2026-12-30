@@ -290,6 +290,19 @@ function mvLeg(h,t,xa,qf,O,s,soft=0){const B=G3B;let dx=t[0]-h[0],dy=t[1]-h[1],d
  /* hinge across the leg, square to the line from hip to ankle */
  let k=xa[0]*dx+xa[1]*dy+xa[2]*dz,x=xa[0]-dx*k,y=xa[1]-dy*k,z=xa[2]-dz*k,l=hyp3(x,y,z)||1;x/=l;y/=l;z/=l;const fx=y*dz-z*dy,fy=z*dx-x*dz,fz=x*dy-y*dx,/* minus forward */ca=clamp((B.th*B.th+E*E-B.sh*B.sh)/(2*B.th*E),-1,1),sa=Math.sqrt(1-ca*ca),kn=[h[0]+B.th*(dx*ca-fx*sa),h[1]+B.th*(dy*ca-fy*sa),h[2]+B.th*(dz*ca-fz*sa)],an=[h[0]+dx*E,h[1]+dy*E,h[2]+dz*E];
  const put=(key,a,b)=>{const yx=a[0]-b[0],yy=a[1]-b[1],yz=a[2]-b[2],q=hyp3(yx,yy,yz)||1,Y=[yx/q,yy/q,yz/q],Z=[y*Y[2]-z*Y[1],z*Y[0]-x*Y[2],x*Y[1]-y*Y[0]];O[key]={x:[x,y,z],y:Y,z:Z,p:a}};put('th'+s,h,kn);put('sh'+s,kn,an);O['ft'+s]={q:qf,p:an};return an}
+/* What a leg may do on its way to the ball. h: the hip, t: where the ankle is asked to go, mid: the middle of the hips, o: the other ankle.
+   Never quite straight, across the body only in front of the leg he stands on, not too far out, and with room for the other foot */
+function legRoom(h,t,sx,mid,o){const L=(G3B.th+G3B.sh)*.965,z=t[2]-h[2],n=t.slice();let out=(t[0]-mid)*sx;
+ out=clamp(out,.05-.19*mvE((Math.max(z,o?t[2]-o[2]-.14:z)-.12)/.30),.46);n[2]=Math.max(n[2],h[2]-.16);n[0]=mid+out*sx;
+ if(o){const dx=(n[0]-o[0])*sx,dz=(n[2]-o[2])*(dx<.05?.6:1),m=.175*(1-mvE((Math.abs(n[1]-o[1])-.20)/.20));if(dx*dx+dz*dz<m*m)n[0]+=sx*(Math.sqrt(Math.max(0,m*m-dz*dz))-dx)}
+ const y=h[1]-n[1],w=hyp3(n[0]-h[0],n[2]-h[2]),q=Math.sqrt(Math.max(.01,L*L-y*y));if(w>q){n[0]=h[0]+(n[0]-h[0])*q/w;n[2]=h[2]+(n[2]-h[2])*q/w}return n}
+/* the knee: which way it points, seen along the thigh, against where it would point if the thigh had only been swung there from hanging down under the hips (qp). A hip turns it so far out and so far in, then the hinge comes round to where it can bend */
+function kneeLimit(N,S,h,t,qp,sx){const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=(x,y,z)=>{const m=hyp3(x,y,z)||1;return[x/m,y/m,z/m]},A=N['th'+S].p,K=N['sh'+S].p,u=unit(K[0]-A[0],K[1]-A[1],K[2]-A[2]),l=unit(t[0]-h[0],t[1]-h[1],t[2]-h[2]),q=N['th'+S].x,f=[l[1]*q[2]-l[2]*q[1],l[2]*q[0]-l[0]*q[2],l[0]*q[1]-l[1]*q[0]],F=mvRot(qp,0,0,1),G=mvRot(qp,0,-1,0),e=d(F,u)/Math.max(.05,1+d(G,u)),r=unit(F[0]-(u[0]+G[0])*e,F[1]-(u[1]+G[1])*e,F[2]-(u[2]+G[2])*e),o=[u[1]*r[2]-u[2]*r[1],u[2]*r[0]-u[0]*r[2],u[0]*r[1]-u[1]*r[0]];
+ const a=Math.atan2(-d(f,o)*sx,d(f,r)),b=clamp(a,-.58,.92);if(a===b)return null;const w=-(b-a)*sx;return mvRot(mvAx(l[0],l[1],l[2],w),q[0],q[1],q[2])}
+/* the ankle turns and tips only so far against the shin, whatever the clip and the ground ask for */
+function ankleLimit(N,S,foot,sx){const F=N['sh'+S],d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];let z=mvRot(foot,0,0,1);const a=Math.atan2(d(z,F.x),d(z,F.z))*sx,b=clamp(a,-.56,.66);if(b!==a&&Math.abs(d(z,F.y))<.9)foot=mvMul(foot,mvAx(0,1,0,(b-a)*sx));
+ {const e=Math.asin(clamp(d(mvRot(foot,0,0,1),F.y),-1,1)),c=clamp(e,-.98,.62);if(c!==e)foot=mvMul(foot,mvAx(1,0,0,e-c))}
+ const y=mvRot(foot,0,1,0),q=Math.asin(clamp(d(y,F.x),-1,1)),w=clamp(q,-.50,.50);if(w!==q)foot=mvMul(foot,mvAx(0,0,1,q-w));/* and the toes stay above the grass: they bend up as far as they go, and the heel lifts for the rest (what is returned) */let g=N['ft'+S].p[1]+mvRot(foot,0,-.02,.15)[1];if(g<.004){const e=Math.asin(clamp(d(mvRot(foot,0,0,1),F.y),-1,1)),r=Math.min(Math.asin(Math.min(.5,(.004-g)/.15)),Math.max(0,.60-e));foot=mvMul(foot,mvAx(1,0,0,-r));g=N['ft'+S].p[1]+mvRot(foot,0,-.02,.15)[1]}N['ft'+S].q=foot;return Math.max(0,.004-g)}
 const pose_=k=>k[0]!=='|';
 /* blend the clip into the finished rig, before the parts are scaled to the player's build */
 function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G3C.PS*(p.ref?.97:1),c=Math.cos(J.yaw),s=Math.sin(J.yaw),ox=p.x*68,oz=p.y*105,cur=st.mq||(st.mq=new Float32Array(63)),fresh=!st.mok;
@@ -363,6 +376,9 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    compression=o.steadyRun*(.014+.037*loaded)*(1-.55*clamp(-(p.drive||0),0,1));
    hip[1]-=compression;
  }
+ /* the hips go with the foot that reaches for the ball: a little lower, a little closer, and that side of them forward */
+ if(J.touch&&!p.pose){const q=J.touch,g=toBody(q.x,q.y,q.z),k=q.w,h=add(hip,mvRot(qp,q.foot*.095,0,0)),x=g[0]-h[0],z=g[2]-h[2],w=hyp3(x,z)||1,over=hyp3(x,g[1]-h[1],z)-(B.th+B.sh)*.93,m=clamp(over/.12,0,1)*k;/* the ball on the other side of the middle: his weight goes over the leg he stands on, that way */const s=clamp((x+q.foot*.095)*-q.foot-.04,0,.10)*k*-q.foot;st.hr=[.07*m,x/w*.04*m+s,z/w*.05*m];const a=-q.foot*.24*k*clamp(z/.45,-.5,1),v=mvMul(mvAx(0,1,0,a),qp);for(let i=0;i<4;i++)qp[i]=v[i]}
+ {const T=!p.pose&&J.touch&&st.hr||[0,0,0],H=st.hs||(st.hs=[0,0,0]),v=cut?1:1-Math.exp(-el/.045);for(let i=0;i<3;i++)H[i]+=(T[i]-H[i])*v;hip[1]-=H[0];hip[0]+=H[1];hip[2]+=H[2]}
  const pc=add(hip,mvRot(qp,0,.02,0));N.shorts={q:qp,p:pc};const sp=add(pc,mvRot(qp,0,B.sp,0));N.torso={q:qt,p:sp};const nk=add(sp,mvRot(qt,0,B.tor*build.height+.12,0)),qn=[...qt];{let d=0;for(let i=0;i<4;i++)d+=qt[i]*qh[i];let l=0;for(let i=0;i<4;i++){qn[i]=qt[i]*.5+qh[i]*(d<0?-.5:.5);l+=qn[i]*qn[i]}l=Math.sqrt(l);for(let i=0;i<4;i++)qn[i]/=l}N.neck={q:qn,p:nk};N.head={q:qh,p:add(add(nk,mvRot(qn,0,.008,0)),mvRot(qh,0,.1,0))};
  [['L',1,3],['R',-1,6]].forEach(([S,sx,j])=>{const a=add(sp,mvRot(qt,sx*B.shX*build.width,B.shY*build.height,0)),q1=g(j),q2=g(j+1),q3=g(j+2),e=add(a,mvRot(q1,0,-B.ua,0)),h=add(e,mvRot(q2,0,-B.fa-.03,0));
   /* to the ball with both hands, or with the near one when it is too far to the side for the other */
@@ -457,8 +473,15 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     foot=mvMul(foot,mvAx(1,0,0,w*(.12*trailing*recovery-.075*landing)));
   }
   /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
-  if(tb){const z=toL(tb.x,tb.y,tb.z),q=mvMul(mvAx(0,1,0,tb.yaw),mvAx(1,0,0,tb.pitch)),k=tb.w;for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;const F=[...foot,0,0],G=[...q,0,0];mvMix(F,G,k,0,1);foot=F.slice(0,4);const a=tb.yaw*.55*k,c1=Math.cos(a),s1=Math.sin(a),x0=xa[0];xa[0]=x0*c1+xa[2]*s1;xa[2]=xa[2]*c1-x0*s1}
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0)});
+  if(tb){const O2=st.fd&&st.fd[1-i]||st.ff&&st.ff[1-i],z0=toL(tb.x,tb.y,tb.z),z=legRoom(h,z0,sx,h[0]-sx*.095,O2);
+   /* where the leg cannot go it does not go: the further it would miss, the more it stays with his stride */
+   const k=tb.w*(1-mvE((hyp3(z[0]-z0[0],z[1]-z0[1],z[2]-z0[2])-.09)/.20));for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;t=legRoom(h,t,sx,h[0]-sx*.095,O2);
+   /* the knee points between the hips and the toes, never to the side */const a=clamp(tb.yaw*sx*.5,-.26,.42)*sx,q=mvMul(mvAx(0,1,0,a+clamp(tb.yaw-a,-.5,.5)),mvAx(1,0,0,tb.pitch)),F=[...foot,0,0];mvMix(F,[...q,0,0],k,0,1);foot=F.slice(0,4);
+   xa[0]+=(Math.cos(a)-xa[0])*k;xa[1]*=1-k;xa[2]+=(-Math.sin(a)-xa[2])*k}
+  else if(p.look!=null&&!p.pose&&!o.floor){/* the leg he stands on: when his body comes round over it he pivots, the boot does not stay behind on the wrong side of the other */
+   const O2=J.touch?st.fd&&st.fd[1-i]||st.ff&&st.ff[1-i]:null,mid=h[0]-sx*.095,out=(t[0]-mid)*sx;if(out<-.05)t[0]=mid+sx*(-.05+(out+.05)*.4);
+   if(O2){const dx=(t[0]-O2[0])*sx,dz=(t[2]-O2[2])*(dx<.05?.6:1),m=.17*(1-mvE((Math.abs(t[1]-O2[1])-.20)/.20));if(dx*dx+dz*dz<m*m)t[0]=O2[0]+sx*Math.sqrt(m*m-dz*dz)}}
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0);if(p.look!=null&&!p.pose&&!o.floor){const x2=kneeLimit(N,S,h,st.fd[i],qp,sx);if(x2)mvLeg(h,st.fd[i],x2,foot,N,S);const up=ankleLimit(N,S,foot,sx);if(up>.002){const a=st.fd[i];st.fd[i]=mvLeg(h,[a[0],a[1]+up,a[2]],x2||xa,foot,N,S);ankleLimit(N,S,foot,sx)}}});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
