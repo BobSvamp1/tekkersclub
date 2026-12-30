@@ -54,25 +54,34 @@ dribble.twoSpeed|Fart för glesare touch|m/s|2|12|0.1|Över den här farten, på
 dribble.touchPoor|Touch utan teknik|×|0.5|3|0.05|Hur mycket längre touchen blir för en spelare med låg dribbling.
 dribble.touchTech|Teknik kortar touchen|×|0|1.5|0.05|Så mycket kortare den blir med hög dribbling.
 dribble.catchUp|Hur hårt foten når bollen|m/s|1|10|0.1|Största fartskillnad en touch kan ge bollen. Lägre känns lösare, högre klistrar.
-dribble.hold|Fotens fart i vändning|m/s|1|12|0.1|Gäller när foten släpar med sig bollen i en vändning eller mottagning.
-dribble.still|Dra in bollen stillastående|1/s|1|30|0.5|Hur snabbt bollen dras till foten när han står still.
-dribble.stillTech|Dra in bollen, teknik|1/s|0|20|0.5|Tillägg vid hög dribbling.
+dribble.hold|Fotens fart i vändning|m/s|1|14|0.1|Största fartskillnad foten kan ge bollen när han vänder, stannar eller drar med sig den.
 # Motståndare nära
 dribble.pressNear|Avstånd för press|m|1.5|7|0.1|Närmare än så här börjar en motståndare påverka bollföringen.
 dribble.touchPress|Kortare touch under press|×|0|0.95|0.01|Så mycket kortare touchen blir med en man på sig.
 dribble.away|Bollen bort från motståndaren|m|0|0.6|0.01|Hur långt åt sidan han för bollen, bort från en motståndare.
 dribble.awayTech|Bort från motståndaren, teknik|m|0|0.6|0.01|Tillägg vid hög dribbling.
 # Vändningar
-dribble.cut|Vinkel för stor vändningstouch|cos|-0.5|0.98|0.02|När du pekar mer än så här från löpriktningen tar han med sig bollen runt i en båge. 0,72 är 44 grader, 0 är 90 grader.
-dribble.cutPause|Tid mellan sådana|s|0.2|2|0.05|Så lång tid innan han kan göra det igen.
+dribble.cut|Vinkel för stor vändning|cos|-0.5|0.98|0.02|När du pekar mer än så här från löpriktningen är det en vändning: nästa touch kommer så fort en fot hinner. 0,72 är 44 grader, 0 är 90 grader.
+dribble.around|Så långt runt i en touch|grader|40|180|5|Större vändningar tar två touchar eller fler. Högre värde drar bollen närmare benen.
+dribble.again|Tid till touchen efter|s|0.08|0.6|0.01|Efter vändningstouchen kommer nästa tidigast så här snart.
+dribble.guide|Foten följer med bollen|s|0|0.25|0.01|Så länge ligger foten kvar på bollen när den ska byta håll. 0 ger en kort stöt.
+# Foten och bollen
+dribble.notice|Så fel får bollen ligga|m|0.05|0.8|0.01|Hamnar bollen längre än så här från där foten väntar den, planerar han om till en tidigare touch. Lägre ger fler touchar.
+dribble.react|Kortaste tid till en touch|s|0.02|0.3|0.01|Från att du ändrar riktning tills en fot tidigast är på bollen.
+dribble.pause|Kortaste tid mellan två touchar|s|0.03|0.5|0.01|Gäller när han planerar om.
+dribble.rush|Så mycket snabbare får han stega|×|1|3|0.05|För att få rätt fot till bollen i tid. Högre reagerar snabbare men kan se trippigt ut.
+dribble.over|Bollens fart över hans egen|m/s|0.5|6|0.1|Så mycket fortare än han själv får bollen gå efter en touch.
+dribble.after|Springer efter bollen|m|0.6|2|0.02|Ligger bollen längre bort än så här viker han av mot den i stället för att springa ifrån den.
+dribble.clear|Avstånd till stödbenet|m|0|0.5|0.01|Bollen skickas aldrig närmare kroppen än så här på väg till nästa touch.
+dribble.home|Så noga stillastående|m|0.04|0.6|0.01|Står han still rättar han bollen när den ligger längre än så här från sin plats framför foten.
 # Tappa bollen
 dribble.heavy|Gräns för misslyckad touch|belastning|0.1|1.5|0.02|Fart, press, sväng och acceleration minus teknik. Över gränsen blir touchen för lång. Lägre ger fler misstag.
 dribble.heavyMin|Misslyckad touch, minst|m|0.1|2|0.02|Hur långt bollen går iväg när gränsen precis passeras.
 dribble.heavyAdd|Misslyckad touch, tillägg|m|0|2|0.02|Tillägg när det går riktigt fel.
-dribble.reach|Räckvidd för bollkontroll|m|0.7|2.5|0.02|Längre bort än så här når han inte bollen med nästa steg.
+dribble.reach|Räckvidd för bollkontroll|m|0.7|2.5|0.02|Längre bort än så här når ingen fot bollen. Då får han springa ifatt den.
 dribble.letGo|Bollen är tappad direkt|m|1|4|0.05|Längre bort än så här räknas bollen som fri med en gång.
 dribble.letGoTime|Tid utanför räckvidd|s|0.02|1|0.02|Så länge får bollen vara utom räckvidd innan han har tappat den.
-dribble.early|Fånga en boll på väg bakåt|m|0|0.8|0.01|Så nära kroppen får bollen komma innan han sätter in en extra touch.
+dribble.early|Fånga en boll på väg bakåt|m|0|0.8|0.01|Kommer bollen närmare kroppen än så här innan foten är där gör han en ny touch i förtid.
 # Bollskydd
 dribble.shield|Bollen vid bollskydd|m|0.25|1|0.01|Hur långt från kroppen han håller bollen när han skärmar av.
 body.shieldNear|Avstånd för bollskydd|m|1|4|0.05|Så nära måste motståndaren vara för att han ska vända ryggen till.

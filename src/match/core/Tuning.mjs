@@ -11,8 +11,8 @@ export function gameplayDefaults(){return{
  body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5},
  dribble:{
   front:.46,frontRun:.15,touch:.09,touchStep:.17,touchTwo:.26,touchPoor:1.2,touchTech:.6,touchPress:.55,twoSpeed:4.6,
-  pressNear:3.4,away:.13,awayTech:.10,heavy:.54,heavyMin:.32,heavyAdd:.38,catchUp:3.6,hold:5.5,reach:1.18,letGo:1.65,letGoTime:.22,early:.31,
-  cut:.72,cutPause:.75,shield:.46,still:8,stillTech:5,
+  pressNear:3.4,away:.13,awayTech:.10,heavy:.54,heavyMin:.32,heavyAdd:.38,catchUp:3.6,hold:8,reach:1.18,letGo:1.65,letGoTime:.22,early:.31,
+  cut:.72,notice:.20,react:.04,pause:.10,rush:2,again:.17,over:2.2,after:.7,around:100,guide:.07,clear:.25,home:.14,shield:.46,
   skillPause:2.2,skillBase:.43,skillDri:1.3,skillOut:6,spinOut:6.8,turnOut:4.6
  },
  touch:{

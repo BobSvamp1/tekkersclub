@@ -3949,7 +3949,7 @@ ACT.m=(v,btn)=>{if(!localDev)return;const d=S.draft;
  case'wipe':if(!btn.dataset.c){btn.dataset.c=1;btn.textContent='Tap again to wipe';return}S=fresh();applyBoosts();save();shownCoins=0;break}
  save();setCoins();ACT.close();toast(v==='god'?'God mode '+(S.mod.god?'on':'off'):'Done');go(v[0]==='d'&&S.draft?'draft':v==='wipe'?'home':['swin','sfull','sbad'].includes(v)?'play':v==='evfin'?'club':cur)};
 /* what the tools in public/studio get to work with. They are fetched only for ?studio and never by the game itself */
-const labAPI=()=>({get M(){return M},GP,GP_FILE,gameplayUse,gameplayDefaults,E2C,E2GR,TKC,P,S,CLUBS,FORM,LABS,ACT,SFX,IN,VW,CAMV,matchSystems,mulberry,withSeed,startMatch,aiTeam,labSet,labStep,e2Tick,e2Show,g3Frame,g3W,g3Pt,queueMatchTime,pl,e2At,e2Ball,e2Feet,e2TkR,e2TkSkill,e2Decide,e2Tempo,e2Press,e2Control,e2OffLine,e2gy,e2dir,e2oy,e2h,e2Team,e2Hu,e2Restart,e2Later,e2Act,e2TkStart,strideLength,ctlFlags,setPose,staF,e2Out,e2Swing})
+const labAPI=()=>({get M(){return M},GP,GP_FILE,gameplayUse,gameplayDefaults,E2C,E2GR,TKC,P,S,CLUBS,FORM,LABS,ACT,SFX,IN,VW,CAMV,matchSystems,mulberry,withSeed,startMatch,aiTeam,labSet,labStep,e2Tick,e2Show,g3Frame,g3Pose,g3Rig,e2Sync,g3W,g3Pt,queueMatchTime,pl,e2At,e2Ball,e2Feet,e2TkR,e2TkSkill,e2Decide,e2Tempo,e2Press,e2Control,e2OffLine,e2gy,e2dir,e2oy,e2h,e2Team,e2Hu,e2Restart,e2Later,e2Act,e2TkStart,strideLength,ctlFlags,setPose,staF,e2Out,e2Swing})
 /* @file src/club/draftview.js */
 VIEWS.draft=()=>{const d=S.draft;if(!d)return VIEWS.play();
  const head=`<div class="cuphead" style="--c:#c58bff">${draftIco}<div><small>${{form:'Step 1 · Formation',cap:'Step 2 · Captain',pick:'Step 3 · Squad',play:DRN[d.round]+' is next',done:'Draft complete'}[d.step]}</small><b>Prime Draft</b></div></div>`;
@@ -5555,7 +5555,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle 89f429d6c984fe367b152ad4515517c0f2449ae1000287ab23a66b79aa4dc952>
+// <match-bundle 895743af2b05f72a36dacc7c4dfd0d4b3382118c640c52832d7f2cd8d4ed07bc>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -5574,8 +5574,8 @@ function gameplayDefaults(){return{
  body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5},
  dribble:{
   front:.46,frontRun:.15,touch:.09,touchStep:.17,touchTwo:.26,touchPoor:1.2,touchTech:.6,touchPress:.55,twoSpeed:4.6,
-  pressNear:3.4,away:.13,awayTech:.10,heavy:.54,heavyMin:.32,heavyAdd:.38,catchUp:3.6,hold:5.5,reach:1.18,letGo:1.65,letGoTime:.22,early:.31,
-  cut:.72,cutPause:.75,shield:.46,still:8,stillTech:5,
+  pressNear:3.4,away:.13,awayTech:.10,heavy:.54,heavyMin:.32,heavyAdd:.38,catchUp:3.6,hold:8,reach:1.18,letGo:1.65,letGoTime:.22,early:.31,
+  cut:.72,notice:.20,react:.04,pause:.10,rush:2,again:.17,over:2.2,after:.7,around:100,guide:.07,clear:.25,home:.14,shield:.46,
   skillPause:2.2,skillBase:.43,skillDri:1.3,skillOut:6,spinOut:6.8,turnOut:4.6
  },
  touch:{
@@ -5727,16 +5727,23 @@ function constrainBoot(t,toe,ball,weight,PS){
     const dx=ball[0]-t[0]-toe[0],dy=ball[1]-t[1]-toe[1],dz=ball[2]-t[2]-toe[2];
     const distance=Math.sqrt(dx*dx+dy*dy+dz*dz);
     if(distance>.001){
-     const shift=weight*matchClamp(distance-.155/PS,-.045/PS,.14/PS)/distance;
+     const shift=weight*matchClamp(distance-.155/PS,-.045/PS,.24/PS)/distance;
      t[0]+=dx*shift;t[1]=Math.max(.055,t[1]+dy*shift);t[2]+=dz*shift
     }
 }
 
 // src/match/physics/PlayerPhysics.mjs
+/* one step of a change of speed: quick to brake, slower to build up, and at speed the turn is wide. L: push, brake, sideways */
+function steerVelocity(vx,vy,wx,wy,L,dt){
+ let ax=wx-vx,ay=wy-vy;const v=matchLength(vx,vy);
+ if(v<.6){const l=L[0]*dt,am=matchLength(ax,ay);if(am>l){ax*=l/am;ay*=l/am}}
+ else{const hx=vx/v,hy=vy/v,f=matchClamp(ax*hx+ay*hy,-L[1]*dt,L[0]*dt),s=matchClamp(-ax*hy+ay*hx,-L[2]*dt,L[2]*dt);ax=hx*f-hy*s;ay=hy*f+hx*s}
+ return [vx+ax,vy+ay];
+}
 function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,tune=gameplayDefaults()){
  const T=tune.move,B=tune.body,balanceGain=1-Math.exp(-dt*12);
  for(const p of players){if(p.gone)continue;const e=p.e,a=api.attributes(p);
-  p.tap=0;
+  p.tap=0;p.look=null;
   e.resistance=B.balance+matchClamp(a.phy,0,100)*B.balancePhy;
   e.loadX??=0;e.loadY??=0;
   if(p!==E.own&&e.skill){
@@ -5771,9 +5778,9 @@ function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,tune=gam
      and good feet make it tighter */
     const v=matchLength(e.vx,e.vy),top=(T.base+a.pac/100*T.pace)*speedScale,q=Math.min(1,v/top),hu=api.human(p),own=p===E.own,light=1-(a.phy-70)*T.weight;
     const up=(acc*T.push)*light*(1-T.fall*Math.pow(q,T.fallCurve)),dn=acc*T.brake*light,sd=acc*light*(T.turn-T.turnSpeed*q)*(own?T.turnBall+a.dri/100*T.turnBallDri:T.turnOff+a.dri/100*T.turnOffDri);
-     if(e.late>E.t){const k=hu?.6:.3;ax*=k;ay*=k}
-    if(v<.6){const l=up*dt;if(am>l){ax*=l/am;ay*=l/am}}
-    else{const hx=e.vx/v,hy=e.vy/v;let f=ax*hx+ay*hy,s=-ax*hy+ay*hx;f=matchClamp(f,-dn*dt,up*dt);s=matchClamp(s,-sd*dt,sd*dt);ax=hx*f-hy*s;ay=hy*f+hx*s}}
+     let lag=1;if(e.late>E.t){lag=hu?.6:.3;ax*=lag;ay*=lag}
+    if(own){/* what he wants and what he can: his boots plan the next touch by it */(e.want||(e.want=[0,0]))[0]=wx;e.want[1]=wy;const L=e.lim||(e.lim=[0,0,0]);L[0]=up;L[1]=dn;L[2]=sd}
+    const n=steerVelocity(e.vx,e.vy,e.vx+ax,e.vy+ay,[v<.6?up*lag:up,dn,sd],dt);ax=n[0]-e.vx;ay=n[1]-e.vy}
    e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);
@@ -6049,48 +6056,170 @@ function advanceStrike(E,dt,locked,near,launch){
 }
 
 // src/match/gameplay/Dribbling.mjs
-// Plan a rolling touch towards the next stride. Only e2Ball integrates position.
-// A sharp cut or trap can keep the foot on the ball for several ticks.
-function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt,T=gameplayDefaults()){
- const b=E.ball,e=o.e,D=T.dribble,d=matchLength(b.x-e.x,b.y-e.y);
- oc.at=E.t;
+/* The ball at a man's feet is moved by his boots and by nothing else. Between two touches it rolls on the grass like any other ball.
+   For every touch there is a plan (e.oc): which boot, at which moment, and which way the ball is to go. The plan is made as soon as the touch
+   before it is over, so the leg knows where to be and when, and the drawing follows the same plan (p.tap, p.surf, p.tcx, p.tcy, p.tcn).
+   If the thumb asks for something else the plan is made anew, and the next boot that can get there takes the ball. */
+/* how long before the touch the leg sets out for the ball, seconds */
+const TOUCH_SWING=.17;
+const wrapTurn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const easeTouch=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
+/* where in its step the boot meets the ball: at a walk well into the step, at a run early, while the other boot still carries him or has just left the grass */
+function contactPhase(gait){return .28-.30*gait}
+/* where he will be in T seconds if the stick goes on as it does (e.wr: how fast it is being turned), by the very rule that moves him */
+function foreseeRunner(e,T){
+ let x=e.x,y=e.y,v=[e.vx,e.vy];const n=Math.max(1,Math.ceil(T/.05)),h=T/n,wr=e.wr||0;let w=e.want;
+ for(let i=0;i<n;i++){if(w&&wr){const a=wr*h,k=Math.cos(a),q=Math.sin(a);w=[w[0]*k+w[1]*q,w[1]*k-w[0]*q]}if(w&&e.lim)v=steerVelocity(v[0],v[1],w[0],w[1],e.lim,h);x+=v[0]*h;y+=v[1]*h}
+ return {x,y,vx:v[0],vy:v[1]};
+}
+/* The first moment a boot can be at the ball. Every step has a boot in the air; it can be sent to the ball for most of the time it is off the ground,
+   and he can quicken his step, but only so much. bad: a boot the ball lies wrong for costs a little time */
+function nextBoot(W,rate,after,rush,bad=0,best0=.2,from=-9){
+ const top=Math.max(rate,3.2)*rush,base=Math.floor(W+.12);let best=null;
+ for(let j=0;j<6;j++){
+  const k=base+j,lo=Math.max(W,k-.12),hi=k+.44;/* this step is over before he wants it */if(k<from||lo>hi||W+after*rate*.65>hi)continue;
+  let t=Math.max(after,(lo-W)/top);const go=W+t*Math.max(rate,2.6),at=Math.min(hi,Math.max(lo,Math.min(go,k+best0)));
+  t=Math.max(t,(at-W)/top);const s=k&1?-1:1,cost=t+(s===bad?.07:0);
+  if(!best||cost<best.cost-1e-9)best={k,at,t,s,cost};
+ }
+ return best;
+}
+/* The speed the ball has to leave the boot with to be in the right place at the next touch */
+function aimTouch(E,o,c,env,T,dt,Tune=gameplayDefaults()){
+ const b=E.ball,e=o.e,D=Tune.dribble,{sp,gait,control,want,home,surface}=env;
+ /* he is stopping: it goes to where he will stand */if(!want&&e.lim)T=Math.max(T,sp/e.lim[1]);
+ const P=foreseeRunner(e,T),v2=matchLength(P.vx,P.vy);
+ const face=want?Math.atan2(want[0],want[1])+(e.wr||0)*T:Math.atan2(home[0],home[1]);
+ const now=Math.atan2(b.x-e.x,b.y-e.y),gap=matchLength(b.x-e.x,b.y-e.y);
+ /* where he is really going at the next touch: on the way round he is not there yet */
+ let head=v2>1?Math.atan2(P.vx,P.vy):face;const left=wrapTurn(face-head);if(want&&Math.abs(left)<D.around*Math.PI/180)head+=left*.45;else if(want)head=face;
+ let turn=wrapTurn(head-now),most=D.around*Math.PI/180,part=0;
+ /* right round is more than one touch: past the boot that has it, never between his legs */
+ if(gap>.12&&Math.abs(turn)>most){if(c.way==null)c.way=Math.abs(turn)>2.5?(c.s>0?1:-1):Math.sign(turn);turn=c.way*most;part=1}else if(!part)c.way=null;
+ let lead=D.front+D.frontRun*gait;
+ if(part)lead=Math.max(.40,D.front*.92);else if(want)lead+=-.065*gait+c.A*.14+Math.max(0,c.A-.32)*.85+(c.x||0);else lead+=(c.x||0)*.7;
+ const a=part?now+turn:head,sx=Math.sin(a),sy=Math.cos(a),side=part?0:c.s2*(.045+.055*gait)*(want?1:0)+control.away*.45;
+ let X=P.x+sx*lead+sy*side,Y=P.y+sy*lead-sx*side,vx=0,vy=0;
+ const shoot=()=>{const dx=X-b.x,dy=Y-b.y,d=matchLength(dx,dy);if(d<1e-6){vx=vy=0;return}
+  const drag=surface.fr+Tune.ball.rollDrag*sp*sp;/* the ball rolls this step too, after he has moved */const U=T+dt;let v=d/U+.5*drag*U;
+  /* it is to lie still there, not to roll past */if(!want&&sp<.8)v=Math.min(v,Math.sqrt(2*surface.fr*d));
+  vx=dx/d*v;vy=dy/d*v};
+ shoot();
+ /* halfway there: it may not run into the leg he stands on */
+ {const M2=foreseeRunner(e,T*.5),mx=b.x+vx*T*.5-M2.x,my=b.y+vy*T*.5-M2.y,m=matchLength(mx,my);
+  if(m<D.clear&&(part||gap>D.clear)){const px=Math.cos(now),py=-Math.sin(now),s=Math.sign(mx*px+my*py)||c.way||c.s,q=(D.clear-m)*1.7;X+=px*s*q;Y+=py*s*q;shoot()}}
+ const dx=vx-e.vx,dy=vy-e.vy,dv=matchLength(dx,dy),limit=part||c.hurry?D.hold:D.catchUp;
+ if(dv>limit){vx=e.vx+dx*limit/dv;vy=e.vy+dy*limit/dv}
+ /* and never so hard that he has to run after it */{const v=matchLength(vx,vy),m=Math.max((e.vx*vx+e.vy*vy)/(v||1),Math.max(matchLength(P.x-e.x,P.y-e.y)/T,v2*.7)*(c.calm??1))+D.over*(.5+.5*(c.calm??1));if(v>m){vx*=m/v;vy*=m/v}}
+ return {vx,vy,head:a,part};
+}
+/* the boot and the side of it, from the way the ball is sent and the way he is facing. 1 inside, -1 outside, 2 the laces, 3 the sole */
+function bootSide(s,n,facing,slow){
+ const r=wrapTurn(n-facing),a=Math.abs(r);
+ if(a>2.65||slow&&a>1.9)return 3;
+ if(a<.42)return 2;
+ return r*s<0?1:-1;
+}
+/* He is on the ball. One call for each step of the match, after he has moved and before the ball does.
+   env: sp, gait, control, want (the way he wants to go, or null), home (the way he faces when he stands), surface, load (how hard this touch is for him) */
+function ballContact(E,o,env,dt,Tune=gameplayDefaults()){
+ const b=E.ball,e=o.e,D=Tune.dribble,{sp,gait,control,want,home,surface}=env,d=matchLength(b.x-e.x,b.y-e.y);
+ let c=e.oc;
+ if(!c||E.t-c.seen>.06||E.t<c.seen)c=e.oc={s:1,s2:1,A:D.touch,n:1,tc:null,last:-9,u:null,way:null,looseAt:null,fresh:1,x:0,x2:0,y2:0};
+ c.seen=E.t;
+ /* the thumb goes round: he sees the bend coming. A flick is no bend */
+ {const a=want?Math.atan2(want[0],want[1]):null,g=a==null||c.wa==null?0:wrapTurn(a-c.wa);c.wa=a;if(a==null||Math.abs(g)>.45){e.wr=0;c.wt=E.t}
+  else if(Math.abs(g)>1e-4){/* however seldom the thumb is read */const h=matchClamp(E.t-(c.wt??E.t-dt),dt,.12);c.wt=E.t;e.wr=(e.wr||0)+(matchClamp(g/h,-3.5,3.5)-(e.wr||0))*(1-Math.exp(-h*12))}
+  else if(E.t-(c.wt??0)>.1)e.wr=(e.wr||0)*Math.exp(-dt*12);
+  /* a thumb that has just changed its mind may do it again: until it is steady he keeps the ball close */if(Math.abs(g)>1){c.jump=E.t-(c.flip??-9);c.flip=E.t}c.calm=E.t-(c.flip??-9)>.4?1:matchClamp((c.jump??9)/.6,.25,1)}
  if(d>D.reach){
   // A parallel run beside an unreachable ball is not possession.
-  oc.looseAt??=E.t;
-  if(E.t-oc.looseAt>D.letGoTime||d>D.letGo||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
-  return
+  c.looseAt??=E.t;
+  const away=((b.x-e.x)*(b.vx-e.vx)+(b.y-e.y)*(b.vy-e.vy))/d>-.8;/* he is getting to it: a little longer */
+  if(E.t-c.looseAt>D.letGoTime*(away?1:3)||d>D.letGo||matchLength(b.vx-e.vx,b.vy-e.vy)>6&&d>D.reach){E.own=null;e.oc=null;return null}
+ }else c.looseAt=null;
+ const face=want?Math.atan2(want[0],want[1]):Math.atan2(home[0],home[1]),W=o.ph/Math.PI,rate=2*sp/strideLength(sp,o.drive,o.cut);
+ const cp=contactPhase(gait),plan=(after,hurry,bad)=>{const q=nextBoot(W,rate,after,D.rush,bad,cp);c.s2=q.s;c.k=q.k;c.at=q.at;c.tc=E.t+q.t;c.from=E.t;c.hurry=hurry};
+ /* does the plan still hold? */
+ if(!c.act){
+  let why=0;const tau=c.tc==null?9:c.tc-E.t;
+  if(want){
+   if(c.tc==null)why=1;
+   else if(tau>D.react+(c.hurry?.04:0)&&(!c.hurry||E.t-c.from>.05)){/* where the ball will be when the boot gets there, seen from where he will be then. It was sent to a place that suited the way he went; has he changed his mind, it is wrong */
+    const P=foreseeRunner(e,tau),k=1-.5*surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)),x=b.x+b.vx*(tau+dt)*k-P.x,y=b.y+b.vy*(tau+dt)*k-P.y,q=matchLength(P.vx,P.vy)||1,ff=face+(e.wr||0)*tau,h=[Math.sin(ff),Math.cos(ff)],lead=D.front+D.frontRun*gait,f=sp>1?(x*P.vx+y*P.vy)/q:1,dx=x-(P.vx/q*.6+h[0]*.4)*lead,dy=y-(P.vy/q*.6+h[1]*.4)*lead;c.err=matchLength(dx,dy);
+    if(f<D.early||matchLength(dx,dy)>D.notice+Math.max(0,c.A-.2)+c.x)why=3}
+  }else{
+   /* where the ball comes to rest by itself, and where he does. Good enough: he leaves it alone */
+   const v=matchLength(b.vx,b.vy),r=v/(2*surface.fr),q=e.lim?sp/(2*e.lim[1]):0,off=matchLength(b.x+b.vx*r-e.x-e.vx*q-home[0]*D.front,b.y+b.vy*r-e.y-e.vy*q-home[1]*D.front);
+   if(c.tc==null||c.stop!==1?off>D.home&&!(c.hurry&&tau<.12):false)why=4;
+   c.stop=1;
+  }
+  if(want)c.stop=0;
+  if(why){c.why=why;const now=Math.atan2(b.x-e.x,b.y-e.y),t=wrapTurn(face-now);
+   plan(Math.max(c.fresh?.02:D.react,D.pause-(E.t-c.last)),1,Math.abs(t)>.8?Math.sign(t):0)}
  }
- oc.looseAt=null;
- const speedDelta=matchLength(b.vx-e.vx,b.vy-e.vy);
- // Intercept an overrun on the approaching stride, before the ball slips
- // behind the hips during acceleration. Preserve free roll between touches.
- const closing=sp>2.2 && (b.x-e.x)*gx+(b.y-e.y)*gy<D.early &&
-   (b.vx-e.vx)*gx+(b.vy-e.vy)*gy<-.25 && E.t-oc.last>.075;
- if(!hit&&!hold&&!closing&&speedDelta<2.8&&E.t-oc.last<.68)return;
- // In a long curve at full pace the line of a two-step push grows old while he
- // turns. A touch along it would send the ball out to his side again and again.
- const old=!hit&&!hold&&!closing&&speedDelta>=2.8&&oc.u&&oc.u[0]*gx+oc.u[1]*gy<.985;
- if(closing||old){oc.n=1;oc.u=[gx,gy];o.tap=oc.s}
- const step=strideLength(sp,o.drive,o.cut)/Math.max(2*sp,1);
- const horizon=hold ? .075 : matchClamp(step*oc.n,.12,.64);
- // Roll toward the next contact foot. A two-step push returns to the
- // same boot, a one-step dribble crosses to the other boot.
- const nextFoot=oc.n===1&&!hold?-oc.s:oc.s;
- const side=nextFoot*(.045+.055*gait)+control.away*.45;
- // Aim at the reachable part of the next swing. The ball still has to
- // travel for this tick after player integration, so reserve that distance.
- // Preserve heavy touches beyond normal stride reach.
- const overshoot=Math.max(0,oc.A-.32)*.85;
- const lead=hold?ld:ld-.065*gait+oc.A*.14+overshoot-sp*dt;
- const ux=!hold&&oc.u?oc.u[0]:gx,uy=!hold&&oc.u?oc.u[1]:gy;
- const dx=e.x+gx*lead+gy*side-b.x,dy=e.y+gy*lead-gx*side-b.y;
- const drag=surface.fr+T.ball.rollDrag*sp*sp;
- const run=sp+.5*drag*horizon;
- let vx=(hold?e.vx:ux*run)+dx/horizon,vy=(hold?e.vy:uy*run)+dy/horizon;
- const dv=matchLength(vx-e.vx,vy-e.vy),limit=hold?D.hold:D.catchUp;
- if(dv>limit){vx=e.vx+(vx-e.vx)*limit/dv;vy=e.vy+(vy-e.vy)*limit/dv}
- b.vx=vx;b.vy=vy;b.w=matchLength(vx,vy);b.vz=0;b.z=0;
- oc.last=E.t;
+ /* he has just got it: the boot that took it is still on it */
+ if(c.fresh&&d<.8&&(want||c.tc!=null)&&!c.act){const k=Math.floor(W+.2);c.k=k;c.s2=k&1?-1:1;c.at=W;c.tc=E.t;c.from=E.t;c.hurry=1;c.why=1}
+ c.fresh=0;
+ /* his steps go by the plan, so that the right boot is off the ground when it is needed */
+ if(c.tc!=null&&!c.act){const left=Math.max(0,c.tc-E.t),was=c.W!=null&&W>=c.W&&W-c.W<.5?c.W:W,go=(c.at-was)*Math.min(1,dt/(left+dt));
+  o.ph=Math.PI*(was+matchClamp(go,(W-was)*.4,Math.max(W-was,Math.max(rate,3.2)*D.rush*dt)))}
+ c.W=o.ph/Math.PI;
+ /* the boot is there */
+ if(c.tc!=null&&!c.act&&E.t>=c.tc-dt*.5){
+  c.s=c.s2;
+  if(d>D.reach){/* it is not: he has to catch it first */const q=nextBoot(W+.3,rate,.12,D.rush,0,cp);c.s2=q.s;c.k=q.k;c.at=q.at;c.tc=E.t+q.t;c.from=E.t}
+  else{
+   const k=c.k,off=want?wrapTurn(face-Math.atan2(e.vx,e.vy)):0,cut=sp>1&&Math.abs(off)>Math.acos(matchClamp(D.cut,-1,1));
+   c.n=want&&sp>D.twoSpeed&&control.pressure<.35&&!c.hurry&&!env.first&&Math.abs(off)<.25&&Math.abs(e.wr||0)<.4?2:1;
+   c.A=(D.touch+(c.n>1?D.touchTwo:D.touchStep)*gait)*(D.touchPoor-D.touchTech*control.tech)*(1-D.touchPress*control.pressure);
+   // Miscontrol follows physical load rather than a lottery at each step.
+   if(gait>.25&&env.load>D.heavy){c.n=1;c.A=D.heavyMin+D.heavyAdd*matchClamp((env.load-D.heavy)/.45,0,1)}
+   c.x=env.first?env.first.x:0;
+   /* the touch after this one is planned before the ball leaves: it is sent to that boot */
+   const W2=c.W,hurried=c.hurry;
+   const P=want?null:foreseeRunner(e,.25);if(P&&matchLength(P.vx,P.vy)<.4){c.next=null;c.s2=-c.s}
+   else{/* his steps on the way to it, not the one he is taking now: from a standstill he is soon much quicker */const Q=foreseeRunner(e,.3),slow=Math.max((sp+matchLength(Q.vx,Q.vy))/2,1.8),r2=2*slow/strideLength(slow),t=(k+c.n+cp-W2)/r2;
+    if(cut||!want){/* the sooner the better, and the slower the ball can go the better: he may change his mind again */let q=null,low=1e9;
+     for(let w=cut?D.again:matchClamp(e.lim?sp/e.lim[1]:0,.2,.5),i=0;i<4;i++,w+=.07){const z=nextBoot(W2,Math.max(r2,3),w,D.rush,0,cp,k+1);if(!z)continue;c.s2=z.s;const m=aimTouch(E,o,c,env,z.t,dt,Tune),v=matchLength(m.vx,m.vy)+matchLength(m.vx-e.vx,m.vy-e.vy)*.35+z.t*5;if(v<low){low=v;q=z}}
+     c.s2=q.s;c.next=[q.at,q.t,q.k]}
+    else{c.next=[k+c.n+cp,Math.max(env.first?env.first.T:0,matchClamp(t,.14,.64)),k+c.n];c.s2=(k+c.n)&1?-1:1}}
+   c.last=E.t;c.hurry=hurried;
+   const T=c.next?c.next[1]:.5,q=aimTouch(E,o,c,env,T,dt,Tune),j=matchLength(q.vx-b.vx,q.vy-b.vy);
+   /* a push is over at once. To turn a rolling ball he stays on it for a moment, and the boot goes with it */
+   const long=Math.min(D.guide,Math.max(0,(j-2.2)*.02));
+   c.act={t:E.t,T:long,v:[b.vx,b.vy],end:E.t+long};c.u=want?q.head:null;c.part=q.part;c.jolt=j;
+   const n=Math.atan2(q.vx-b.vx,q.vy-b.vy);c.nn=j>.15?n:face;c.sf=bootSide(c.s,c.nn,e.look??Math.atan2(home[0],home[1]),sp<1.2);if(!want&&sp<1)c.sf=3;
+   c.hit=1;c.x2=b.x;c.y2=b.y;
+  }
+ }
+ let struck=0;
+ if(c.act){
+  const a=c.act,left=a.end-E.t,T=(c.next?c.next[1]:.5)+Math.max(0,left),q=aimTouch(E,o,c,env,T,dt,Tune),f=left<dt*.5?1:Math.min(1,dt/(left+dt));
+  b.vx+=(q.vx-b.vx)*f;b.vy+=(q.vy-b.vy)*f;b.vz=0;b.z=0;b.w=matchLength(b.vx,b.vy);if(want)c.u=q.head;
+  c.x2=b.x+b.vx*dt;c.y2=b.y+b.vy*dt;struck=a.t===E.t?1:0;
+  if(f===1){c.act=null;c.done=E.t;c.hurry=0;c.from=E.t;if(c.next){c.at=c.next[0];c.k=c.next[2];c.tc=E.t+c.next[1];if(q.part)c.hurry=1}else c.tc=null}
+ }
+ showTouch(E,o,c,env,dt,Tune);
+ return struck?c:null;
+}
+/* What the drawing needs to know: which boot (the sign of p.tap) and how much of it belongs to the ball (its size), where it meets the ball, seen from him,
+   and the way it pushes. It goes with the replay and to a friend's screen */
+function showTouch(E,o,c,env,dt,Tune){
+ const b=E.ball,e=o.e,D=Tune.dribble;
+ const past=c.act?1:c.done!=null?1-easeTouch((E.t-c.done)/.13):0,tau=c.tc==null?9:c.tc-E.t;
+ let to=0;if(!c.act&&tau<TOUCH_SWING){const q=1-tau/TOUCH_SWING,age=(E.t-c.from+dt)/Math.max(dt,c.tc-c.from);to=easeTouch(Math.min(q*1.25,age*1.1))}
+ if(!past&&!to){o.tap=0;c.pre=null;return}
+ if(to>=past){
+  const k=Math.max(0,1-.5*env.surface.fr*tau/Math.max(1,matchLength(b.vx,b.vy)));o.tcx=b.x+b.vx*(tau+dt)*k-e.x;o.tcy=b.y+b.vy*(tau+dt)*k-e.y;
+  /* the same sum the touch itself will do, so the boot comes from the right side */
+  if(!c.pre||E.t-c.pre.t>.03){const s=c.s,s2=c.s2,way=c.way;c.s=s2;c.s2=-s2;const q=aimTouch(E,o,c,env,.28,dt,Tune);c.s=s;c.s2=s2;c.way=way;const dx=q.vx-b.vx,dy=q.vy-b.vy,face=e.look??Math.atan2(env.home[0],env.home[1]),n=matchLength(dx,dy)>.15?Math.atan2(dx,dy):face;
+   c.pre={t:E.t,n,sf:!env.want&&env.sp<1?3:bootSide(s2,n,face,env.sp<1.2)}}
+  o.tcs=1;o.tcn=c.pre.n;o.surf=c.pre.sf;o.tap=c.s2*to;
+ }else{
+  /* it follows the ball a hand's breadth and lets go */
+  const t=c.act?0:E.t-c.done,g=Math.min(.13,t*2.2);o.tcx=c.x2+Math.sin(c.nn)*g+(c.act?0:e.vx*t*.5)-e.x;o.tcy=c.y2+Math.cos(c.nn)*g+(c.act?0:e.vy*t*.5)-e.y;o.tcs=0;o.tcn=c.nn;o.surf=c.sf;o.tap=c.s*past;
+ }
 }
 
 // src/match/integration/BroadcastCamera.mjs
@@ -6151,6 +6280,16 @@ function stickScale(m,sprint,slow,run,jog){
  const t=Math.max(0,Math.min(1,(m-.15)/.85));
  const speed=.16+.84*t*(.75+.25*t);
  return Math.min(1,speed/(run?1:jog?.74:.88));
+}
+
+// The thumb is read once per picture. A slow device takes several steps per
+// picture: then a stick on its way round is spread over them, or a bend would
+// become a row of corners. A flick to somewhere else counts at once.
+function stickBetween(from,to,i,n){
+ const a=Math.hypot(from[0],from[1]),b=Math.hypot(to[0],to[1]);
+ if(n<2||i>=n||a<.3||b<.3||from[0]*to[0]+from[1]*to[1]<.5*a*b)return to;
+ const u=i/n,x=from[0]/a*(1-u)+to[0]/b*u,y=from[1]/a*(1-u)+to[1]/b*u,l=Math.hypot(x,y),m=a+(b-a)*u;
+ return [x/l*m,y/l*m];
 }
 
 // src/match/integration/CareerAdapter.mjs
@@ -6294,31 +6433,39 @@ function g3Duel(p,J){
 }
 // Use the ball from the current frame (also in replays). The boot can
 // reach the ball, but it cannot drag the simulation or stretch the leg.
+/* the boot that has the ball. Its place, its side and its moment come from the plan of the touch itself (Dribbling.mjs), never from a guess made here.
+   J.touch: where the ankle has to be so that this side of the boot is against the ball, and how far the foot is turned */
+const G3BOOT={fore:.10,side:.052,tip:.075};
+function g3BallFoot(p,J,b){
+ const tap=p.tap||0;if(!tap||p.tcx==null)return;
+ const f=Math.sign(tap),w=Math.min(1,Math.abs(tap)),PS=G3C.PS,n=p.tcn||0,sf=p.surf||2,wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),r=wr(n-J.yaw),x=p.x*68+p.tcx,z=p.y*105+p.tcy;
+ /* turned out as far as a hip goes, turned in much less */const out=a=>clamp(a*f,-.55,1.05)*f;
+ let yaw,rad=G3BOOT.side,y=.055*PS,pitch=0,fore=G3BOOT.fore*PS,X,Z;
+ if(sf===3){/* the sole on top of it: the boot lies over the ball, toes up */yaw=out(clamp(r*f>0?.25:-.1,-.3,.5)*f);const a=J.yaw+yaw;y=2*G3C.BR+.050*PS+(1-w)*.05;pitch=-.16;X=x-Math.sin(a)*fore*.75;Z=z-Math.cos(a)*fore*.75}
+ else{
+  yaw=sf===2?out(r-f*.12):sf===1?out(r+f*1.25):out(r-f*.95);if(sf===2){rad=G3BOOT.tip;pitch=.20}
+  const a=J.yaw+yaw,d=G3C.BR+rad*PS+/* it comes to the ball from behind, never through it */(p.tcs>0?.10*(1-w):0);
+  X=x-Math.sin(n)*d-Math.sin(a)*fore*(sf===2?1.2:.75);Z=z-Math.cos(n)*d-Math.cos(a)*fore*(sf===2?1.2:.75);y+=.028*PS+(p.tcs>0&&Math.abs(r)>1.3?.16*Math.sin(Math.PI*w):0)}
+ J.touch={foot:f,w,x:X,y,z:Z,yaw,pitch};
+ J.drop=Math.max(J.drop,.07*w);J.hp+=.09*w;
+}
 function g3Carry(p,J,u,side,ball){
- const pz=p.pose==='wobble'?null:p.pose,dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105;
- const dist=Math.hypot(dx,dz),bigT=!pz&&Math.abs(p.tap||0)>1.05,reach=clamp(((bigT?1.16:.96)-dist)/.32,0,1);
- if(!reach||ball.z>.1){if(p.g3)p.g3.tp2=p.g3.tp=0;return}
+ const pz=p.pose==='wobble'?null:p.pose;if(!pz||pz==='trap'){if(!pz)g3BallFoot(p,J,ball);return}
+ const dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105,dist=Math.hypot(dx,dz),reach=clamp((.96-dist)/.32,0,1);
+ if(!reach||ball.z>.1)return;
  const sn=Math.sin(J.yaw),cs=Math.cos(J.yaw);
- let tap=p.tap||0;const st=p.g3;
- /* a touch belongs to the step, just as the foot swings through. The keeper: the simulation says when, the leg gets there smoothly */
- if(st&&!pz){if(p.slot){const a=p.ph/Math.PI,n=Math.floor(a),f=a-n-E2_TAP;tap=Math.hypot(p.vx*68000,p.vy*105000)>1.2?(n&1?-1:1)*g3Ramp(f,-.32,-.02)*(1-g3Ramp(f,.05,.26)):0;// On a two-step push, the intervening foot does not tap the ball.
-  const stride=p.e?.oc;
-  if(stride?.n===2 && n===stride.b+1 && !M.rep)tap=0;
-  /* the big touch of a sharp turn */const q=p.tap||0;if(Math.abs(q)>1.05)tap=Math.sign(q)*Math.max(tap*q>0?Math.abs(tap):0,Math.min(1,(Math.abs(q)-1.05)/.6));tap=st.tp2=(st.tp2||0)+(tap-(st.tp2||0))*(1-Math.exp(-(st.mvdt??.016)/.025))}
-  else{tap=clamp(tap,-1,1);const q=st.tp||0,k=1-Math.exp(-(st.mvdt??.016)/(Math.abs(tap)>Math.abs(q)?.028:.06));tap=st.tp=q&&tap&&q*tap<0&&Math.abs(q)>.15?q*.5:q+(tap-q)*k}}
- let foot=Math.sign(tap),w=Math.abs(tap),height=.105,back=.155+.09*G3C.PS,lateral=.045;
+ let foot=side,w=0,height=.105,back=.155+.09*G3C.PS,lateral=.045;
  if(pz==='drag'){
-  foot=side;w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
+  w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
  }else if(pz==='stepover'){
   const t=(u*2)%1;foot=u<.5?side:-side;w=Math.sin(Math.PI*t);
   lateral=.33*(2*t-1);height=.14+.31*w;back=.16;
  }else if(pz==='body'||pz==='skill'){
-  foot=side;w=.8*Math.sin(Math.PI*u);back=.27;
- }else if(pz||!foot)return;
- if(dx*sn+dz*cs<(bigT?-.5:-.1))return;
+  w=.8*Math.sin(Math.PI*u);back=.27;
+ }else return;
+ if(dx*sn+dz*cs<-.1)return;
  const weight=w*reach;
- const surf=pz?1:(p.surf||1);if(surf<0)lateral=.075;
- J.carry={foot,weight,big:bigT,turn:surf>0?-foot*.55:foot*.42,x:ball.x*68-back*sn+foot*lateral*cs,
+ J.carry={foot,weight,turn:-foot*.55,x:ball.x*68-back*sn+foot*lateral*cs,
   y:height+ball.z*3.2,z:ball.y*105-back*cs-foot*lateral*sn};
  J.drop=Math.max(J.drop,.08*weight);
  J.tw-=foot*weight*.13;J.roll+=foot*weight*.08;J.hp+=.09*weight;
@@ -6521,19 +6668,19 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&(bd<30||sp<(pm?3.1:2.6))&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball *//* a defender with the ball in front of him goes on backing until he has to turn and run */const df1=p.slot&&M.e2&&p.side!==M.carSide&&bd<30,back=ad>(pm===2?1.9:2.15)&&sp<(df1?pm===2?4.9:4.5:pm===2?4.1:3.3),side=!back&&bd<(pm===1?19:16)&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
   if(mode!==pm&&now-(st.mt||0)<(sp>3.6?120:420))mode=pm;if(mode!==pm)st.mt=now;st.mode=mode;if(st.sd==null||mode!==1||pm!==1||now-(st.sdt||0)>350){const q=df>0?1:-1;if(q!==st.sd)st.sdt=now;st.sd=q}ty=mode?toBall+(mode===1?st.sd*.25:/* half turned, one foot behind the other: he can go either way */st.sd*.30*clamp((12-bd)/6,0,1)):mv}
  else{if(now-(st.mt||0)>500&&st.mode){st.mode=0;st.mt=now}if(!p.ref||bd<40)ty=toBall}
- /* he knows where he is going: the shoulders start to come round while the legs are still braking, and a big turn goes over the side the ball is on */
- if(M.e2&&!M.rep&&!pose&&p.e&&p.e.eff&&p.e.dd&&M.e2.t-p.e.eff.t>.05&&sp<5.2){const e=p.e,to=Math.atan2(e.dd[0],e.dd[1]),q=clamp((5.2-sp)/2.6,0,1);let a=Math.atan2(Math.sin(to-ty),Math.cos(to-ty));if(e.eff.w)a=Math.abs(a)>2.2?Math.abs(a)*e.eff.w:a;ty+=a*q}
+ /* on the ball his body goes by the plan of the next touch (e2Look) */
+ if(M.e2&&!pose&&p.look!=null&&p===M.carrier&&!gk)ty=p.look;
  if(pose)st.mode=0;
  if(pose!=='kick'&&pose!=='throw'&&pose!=='throwin')st.kickY=null;
  const live=M.e2&&p.e&&!p.ref&&!M.intro&&!p.scn;
  const rate=live?(M.rep?.rate??M.speed??1)*E2C.SPD:1;
  const elapsed=M.paused?0:dt*Math.min(3,rate);
  st.mvdt=elapsed/1000;
- if(p!==M.carrier||pose)st.tp2=st.tp=0;
  let dyw=ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
  const yr=lock?0:1-Math.exp(-elapsed*(pose==='kick'?.026:sp>.6?.012:.0075));
  /* the body turns like something with weight: it gathers speed and slows down again, and no faster than a man can */
- if(live&&!lock&&st.yv!=null){const kk=pose==='kick',ak=pose==='header'||pose==='nod'||pose==='chest'||pose==='thigh',k=kk?30:sp>.6||ak?17:10,/* he has to get his weight round: most of a turn takes a third of a second, and it takes a push to start it */vm=kk?13:ak?9.5:sp>.6?7.6:5.6,am=kk?1e9:ak?130:sp>.6?85:55,n=Math.min(4,Math.ceil(elapsed/14)),h=elapsed/1000/n;for(let i=0;i<n;i++){const br=Math.sqrt(2*am*Math.abs(dyw))*.9;let go=st.yv+(k*k*dyw-2*k*st.yv)*h/(1+2*k*h);go=clamp(go,-Math.min(vm,br),Math.min(vm,br));st.yv+=clamp(go-st.yv,-am*h,am*h);const q=st.yv*h;st.yaw+=q;dyw-=q}}
+ if(live&&!pose&&p.look!=null&&p===M.carrier&&!gk){/* that turn has its weight in it already */const q=dyw*(1-Math.exp(-elapsed/28));st.yaw+=q;st.yv=elapsed>1?clamp(q/elapsed*1000,-9,9):0;dyw-=q}
+ else if(live&&!lock&&st.yv!=null){const kk=pose==='kick',ak=pose==='header'||pose==='nod'||pose==='chest'||pose==='thigh',k=kk?30:sp>.6||ak?17:10,/* he has to get his weight round: most of a turn takes a third of a second, and it takes a push to start it */vm=kk?13:ak?9.5:sp>.6?7.6:5.6,am=kk?1e9:ak?130:sp>.6?85:55,n=Math.min(4,Math.ceil(elapsed/14)),h=elapsed/1000/n;for(let i=0;i<n;i++){const br=Math.sqrt(2*am*Math.abs(dyw))*.9;let go=st.yv+(k*k*dyw-2*k*st.yv)*h/(1+2*k*h);go=clamp(go,-Math.min(vm,br),Math.min(vm,br));st.yv+=clamp(go-st.yv,-am*h,am*h);const q=st.yv*h;st.yaw+=q;dyw-=q}}
  else{st.yaw+=dyw*yr;st.yv=0}
  if(live){
   st.lean=.06+.17*Math.min(1,run);st.roll=0;
@@ -6805,7 +6952,7 @@ function overlayD(st,Q,v){
 }
 function mvTrans(p,st,pose,ph){const C=MVLIB.clips,el=st.mvdt||0,PS=G3C.PS,vx=(p.vx||0)*68000,vz=(p.vy||0)*105000,raw=hyp3(vx,vz)/PS,dir=Math.atan2(vx,vz),dr=p.drive||0,cu=p.cut||0,X=st.tx||(st.tx={dir,v:raw,ac:0,cool:0,lo:9,x:p.x,y:p.y});
  const far=hyp3((p.x-X.x)*68,(p.y-X.y)*105),turn=raw<.35||X.v<.2?0:mvWrap(dir-X.dir),jump=far>1.2;X.x=p.x;X.y=p.y;X.v=raw;if(raw>.35)X.dir=dir;X.cool-=el;X.lo=raw<.75?0:X.lo+el;X.ac=X.ac*Math.exp(-el/.16)+(Math.abs(turn)<2?turn:0);X.d=(X.d||0)+raw*el;
- let T=st.tr;const off=pose||jump||!C.stA||st.mode||!M.e2||M.intro||!p.slot||p.ref||p.drive==null||p._hb||st.fol||st.ch>.05||st.hpT!=null;
+ let T=st.tr;const off=pose||jump||!C.stA||st.mode||!M.e2||M.intro||!p.slot||p.ref||p.drive==null||p._hb||st.fol||st.ch>.05||st.hpT!=null||p===M.carrier&&p.look!=null;
  if(off){st.tr=null;X.cool=Math.max(X.cool,.12);return null}
  const go=(k,t,m,kind)=>{T=st.tr={k,t,m:!!m,kind,t0:t,d0:C[k].d[Math.floor(t)],dir:X.dir,n:(st.trn=(st.trn||0)+1)};X.d=0;X.cool=MVT.cool},face=Math.abs(mvWrap(dir-st.yaw)),
   /* the moment near this one where the legs are most like his own right now */
@@ -7124,9 +7271,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   else if(!p.pose||p.pose!=='trap')st.rk=0}
  /* how much of this is a stride: below a slow walk he takes the small steps of the simulation */
  const gs=!o.tr&&o.key[0]==='|'&&!p.pose?Math.min(o.lg,o.gait):o.lg;
- /* in a recorded turn the boot that is in the air takes the ball, whatever the step count says: never the one he stands on */
  if((p.pose==='lunge'||p.pose==='slide')&&p.air&&p.pt<(p.pose==='slide'?480:260)){const f=p.dd>0?-1:1,w=g3Ramp(p.pt,0,58)*(1-g3Ramp(p.pt,p.pose==='slide'?380:200,p.pose==='slide'?480:260));J.carry={foot:f,weight:w,big:1,tk:1,x:ox+p.air[0],y:.10,z:oz+p.air[1]}}
- if(o.tr&&J.carry&&st.ff){const f=st.ff[0][1]>st.ff[1][1]?1:-1;if(f!==J.carry.foot){J.carry.foot=f;J.carry.turn*=-1}}
  /* feet: where the clip has them, the stride stretched to the ground actually covered, then held still while they carry weight */
  const toW=v=>[ox+PS*(v[0]*c+v[2]*s),PS*v[1],oz+PS*(v[2]*c-v[0]*s)],toL=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  [['L',1,9,aL],['R',-1,12,aR]].forEach(([S,sx,j,pa],i)=>{const h=add(hip,mvRot(qp,sx*.095,0,0)),q1=g(j),q2=g(j+1),xa=mvRot(q1,1,0,0);const origin=sockets?add(hip,mvRot(sockets,sx*.095,0,0)):h;
@@ -7151,7 +7296,6 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   if(rk||p.pose==='trap'&&J.plant&&sx===-J.plant){const b=M.ball,bx=b.x*68,bz=b.y*105,dx=bx-ox,dz=bz-oz,d=hyp3(dx,dz)||1,sole=st.vr===1,q=sole?.10:.20*PS,z=toL(bx-dx/d*q,0,bz-dz/d*q),w0=rk?st.rw*free:Math.max(J.plantWeight||0,(p.pt||0)<190&&st.twp?.9:0)*mvE((1.32-d)/.4)*mvE((.75-b.z)/.3);if(rk){/* not there yet: he holds the boot out on the line it comes along */const f=Math.min(d-q,.62)/d;const y=toL(ox+dx*f,0,oz+dz*f);z[0]=y[0];z[2]=y[2]}st.tw=(cut||st.twp!==1?0:st.tw||0);st.tw+=(w0-st.tw)*(1-Math.exp(-el/.035));st.twp=1;
    const k=st.tw,y=Math.max(sole?.26:.085,Math.min(.6,b.z*3.2/PS+.09)),X=z[0]-t[0],Y=y-t[1],Zz=z[2]-t[2],m=hyp3(X,Y,Zz),c1=k*Math.min(1,.7/(m||1));t=[t[0]+X*c1,t[1]+Y*c1,t[2]+Zz*c1];if(!sole)foot=mvMul(foot,mvAx(0,1,0,(st.vr===2?.5:-.7)*sx*k*-1))}
   else if(p.pose!=='trap'&&!st.rk)st.twp=0;
-  if(o.tr&&J.carry&&J.carry.foot===sx)free=mvE((t[1]-.09)/.08);
   if(J.carry&&J.carry.foot===sx){const z=toL(J.carry.x,J.carry.y,J.carry.z),k=J.carry.weight*(J.carry.tk?1:free)*(1-mvE((hyp3(z[0]-t[0],z[1]-t[1],z[2]-t[2])-(J.carry.tk?.9:J.carry.big?.45:.38))/.4));t=t.map((v,n)=>v+(z[n]-v)*k);if(J.carry.turn)foot=mvMul(foot,mvAx(0,1,0,J.carry.turn*k*.7))}
   /* the same for everything that is no stride: taking the ball down, tricks, headers, a pass on the move. The boot stays put, and when
      the body has gone too far for it, it is lifted and set down again instead of gliding along */
@@ -7174,15 +7318,6 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    l.id=P.cy??null;l.on=on;l.X=W[0]+l.x;l.Z=W[2]+l.z;if(l.x||l.z){const x=l.x/PS,z=l.z/PS;t[0]+=x*c-z*s;t[2]+=x*s+z*c}}
   /* sole level when the foot is down */
   if(!o.floor&&!o.raw){const hi=o.gait&&!st.mode?.09*mvE((o.step-2.4)/1.2):0,k=clamp((.10+hi-t[1])/(.05+hi),0,1)*.7,y=mvRot(foot,0,0,1),yw=Math.atan2(y[0],y[2]),f=[0,Math.sin(yw/2),0,Math.cos(yw/2)];let d=0;for(let n=0;n<4;n++)d+=f[n]*foot[n];let L2=0;const kk=k*(Math.abs(y[1])<.45?1:.35);for(let n=0;n<4;n++){foot[n]=foot[n]*(1-kk)+f[n]*(d<0?-kk:kk);L2+=foot[n]*foot[n]}L2=Math.sqrt(L2);for(let n=0;n<4;n++)foot[n]/=L2}
-  // Meet a low rolling ball with the swinging boot. Never move a planted
-  // foot, reach through a tackle, or use this adjustment on a skill pose.
-  if(!p.pose&&!o.kick&&J.carry?.foot===sx&&!J.carry.big&&free>.01&&M.ball.z<.055){
-   const b=M.ball,ball=toL(b.x*68,.11+b.z*3.2,b.y*105);
-   const toe=mvRot(foot,0,0,.09);
-   const distance=hyp3(ball[0]-t[0]-toe[0],ball[1]-t[1]-toe[1],ball[2]-t[2]-toe[2])*PS;
-   const weight=free*mvE(J.carry.weight*1.5)*(1-mvE((distance-.36)/.18));
-   constrainBoot(t,toe,ball,weight,PS)
-  }
   // Last constraint before the two-bone solve. Bring the striking surface,
   // not the ankle, up to the ball. Keep the leg length limit in mvLeg.
   if(o.kick && sx===-o.kick && st.kb && !p.kickTo?.vol && p.pose==="kick"){
@@ -7202,7 +7337,8 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    const near=1-mvE((hyp3(goal[0],goal[2])-.8)/.55);
    constrainBoot(t,mvRot(foot,0,0,.09),goal,w*near,PS);
   }
-  if(o.steadyRun && free>0 && !p.pose && !(J.carry&&J.carry.foot===sx&&J.carry.weight>.1)){
+  const tb=J.touch&&J.touch.foot===sx?J.touch:null;
+  if(o.steadyRun && free>0 && !p.pose && !tb){
     const w=free*o.steadyRun*(1-clamp(-(p.drive||0),0,1));
     const cycle=o.phase-o.fc[2*i];
     const swing=cycle-Math.floor(cycle);
@@ -7215,7 +7351,9 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     t[2]+=.045*w*landing;
     foot=mvMul(foot,mvAx(1,0,0,w*(.12*trailing*recovery-.075*landing)));
   }
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!J.carry?.big ? .06*(o.steadyRun||0):0)});
+  /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
+  if(tb){const z=toL(tb.x,tb.y,tb.z),q=mvMul(mvAx(0,1,0,tb.yaw),mvAx(1,0,0,tb.pitch)),k=tb.w;for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;const F=[...foot,0,0],G=[...q,0,0];mvMix(F,G,k,0,1);foot=F.slice(0,4);const a=tb.yaw*.55*k,c1=Math.cos(a),s1=Math.sin(a),x0=xa[0];xa[0]=x0*c1+xa[2]*s1;xa[2]=xa[2]*c1-x0*s1}
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!tb ? .06*(o.steadyRun||0):0)});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
@@ -8104,7 +8242,8 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(E.dead?.k==='ht')return;
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  if(M.lab&&M.lab.clock)M.lab.clock(E,dt);else queueMatchTime(E,dt,M.speed||1,E2C.SPD);
- while(takeMatchStep(E)){
+ const N=Math.floor(E.rem+1e-9),sticks=N?[M.ctl,M.ctl2].filter(Boolean).map(C=>({C,to:[C.jx,C.jy],from:C.was||[C.jx,C.jy]})):[];let I=0;
+ try{while(takeMatchStep(E)){I++;for(const s of sticks)[s.C.jx,s.C.jy]=stickBetween(s.from,s.to,I,N);
   /* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal. In your own matches it also waits while a goal is celebrated and for every free kick, corner, penalty, throw-in and goal kick */if(!(E.dead&&(E.dead.k==='ko'||E.dead.k==='mom'||M.ctl&&!E.dead.gkh&&E.dead.k!=='gkh')))E.mt+=90/(60*(M.ctl?E2C.PLAY*(M.on?1:MLEN.v/4):E2C.LEN))*(E.mt>=(E.half===1?45:90)+E.stop?.25:1);
   const mn=Math.floor(E.mt+1e-9);
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E);mkSave()}
@@ -8112,7 +8251,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
   if(!M.paused){e2Mark(E);e2KeeperWait(E);if(M.lab)labStep(E);else e2Step(E,1/60)}
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
- }
+ }}finally{for(const s of sticks){[s.C.jx,s.C.jy]=s.to;s.C.was=s.to}}
  if(M.cr&&CR&&CR.step)CR.step(E);
  e2Sync(E);e2Anim(dt)}
 /* somebody is on his way to a goal: the ball in their last forty metres or so, or a break with hardly anyone left behind it */
@@ -8754,38 +8893,13 @@ function e2Control(o,dri,sp,fx,fy){
  const interval=.27+.13*sprint+.085*(1-tech)-.095*pressure;
  return {lead,interval,tech,pressure,away:-side*pressure*(D.away+D.awayTech*tech)};
 }
-// Signed weight selects the boot. Record it with the player, never infer a
-// new contact from render time during slow motion.
-/* he wants to go somewhere else than he is going, at speed: one big, clear touch into the new direction */
-function e2Effort(E,o,sp,fx,fy){const e=o.e,d=e.dd;if(e.eff&&(E.t<e.eff.t||E.t-e.eff.t>.72||E.t-e.eff.t>.42&&(!d||e.vx*d[0]+e.vy*d[1]>.8)))e.eff=null;if(!e.eff&&d&&sp>2.4&&d[0]*fx+d[1]*fy<GP.dribble.cut&&!(E.t-(e.effT??-9)<GP.dribble.cutPause)){const l=d[0]*fy-d[1]*fx;/* towards his left: the right boot brings it across */{const h0=Math.atan2(fx,fy),h1=Math.atan2(d[0],d[1]);let a=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0));/* right round: past the boot it lies at, never between his legs */if(Math.abs(a)>2.6)a=Math.abs(a)*(e.oc&&e.oc.q?-Math.sign(e.oc.q):l>0?1:-1);e.eff={t:E.t,s:l>0?1:-1,h0,a,w:Math.sign(a)||1}}e.effT=E.t}return e.eff}
-const E2_TAP=.36;/* how far into its swing the boot meets the ball */
-function e2Carry(E,o,dt,sp,fx,fy,control){
- const b=E.ball,e=o.e,{lead,interval,tech,pressure,away}=control;
- const dx=b.x-e.x,dy=b.y-e.y,along=dx*fx+dy*fy,across=dx*fy-dy*fx;
- const gap=Math.hypot(dx,dy),rel=(b.vx-e.vx)*fx+(b.vy-e.vy)*fy;
- const age=E.t-(e.tapAt??-1);
- /* it has run away from him: the grass takes the speed out of it until he is there, or he would follow it at the same pace for ever */
- if(gap>.92&&b.z<.18){const v=e2h(b.vx,b.vy),to=Math.max(.8,sp-2.8);if(v>to){const q=Math.max(to,v-9*dt)/v;b.vx*=q;b.vy*=q}}
- /* a touch belongs to a step: the boot that is swinging through takes it, when enough time has passed since the last one. In a sharp turn he does not
-    wait, he drags the ball round with the next foot whatever the beat */
- const bt=o.ph/Math.PI-E2_TAP+.03,beat=Math.floor(bt),step=bt-beat<.32&&beat!==e.beat0,eff=e2Effort(E,o,sp,fx,fy);
- const side=(step?beat:beat+1)&1?-1:1,due=step&&age>=interval*.72||age>=Math.max(.42,interval*1.55)||eff&&age>=.16;
- if(due&&gap<.81&&along>-.29&&rel<.6&&b.z<.18){
-  const reach=lead+.5*sp*dt;
-  const push=e2cl((reach-along)/interval+.5*(E2C.FR+.007*sp*sp)*interval,-.85,2.4);
-  const target=away+side*(.06-.025*pressure);
-  const lateral=e2cl((target-across)/interval,-1.7,1.7)+e2rn()*(.34-.28*tech);
-  const vx=e.dd?e.dd[0]:fx,vy=e.dd?e.dd[1]:fy;
-  b.vx=vx*(sp+push)+fy*lateral;b.vy=vy*(sp+push)-fx*lateral;b.vz=0;
-  e.beat0=beat;e.tapAt=E.t;e.boot=side;o.tap=side*(eff?1.9:1);if(eff&&o.pose==null)e.effB=side;
-  /* push it on with the inside of the foot, or flick it on with the outside: skilled dribblers use the outside more */
-  o.surf=lateral*side>.25||(tech>.55&&Math.random()<.18+.3*tech)?-1:1;
- }else if(age<.15){
-  o.tap=e.boot*(1-age/.15)**2;
- }else if(gap<1&&along>0&&rel<.8&&b.z<.18){
-  /* the boot is on its way before the touch, so it is there when the ball leaves */const n=(bt-beat-.7)/.3;if(n>0&&age>=interval*.72-.09)o.tap=side*e2cl(n*n*(3-2*n),0,1);
- }
-}
+/* the way his body faces while he leads the ball. He knows where he is going: the shoulders come round while his legs are still braking, and a big turn goes
+   over the side the ball is on (e.oc.way). The drawing turns him to it */
+function e2Look(E,o,sp,fx,fy,dt){const e=o.e,d=e.dd,wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),c=e.oc;let to=Math.atan2(fx,fy);
+ if(d&&sp<6.5){let a=wr(Math.atan2(d[0],d[1])-to);if(Math.abs(a)>2.4&&c&&c.way)a=Math.abs(a)*c.way;to+=a*e2cl((6.5-sp)/2.6,.25,1)}
+ if(e.look==null||E.t-(e.lookT??-9)>.06||E.t<e.lookT){e.look=to;e.lookV=0}
+ let a=wr(to-e.look);if(Math.abs(a)>2.4&&c&&c.way&&Math.sign(a)!==c.way)a+=c.way*2*Math.PI;
+ const top=8.5;/* rad a second: as fast as a man turns */e.lookV+=e2cl(e2cl(a*18+(e.wr||0)*.8,-top,top)-e.lookV,-90*dt,90*dt);e.look=wr(e.look+(Math.abs(e.lookV*dt)>Math.abs(a)?a:e.lookV*dt));e.lookT=E.t;o.look=e.look}
 /* The ball is led to a spot at his feet, never moved there. Sideways and from behind it can only gain on him as fast as a foot drags it, and a ball that
    has run on ahead of him slows down until he is there: it never comes rolling back by itself */
 function e2Lead(b,e,tx,ty,k,cap,dt){/* seen from the player: his own speed is in b.vx, b.vy and is added by e2Ball */const w=(1-Math.exp(-dt*k))/dt;let vx=(tx-b.x)*w,vy=(ty-b.y)*w;const r=e2h(vx,vy);if(r>cap){vx*=cap/r;vy*=cap/r}
@@ -8811,9 +8925,6 @@ function e2SkillBall(E,o,dt){
 }
 // Ground contact is resolved once per simulation tick, independent of rendering.
 function e2StrikeStep(E,dt){advanceStrike(E,dt,e2Locked,e2Near,e2Launch)}
-function e2RollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,dt){
- rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,E2GR[M.wx]||E2GR.dry,dt,GP)
-}
 function e2Dribble(E,dt){
  const o=E.own,e=o.e,b=E.ball,sp=e2h(e.vx,e.vy),D=GP.dribble;
  if(E.dead&&E.dead.gkh)return;
@@ -8834,35 +8945,17 @@ function e2Dribble(E,dt){
   e2Lead(b,e,x,y,19,5.5,dt);return}
  if(e.skill){e2SkillBall(E,o,dt);return}
  const control=e2Control(o,e2At(o).dri,sp,fx,fy);
- const mine=e2Hu(o);if(mine||o.slot&&sp>=1.4){/* everybody leads the ball the same way, steered or not. The beat of the touch: the boot swinging through is far enough forward when a third of its step is done (E2_TAP). There the ball is nearest, and from there it runs on: quicker than he is, slowed by the grass, until he has caught up with it again.
-     In space and at speed he touches it every other step, always with the same boot; in tight places at every step */const bt=o.ph/Math.PI-E2_TAP,bn=Math.floor(bt),gait=e2cl((sp-1.6)/5,0,1);let oc=e.oc,hit=0;if(oc&&!(E.t-oc.at<.06)){/* he stood still, or lost it and won it back: nothing left of the old touch */oc=e.oc=null}
-  if(!oc||bn-oc.b>=oc.n||bn<oc.b){hit=1;const n=sp>D.twoSpeed&&control.pressure<.35&&!e.eff&&!e.ft&&!(e.dd&&e.dd[0]*fx+e.dd[1]*fy<.97)?2:1;oc=e.oc={u:oc?oc.u:null,tk:oc?oc.tk:null,f:oc?oc.f:1,sf:oc?oc.sf:1,k:oc?oc.k:0,b:bn,n,A:(D.touch+(n>1?D.touchTwo:D.touchStep)*gait)*(D.touchPoor-D.touchTech*control.tech)*(1-D.touchPress*control.pressure),s:bn&1?-1:1,looseAt:oc?.looseAt,last:-1};e.tapAt=E.t;e.boot=oc.s;
-   // Miscontrol follows physical load rather than a lottery at each step.
-   const load=.34*gait+.36*control.pressure+.32*Math.abs(o.cut||0)+.22*Math.max(0,o.drive||0)-.36*control.tech;
-   if(gait>.25&&load>D.heavy){oc.n=1;oc.A=D.heavyMin+D.heavyAdd*e2cl((load-D.heavy)/.45,0,1)}}
-  let ld=D.front+D.frontRun*gait,gx=fx,gy=fy,big=0;
-  /* Between two touches the ball rolls straight on, where the last one sent it; it does not follow him round like something on a string (oc.u: that line).
-     In a curve he touches it at every step, and each touch sends it to where he will be at the next one */
-  {const hd=Math.atan2(fx,fy),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),st=e.dd?wr(Math.atan2(e.dd[0],e.dd[1])-hd):0;
-   e.om=(e.om||0)+((e.hd0==null||E.t-(e.hdT||0)>.06?0:e2cl(wr(hd-e.hd0)/dt,-6,6))-(e.om||0))*(1-Math.exp(-dt*14));e.hd0=hd;e.hdT=E.t;
-   if(hit){const T=e2cl(oc.n*Math.PI/Math.max(4,2*Math.PI*sp/strideLength(sp,o.drive,o.cut)),.12,.5),tn=Math.sign(st)===Math.sign(e.om)||Math.abs(st)<.08?e.om*T:e.om*T*.5,a=e2cl(Math.abs(tn)<Math.abs(st)*.35?st*.35:tn,-1.1,1.1),X=e.x+sp*T*Math.sin(hd+a*.5)+ld*Math.sin(hd+a)-b.x,Y=e.y+sp*T*Math.cos(hd+a*.5)+ld*Math.cos(hd+a)-b.y,l=e2h(X,Y)||1,o0=oc.u?wr(Math.atan2(X,Y)-Math.atan2(oc.u[0],oc.u[1])):0;
-    oc.u=[X/l,Y/l];if(Math.abs(o0)>.10){/* with the inside, or with the outside of the boot */oc.f=oc.s;oc.sf=o0*oc.s>0?-1:1;oc.k=e2cl(Math.abs(o0)*2,.3,1);oc.tk=E.t}}
-   else if(oc.n>1&&bn===oc.b&&Math.abs(st)>.2)/* he had pushed it on for two steps, but wants to go somewhere else: he gets to it at the next one */oc.n=1;
-   if(oc.tk!=null&&E.t-oc.tk<.14){o.tap=oc.f*(1.05+.65*oc.k*(1-Math.pow((E.t-oc.tk)/.14,2)));o.surf=oc.sf}}
-  /* a sharp turn: he reaches out and takes the ball with him, ahead of his own body */
-  let F=e2Effort(E,o,sp,fx,fy);/* as soon as the ball is on its new way the foot has done its work */const F1=F?.09+.07+.06*Math.abs(F.a):0;if(F&&E.t-F.t>F1+.05)F=null;if(F&&e.dd){if(!F.f){F.f=Math.floor(o.ph/Math.PI)&1?-1:1;F.sf=F.f===F.s?1:-1}const u=e2cl((E.t-F.t)/(F1+.05),0,1),k=e2cl(Math.min(u/.35,(1-u)/.2),0,1);big=F.f*k;{/* it goes round him in an arc, at the pace of a foot that takes it along */const q=e2cl((E.t-F.t-.09)/(F1-.09),0,1),h=F.h0+F.a*q*q*(3-2*q);gx=Math.sin(h);gy=Math.cos(h);oc.u=[gx,gy];/* right round: he drags it back past his standing foot, close to him */ld*=1-.5*Math.sin(Math.PI*q)*e2cl((Math.abs(F.a)-1.2)/1.4,0,1)}ld+=(.10+.10*(1-control.tech))*k}
-  /* the first touch: how far it gets away from him depends on how good he is and how hard it came. He has it back when the touch is over */
-  const T=e.ft;if(T){const u=(E.t-T.t)/T.T;if(u>=1||u<0)e.ft=null;else{const k=Math.sin(Math.PI*Math.pow(u,.6)),d=.7*(1-u);gx+=(T.ux-gx)*d;gy+=(T.uy-gy)*d;const l=e2h(gx,gy)||1;gx/=l;gy/=l;ld+=T.x*k}}
-  e2RollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,!!(F||e.ft||sp<1.6),dt);
-  if(!E.own)return;
-  if(sp>1.4&&hit){if(!o.tap)o.tap=oc.s;if(mine&&o.side===0&&sp>2.2&&!(M.speed>1))SFX.touch()}if(Math.abs(big)>.1){o.tap=Math.sign(big)*(1.05+Math.abs(big)*.95);o.surf=e.eff?e.eff.sf||1:1}}
- else if(sp<1.4){
-  e2Lead(b,e,x+fy*control.away,y-fx*control.away,D.still+D.stillTech*control.tech,3.2,dt);
-  b.vz=0;b.z=0;
-  if(Math.abs(control.away)>.05)o.tap=Math.sign(control.away)*.65;
- }else e2Carry(E,o,dt,sp,fx,fy,control);
+ e2Look(E,o,sp,fx,fy,dt);
+ /* the way he wants to go. Without one he stops with the ball in front of him, the way he came. The first touch comes on top: how far it gets away from him */
+ const going=!e.dd&&!e2Hu(o)&&sp>1,/* the computer has not made up its mind yet: he goes on the way he runs */want=going?[fx,fy]:e.dd&&(!e2Hu(o)||e2h(e.dd[0],e.dd[1])>.1)?e.dd:null,gait=e2cl((sp-1.6)/5,0,1),T=e.ft;if(T&&!(E.t-T.t<T.T))e.ft=null;
+ const home=want||e.lf||[fx,fy],load=.34*gait+.36*control.pressure+.32*Math.abs(o.cut||0)+.22*Math.max(0,o.drive||0)-.36*control.tech;
+ const hit=ballContact(E,o,{sp,gait,control,want,home,surface:E2GR[M.wx]||E2GR.dry,load,first:T&&!T.used?T:null},dt,GP);
+ if(!E.own)return;
+ if(hit){if(T)T.used=1;e.tapAt=E.t;e.boot=hit.s;if(sp>2.2&&e2Hu(o)&&o.side===0&&!(M.speed>1))SFX.touch()}
  const ah=e2h(b.x-e.x,b.y-e.y);
- if(ah>1.1||!e.dd){e.tx=b.x+b.vx*.25;e.ty=b.y+b.vy*.25}
+ /* it has run away from him: after it. Standing with nowhere to go he keeps it in front of him */
+ if(ah>1.1||going){e.tx=b.x+b.vx*.25;e.ty=b.y+b.vy*.25}
+ else if(!e.dd){const h=e.lf||[fx,fy];if(e2h(b.vx,b.vy)<1.5){e.tx=b.x-h[0]*D.front;e.ty=b.y-h[1]*D.front}}
  else{e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6}
 }
 /* @file src/gameplay/firsttouch.js */
@@ -9674,7 +9767,9 @@ function e2Replay(E,dt){const R2=E.rep,q=R2.pass?R2.tt<R2.ks-120?.62:R2.tt<R2.g+
   p.pd=q[5];p.dd=q[6];p.vx=mix(q[7],r[7]);p.vy=mix(q[8],r[8]);p.kickTo=q[9];p.rvr=q[15]??(r[3]===q[3]?r[15]:null);if(q[16])[p.air,p.ay,p.hc]=q[16];
   p.drive=mix(q[10]||0,r[10]||0);p.cut=mix(q[11]||0,r[11]||0);
   p.bumpX=mix(q[13]||0,r[13]||0);p.bumpY=mix(q[14]||0,r[14]||0);
-  p.tap=f.c===n.c?mix(q[12]||0,r[12]||0):(q[12]||0);
+  const T=q[17],V=r[17],one=T&&V&&T[0]===V[0]&&(q[12]||0)*(r[12]||0)>=0;
+  p.tap=f.c===n.c&&(one||!T)?mix(q[12]||0,r[12]||0):(q[12]||0);
+  p.look=T?T[5]:null;p.surf=T?T[0]:0;p.tcn=T?T[3]:0;p.tcs=T?T[4]:0;p.tcx=T?one&&T[1]!=null&&V[1]!=null?mix(T[1],V[1]):T[1]:null;p.tcy=T?one&&T[2]!=null&&V[2]!=null?mix(T[2],V[2]):T[2]:null;
  });tickFx(dt*.5);
  // Replay the recorded impact clock, including slow motion and skipped frames.
  M.net=f.net!=null&&E.gnet?.hit?{...E.gnet,t:n.net==null?f.net:mix(f.net,n.net)}:null;
@@ -9887,7 +9982,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
    e.dd=null;
   }
  }
- else if(!e2Locked(me)&&!recv){if(m>.15){const ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog)}
+ else if(!e2Locked(me)&&!recv){if(m>.15){let ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];/* the ball is about to get away from him: he goes round by it, he does not leave it */if(E.own===me&&!E.kick&&!e.skill){const X=b.x-e.x,Y=b.y-e.y,d=e2h(X,Y),k=e2cl((d-GP.dribble.after)/.35,0,.85);if(k>0&&b.z<.5){ux+=(X/d-ux)*k;uy+=(Y/d-uy)*k}}e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog)}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}}
  for(const p of e2Team(sd))p.e.slow=0;if(!(m>.15)||recv)e.sf=1;
  /* asked, and nobody found a way: say why nothing came */if(C.call&&E.t>C.call.t){C.call=null;if(mate&&!sd&&o)me.tag={t:'Covered',c:'#ffb08a',life:800,mv:1}}
@@ -10197,7 +10292,7 @@ function loop(now){/* Gameplay Studio draws fewer pictures on purpose, to see wh
  if(!menOk(now)){requestAnimationFrame(loop);return}
  const dt=Math.min(50,real);sbTick(now);
  if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);hudSync(now);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
- if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on&&!(/* the goal is on tape: while they celebrate nothing more is recorded, or the attack would be gone before the replay */M.e2&&M.e2.dead&&M.e2.dead.k==='goal'&&now-(M.goalT||0)>950)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null,p.pose&&p.air?[p.air,p.ay,p.hc]:null])});while(M.rec.length&&now-M.rec[0].t>6000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
+ if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on&&!(/* the goal is on tape: while they celebrate nothing more is recorded, or the attack would be gone before the replay */M.e2&&M.e2.dead&&M.e2.dead.k==='goal'&&now-(M.goalT||0)>950)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null,p.pose&&p.air?[p.air,p.ay,p.hc]:null,/* the boot and the ball: see Dribbling.mjs */p.look!=null||p.tap?[p.surf,p.tcx,p.tcy,p.tcn,p.tcs,p.look]:null])});while(M.rec.length&&now-M.rec[0].t>6000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
 /* @file src/graphics/camera.js */
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
 let KB=16;const KY=1,PMG=24,GMG=10,CS=.8,CC=.6,CD=85,VZ=.95,CYF=.5;
@@ -10824,7 +10919,7 @@ const r2=v=>Math.round(v*100)/100;
 function lvEv(...a){if(M&&M.on==='host'&&LV)LV.ev.push(a)}
 const LV_AIR=new Set(['lunge','slide','header','nod','chest','thigh','bicycle','kick']);
 function lvSnap(E){const D=E.dead,C=M.ctl2,ix=p=>p?M.pl.indexOf(p):-1,b=E.ball;
- const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0,r2(p.kickTo.vol||0)]);/* a ball out of the air: where it meets him */if(p.air&&LV_AIR.has(p.pose)){if(a.length<15)a.push(0);a.push([r2(p.air[0]),r2(p.air[1]),r2(p.air[2]),r2(p.ay||0),Math.round(p.hc||0)])}}return a});
+ const p=M.pl.map(p=>{const e=p.e;if(p.gone)return 0;const a=[Math.round(e.x*100),Math.round(e.y*100),Math.round(e.vx*50),Math.round(e.vy*50),r2(p.ph%(Math.PI*200)),r2(p.drive||0),r2(p.cut||0),p.look!=null?[r2(p.tap||0),p.surf||0,r2(p.tcx||0),r2(p.tcy||0),r2(p.tcn||0),p.tcs||0,r2(p.look)]:r2(p.tap||0),r2(p.bumpX||0),r2(p.bumpY||0)];if(p.pose){a.push(p.pose,Math.round(p.pt),p.pd,p.dd||0);if(p.kickTo)a.push([r2(p.kickTo.x||0),r2(p.kickTo.y||0),p.kickTo.style||'',p.kickTo.hit||0,r2(p.kickTo.vol||0)]);/* a ball out of the air: where it meets him */if(p.air&&LV_AIR.has(p.pose)){if(a.length<15)a.push(0);a.push([r2(p.air[0]),r2(p.air[1]),r2(p.air[2]),r2(p.ay||0),Math.round(p.hc||0)])}}return a});
  return{t:'f',n:++LV.seq,h:Math.round(performance.now()),p,b:[r2(b.x),r2(b.y),r2(b.z),r2(b.vx),r2(b.vy)],r:M.ref&&M.ref.e?[r2(M.ref.e.x),r2(M.ref.e.y),r2(M.ref.e.vx),r2(M.ref.e.vy)]:0,o:ix(E.own),l:E.lts,g:M.g,m:M.clkT||'',mn:M.min,q:LV.cut||0,
   d:D?[D.k,D.s==null?0:D.s,ix(D.taker),D.t>=(D.wait||0)?1:0,r2(D.x||0),r2(D.y||0),D.gkh?1:0]:0,
   c:C?[ix(C.me),C.mode,ix(C.tgp),C.tgo?1:0,E.t<(C.skT||0)?1:0]:0}}
@@ -10851,7 +10946,7 @@ function lvGuest(dt,now){const L=LV,E=M.e2;if(!L||!E)return;lvPadStep(now);
  const f=B[0],n=B[1]&&B[1].q===f.q?B[1]:f,gap=n.h-f.h,cut=L.cq!==f.q;if(cut){L.cq=f.q;if(L.cq&&M.cam){M.cutT=now;M.corV=null;M.cam.x=68-f.b[0];M.cam.y=105-f.b[1]}}
  const u=gap>0?clamp((T-f.h)/gap,0,1):0,mix=(a,b)=>a+(b-a)*u,ex=gap>0?0:clamp((T-f.h)/1000,0,.12);/* no newer picture yet: carry on the way they were going, briefly */
  M.pl.forEach((p,i)=>{const j=(i+11)%22,a=f.p[j],c=n.p[j]||a,e=p.e;if(!a){p.gone=1;return}p.gone=0;const jump=Math.hypot(c[0]-a[0],c[1]-a[1])>250,m=(k,s=1)=>jump?a[k]*s:mix(a[k],c[k])*s;
-  e.vx=-m(2)/50;e.vy=-m(3)/50;e.x=68-m(0)/100+e.vx*ex;e.y=105-m(1)/100+e.vy*ex;const wrap=c[4]<a[4]-3;p.ph=wrap?a[4]:mix(a[4],c[4]);p.drive=mix(a[5],c[5]);p.cut=mix(a[6],c[6]);p.tap=a[7];p.bumpX=-m(8);p.bumpY=-m(9);
+  e.vx=-m(2)/50;e.vy=-m(3)/50;e.x=68-m(0)/100+e.vx*ex;e.y=105-m(1)/100+e.vy*ex;const wrap=c[4]<a[4]-3;p.ph=wrap?a[4]:mix(a[4],c[4]);p.drive=mix(a[5],c[5]);p.cut=mix(a[6],c[6]);{const T=a[7];if(Array.isArray(T)){[p.tap,p.surf]=T;p.tcx=-T[2];p.tcy=-T[3];p.tcn=T[4]+Math.PI;p.tcs=T[5];p.look=T[6]+Math.PI}else{p.tap=T;p.look=null}}p.bumpX=-m(8);p.bumpY=-m(9);
   if(a[10]){p.pose=a[10];p.pt=c[10]===a[10]&&c[11]>=a[11]?mix(a[11],c[11]):a[11]+ex*1000;p.pd=a[12];p.dd=LV_FLIP.has(a[10])?-a[13]:a[13];p.kickTo=a[14]?{x:1-a[14][0],y:1-a[14][1],style:a[14][2],hit:a[14][3],vol:a[14][4]||0}:null;{const v=a[15];if(Array.isArray(v)){p.air=[-v[0],-v[1],v[2]];p.ay=v[3]+Math.PI;p.hc=v[4]}else p.air=null}}else p.pose=null;
   if(p.tag){p.tag.life-=dt;if(p.tag.life<=0)p.tag=null}});
  const b=E.ball,far=Math.hypot(n.b[0]-f.b[0],n.b[1]-f.b[1])>3.5,mb=k=>far?f.b[k]:mix(f.b[k],n.b[k]);b.vx=-mb(3);b.vy=-mb(4);b.x=68-mb(0)+b.vx*ex;b.y=105-mb(1)+b.vy*ex;b.z=Math.max(0,mb(2));
@@ -12579,4 +12674,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 66f4f9f59478b49b -->
+<!-- built from src: 44ce8b3d024dc57c -->

@@ -21,19 +21,19 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
   if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&(bd<30||sp<(pm?3.1:2.6))&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball *//* a defender with the ball in front of him goes on backing until he has to turn and run */const df1=p.slot&&M.e2&&p.side!==M.carSide&&bd<30,back=ad>(pm===2?1.9:2.15)&&sp<(df1?pm===2?4.9:4.5:pm===2?4.1:3.3),side=!back&&bd<(pm===1?19:16)&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
   if(mode!==pm&&now-(st.mt||0)<(sp>3.6?120:420))mode=pm;if(mode!==pm)st.mt=now;st.mode=mode;if(st.sd==null||mode!==1||pm!==1||now-(st.sdt||0)>350){const q=df>0?1:-1;if(q!==st.sd)st.sdt=now;st.sd=q}ty=mode?toBall+(mode===1?st.sd*.25:/* half turned, one foot behind the other: he can go either way */st.sd*.30*clamp((12-bd)/6,0,1)):mv}
  else{if(now-(st.mt||0)>500&&st.mode){st.mode=0;st.mt=now}if(!p.ref||bd<40)ty=toBall}
- /* he knows where he is going: the shoulders start to come round while the legs are still braking, and a big turn goes over the side the ball is on */
- if(M.e2&&!M.rep&&!pose&&p.e&&p.e.eff&&p.e.dd&&M.e2.t-p.e.eff.t>.05&&sp<5.2){const e=p.e,to=Math.atan2(e.dd[0],e.dd[1]),q=clamp((5.2-sp)/2.6,0,1);let a=Math.atan2(Math.sin(to-ty),Math.cos(to-ty));if(e.eff.w)a=Math.abs(a)>2.2?Math.abs(a)*e.eff.w:a;ty+=a*q}
+ /* on the ball his body goes by the plan of the next touch (e2Look) */
+ if(M.e2&&!pose&&p.look!=null&&p===M.carrier&&!gk)ty=p.look;
  if(pose)st.mode=0;
  if(pose!=='kick'&&pose!=='throw'&&pose!=='throwin')st.kickY=null;
  const live=M.e2&&p.e&&!p.ref&&!M.intro&&!p.scn;
  const rate=live?(M.rep?.rate??M.speed??1)*E2C.SPD:1;
  const elapsed=M.paused?0:dt*Math.min(3,rate);
  st.mvdt=elapsed/1000;
- if(p!==M.carrier||pose)st.tp2=st.tp=0;
  let dyw=ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
  const yr=lock?0:1-Math.exp(-elapsed*(pose==='kick'?.026:sp>.6?.012:.0075));
  /* the body turns like something with weight: it gathers speed and slows down again, and no faster than a man can */
- if(live&&!lock&&st.yv!=null){const kk=pose==='kick',ak=pose==='header'||pose==='nod'||pose==='chest'||pose==='thigh',k=kk?30:sp>.6||ak?17:10,/* he has to get his weight round: most of a turn takes a third of a second, and it takes a push to start it */vm=kk?13:ak?9.5:sp>.6?7.6:5.6,am=kk?1e9:ak?130:sp>.6?85:55,n=Math.min(4,Math.ceil(elapsed/14)),h=elapsed/1000/n;for(let i=0;i<n;i++){const br=Math.sqrt(2*am*Math.abs(dyw))*.9;let go=st.yv+(k*k*dyw-2*k*st.yv)*h/(1+2*k*h);go=clamp(go,-Math.min(vm,br),Math.min(vm,br));st.yv+=clamp(go-st.yv,-am*h,am*h);const q=st.yv*h;st.yaw+=q;dyw-=q}}
+ if(live&&!pose&&p.look!=null&&p===M.carrier&&!gk){/* that turn has its weight in it already */const q=dyw*(1-Math.exp(-elapsed/28));st.yaw+=q;st.yv=elapsed>1?clamp(q/elapsed*1000,-9,9):0;dyw-=q}
+ else if(live&&!lock&&st.yv!=null){const kk=pose==='kick',ak=pose==='header'||pose==='nod'||pose==='chest'||pose==='thigh',k=kk?30:sp>.6||ak?17:10,/* he has to get his weight round: most of a turn takes a third of a second, and it takes a push to start it */vm=kk?13:ak?9.5:sp>.6?7.6:5.6,am=kk?1e9:ak?130:sp>.6?85:55,n=Math.min(4,Math.ceil(elapsed/14)),h=elapsed/1000/n;for(let i=0;i<n;i++){const br=Math.sqrt(2*am*Math.abs(dyw))*.9;let go=st.yv+(k*k*dyw-2*k*st.yv)*h/(1+2*k*h);go=clamp(go,-Math.min(vm,br),Math.min(vm,br));st.yv+=clamp(go-st.yv,-am*h,am*h);const q=st.yv*h;st.yaw+=q;dyw-=q}}
  else{st.yaw+=dyw*yr;st.yv=0}
  if(live){
   st.lean=.06+.17*Math.min(1,run);st.roll=0;

@@ -57,7 +57,7 @@ function overlayD(st,Q,v){
 }
 function mvTrans(p,st,pose,ph){const C=MVLIB.clips,el=st.mvdt||0,PS=G3C.PS,vx=(p.vx||0)*68000,vz=(p.vy||0)*105000,raw=hyp3(vx,vz)/PS,dir=Math.atan2(vx,vz),dr=p.drive||0,cu=p.cut||0,X=st.tx||(st.tx={dir,v:raw,ac:0,cool:0,lo:9,x:p.x,y:p.y});
  const far=hyp3((p.x-X.x)*68,(p.y-X.y)*105),turn=raw<.35||X.v<.2?0:mvWrap(dir-X.dir),jump=far>1.2;X.x=p.x;X.y=p.y;X.v=raw;if(raw>.35)X.dir=dir;X.cool-=el;X.lo=raw<.75?0:X.lo+el;X.ac=X.ac*Math.exp(-el/.16)+(Math.abs(turn)<2?turn:0);X.d=(X.d||0)+raw*el;
- let T=st.tr;const off=pose||jump||!C.stA||st.mode||!M.e2||M.intro||!p.slot||p.ref||p.drive==null||p._hb||st.fol||st.ch>.05||st.hpT!=null;
+ let T=st.tr;const off=pose||jump||!C.stA||st.mode||!M.e2||M.intro||!p.slot||p.ref||p.drive==null||p._hb||st.fol||st.ch>.05||st.hpT!=null||p===M.carrier&&p.look!=null;
  if(off){st.tr=null;X.cool=Math.max(X.cool,.12);return null}
  const go=(k,t,m,kind)=>{T=st.tr={k,t,m:!!m,kind,t0:t,d0:C[k].d[Math.floor(t)],dir:X.dir,n:(st.trn=(st.trn||0)+1)};X.d=0;X.cool=MVT.cool},face=Math.abs(mvWrap(dir-st.yaw)),
   /* the moment near this one where the legs are most like his own right now */
@@ -376,9 +376,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   else if(!p.pose||p.pose!=='trap')st.rk=0}
  /* how much of this is a stride: below a slow walk he takes the small steps of the simulation */
  const gs=!o.tr&&o.key[0]==='|'&&!p.pose?Math.min(o.lg,o.gait):o.lg;
- /* in a recorded turn the boot that is in the air takes the ball, whatever the step count says: never the one he stands on */
  if((p.pose==='lunge'||p.pose==='slide')&&p.air&&p.pt<(p.pose==='slide'?480:260)){const f=p.dd>0?-1:1,w=g3Ramp(p.pt,0,58)*(1-g3Ramp(p.pt,p.pose==='slide'?380:200,p.pose==='slide'?480:260));J.carry={foot:f,weight:w,big:1,tk:1,x:ox+p.air[0],y:.10,z:oz+p.air[1]}}
- if(o.tr&&J.carry&&st.ff){const f=st.ff[0][1]>st.ff[1][1]?1:-1;if(f!==J.carry.foot){J.carry.foot=f;J.carry.turn*=-1}}
  /* feet: where the clip has them, the stride stretched to the ground actually covered, then held still while they carry weight */
  const toW=v=>[ox+PS*(v[0]*c+v[2]*s),PS*v[1],oz+PS*(v[2]*c-v[0]*s)],toL=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  [['L',1,9,aL],['R',-1,12,aR]].forEach(([S,sx,j,pa],i)=>{const h=add(hip,mvRot(qp,sx*.095,0,0)),q1=g(j),q2=g(j+1),xa=mvRot(q1,1,0,0);const origin=sockets?add(hip,mvRot(sockets,sx*.095,0,0)):h;
@@ -403,7 +401,6 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   if(rk||p.pose==='trap'&&J.plant&&sx===-J.plant){const b=M.ball,bx=b.x*68,bz=b.y*105,dx=bx-ox,dz=bz-oz,d=hyp3(dx,dz)||1,sole=st.vr===1,q=sole?.10:.20*PS,z=toL(bx-dx/d*q,0,bz-dz/d*q),w0=rk?st.rw*free:Math.max(J.plantWeight||0,(p.pt||0)<190&&st.twp?.9:0)*mvE((1.32-d)/.4)*mvE((.75-b.z)/.3);if(rk){/* not there yet: he holds the boot out on the line it comes along */const f=Math.min(d-q,.62)/d;const y=toL(ox+dx*f,0,oz+dz*f);z[0]=y[0];z[2]=y[2]}st.tw=(cut||st.twp!==1?0:st.tw||0);st.tw+=(w0-st.tw)*(1-Math.exp(-el/.035));st.twp=1;
    const k=st.tw,y=Math.max(sole?.26:.085,Math.min(.6,b.z*3.2/PS+.09)),X=z[0]-t[0],Y=y-t[1],Zz=z[2]-t[2],m=hyp3(X,Y,Zz),c1=k*Math.min(1,.7/(m||1));t=[t[0]+X*c1,t[1]+Y*c1,t[2]+Zz*c1];if(!sole)foot=mvMul(foot,mvAx(0,1,0,(st.vr===2?.5:-.7)*sx*k*-1))}
   else if(p.pose!=='trap'&&!st.rk)st.twp=0;
-  if(o.tr&&J.carry&&J.carry.foot===sx)free=mvE((t[1]-.09)/.08);
   if(J.carry&&J.carry.foot===sx){const z=toL(J.carry.x,J.carry.y,J.carry.z),k=J.carry.weight*(J.carry.tk?1:free)*(1-mvE((hyp3(z[0]-t[0],z[1]-t[1],z[2]-t[2])-(J.carry.tk?.9:J.carry.big?.45:.38))/.4));t=t.map((v,n)=>v+(z[n]-v)*k);if(J.carry.turn)foot=mvMul(foot,mvAx(0,1,0,J.carry.turn*k*.7))}
   /* the same for everything that is no stride: taking the ball down, tricks, headers, a pass on the move. The boot stays put, and when
      the body has gone too far for it, it is lifted and set down again instead of gliding along */
@@ -426,15 +423,6 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    l.id=P.cy??null;l.on=on;l.X=W[0]+l.x;l.Z=W[2]+l.z;if(l.x||l.z){const x=l.x/PS,z=l.z/PS;t[0]+=x*c-z*s;t[2]+=x*s+z*c}}
   /* sole level when the foot is down */
   if(!o.floor&&!o.raw){const hi=o.gait&&!st.mode?.09*mvE((o.step-2.4)/1.2):0,k=clamp((.10+hi-t[1])/(.05+hi),0,1)*.7,y=mvRot(foot,0,0,1),yw=Math.atan2(y[0],y[2]),f=[0,Math.sin(yw/2),0,Math.cos(yw/2)];let d=0;for(let n=0;n<4;n++)d+=f[n]*foot[n];let L2=0;const kk=k*(Math.abs(y[1])<.45?1:.35);for(let n=0;n<4;n++){foot[n]=foot[n]*(1-kk)+f[n]*(d<0?-kk:kk);L2+=foot[n]*foot[n]}L2=Math.sqrt(L2);for(let n=0;n<4;n++)foot[n]/=L2}
-  // Meet a low rolling ball with the swinging boot. Never move a planted
-  // foot, reach through a tackle, or use this adjustment on a skill pose.
-  if(!p.pose&&!o.kick&&J.carry?.foot===sx&&!J.carry.big&&free>.01&&M.ball.z<.055){
-   const b=M.ball,ball=toL(b.x*68,.11+b.z*3.2,b.y*105);
-   const toe=mvRot(foot,0,0,.09);
-   const distance=hyp3(ball[0]-t[0]-toe[0],ball[1]-t[1]-toe[1],ball[2]-t[2]-toe[2])*PS;
-   const weight=free*mvE(J.carry.weight*1.5)*(1-mvE((distance-.36)/.18));
-   constrainBoot(t,toe,ball,weight,PS)
-  }
   // Last constraint before the two-bone solve. Bring the striking surface,
   // not the ankle, up to the ball. Keep the leg length limit in mvLeg.
   if(o.kick && sx===-o.kick && st.kb && !p.kickTo?.vol && p.pose==="kick"){
@@ -454,7 +442,8 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    const near=1-mvE((hyp3(goal[0],goal[2])-.8)/.55);
    constrainBoot(t,mvRot(foot,0,0,.09),goal,w*near,PS);
   }
-  if(o.steadyRun && free>0 && !p.pose && !(J.carry&&J.carry.foot===sx&&J.carry.weight>.1)){
+  const tb=J.touch&&J.touch.foot===sx?J.touch:null;
+  if(o.steadyRun && free>0 && !p.pose && !tb){
     const w=free*o.steadyRun*(1-clamp(-(p.drive||0),0,1));
     const cycle=o.phase-o.fc[2*i];
     const swing=cycle-Math.floor(cycle);
@@ -467,7 +456,9 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     t[2]+=.045*w*landing;
     foot=mvMul(foot,mvAx(1,0,0,w*(.12*trailing*recovery-.075*landing)));
   }
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!J.carry?.big ? .06*(o.steadyRun||0):0)});
+  /* the boot that has the ball, after everything else: it is where the touch is. The knee turns out with the foot */
+  if(tb){const z=toL(tb.x,tb.y,tb.z),q=mvMul(mvAx(0,1,0,tb.yaw),mvAx(1,0,0,tb.pitch)),k=tb.w;for(let n=0;n<3;n++)t[n]+=(z[n]-t[n])*k;const F=[...foot,0,0],G=[...q,0,0];mvMix(F,G,k,0,1);foot=F.slice(0,4);const a=tb.yaw*.55*k,c1=Math.cos(a),s1=Math.sin(a),x0=xa[0];xa[0]=x0*c1+xa[2]*s1;xa[2]=xa[2]*c1-x0*s1}
+  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose&&!tb ? .06*(o.steadyRun||0):0)});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}

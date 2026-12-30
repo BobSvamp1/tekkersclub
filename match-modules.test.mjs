@@ -130,7 +130,7 @@ test('offside line uses the second active defender or the ball',()=>{
 
 import {passLook,lensPull} from './src/match/integration/BroadcastCamera.mjs';
 import {armDrive,approachAlert} from './src/match/animation/Locomotion.mjs';
-import {rollingTouch} from './src/match/gameplay/Dribbling.mjs';
+import {ballContact,nextBoot,bootSide,foreseeRunner} from './src/match/gameplay/Dribbling.mjs';
 test('broadcast lead respects direction and eases off on short passes',()=>{
  assert.ok(passLook(20,2,7)<2);
  assert.ok(passLook(-20,25,7)<0);
@@ -152,14 +152,22 @@ test('the lens and ready pose respond in elapsed time at 30, 60 and 120 fps',()=
  assert.ok(armDrive(1,0,false)>armDrive(0,0,false));
  assert.ok(armDrive(1,0,false)>armDrive(1,1,true));
 });
-test('one-step touches cross to the other foot, a sprint returns to the same foot',()=>{
- for(const n of [1,2])for(const s of [-1,1]){
-  const p={e:{x:0,y:0,vx:0,vy:5}};
-  const E={own:p,t:1,ball:{x:0,y:.45,vx:0,vy:5}};
-  rollingTouch(E,p,{n,s,A:.15},true,5,.65,0,1,.56,{away:0},false,{fr:1.15},1/60);
-  assert.equal(Math.sign(E.ball.vx),n===1?-s:s);
-  assert.equal(E.ball.y,.45);
- }
+/* one man running straight, alone with the ball: the plan of the touches without the rest of the match */
+const runner=(v=5)=>{const o={ph:1,drive:0,cut:0,e:{x:0,y:0,vx:0,vy:v,want:[0,v],lim:[12,16,14]}},E={own:o,t:1,ball:{x:0,y:.45,z:0,vx:0,vy:v,vz:0}};return{o,E,env:{sp:v,gait:.65,control:{pressure:0,tech:.6,away:0},want:[0,1],home:[0,1],surface:{fr:1.15},load:0}}};
+const stepOn=(R,dt=1/60)=>{const{o,E,env}=R,e=o.e,b=E.ball;E.t+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;o.ph+=env.sp*dt/2.85*2*Math.PI;const at=[b.x,b.y],hit=ballContact(E,o,env,dt);assert.deepEqual([b.x,b.y],at,'a touch never moves the ball, it gives it speed');b.x+=b.vx*dt;b.y+=b.vy*dt;const s=Math.hypot(b.vx,b.vy),k=Math.max(0,s-1.4*dt)/(s||1);b.vx*=k;b.vy*=k;return hit&&hit.s};
+test('the boots take turns, and between two touches the ball is left alone',()=>{
+ /* the old test looked at the sideways speed of one call to rollingTouch. The rule is the same: one step, the other boot */
+ const R=runner(4),L=[];let last=null;for(let i=0;i<240;i++){const v=[R.E.ball.vx,R.E.ball.vy],busy=R.o.e.oc&&R.o.e.oc.act,s=stepOn(R);if(s)L.push(s);else if(!busy&&last&&i-last>8)assert.ok(Math.hypot(R.E.ball.vx-v[0],R.E.ball.vy-v[1])<.04);if(s)last=i}
+ assert.ok(L.length>5,L.length);for(let i=1;i<L.length;i++)assert.equal(L[i],-L[i-1]);
+});
+test('the next boot: soon, one that can get there, never faster than he can step',()=>{
+ for(let W=0;W<2;W+=.05)for(const after of[.04,.12,.3])for(const rate of[0,2,4]){const q=nextBoot(W,rate,after,2);assert.ok(q&&q.t>=after-1e-9&&q.t<after+.28,JSON.stringify([W,after,rate,q]));assert.ok(q.at>=W-1e-9&&(q.at-W)/q.t<=Math.max(rate,3.2)*2+1e-6);assert.equal(q.s,q.k&1?-1:1)}
+});
+test('the side of the boot follows the way the ball is sent',()=>{
+ for(const s of[1,-1]){assert.equal(bootSide(s,0,0),2);assert.equal(bootSide(s,-s*1.2,0),1,'across his body: the inside');assert.equal(bootSide(s,s*1.2,0),-1);assert.equal(bootSide(s,3.1,0),3)}
+});
+test('turned round, the ball goes past the leg he stands on and not through it',()=>{
+ for(const a of[90,135,180,-90,-135])for(const v of[2.5,5]){const R=runner(v),e=R.o.e;for(let i=0;i<30;i++)stepOn(R);const r=a*Math.PI/180;R.env.want=[Math.sin(r),Math.cos(r)];e.want=[Math.sin(r)*v,Math.cos(r)*v];let near=9;for(let i=0;i<50&&R.E.own;i++){const p=foreseeRunner(e,1/60);e.vx=p.vx;e.vy=p.vy;R.env.sp=Math.hypot(e.vx,e.vy);stepOn(R);near=Math.min(near,Math.hypot(R.E.ball.x-e.x,R.E.ball.y-e.y))}assert.ok(R.E.own&&near>.12,JSON.stringify([a,v,near]));const b=R.E.ball;assert.ok((b.x-e.x)*Math.sin(r)+(b.y-e.y)*Math.cos(r)>.2,'and ends in front of him '+[a,v])}
 });
 
 import {resolveBodies} from './src/match/physics/ContactSolver.mjs';
@@ -194,8 +202,8 @@ test('flow: support keeps its lane until a carrier change',()=>{
  supportLane(e,30,7,.2,2);assert.equal(e.laneX,30);
 });
 test('flow: an unreachable ball rolling alongside the runner becomes free',()=>{
- const o={e:{x:1,y:2,vx:4,vy:0}},E={t:1,own:o,ball:{x:1,y:3.3,vx:4,vy:0}},oc={};
- const tick=()=>rollingTouch(E,o,oc,true,4,.5,1,0,.5,{away:0},false,{fr:1},1/60);
+ const o={e:{x:1,y:2,vx:4,vy:0}},E={t:1,own:o,ball:{x:1,y:3.3,vx:4,vy:0}};o.ph=0;
+ const env={sp:4,gait:.5,control:{pressure:0,tech:.5,away:0},want:[1,0],home:[1,0],surface:{fr:1},load:0},tick=()=>{if(o.e.oc)o.e.oc.seen=E.t;ballContact(E,o,env,1/60)};
  tick();assert.equal(E.own,o);E.t+=.25;tick();assert.equal(E.own,null);
 });
 test('flow: skid resistance never reverses a slow rolling ball',()=>{

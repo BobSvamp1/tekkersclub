@@ -102,7 +102,7 @@ test('a tackle you press at the right moment wins the ball, from behind it rarel
  const c=client(),r=J(c,`(()=>{const out={};
   for(const[nm,dx,dy,vy,press]of[['front',0,2.4,0,1],['side',1.1,1,4,1],['behind',0,-1.6,6,1],['still',1.2,1,0,0],['onto',.5,3,0,2]]){let won=0;for(let z=0;z<60;z++){window.setup(z*7+1,74,76);const E=M.e2,o=pl(1,9),me=pl(0,3);E.dead=E.kick=E.pass=E.shot=null;
    for(const p of M.pl){p.pose=null;p.e.skill=null;if(p!==o&&p!==me&&p.slot){p.e.x=p.side?3:65;p.e.y=20+p.slot*3}}
-   Object.assign(o.e,{x:34,y:50,vx:0,vy:4.5,got:E.t-1,cd:9});Object.assign(me.e,{x:34+dx,y:50+dy,vx:0,vy});E.own=o;Object.assign(E.ball,{x:34,y:50.5,z:0,vx:0,vy:4.5,vz:0});const C=M.ctl={...window.pad(),mode:'def',me,gr:1};
+   Object.assign(o.e,{x:34,y:50,vx:0,vy:4.5,got:E.t-1,cd:9});Object.assign(me.e,{x:34+dx,y:50+dy,vx:0,vy});E.own=o;Object.assign(E.ball,{x:34,y:50.5,z:0,vx:0,vy:4.5,vz:0});/* his steps start somewhere else every time: his touches follow them now, and sixty times the same step was one case, not sixty */o.ph=z*.37;const C=M.ctl={...window.pad(),mode:'def',me,gr:1};
    for(let i=0;i<110;i++){C.me=me;o.e.cd=9;const X=E.ball.x-me.e.x,Y=E.ball.y-me.e.y,L=Math.hypot(X,Y)||1;C.jx=press?X/L:0;C.jy=press?Y/L:0;if(press===1&&i===6)C.press='a';e2Tick(1000/60,i*16.7);if(E.dead)break;if(E.own&&E.own.side===0){won++;break}if(i>75&&E.own===o)break}}out[nm]=won/60}
   return JSON.stringify(out)})()`),m=JSON.stringify(r);
  assert.ok(r.front>.6&&r.side>.6&&r.onto>.7,m);assert.ok(r.behind<.45,m);assert.ok(r.still<.15,m);

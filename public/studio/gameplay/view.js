@@ -1,10 +1,11 @@
 /* What you see on top of the match: the camera, the layers that show what the engine believes, and moving men and ball about by hand. Everything is read from the match, nothing is changed in it */
 import {dirOf} from './bench.js';
+import {boots,gapTo,low,SIDE,FOOT,BALL} from './contact.js';
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
 export const LAYERS=[
  ['kropp','Spelarnas kroppar','#7fd3ff'],['boll','Bollens kollisionsyta','#ffffff'],['bana','Bollens beräknade bana','#ffc83d'],['spar','Bollens spår','#8d99b8'],
  ['rikt','Rörelseriktning','#5fd68a'],['mal','Målpositioner','#c79bff'],['roll','AI: uppgift och nästa steg','#ff9f5a'],['press','Markering och press','#ff7b6e'],
- ['pass','Passningsmål','#5fd68a'],['tack','Tacklingsräckvidd','#ff7b6e'],['ctl','Bollkontrollens räckvidd','#ffc83d'],['fot','Fötter och senaste touch','#ff5ad1'],
+ ['pass','Passningsmål','#5fd68a'],['tack','Tacklingsräckvidd','#ff7b6e'],['ctl','Bollkontrollens räckvidd','#ffc83d'],['kon','Bollkontakt: fot, touch och stödfot','#ff5ad1'],['fot','Tacklingsmodellens fötter','#c98ab8'],
  ['anim','Animation','#dfe5f3'],['off','Offsidelinje','#dfe5f3']];
 const COL=Object.fromEntries(LAYERS.map(l=>[l[0],l[2]])),ROLE={press:'pressar',press2:'pressar',cover:'täcker',mark:'markerar',wait:'väntar',chase:'jagar bollen',run:'löper i djupled',sup:'ger stöd',over:'överlappar',cov:'täcker upp',near:'mot främre stolpen',far:'mot bortre stolpen',cutback:'för snett bakåt',drop:'returyta',line:'på linjen',check:'möter bollen'};
 export function makeView(G,B,on,hooks){
@@ -16,7 +17,7 @@ export function makeView(G,B,on,hooks){
  /* the stick means what the picture shows, also when the camera has been turned */
  V.stick=C=>{if((V.mode!=='free'&&V.mode!=='top')||!C||!C.raw)return;const[x,y]=C.raw,c=Math.cos(V.cam.y),s=Math.sin(V.cam.y);C.jx=x*c+y*s;C.jy=-x*s+y*c};
  /* ---------- drawing ---------- */
- function draw(c){const m=M(),E=m.e2,b=E.ball,L=m.lab;if(!m.g3)return;
+ function draw(c,rigs){const m=M(),E=m.e2,b=E.ball,L=m.lab;if(!m.g3)return;
   const ok=q=>q.w>.3,ln=(p,q,col,w=2,dash)=>{if(!ok(p)||!ok(q))return;c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.moveTo(p.X,p.Y);c.lineTo(q.X,q.Y);c.stroke();c.setLineDash([])},
   poly=(P,col,w=2,dash,fill)=>{c.setLineDash(dash||[]);c.beginPath();let n=0;for(const p of P){if(!ok(p)){n=0;continue}n++?c.lineTo(p.X,p.Y):c.moveTo(p.X,p.Y)}if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=col;c.lineWidth=w;c.stroke();c.setLineDash([])},
   ring=(x,y,r,col,w=1.5,dash,h=.03,fill)=>{const P=[];for(let i=0;i<=24;i++){const a=i/24*6.2832;P.push(W(x+Math.sin(a)*r,h,y+Math.cos(a)*r))}poly(P,col,w,dash,fill)},
@@ -36,7 +37,16 @@ export function makeView(G,B,on,hooks){
   if(on.ctl){if(o){ring(o.e.x,o.e.y,T.dribble.reach,COL.ctl,1.5);ring(o.e.x,o.e.y,T.dribble.letGo,'#ff7b6e',1.5,[4,4]);ln(W(o.e.x,.04,o.e.y),W(b.x,.04,b.y),COL.ctl,2);const l=near(o);txt(l.toFixed(2).replace('.',',')+' m',W((o.e.x+b.x)/2,.04,(o.e.y+b.y)/2),l>T.dribble.reach?'#ff7b6e':'#fff',16)}else for(const p of men)if(p.slot&&near(p)<14)ring(p.e.x,p.e.y,G.e2Hu(p)?T.touch.reachYou:T.touch.reachAI,COL.ctl,1.5)}
   if(on.tack){for(const p of men){if(!p.slot||o&&p.side===o.side||near(p)>6)continue;const s=G.e2TkSkill(p);ring(p.e.x,p.e.y,T.tackle.reach+T.tackle.reachDef*s+T.tackle.ball,COL.tack,1.5);ring(p.e.x,p.e.y,T.tackle.slideReach+T.tackle.slideReachDef*s+T.tackle.ball,COL.tack,1,[4,5])}
    for(const t of E.tks||[]){const r=G.e2TkR(t),x=t.q.e.x+Math.sin(t.a)*r,y=t.q.e.y+Math.cos(t.a)*r;ln(W(t.q.e.x,.1,t.q.e.y),W(x,.1,y),'#ff9f5a',4);ring(x,y,T.tackle.ball,'#ff9f5a',2)}}
-  if(on.fot){const F=[];for(const p of men){if(!p.slot||near(p)>8)continue;G.e2Feet(p,F);ring(F[0],F[1],T.tackle.leg,COL.fot,1.5);ring(F[2],F[3],T.tackle.leg,COL.fot,1.5)}const q=B.tapPt;if(q&&B.n-q[2]<45&&B.n>=q[2]){const w=W(q[0],.06,q[1]);if(ok(w)){c.fillStyle=COL.fot;c.beginPath();c.arc(w.X,w.Y,5,0,7);c.fill()}}}
+  if(on.fot){const F=[];for(const p of men){if(!p.slot||near(p)>8)continue;G.e2Feet(p,F);ring(F[0],F[1],T.tackle.leg,COL.fot,1.5);ring(F[2],F[3],T.tackle.leg,COL.fot,1.5)}}
+  if(on.kon&&o&&o.slot){const r=(rigs||[]).find(r=>r.p===o),k=o.e.oc,bar=(a,z,col,w)=>ln(W(a[0],a[1],a[2]),W(z[0],z[1],z[2]),col,w);
+   /* the ball's own way since the touches before, and where they were */
+   const H=B.hits.filter(h=>h.n<=B.n).slice(-6),n0=H.length?B.n-H[0].n:0,t=B.trail,P=[];for(let i=Math.max(0,t.length/3-n0-1);i<t.length/3;i++)P.push(W(t[i*3],t[i*3+2]+.05,t[i*3+1]));poly(P,'#fff',2);
+   H.forEach((h,i)=>{const w=W(h.x,.05,h.y);if(!ok(w))return;c.fillStyle=h.early?'#ffc83d':COL.kon;c.beginPath();c.arc(w.X,w.Y,i===H.length-1?6:4,0,7);c.fill();if(i>H.length-3)txt(FOOT(h.s)+' '+SIDE[h.sf],w,c.fillStyle,-9)});
+   if(k&&k.tc!=null&&!k.act){const u=k.tc-E.t;if(o.tcx!=null&&o.tap&&o.tcs){const w=[o.e.x+o.tcx,o.e.y+o.tcy];ring(w[0],w[1],.10,COL.kon,2,[3,3]);txt('om '+u.toFixed(2).replace('.',',')+' s',W(w[0],.04,w[1]),COL.kon,16)}}
+   if(r){const F=boots(r.O),B3=[m.ball.x*68,m.ball.z*3.2+BALL,m.ball.y*105],G2=F.map(f=>gapTo(f,B3)),up=low(F[0])<low(F[1])?0:1,on2=o.tap?(o.tap>0?0:1):-1;
+    F.forEach((f,i)=>bar(f[0],f[1],i===on2?COL.kon:i===up&&low(f)<.12?'#5fd68a':'#8d99b8',i===on2||i===up?5:3));
+    const s=on2>=0?on2:G2[0]<G2[1]?0:1,cm=G2[s]*100;bar(F[s][1],B3,cm<3?'#5fd68a':'#fff',1.5);txt(`${s?'höger':'vänster'} fot ${cm<1?'på bollen':cm.toFixed(0)+' cm från bollen'}`,W(B3[0],B3[1],B3[2]),cm<3?'#5fd68a':'#fff',-16);
+    if(up!==on2&&low(F[up])<.12)txt('stödfot',W(F[up][0][0],0,F[up][0][2]),'#5fd68a',14)}}
   if(on.press&&o){for(const p of men){if(p.side===o.side||!p.slot)continue;const r=p.e.role2;if(r==='press'||r==='press2'||r==='wait')ln(W(p.e.x,.04,p.e.y),W(o.e.x,.04,o.e.y),COL.press,r==='wait'?1.5:3,r==='wait'?[4,5]:null);else if(r==='mark'){let q=null,d=9;for(const x of men)if(x.side===o.side&&x!==o){const l=Math.hypot(x.e.x-p.e.x,x.e.y-p.e.y);if(l<d){d=l;q=x}}if(q){ln(W(p.e.x,.04,p.e.y),W(q.e.x,.04,q.e.y),'#ff9f5a',2);txt(d.toFixed(1).replace('.',',')+' m',W((p.e.x+q.e.x)/2,.04,(p.e.y+q.e.y)/2),'#ff9f5a')}}}
    const D2=men.filter(p=>p.side!==o.side&&p.slot&&p.e.role==='DEF').sort((x,z)=>x.e.x-z.e.x);poly(D2.map(p=>W(p.e.x,.04,p.e.y)),COL.press,2)}
   if(on.off&&!E.dead){const A=o?o.side:E.lts,y=G.e2gy(A)-G.e2dir(A)*G.e2OffLine(E,A);ln(W(0,.04,y),W(68,.04,y),COL.off,1.5,[8,6])}

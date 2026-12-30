@@ -4,7 +4,8 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(E.dead?.k==='ht')return;
  /* Fractional 60 Hz ticks carry over between frames. Cap catch-up after a stall. */
  if(M.lab&&M.lab.clock)M.lab.clock(E,dt);else queueMatchTime(E,dt,M.speed||1,E2C.SPD);
- while(takeMatchStep(E)){
+ const N=Math.floor(E.rem+1e-9),sticks=N?[M.ctl,M.ctl2].filter(Boolean).map(C=>({C,to:[C.jx,C.jy],from:C.was||[C.jx,C.jy]})):[];let I=0;
+ try{while(takeMatchStep(E)){I++;for(const s of sticks)[s.C.jx,s.C.jy]=stickBetween(s.from,s.to,I,N);
   /* the clock stands still until the kick-off is taken: at the start, after half-time and after a goal. In your own matches it also waits while a goal is celebrated and for every free kick, corner, penalty, throw-in and goal kick */if(!(E.dead&&(E.dead.k==='ko'||E.dead.k==='mom'||M.ctl&&!E.dead.gkh&&E.dead.k!=='gkh')))E.mt+=90/(60*(M.ctl?E2C.PLAY*(M.on?1:MLEN.v/4):E2C.LEN))*(E.mt>=(E.half===1?45:90)+E.stop?.25:1);
   const mn=Math.floor(E.mt+1e-9);
  if(!E.so&&mn>M.min&&(E.half===1?M.min<45+E.stop:M.min<90+E.stop)){M.min=mn;tire(M);aiTick(M);recalc(M);e2Minute(E);mkSave()}
@@ -12,7 +13,7 @@ function e2Tick(dt,now){const E=M.e2;if(!E||M.paused)return;if(M.on==='guest'&&!
  if(!E.so&&E.half===2&&E.mt>=90+E.stop&&!E.dead&&!live){E.dead={k:'ft'};endMatch();return}
   if(!M.paused){e2Mark(E);e2KeeperWait(E);if(M.lab)labStep(E);else e2Step(E,1/60)}
   if(M.paused||M.over||E.rep||M.km){E.rem=0;break}
- }
+ }}finally{for(const s of sticks){[s.C.jx,s.C.jy]=s.to;s.C.was=s.to}}
  if(M.cr&&CR&&CR.step)CR.step(E);
  e2Sync(E);e2Anim(dt)}
 /* somebody is on his way to a goal: the ball in their last forty metres or so, or a break with hardly anyone left behind it */

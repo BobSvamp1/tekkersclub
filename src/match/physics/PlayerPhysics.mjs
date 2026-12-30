@@ -1,10 +1,17 @@
 import { matchLength, matchClamp } from '../core/Math.mjs';
 import { strideLength, e2Balance } from '../animation/Locomotion.mjs';
 import { gameplayDefaults } from '../core/Tuning.mjs';
+/* one step of a change of speed: quick to brake, slower to build up, and at speed the turn is wide. L: push, brake, sideways */
+export function steerVelocity(vx,vy,wx,wy,L,dt){
+ let ax=wx-vx,ay=wy-vy;const v=matchLength(vx,vy);
+ if(v<.6){const l=L[0]*dt,am=matchLength(ax,ay);if(am>l){ax*=l/am;ay*=l/am}}
+ else{const hx=vx/v,hy=vy/v,f=matchClamp(ax*hx+ay*hy,-L[1]*dt,L[0]*dt),s=matchClamp(-ax*hy+ay*hx,-L[2]*dt,L[2]*dt);ax=hx*f-hy*s;ay=hy*f+hx*s}
+ return [vx+ax,vy+ay];
+}
 export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,tune=gameplayDefaults()){
  const T=tune.move,B=tune.body,balanceGain=1-Math.exp(-dt*12);
  for(const p of players){if(p.gone)continue;const e=p.e,a=api.attributes(p);
-  p.tap=0;
+  p.tap=0;p.look=null;
   e.resistance=B.balance+matchClamp(a.phy,0,100)*B.balancePhy;
   e.loadX??=0;e.loadY??=0;
   if(p!==E.own&&e.skill){
@@ -39,9 +46,9 @@ export function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,t
      and good feet make it tighter */
     const v=matchLength(e.vx,e.vy),top=(T.base+a.pac/100*T.pace)*speedScale,q=Math.min(1,v/top),hu=api.human(p),own=p===E.own,light=1-(a.phy-70)*T.weight;
     const up=(acc*T.push)*light*(1-T.fall*Math.pow(q,T.fallCurve)),dn=acc*T.brake*light,sd=acc*light*(T.turn-T.turnSpeed*q)*(own?T.turnBall+a.dri/100*T.turnBallDri:T.turnOff+a.dri/100*T.turnOffDri);
-     if(e.late>E.t){const k=hu?.6:.3;ax*=k;ay*=k}
-    if(v<.6){const l=up*dt;if(am>l){ax*=l/am;ay*=l/am}}
-    else{const hx=e.vx/v,hy=e.vy/v;let f=ax*hx+ay*hy,s=-ax*hy+ay*hx;f=matchClamp(f,-dn*dt,up*dt);s=matchClamp(s,-sd*dt,sd*dt);ax=hx*f-hy*s;ay=hy*f+hx*s}}
+     let lag=1;if(e.late>E.t){lag=hu?.6:.3;ax*=lag;ay*=lag}
+    if(own){/* what he wants and what he can: his boots plan the next touch by it */(e.want||(e.want=[0,0]))[0]=wx;e.want[1]=wy;const L=e.lim||(e.lim=[0,0,0]);L[0]=up;L[1]=dn;L[2]=sd}
+    const n=steerVelocity(e.vx,e.vy,e.vx+ax,e.vy+ay,[v<.6?up*lag:up,dn,sd],dt);ax=n[0]-e.vx;ay=n[1]-e.vy}
    e.vx+=ax;e.vy+=ay}
   /* Record stride in simulation time so both renderers and slow motion agree. */
   const speed=Math.sqrt(e.vx*e.vx+e.vy*e.vy);

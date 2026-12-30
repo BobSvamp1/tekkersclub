@@ -50,31 +50,39 @@ function g3Duel(p,J){
 }
 // Use the ball from the current frame (also in replays). The boot can
 // reach the ball, but it cannot drag the simulation or stretch the leg.
+/* the boot that has the ball. Its place, its side and its moment come from the plan of the touch itself (Dribbling.mjs), never from a guess made here.
+   J.touch: where the ankle has to be so that this side of the boot is against the ball, and how far the foot is turned */
+const G3BOOT={fore:.10,side:.052,tip:.075};
+function g3BallFoot(p,J,b){
+ const tap=p.tap||0;if(!tap||p.tcx==null)return;
+ const f=Math.sign(tap),w=Math.min(1,Math.abs(tap)),PS=G3C.PS,n=p.tcn||0,sf=p.surf||2,wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),r=wr(n-J.yaw),x=p.x*68+p.tcx,z=p.y*105+p.tcy;
+ /* turned out as far as a hip goes, turned in much less */const out=a=>clamp(a*f,-.55,1.05)*f;
+ let yaw,rad=G3BOOT.side,y=.055*PS,pitch=0,fore=G3BOOT.fore*PS,X,Z;
+ if(sf===3){/* the sole on top of it: the boot lies over the ball, toes up */yaw=out(clamp(r*f>0?.25:-.1,-.3,.5)*f);const a=J.yaw+yaw;y=2*G3C.BR+.050*PS+(1-w)*.05;pitch=-.16;X=x-Math.sin(a)*fore*.75;Z=z-Math.cos(a)*fore*.75}
+ else{
+  yaw=sf===2?out(r-f*.12):sf===1?out(r+f*1.25):out(r-f*.95);if(sf===2){rad=G3BOOT.tip;pitch=.20}
+  const a=J.yaw+yaw,d=G3C.BR+rad*PS+/* it comes to the ball from behind, never through it */(p.tcs>0?.10*(1-w):0);
+  X=x-Math.sin(n)*d-Math.sin(a)*fore*(sf===2?1.2:.75);Z=z-Math.cos(n)*d-Math.cos(a)*fore*(sf===2?1.2:.75);y+=.028*PS+(p.tcs>0&&Math.abs(r)>1.3?.16*Math.sin(Math.PI*w):0)}
+ J.touch={foot:f,w,x:X,y,z:Z,yaw,pitch};
+ J.drop=Math.max(J.drop,.07*w);J.hp+=.09*w;
+}
 function g3Carry(p,J,u,side,ball){
- const pz=p.pose==='wobble'?null:p.pose,dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105;
- const dist=Math.hypot(dx,dz),bigT=!pz&&Math.abs(p.tap||0)>1.05,reach=clamp(((bigT?1.16:.96)-dist)/.32,0,1);
- if(!reach||ball.z>.1){if(p.g3)p.g3.tp2=p.g3.tp=0;return}
+ const pz=p.pose==='wobble'?null:p.pose;if(!pz||pz==='trap'){if(!pz)g3BallFoot(p,J,ball);return}
+ const dx=(ball.x-p.x)*68,dz=(ball.y-p.y)*105,dist=Math.hypot(dx,dz),reach=clamp((.96-dist)/.32,0,1);
+ if(!reach||ball.z>.1)return;
  const sn=Math.sin(J.yaw),cs=Math.cos(J.yaw);
- let tap=p.tap||0;const st=p.g3;
- /* a touch belongs to the step, just as the foot swings through. The keeper: the simulation says when, the leg gets there smoothly */
- if(st&&!pz){if(p.slot){const a=p.ph/Math.PI,n=Math.floor(a),f=a-n-E2_TAP;tap=Math.hypot(p.vx*68000,p.vy*105000)>1.2?(n&1?-1:1)*g3Ramp(f,-.32,-.02)*(1-g3Ramp(f,.05,.26)):0;// On a two-step push, the intervening foot does not tap the ball.
-  const stride=p.e?.oc;
-  if(stride?.n===2 && n===stride.b+1 && !M.rep)tap=0;
-  /* the big touch of a sharp turn */const q=p.tap||0;if(Math.abs(q)>1.05)tap=Math.sign(q)*Math.max(tap*q>0?Math.abs(tap):0,Math.min(1,(Math.abs(q)-1.05)/.6));tap=st.tp2=(st.tp2||0)+(tap-(st.tp2||0))*(1-Math.exp(-(st.mvdt??.016)/.025))}
-  else{tap=clamp(tap,-1,1);const q=st.tp||0,k=1-Math.exp(-(st.mvdt??.016)/(Math.abs(tap)>Math.abs(q)?.028:.06));tap=st.tp=q&&tap&&q*tap<0&&Math.abs(q)>.15?q*.5:q+(tap-q)*k}}
- let foot=Math.sign(tap),w=Math.abs(tap),height=.105,back=.155+.09*G3C.PS,lateral=.045;
+ let foot=side,w=0,height=.105,back=.155+.09*G3C.PS,lateral=.045;
  if(pz==='drag'){
-  foot=side;w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
+  w=Math.sin(Math.PI*u);height=.41;back=.105;lateral=.015;
  }else if(pz==='stepover'){
   const t=(u*2)%1;foot=u<.5?side:-side;w=Math.sin(Math.PI*t);
   lateral=.33*(2*t-1);height=.14+.31*w;back=.16;
  }else if(pz==='body'||pz==='skill'){
-  foot=side;w=.8*Math.sin(Math.PI*u);back=.27;
- }else if(pz||!foot)return;
- if(dx*sn+dz*cs<(bigT?-.5:-.1))return;
+  w=.8*Math.sin(Math.PI*u);back=.27;
+ }else return;
+ if(dx*sn+dz*cs<-.1)return;
  const weight=w*reach;
- const surf=pz?1:(p.surf||1);if(surf<0)lateral=.075;
- J.carry={foot,weight,big:bigT,turn:surf>0?-foot*.55:foot*.42,x:ball.x*68-back*sn+foot*lateral*cs,
+ J.carry={foot,weight,turn:-foot*.55,x:ball.x*68-back*sn+foot*lateral*cs,
   y:height+ball.z*3.2,z:ball.y*105-back*cs-foot*lateral*sn};
  J.drop=Math.max(J.drop,.08*weight);
  J.tw-=foot*weight*.13;J.roll+=foot*weight*.08;J.hp+=.09*weight;

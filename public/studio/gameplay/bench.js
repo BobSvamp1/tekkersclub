@@ -1,6 +1,7 @@
 /* The test bench: puts a situation on the pitch, runs it on a clock of its own, remembers what you pressed and plays it again, step for step.
    The match is the game's own (labAPI in src/ui/testmenu.js); the bench only decides when a step is taken and what is pressed. No page, no buttons: a test can run it.
    One step is 1/60 s of match time. n counts them from the start of the situation */
+import {boots,meter,SIDE,FOOT} from './contact.js';
 export const SCV=1,ST=['Fart','Skott','Passning','Dribbling','Försvar','Styrka'],MAXT=60*60*3;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),num=(v,a,b,d)=>Number.isFinite(+v)&&v!==null&&v!==''?cl(+v,a,b):d,D=Math.PI/180;
 const M_=(s,i,x,y,a=0,v=0,o)=>({s,i,x,y,a,v,...o});
@@ -80,7 +81,7 @@ export function makeBench(G){
   const r=Math.random;Math.random=G.mulberry(S.seed);try{G.withSeed(S.seed,()=>G.labSet())}finally{Math.random=r}
   if(S.full)m.pl.forEach(p=>{p.e.role=p.e.role});L.cones=S.cones.length?S.cones:null;
   for(const p of m.pl){const q=S.men.find(q=>q.s===p.side&&q.i===p.slot);card(p,q&&q.st);p.gps=(q&&q.off||S.off&&p.side===1)&&!p.gone?1:0;p.x=p.e.x/68;p.y=p.e.y/105}m.ball.x=e.ball.x/68;m.ball.y=e.ball.y/105;m.ball.z=e.ball.z/3.2;
-  B.n=0;B.log=[];B.trail=[];B.stat={touch:0,lost:0,foot:null};prev=null;e.rem=.999;due=0;snap(e)}
+  B.n=0;B.log=[];B.trail=[];B.hits=[];B.stat={touch:0,lost:0,foot:null,by:{}};prev=null;e.rem=.999;due=0;snap(e)}
  B.load=S=>{B.sc=S;B.frames=[];B.end=0;B.mode='live';start();emit('reset')};
  /* the same situation again, and you play it anew */
  B.reset=()=>{B.frames=[];B.end=0;B.mode='live';start();emit('reset')};
@@ -98,16 +99,17 @@ export function makeBench(G){
  B.takeOver=()=>{if(B.mode!=='play')return;B.frames.length=B.n;B.mode='live';B.end=0;emit('run')};
  function clock(e,dt){if(ff){e.rem=ff;ff=0;return}if(B.raw){G.queueMatchTime(e,dt,1,G.E2C.SPD);return}if(B.hold){if(one){e.rem=one;one=0}else e.rem=.999;return}if(e.rem>=.999&&e.rem<1)e.rem=0;G.queueMatchTime(e,dt,B.sp,G.E2C.SPD)}
  function pre(e){const m=ME,C=m.ctl;e.mt=20.1;m.min=20;/* no replay on tape here: it runs on the clock on the wall, and the bench has a better one */m.rec=[];m.lab.clk=B.n*1000/B.tps();for(const p of m.pl)if(p.gps){p.e.cd=9;p.e.tk=9}
-  if(C){if(B.mode==='play'){const f=B.frames[B.pick?B.pick(B.n):B.n];if(f)put(C,f)}else if(B.frames.length<MAXT){const f=inputOf(C);put(C,f);B.frames[B.n]=f}}else if(B.mode==='live')B.frames[B.n]=null;
+  if(C){if(B.mode==='play'){const f=B.frames[B.pick?B.pick(B.n):B.n];if(f){const x=C.jx,y=C.jy;put(C,f);/* as in a real match: the stick comes from the picture, and the match itself spreads it over its steps */if(B.pick){C.jx=x;C.jy=y}}}else if(B.frames.length<MAXT){const f=inputOf(C);put(C,f);B.frames[B.n]=f}}else if(B.mode==='live')B.frames[B.n]=null;
   if(m.lab.in0!=null)m.lab.in0=0;before(e)}
  function post(e){B.n++;after(e);if(B.each)B.each(e);
   const S=B.sc,dead=e.dead&&!S.full&&e.dead.k!=='ko'&&!e.dead.gkh;if(dead&&!B.deadAt)B.deadAt=B.n;if(!dead)B.deadAt=0;
   if(B.mode==='play'){if(B.n>=B.end&&!B.raw){B.pause(1);e.rem=0;emit('end')}return}
   if(!B.restart)return;if(S.dur&&B.n>=S.dur*60||B.deadAt&&B.n-B.deadAt>96){B.last=B.frames;B.lastLog=B.log;emit('over');B.frames=[];start();e.rem=0;emit('reset')}}
  /* ---------- what happened, and why ---------- */
+ const EARLY={1:'Första touchen',3:'I förtid: bollen skulle ha hamnat fel för den väg han vill',4:'Han stannar bollen'};
  const nm=p=>p?(p.side?'Borta ':'Hemma ')+p.slot+' '+G.P[p.id].last:'ingen',dist=(p,b)=>Math.hypot(p.e.x-b.x,p.e.y-b.y),f1=(v,d=1)=>v.toFixed(d).replace('.',',');
  B.nm=nm;const say=(k,t,p,why)=>{const r={n:B.n,k,t,why,s:p?p.side:-1};B.log.push(r);if(B.log.length>600)B.log.shift();emit('log',r)};
- function snap(e){const o=e.own;prev={own:o,kick:e.kick,pass:e.pass,shot:e.shot,dead:e.dead,tid:e.tid,tk:(e.tks||[]).map(t=>[t,t.hit,t.man]),tap:o?o.e.tapAt:null,pose:o?o.pose:null,d:o?dist(o,e.ball):0,rv:o?Math.hypot(e.ball.vx-o.e.vx,e.ball.vy-o.e.vy):0,z:e.ball.z,loose:o&&o.e.oc?o.e.oc.looseAt:null,A:o&&o.e.oc?o.e.oc.A:0,ft:o?o.e.ft:null,du:e.du,sk:o&&o.e.skill,out:e.shot&&e.shot.done}}
+ function snap(e){const o=e.own;prev={own:o,kick:e.kick,pass:e.pass,shot:e.shot,dead:e.dead,tid:e.tid,tk:(e.tks||[]).map(t=>[t,t.hit,t.man]),tap:o?o.e.tapAt:null,pose:o?o.pose:null,d:o?dist(o,e.ball):0,rv:o?Math.hypot(e.ball.vx-o.e.vx,e.ball.vy-o.e.vy):0,z:e.ball.z,loose:o&&o.e.oc?o.e.oc.looseAt:null,A:o&&o.e.oc?o.e.oc.A:0,tau:o&&o.e.oc&&o.e.oc.tc!=null?o.e.oc.tc-e.t:null,ft:o?o.e.ft:null,du:e.du,sk:o&&o.e.skill,out:e.shot&&e.shot.done}}
  const before=e=>snap(e);
  function whyLost(e,o){const T=G.GP.dribble,b=e.ball,d=dist(o,b),rv=Math.hypot(b.vx-o.e.vx,b.vy-o.e.vy);for(const t of e.tks||[]){const q=prev.tk.find(x=>x[0]===t),h=q?q[1]:0,mn=q?q[2]:0;if(t.hit&&!h)return`${nm(t.q)} träffade bollen med foten i en ${t.k==='slide'?'glidtackling':'tackling'}`;if(t.man&&!mn)return`${nm(t.q)} träffade benet, och ${o.pose==='fall'?'han föll':'han tappade balansen'}`}
   for(const[t,h,mn]of prev.tk){if(t.hit&&!h)return`${nm(t.q)} träffade bollen med foten`;if(t.man&&!mn)return`${nm(t.q)} träffade benet`}
@@ -115,7 +117,7 @@ export function makeBench(G){
   if(e.own&&e.own!==o)return`${nm(e.own)} hann först till bollen, ${f1(prev.d,2)} m från foten`;
   if(e.dead)return'spelet bröts';
   if(b.z>1.2)return'bollen studsade upp för högt';
-  const how=prev.ft?`förstatouchen gick ${f1(prev.ft.x,2)} m iväg`:prev.A>T.heavyMin-.001?`touchen blev för lång (${f1(prev.A,2)} m, belastning över gränsen)`:rv>6?`bollen och spelaren gick åt olika håll (${f1(rv)} m/s skillnad)`:'han hann inte med sin egen touch';
+  const how=prev.ft?`förstatouchen gick ${f1(prev.ft.x,2)} m iväg`:prev.A>T.heavyMin-.001?`touchen blev för lång (${f1(prev.A,2)} m, belastning över gränsen)`:rv>6?`bollen och spelaren gick åt olika håll (${f1(rv)} m/s skillnad)`:prev.tau!=null?`närmaste fot var ${f1(Math.max(0,prev.tau),2)} s från bollen`:'han hann inte med sin egen touch';
   return`bollen var ${f1(d,2)} m bort (${d>T.letGo?'gränsen är '+f1(T.letGo,2):'mer än '+f1(T.reach,2)+' m i '+f1(T.letGoTime,2)+' s'}): ${how}`}
  const dead={throw:'Inkast',gk:'Inspark',corner:'Hörna',fk:'Frispark',pen:'Straff',goal:'Mål',ko:'Avspark'};
  function after(e){const b=e.ball,o=e.own,m=ME;
@@ -128,7 +130,8 @@ export function makeBench(G){
   if(o&&o!==p){const f=o.e.ft,own=prev.pass&&prev.pass.live&&prev.pass.s===o.side;say('gain',`${nm(o)} får bollen`,o,(o.slot===0&&prev.shot&&!prev.out?'höll fast skottet':prev.pass&&prev.pass.live?own?'mottagen passning':'bröt en passning':p?'':'lös boll')+(f&&f.x>.04?`, förstatouchen går ${f1(f.x,2)} m ifrån honom`:o.slot&&prev.rv!=null?', satt vid foten':''))}
   if(o&&o.e.skill&&o.e.skill!==prev.sk)say('skill',`${nm(o)} fintar`,o,o.e.skill.D?`mot ${nm(o.e.skill.D)}, chans ${Math.round((o.e.skill.ps||0)*100)} %`:'ingen att finta bort');
   if(e.dead&&e.dead!==prev.dead){const k=e.dead.nk||e.dead.k;if(dead[k]&&k!=='goal')say('dead',dead[k],null)}
-  if(o&&o.e.tapAt!=null&&o.e.tapAt!==prev.tap&&o.e.tapAt===e.t){const F=G.e2Feet(o,[]),d=Math.min(Math.hypot(F[0]-b.x,F[1]-b.y),Math.hypot(F[2]-b.x,F[3]-b.y));B.stat.touch++;B.stat.foot=d;B.tapPt=[b.x,b.y,B.n];if(B.on.taps)say('touch',`${nm(o)} rör bollen`,o,`${f1(dist(o,b),2)} m från kroppen, foten ${f1(d,2)} m från bollen`)}
+  if(o&&o.e.tapAt!=null&&o.e.tapAt!==prev.tap&&o.e.tapAt===e.t&&o.e.oc){const c=o.e.oc,d=dist(o,b),k=FOOT(c.s)+' '+SIDE[c.sf];B.stat.touch++;B.stat.foot=d;B.stat.last=k;B.stat.by[k]=(B.stat.by[k]||0)+1;B.tapPt=[b.x,b.y,B.n];B.hits.push({n:B.n,x:b.x,y:b.y,s:c.s,sf:c.sf,v:c.jolt,early:c.hurry?c.why:0});if(B.hits.length>200)B.hits.shift();
+   if(B.on.taps)say('touch',`${nm(o)}: ${k}`,o,`bollen ändrar fart ${f1(c.jolt)} m/s, ${f1(d,2)} m från kroppen${c.hurry?'. '+(EARLY[c.why]||''):''}`)}
   B.trail.push(b.x,b.y,b.z);if(B.trail.length>3*600)B.trail.splice(0,3)}
  /* everything that moves, as one number: two runs with the same number were the same run */
  B.print=()=>{let h=2166136261;const e=E(),F=new Float64Array(1),U=new Uint32Array(F.buffer),add=v=>{F[0]=v||0;h=Math.imul(h^U[0],16777619);h=Math.imul(h^U[1],16777619)};for(const k of['x','y','z','vx','vy','vz'])add(e.ball[k]);for(const p of ME.pl)if(!p.gone){add(p.e.x);add(p.e.y);add(p.e.vx);add(p.e.vy);add(p.ph);add(p.pt)}return h>>>0};
@@ -139,10 +142,15 @@ export function makeBench(G){
   if(kind==='live')B.pick=n=>n<=seen?seen:n;let last=-1,q=null;
   if(kind==='live'){/* one reading per picture: what was pressed in between is not lost, it comes with the next reading */B.pick=()=>'live';f.live=null}
   B.each=e=>{const c=ME.ctl&&ME.ctl.me||e.own;T.push(e.ball.x,e.ball.y,e.ball.z,c?c.e.x:0,c?c.e.y:0,e.own?ME.pl.indexOf(e.own):-1);H.push(B.print());if(kind==='live')f.live=f.live&&f.live.map((v,i)=>i===2?null:v)};
-  try{while(B.n<N){if(kind==='live'){const a=last+1,b=Math.min(N-1,B.n);let s=f[b]&&f[b].slice();if(s){for(let i=a;i<=b;i++)if(f[i]&&f[i][2]!=null)s[2]=f[i][2];}f.live=s;last=b}
+  try{while(B.n<N){if(kind==='live'){const a=last+1,b=Math.min(N-1,B.n);let s=f[b]&&f[b].slice();if(s){for(let i=a;i<=b;i++)if(f[i]&&f[i][2]!=null)s[2]=f[i][2];}f.live=s;if(s&&ME.ctl){ME.ctl.jx=s[0];ME.ctl.jy=s[1]}last=b}
     const n0=B.n;G.e2Tick(1000/fps,now);now+=1000/fps;if(draw&&m.g3){G.e2Show(m.e2,1);G.g3Frame(performance.now());G.e2Show(m.e2,0)}if(B.stop)break;if((q=(q||0)+1)%every===0)await wait(B.n/N)}}
   finally{B.each=null;B.pick=null;delete f.live;B.raw=0;G.S.snd=snd;B.mode='play';B.end=N;B.restart=keep.restart;B.hold=1;B.stop=0;B.pause(1)}
   return{fps,kind,n:T.length/6,T,H,touch:B.stat.touch,lost:B.stat.lost,why:B.stat.why,log:B.log.slice()}};
+ /* the last run once more, with every step drawn: what the boots did with the ball. The one on the ball, whoever it is */
+ B.contact=async(wait=async()=>{})=>{const f=B.frames,N=f.length;if(!N)return null;const keep=B.restart,snd=G.S.snd,m=meter();let now=performance.now()+1e4;const h=1000/B.tps();B.mode='play';B.end=N;B.restart=0;start();B.hold=0;G.S.snd=0;for(const p of ME.pl)p.g3=null;let was=null;
+  B.each=e=>{const o=e.own,b=e.ball;now+=h;if(!o||!o.slot||o.pose||e.kick||e.dead){if(was&&!o&&B.stat.lost>was.l)m.R.lost++;was=o?{o,l:B.stat.lost}:null;m.skip();return}if(was&&was.o!==o)m.skip();was={o,l:B.stat.lost};G.e2Sync(e);const J=G.g3Pose(o,now,h),O=G.g3Rig(o,J);m.add({k:B.n,x:o.e.x,y:o.e.y,vx:o.e.vx,vy:o.e.vy,bx:b.x,by:b.y,bz:b.z,bvx:b.vx,bvy:b.vy,yaw:J.yaw,tap:o.tap||0,boots:boots(O)})};
+  try{while(B.n<N&&!B.stop){B.quick(Math.min(60,N-B.n));await wait(B.n/N)}}finally{B.each=null;B.stop=0;G.S.snd=snd;B.restart=keep;for(const p of ME.pl)p.g3=null;B.pause(1)}
+  return{...m.end(),by:{...B.stat.by},all:B.stat.touch,lost:B.stat.lost,why:B.stat.why}};
  B.differ=(a,b)=>{const n=Math.min(a.n,b.n);let first=-1,max=0,me=0;for(let i=0;i<n;i++){const j=i*6,d=Math.hypot(a.T[j]-b.T[j],a.T[j+1]-b.T[j+1]);if(d>max)max=d;me=Math.max(me,Math.hypot(a.T[j+3]-b.T[j+3],a.T[j+4]-b.T[j+4]));if(first<0&&a.H[i]!==b.H[i])first=i}const j=(n-1)*6;return{first,max,me,end:n?Math.hypot(a.T[j]-b.T[j],a.T[j+1]-b.T[j+1]):0}};
  B.listen=f=>{emit=f};
  return B}

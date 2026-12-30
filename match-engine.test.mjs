@@ -249,11 +249,12 @@ if(!count){
    const p=pl(1,7),E=M.e2;E.own=p;E.t=1;
    Object.assign(p.e,{x:34,y:50,vx:0,vy:4,dd:[0,1]});
    Object.assign(E.ball,{x:34,y:50.4,z:0,vz:0,vx:0,vy:4});
-   const touch=()=>e2Carry(E,p,1/60,4,0,1,e2Control(p,85,4,0,1));
-   touch();const first=p.tap;E.t+=.05;E.ball.vy=4;touch();
-   const fade=p.tap;p.e.skill={k:'drag'};p.pose='drag';E.own=pl(0,7);
+   /* the plan of the touch (Dribbling.mjs) took the place of e2Carry: step on until the boot is there, then three steps more */
+   const go=()=>{E.t+=1/60;p.e.x+=p.e.vx/60;p.e.y+=p.e.vy/60;p.ph+=.2;p.tap=0;e2Dribble(E,1/60);e2Ball(E,1/60)};
+   p.e.tapAt=null;for(let i=0;i<40&&p.e.tapAt==null;i++)go();const first=p.tap,at=p.e.tapAt;go();go();go();
+   const fade=p.tap,time=p.e.tapAt===at?1:0;p.e.skill={k:'drag'};p.pose='drag';E.own=pl(0,7);
    e2Move(E,1/60);
-   return [first,fade,p.e.tapAt,p.e.skill,p.pose]
+   return [first,fade,time,p.e.skill,p.pose]
   })()`);
   assert.ok(Math.abs(tap)===1 && fade/tap>0 && fade/tap<1);
   assert.deepEqual([time,skill,pose],[1,null,null]);
@@ -262,13 +263,13 @@ if(!count){
   const values=run(`(()=>{
    window.setup(714,75,75,1);
    const p=pl(1,7);M.carrier=p;
-   /* at the point of his step where the boot meets the ball: the touch follows the step for everybody now */Object.assign(p,{pose:null,walk:0,vx:0,vy:4/105000,x:.5,y:.5,ph:Math.PI*E2_TAP,tap:1});
+   /* which boot, and where, comes from the plan of the touch: the drawing no longer guesses it from the step, and out of reach there is no plan */Object.assign(p,{pose:null,walk:0,vx:0,vy:4/105000,x:.5,y:.5,ph:1,surf:2,tcx:0,tcy:.45,tcn:0});
    return [null,'drag','body','stepover','stepover',null].map((pose,i)=>{
-    Object.assign(p,{pose,pt:i===4?360:120,pd:480,dd:1,g3:null});
+    Object.assign(p,{pose,pt:i===4?360:120,pd:480,dd:1,g3:null,tap:i===5?0:1});
     Object.assign(M.ball,{x:.5,y:.5+(i===5?1.2:.45)/105,z:0});
     const J=g3Pose(p,500,16),O=g3Rig(p,J);
     if(![...O.ftR,...O.ftL].every(Number.isFinite))throw Error('invalid foot');
-    return J.carry?.foot||0;
+    return (J.touch||J.carry)?.foot||0;
    })
   })()`);
   assert.deepEqual(values,[1,1,1,1,-1,0]);
@@ -794,7 +795,7 @@ if(!count){
    for(const p of M.pl)if(p!==o&&p!==q&&p.e)Object.assign(p.e,{x:p.side?60:8,y:p.side?20:90});
    Object.assign(o.e,{x:34,y:72,vx:0,vy:4});Object.assign(q.e,{x:34,y:76,vx:0,vy:0});Object.assign(E.ball,{x:34,y:72.4,z:0,vx:0,vy:4,vz:0});E.own=o;E.dead=null;E.shot=null;E.pass=null;
    q.e.kmT='slide';q.e.kmTo=E.t+2.2;let slid=false;
-   for(let i=0;i<150&&!slid;i++){e2Step(E,1/60);slid=q.pose==='slide'}
+   for(let i=0;i<150&&!slid;i++){/* the clock goes on, as it does in a match: the touches are planned in time */E.t+=1/60;e2Step(E,1/60);slid=q.pose==='slide'}
    window.setup(91,75,75,1);
    const E2=M.e2,o2=pl(1,9),q2=pl(0,3);
    for(const p of M.pl)if(p!==o2&&p!==q2&&p.e)Object.assign(p.e,{x:p.side?60:8,y:p.side?20:90});
@@ -1326,8 +1327,8 @@ test('setting off, pulling up and turning are recorded movements that start, end
  const m=JSON.stringify(r);assert.match(r.start[0].join(),/st[AB]/,m);assert.match(r.stop[0].join(),/spA/,m);assert.match(r.turn[0].join(),/tu[AB]/,m);assert.match(r.half[0].join(),/tuC/,m);
 });
 test('the computer touches the ball in step with the boot that swings through',()=>{
- const r=run(`(()=>{let ok=0,n=0;for(const sd of[412,413,414]){window.setup(sd,80,80,1);const E=M.e2;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own,t=o&&o.e.tapAt;e2Tick(1000/60/1.4,i*11.9);if(o&&E.own===o&&o.slot&&!e2Hu(o)&&t!=null&&o.e.tapAt!==t&&o.e.tapAt!=null){n++;/* the boot is far enough forward to reach the ball a third of the way into its swing: see E2_TAP and the film in the lab */const a=o.ph/Math.PI-E2_TAP+.03,f=a-Math.floor(a);if(f<.35)ok++}}}return[n,ok/n]})()`);
- assert.ok(r[0]>60&&r[1]>.63,JSON.stringify([...r]));
+ const r=run(`(()=>{let ok=0,n=0;for(const sd of[412,413,414]){window.setup(sd,80,80,1);const E=M.e2;for(let i=0;i<60*120&&!M.over;i++){if(E.dead&&E.dead.k==='ht')e2Resume();const o=E.own,t=o&&o.e.tapAt;e2Tick(1000/60/1.4,i*11.9);if(o&&E.own===o&&o.slot&&!e2Hu(o)&&t!=null&&o.e.tapAt!==t&&o.e.tapAt!=null){n++;/* the boot that takes it is the one in the air in that step: it was a share of the touches at one point of the step, now it is every touch */const W=o.ph/Math.PI,k=Math.floor(W+.2);if((k&1?-1:1)===o.e.boot&&W-k<.6)ok++}}}return[n,ok/n]})()`);
+ assert.ok(r[0]>60&&r[1]>.97,JSON.stringify([...r]));
 });
 test('your first touch: a good player kills the ball, a poor one lets a hard pass run, and it is the same every time',()=>{
  const r=run(`(()=>{const f=(ovr,v)=>{window.setup(400,ovr,75,1);const E=M.e2,q=pl(0,9);E.dead=E.kick=E.shot=E.pass=null;for(const o of M.pl)if(o!==q){o.e.x=2;o.e.y=o.slot*8}Object.assign(q.e,{x:34,y:52,vx:0,vy:0});Object.assign(E.ball,{x:33.6,y:52,z:0,vx:v,vy:0,vz:0});E.own=null;M.ctl={jx:0,jy:-1,me:q,press:null,mode:''};e2Gain(E,q,false);const x=q.e.ft?q.e.ft.x:0,k=q.trk;M.ctl=null;return[x,k]};return[f(90,20)[0],f(75,20)[0],f(58,20)[0],f(58,8)[0],f(58,20)[0],f(75,14)[1]]})()`);
@@ -1509,16 +1510,18 @@ test('core: chest control uses one ball height all the way to the ground',()=>{
  assert.ok(err<1e-6&&mid>.8&&mid<1.35&&end===0,JSON.stringify([err,mid,end]));
 });
 test('core: a sprint touch sends the ball ahead and it coasts between touches',()=>{
- const [correction,lead,free]=run(`(()=>{
+ /* the touch comes when the planned boot is there, not at a fixed phase: the test waits for it */
+ const [warp,lead,free,n]=run(`(()=>{
   window.setup(77,75,75,1);const E=M.e2,p=pl(0,7),e=p.e,b=E.ball;
-  E.dead=E.kick=null;E.own=p;M.ctl={me:p,jx:0,jy:1};p.ph=E2_TAP*Math.PI;
+  E.dead=E.kick=null;E.own=p;M.ctl={me:p,jx:0,jy:1};p.ph=1;
   Object.assign(e,{x:30,y:40,vx:0,vy:7,dd:[0,1]});
-  Object.assign(b,{x:30,y:40.42,vx:0,vy:7,z:0,vz:0});
-  const y=b.y;e2Dribble(E,1/60);const correction=b.y-y,lead=b.vy-e.vy;
-  e2Ball(E,1/60);const v=b.vy;E.t+=1/60;e.y+=7/60;p.ph+=.15;
-  e2Dribble(E,1/60);M.ctl=null;return [correction,lead,b.vy-v]
+  Object.assign(b,{x:30,y:40.42,vx:0,vy:6.6,z:0,vz:0});
+  let warp=0,lead=0,free=0,n=0,was=null;
+  for(let i=0;i<40;i++){E.t+=1/60;e.y+=7/60;p.ph+=.15;const x=b.x,y=b.y,v=b.vy;e2Dribble(E,1/60);warp=Math.max(warp,Math.hypot(b.x-x,b.y-y));
+   if(e.tapAt===E.t)was=E.t;if(was===E.t){lead=Math.max(lead,b.vy-e.vy);n++}else if(!e.oc.act&&(was==null||E.t-was>.12))free=Math.max(free,Math.abs(b.vy-v));e2Ball(E,1/60)}
+  M.ctl=null;return [warp,lead,free,n]
  })()`);
- assert.ok(Math.abs(correction)<1e-8&&lead>.25&&Math.abs(free)<1e-8,JSON.stringify([correction,lead,free]));
+ assert.ok(warp<1e-8&&lead>.25&&free<1e-8&&n>0,JSON.stringify([warp,lead,free,n]));
 });
 
 test('core: ground kick rig reaches the ball at five angles and three speeds',()=>{
@@ -1590,7 +1593,7 @@ for(const speed of [2,3,4,5,6,7,8]){
   p.tap=0;e2Dribble(E,1/60);e2Ball(E,1/60);e2Sync(E);
   const J=g3Pose(p,1000+i*16.67,16.67),O=g3Rig(p,J);
   if(p.e.tapAt===E.t&&i>35){
-   const ds=[O.ftL,O.ftR].map(m=>Math.hypot(m[12]+.09*m[8]-b.x,m[14]+.09*m[10]-b.y,m[13]+.09*m[9]-.11));
+   /* to the nearest point of the boot from the heel to the toes: the old measure took one point behind the toes, and a boot that touched with the tip looked too far away */const ds=[O.ftL,O.ftR].map(m=>Math.min(...[-.05,0,.03,.06,.09,.12,.15].map(z=>Math.hypot(m[12]+z*m[8]-b.x,m[14]+z*m[10]-b.y,m[13]+z*m[9]-.11))));
    row.push(Math.min(...ds))
   }
  }
@@ -1599,7 +1602,7 @@ for(const speed of [2,3,4,5,6,7,8]){
 }
 return out})()`));
  for(const [speed,count,gap] of result){
-  assert.ok(count>=5&&gap>.10&&gap<.205,JSON.stringify({speed,count,gap}));
+  assert.ok(count>=5&&gap>.09&&gap<.19,JSON.stringify({speed,count,gap}));
  }
 });
 
