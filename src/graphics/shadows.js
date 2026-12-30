@@ -19,8 +19,28 @@ void main(){if(uK.z>.5){float d=abs(length(vP)-vA.z),w=max(fwidth(vP.x),fwidth(v
  else if(vA.w>.5)l*=smoothstep(.035,.105,arc);vec4 c=vA.w>.5?uC2:uC;float m=vA.w>.5&&vA.w<1.5?(1.-smoothstep(.066,.081+2.*w,d))*.24*smoothstep(.02,.09,arc):0.;o=vec4(mix(vec3(0.),c.rgb,l),max(l*c.a,m));return;}
  float t=clamp(vP.x/max(vA.x,1e-4),0.,1.),d=length(vec2(vP.x-t*vA.x,vP.y))/mix(vA.y,vA.z,t),f=clamp(1.-d,0.,1.);if(uK.w>.5){/* scuffed and patchy, not a drawn line */vec2 q=vP*vec2(3.1,9.)+vA.x*37.,i=floor(q),w=fract(q);w=w*w*(3.-2.*w);float n=mix(mix(hs(i),hs(i+vec2(1,0)),w.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),w.x),w.y);o=vec4(uC.rgb,mix(vK.x,vK.y,t)*f*(3.-2.*f)*f*1.25*smoothstep(.18,.75,n+f*.28));return;}
  o=vec4(.005,.012,.02,mix(vK.x,vK.y,t)*f*f*(3.-2.*f));}`;
+/* the shadow the sun (or the nearest floodlight) throws: the whole body in one go, so that it is one filled outline and not a drawing of the bones.
+   Fifteen parts, each laid down as a line with a width at either end; a point is as dark as the part that covers it most, and no darker where two of them meet */
+const SBN=15,SBVS=`#version 300 es
+precision highp float;layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec4 uB;out vec2 vP;
+void main(){vP=mix(uB.xy,uB.zw,aP.xy*.5+.5);gl_Position=uVP*vec4(vP.x,.004,vP.y,1.);}`,
+SBFS=`#version 300 es
+precision highp float;in vec2 vP;uniform vec4 uS[${SBN*2}];uniform float uA;out vec4 o;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){float px=max(fwidth(vP.x),fwidth(vP.y)),m=0.;
+ /* it falls on blades, not on paper: the edge is a little uneven near the lens */
+ vec2 q=vP*34.,i=floor(q),w=fract(q);float n=(mix(mix(hs(i),hs(i+vec2(1,0)),w.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),w.x),w.y)-.5)*.035*(1.-smoothstep(.006,.03,px));
+ for(int k=0;k<${SBN};k++){vec4 s=uS[k*2],r=uS[k*2+1];vec2 d=s.zw-s.xy,e=vP-s.xy;float t=clamp(dot(e,d)/max(dot(d,d),1e-6),0.,1.),z=mix(r.y,r.w,t)+px*.6;m=max(m,1.-smoothstep(-z,z,length(e-d*t)-mix(r.x,r.z,t)+n));}
+ o=vec4(.005,.014,.02,m*uA);}`;
+/* one body: where the light throws it. D as in uD: how far a point one metre up is thrown, or a lamp at x, z. soft: how much wider the edge gets per metre up */
+function shBody(gl,p,O,D,str,soft){const PS=G3C.PS,B=shBody.b||(shBody.b=new Float32Array(SBN*8));let n=0,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const J=m=>[m[12],m[13],m[14]],mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],
+  th=(a,r)=>{let dx=D[0],dz=D[1];if(D[3]){dx=a[0]-D[0];dz=a[2]-D[1];const l=Math.hypot(dx,dz),s=Math.min(1.35,l*.019)/Math.max(l,.01);dx*=s;dz*=s}const y=Math.max(a[1],0),h=Math.max(y-r,0),X=a[0]+dx*y,Z=a[2]+dz*y,w=.014+soft*h,R=r+w*1.6;x0=Math.min(x0,X-R);x1=Math.max(x1,X+R);z0=Math.min(z0,Z-R);z1=Math.max(z1,Z+R);return[X,Z,w]},
+  add=(a,b,ra,rb)=>{ra*=PS;rb*=PS;const u=th(a,ra),v=th(b,rb);B.set([u[0],u[1],v[0],v[1],ra,u[2],rb,v[2]],n);n+=8};
+ const nk=J(O.neck),hl=J(O.thL),hr=J(O.thR),hp=mid(hl,hr,.5);add(mid(nk,hp,.12),g3Pt(O.head,0,.02,.01),.10,.062);add(g3Pt(O.head,0,.03,.01),g3Pt(O.head,0,.12,.01),.088,.098);add(mid(nk,hp,.1),hp,.13,.15);
+ for(const q of['L','R']){const s=J(O['ua'+q]),e=J(O['fa'+q]),h=J(O['hn'+q]),i=q==='L'?hl:hr,k=J(O['sh'+q]),a=J(O['ft'+q]);add(mid(s,nk,.18),i,.10,.125);add(s,e,.078,.056);add(e,h,.050,.042);/* loose shorts down to the knee */add(i,k,.128,.092);add(k,a,.070,.046);add(a,g3Pt(O['ft'+q],0,-.03,.17),.052,.042)}
+ gl.uniform4f(p.U.uB,x0,z0,x1,z1);gl.uniform4fv(p.U.uS,B);gl.uniform1f(p.U.uA,str);gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0)}
 const shStand=(x,z,L)=>{/* in the shade of a stand the sun throws nothing */const kx=L[1]/Math.max(Math.abs(L[0]),.001),kz=L[1]/Math.max(Math.abs(L[2]),.001),a=(L[0]<0?x+7.3:75.3-x)*kx-RF[0],b=(L[2]<0?z+7.3:99)*kz-RF[1];return clamp((Math.min(a,b)+.9)/1.8,0,1)};
-function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SHFS,SHVS),b:new Float32Array(384),L:[]}})()),U=K.p.U,L=K.L;L.length=0;
+function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SHFS,SHVS),s:g3Prog(gl,[],SBFS,SBVS),b:new Float32Array(384),L:[]}})()),U=K.p.U,L=K.L;L.length=0;
  const add=(a,b,r,k)=>L.push(a[0],Math.max(a[1],0),a[2],r*PS,b[0],Math.max(b[1],0),b[2],k),J=m=>[m[12],m[13],m[14]];
  for(const r of rigs){if(!r.on||L.length>8*12*26)continue;const O=r.O,hd=g3Pt(O.head,0,.10,.02),nk=J(O.neck),hp=[(O.thL[12]+O.thR[12])/2,(O.thL[13]+O.thR[13])/2,(O.thL[14]+O.thR[14])/2],k=W.lamps?1:.35+.65*shStand(r.p.x*68,r.p.y*105,W.sun);r.shk=k;
   add(hd,hd,.12,k);add(nk,hp,.19,k);for(const q of['L','R']){const sh=J(O['ua'+q]),el=J(O['fa'+q]),ha=J(O['hn'+q]),hi=J(O['th'+q]),kn=J(O['sh'+q]),an=J(O['ft'+q]),to=g3Pt(O['ft'+q],0,-.03,.17);add(sh,el,.062,k);add(el,ha,.050,k);add(hi,kn,.092,k);add(kn,an,.062,k);add(an,to,.055,k)}}
@@ -30,8 +50,11 @@ function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{c
  /* torn turf from slides, knees and hard kicks */
  if(g.mk&&g.mk.length&&!M.hq){gl.uniform4f(U.uD,0,0,0,0);gl.uniform4f(U.uK,.34,0,0,1);if(W.snow)gl.uniform4f(U.uC,.30,.40,.22,1);else gl.uniform4f(U.uC,.255,.285,.125,1);/* they grow faint, and are gone after most of a minute */{const n0=performance.now();while(g.mk.length&&n0-g.mk[0][8]>5e4)g.mk.shift()}for(let i=0;i<g.mk.length;i+=48){const c=Math.min(48,g.mk.length-i);for(let j=0;j<c;j++){const q=g.mk[i+j];for(let n=0;n<7;n++)K.b[j*8+n]=q[n];K.b[j*8+7]=q[7]*clamp((5e4-(performance.now()-q[8]))/3e4,0,1)}gl.uniform4fv(U.uS,K.b);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
  const n=L.length/8,snow=W.snow?1:0,P=W.lamps?(g.q?[[-14,-14],[82,-14],[-14,119],[82,119]].map(([x,z],i)=>[x,z,0,1,i===0?.16:.055,i===0?.11:.16]):[]):[[-W.sun[0]/W.sun[1],-W.sun[2]/W.sun[1],0,0,W.wet?.11:snow?.16:.63,W.wet?.38:.016]];
+ /* the strongest light throws a whole, filled shadow; the weak lamps keep the simple one */const key=P.length&&!W.wet?P.shift():null;
  P.unshift([0,0,0,-1,W.lamps?.46:W.wet?.44:snow?.34:.60,.40]);
  for(let i=0;i<n;i+=48){const c=Math.min(48,n-i);for(let j=0;j<c*8;j++)K.b[j]=L[i*8+j];gl.uniform4fv(U.uS,K.b);for(const q of P){gl.uniform4f(U.uD,q[0],q[1],q[2],q[3]);gl.uniform4f(U.uK,q[4],q[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
+ if(key){gl.useProgram(K.s.p);gl.uniformMatrix4fv(K.s.U.uVP,false,g.VP);for(const r of rigs)if(r.on&&r.shk>.02)shBody(gl,K.s,r.O,key,(key[3]?.24:snow?.20:.56)*r.shk,key[3]?.05:.016);gl.useProgram(K.p.p)
+  if(ball){K.b.set(L.slice(-8));gl.uniform4fv(U.uS,K.b);gl.uniform4f(U.uD,...key.slice(0,4));gl.uniform4f(U.uK,key[4],key[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,1)}}
  /* the rings */
  gl.uniform4f(U.uK,0,0,0,0);{const mk=M.ctl&&!M.rep&&!M.intro&&!M.over&&!M.shot&&!M.celOn,you=mk?M.ctl.me:null,ca=M.shot||M.hq?null:mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;let c=0;const B=K.b,put=(q,R,w)=>{if(c<48){const j=c++*8;B[j]=q.x*68;B[j+1]=q.y*105;B[j+2]=R*PS;B[j+3]=w}};
   if(mk)for(const r of rigs){const q=r.p;if(r.on&&!q.ref&&q.side===0&&q!==you&&q.tag?.to)put(q,.64,2)}if(ca)put(ca,.55,1);
