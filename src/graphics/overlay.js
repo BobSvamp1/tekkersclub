@@ -29,10 +29,10 @@ function g3Over(now,rigs){if(M.hq)return;spray(M.g3,now,rigs);turf(M.g3,now,rigs
  if(!M.shot&&M.g3.lb&&M.g3.lb[1]>1&&!(M.e2&&M.e2.dead&&M.e2.dead.k==='out'))flightMark(c,g3W(M.g3.lb[0],0,M.g3.lb[2]),M.g3.lb[1]-G3C.BR);
  /* where your penalty is going */
  /* the shot you are loading: longer is harder and higher, red goes over the bar */
- {const C=M.ctl,me=C&&C.charge!=null&&C.mode==='att'?C.me:null,r=me&&rigs.find(r=>r.p===me);if(r&&r.on){const u=clamp(((now-C.charge)/900-.3)/.7,0,1),hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),w=60,h=5,x=clamp(q.X-w/2,8,W-w-8),y=Math.max(56,q.Y-34),z=SHOT_MAX;me.tag=null;
+ {const C=M.ctl,me=C&&C.charge!=null&&C.mode==='att'?C.me:null,r=me&&rigs.find(r=>r.p===me);if(r&&r.on){const u=clamp(((inNow()-C.charge)/(GP.shot.chargeTime*1000)-.3)/.7,0,1),hp=g3Pt(r.O.head,0,.34,0),q=g3W(hp[0],hp[1],hp[2]),w=60,h=5,x=clamp(q.X-w/2,8,W-w-8),y=Math.max(56,q.Y-34),z=GP.shot.over;me.tag=null;
   /* flat: white track, gold while it stays under the bar, red above it */c.save();c.fillStyle='rgba(9,14,32,.8)';c.fillRect(x-2,y-2,w+4,h+4);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,w*z-1,h);c.fillStyle='rgba(255,90,90,.45)';c.fillRect(x+w*z+1,y,w*(1-z)-1,h);c.fillStyle=u>z?'#ff5a5a':'#ffc83d';c.fillRect(x,y,Math.max(2,w*u),h);c.restore()}}
  /* where the shot you are loading goes */
- M.aimS=null;{const C=M.ctl,D=M.e2&&M.e2.dead;if(C)e2AimSee(C);const me=C&&C.charge!=null&&C.mode==='att'?D&&D.taker||C.me:null;if(me&&!me.gone&&!M.shot&&!M.aimP&&(me.y*105)<40){const A=e2AimOf(C),X=e2ShotAim(0,me.x*68,me.y*105,A[0],A[1]);if(X!=null)M.aimS={x:X,z:e2ShotZ(Math.max(.3,Math.min(1,(now-C.charge)/900)))}}}
+ M.aimS=null;{const C=M.ctl,D=M.e2&&M.e2.dead;if(C)e2AimSee(C);const me=C&&C.charge!=null&&C.mode==='att'?D&&D.taker||C.me:null;if(me&&!me.gone&&!M.shot&&!M.aimP&&(me.y*105)<40){const A=e2AimOf(C),X=e2ShotAim(0,me.x*68,me.y*105,A[0],A[1]);if(X!=null)M.aimS={x:X,z:e2ShotZ(Math.max(.3,Math.min(1,(inNow()-C.charge)/(GP.shot.chargeTime*1000))))}}}
  if(M.lab)labDraw(c,rigs);
  /* where your corner comes down */
  if(M.corA&&M.ctl&&M.e2&&M.e2.dead&&M.e2.dead.k==='corner'){const A=M.corA,q=g3W(A.x,0,A.y),r=q.s*1.35;reticle(c,q.X,q.Y,r,r*.6,'#ffc83d')}

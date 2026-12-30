@@ -1,6 +1,6 @@
 /* ---------- where there is room ---------- */
 /* the map of who gets where first (src/match/ai/SpaceMap), a new one five times a second */
-function e2Map(E){const m=E.map;if(m&&E.t>=m.t&&E.t-m.t<.2)return m.T;const L=[];for(const p of M.pl)if(!p.gone&&p.slot)L.push({side:p.side,x:p.e.x,y:p.e.y,vx:p.e.vx,vy:p.e.vy,v:(5.2+e2At(p).pac/100*4.8)*E2SPD*(e2Locked(p)?.4:.85)});E.map={t:E.t,T:spaceMap(L,m&&m.T)};return E.map.T}
+function e2Map(E){const m=E.map;if(m&&E.t>=m.t&&E.t-m.t<.2)return m.T;const L=[];for(const p of M.pl)if(!p.gone&&p.slot)L.push({side:p.side,x:p.e.x,y:p.e.y,vx:p.e.vx,vy:p.e.vy,v:e2Top(e2At(p))*(e2Locked(p)?.4:.85)});E.map={t:E.t,T:spaceMap(L,m&&m.T)};return E.map.T}
 /* how long the other side needs to get there: under half a second is occupied, over one is open */
 const e2Open=(E,s,x,y)=>mapAt(e2Map(E)[1-s],x,y);
 /* those who have nothing else to do do not stand on their spot in the formation behind somebody's back: they look for the hole near it. Between the lines, in front of the ball, on the

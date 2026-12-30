@@ -1,11 +1,11 @@
 /* What a keeper can get to: metres to the side, height, seconds until the ball is level with him. First he has to see it (a man in the way, a ball hit first time or a
    header take him by surprise, and moving the wrong way costs him), then his arms go, then he pushes off. m: how much further he reaches than he needs to.
    No luck but a hundredth of a second in his reaction */
-function e2GkCan(E,gk,off,z,t,sh){const g=e2cl((e2At(gk).gk-50)/45,0,1.1),b=E.ball,e=gk.e,h=.17*Math.min(.9,e2Hard(gk.side));let rt=.245-.07*g-.03*h;
+function e2GkCan(E,gk,off,z,t,sh){const g=e2cl((e2At(gk).gk-50)/45,0,1.1),b=E.ball,e=gk.e,h=.17*Math.min(.9,e2Hard(gk.side));const K=GP.keeper;let rt=K.react-K.reactGk*g-.03*h;
  let blind=0;if(sh&&!sh.pen)for(const p of M.pl){if(p===gk||p.gone||!p.slot||p===E.lt)continue;const dx=e.x-b.x,dy=e.y-b.y,l=e2h(dx,dy)||1,al=((p.e.x-b.x)*dx+(p.e.y-b.y)*dy)/l,sd=Math.abs((p.e.x-b.x)*dy-(p.e.y-b.y)*dx)/l;if(al>1&&al<l-1.5&&sd<.45)blind=Math.max(blind,.075*(1-sd/.6))}
  rt+=blind;if(sh&&(sh.ty==='vol'||sh.ty==='head'))rt+=.025;if(sh&&sh.defl)rt+=.06;if(b.cu&&b.ct===E.tid)rt+=.12*Math.abs(b.cu);if(Math.abs(e.vx)>.6&&e.vx*off<0)rt+=Math.min(.10,.028*Math.abs(e.vx));rt+=e2rn()*.010;
- const T=Math.max(0,t-rt),d=Math.abs(off),reach=Math.min(.47+Math.min(1,T/.12)*(.40+.08*g)+(3.45+1.85*g+h*4)*Math.max(0,T-.08),2.36+.42*g+Math.max(0,T-.5)*3.2),need=d+Math.max(0,z-1.95)*1.15+(z<.35&&d>.9?.14:0)+(z>1.2&&d>1.6?.10:0)+/* one that is really struck is past his hand before it is all the way out */(d>.8?.045*Math.max(0,e2h(b.vx,b.vy)-25):0);
- return{m:reach-need,rt,hold:(19+10*g)*(1-.55*e2cl(d/2.2,0,1))*(z>1.75?.9:1)}}
+ const T=Math.max(0,t-rt),d=Math.abs(off),reach=Math.min(K.arm+Math.min(1,T/.12)*(K.arms+K.armsGk*g)+(K.push+K.pushGk*g+h*4)*Math.max(0,T-.08),K.max+K.maxGk*g+Math.max(0,T-.5)*3.2),need=d+Math.max(0,z-1.95)*K.high+(z<.35&&d>.9?.14:0)+(z>1.2&&d>1.6?.10:0)+/* one that is really struck is past his hand before it is all the way out */(d>.8?K.fast*Math.max(0,e2h(b.vx,b.vy)-25):0);
+ return{m:reach-need,rt,hold:(K.hold+K.holdGk*g)*(1-.55*e2cl(d/2.2,0,1))*(z>1.75?.9:1)}}
 /* where to put it: he looks at the keeper and takes the corner that is furthest out of his reach, and that he trusts himself to hit. Good finishers go closer to the post */
 function e2Corner(E,o,gk){const b=E.ball,gy=e2gy(o.side),S=e2cl((e2At(o).sho-45)/50,0,1),d=e2h(34-b.x,gy-b.y),v=20+9*S;let best=null,bv=-1e9;
  for(const sd of[-1,1])for(const z of[.3,1.75]){const x=34+sd*(E2C.GW-.55-.55*(1-S)-d*.012),D=e2h(x-b.x,gy-b.y),u=(gk.e.y-b.y)/((gy-b.y)||1),X=b.x+(x-b.x)*e2cl(u,0,1),t=D*e2cl(u,.05,1)/v,G=e2GkCan(E,gk,X-gk.e.x,z,t),turn=Math.abs((x-o.e.x)*o.e.vy-(gy-o.e.y)*o.e.vx)/(D*8);
@@ -24,14 +24,14 @@ function e2Plan(E){const sh=E.shot,b=E.ball,gs=1-sh.s,gk=e2GK(gs),gy=e2oy(gs);if
  }
  if(!cr){sh.plan=null;return}const on=cr.on;sh.plan={on,x:cr.x,z:cr.z,t:cr.t,gk};if(!on)return;if(!gk.pose&&!sh.pen&&cr.t>.2)setPose(gk,'ready',Math.round(Math.min(cr.t,.9)*1000));
  const q=at||cr,sp=e2h(b.vx,b.vy),G=e2GkCan(E,gk,(q.x-gk.e.x)*Math.max(.3,Math.abs(b.vy)/(sp||1)),q.z,q.t,sh),p0=sh.plan;p0.m=G.m;p0.save=G.m>=0;p0.mo=.7+.6*e2cl(-G.m,0,1);
- /* clean in both hands, and not more than they can take: he holds it. Otherwise it comes off his gloves, or his fingertips */p0.catch=G.m>.24&&sp*(1-.2*Math.min(1,q.t))<G.hold;p0.rt=E.t+G.rt;if(sh.pen)p0.rt=E.t+.15;
+ /* clean in both hands, and not more than they can take: he holds it. Otherwise it comes off his gloves, or his fingertips */p0.catch=G.m>GP.keeper.catchAt&&sp*(1-.2*Math.min(1,q.t))<G.hold;p0.rt=E.t+G.rt;if(sh.pen)p0.rt=E.t+.15;
  /* the ball never goes through him. From close range he throws himself at it on reflex; and one that is not stopped has to pass beside him:
     he is caught leaning the other way, or, when there is no time even for that, it simply hits him */
- if(at&&at.z<2.15){const p=sh.plan,sq=Math.max(.3,Math.abs(b.vy)/(sp||1)),off=(at.x-gk.e.x)*sq;p.at=E.t+at.t;p.sq=sq;p.rt=Math.min(p.rt,E.t+Math.max(.03,at.t-.24));if(!p.save&&Math.abs(off)<1.05){const go=off>0?-1:1,need=(.92-Math.abs(off))/sq;if(need/Math.max(.05,at.t)>5.2){p.save=true;p.catch=false}else{p.lean=go;p.leanTo=gk.e.x+go*Math.max(0,need)}}}
+ if(at&&at.z<2.15){const p=sh.plan,sq=Math.max(.3,Math.abs(b.vy)/(sp||1)),off=(at.x-gk.e.x)*sq;p.at=E.t+at.t;p.sq=sq;p.rt=Math.min(p.rt,E.t+Math.max(.03,at.t-.24));if(!p.save&&Math.abs(off)<1.05){const go=off>0?-1:1,need=(.92-Math.abs(off))/sq;if(need/Math.max(.05,at.t)>GP.keeper.block){p.save=true;p.catch=false}else{p.lean=go;p.leanTo=gk.e.x+go*Math.max(0,need)}}}
 }
 /* Direct a stretched save outside the post. A central block can still rebound. */
 function e2Parry(b,gy,side){
- const depth=Math.abs(b.y-gy),wide=34+side*(E2C.GW+2.2),d=e2h(wide-b.x,depth)||1,t=e2cl(Math.max(depth/3.4,Math.abs(wide-b.x)/8.5),.35,1.7);
+ const depth=Math.abs(b.y-gy),wide=34+side*(E2C.GW+2.2),d=e2h(wide-b.x,depth)||1,t=e2cl(Math.max(depth/3.4,Math.abs(wide-b.x)/GP.keeper.parry),.35,1.7);
  /* it comes off his gloves upwards and a little forward of him, and is clear of him before it is level with him */
  b.vx=(wide-b.x)/t*1.12;b.vy=(gy-b.y)/t*1.12;b.vz=Math.max(4.4,E2C.G*t*.42);
 }
@@ -56,7 +56,7 @@ function e2GkX(E,gk){const b=E.ball;if(!b.vy||(gk.e.y-b.y)*b.vy<=0)return b.vy?b
 function e2Keeper(E,dt){const sh=E.shot;if(!sh||sh.done||!sh.plan||!sh.plan.on)return;const pl=sh.plan,gk=pl.gk,b=E.ball;if(gk.gone)return;
  if(pl.at){const left=pl.at-E.t;if(gk.pose!=='dive'&&!gk.e.rush||left<.35)gk.e.vy*=Math.exp(-dt*9);
   if(left>0&&gk.pose!=='dive'){if(pl.lean)gk.e.vx=e2cl((pl.leanTo-gk.e.x)/Math.max(.05,left),-5.2,5.2);
-   else if(pl.save&&pl.go){/* gets his body behind it */const o=e2GkX(E,gk)-gk.e.x;const k=pl.sv?pl.sv[0]:'',m=pl.dvAt?1.85:k==='low'?.5:k==='reach'?.62:.15;gk.e.vx=e2cl(Math.sign(o)*Math.max(0,Math.abs(o)-m)/Math.max(.05,left),-5.5,5.5)}}}
+   else if(pl.save&&pl.go){/* gets his body behind it */const o=e2GkX(E,gk)-gk.e.x;const k=pl.sv?pl.sv[0]:'',m=pl.dvAt?1.85:k==='low'?.5:k==='reach'?.62:.15;gk.e.vx=e2cl(Math.sign(o)*Math.max(0,Math.abs(o)-m)/Math.max(.05,left),-GP.keeper.shuffle,GP.keeper.shuffle)}}}
  if(E.t>=pl.rt&&!pl.go&&sh.pen){pl.go=1;e2PenDive(E,sh,pl)}
  if(E.t>=pl.rt&&!pl.go){pl.go=1;/* judge the ball where it reaches him, not where it would cross the line behind him */
   const kx0=b.vy?e2cl(e2GkX(E,gk),gk.e.x-5,gk.e.x+5):pl.x,dx=(kx0-gk.e.x)*(pl.sq||1),left0=b.vy?(gk.e.y-b.y)/b.vy:0;
@@ -85,7 +85,7 @@ function e2Keeper(E,dt){const sh=E.shot;if(!sh||sh.done||!sh.plan||!sh.plan.on)r
   if(b.z>1.75&&gk.pose!=='dive'&&!gkSaving(gk))setPose(gk,'punch',650,0);
   for(const p of e2Team(gk.side))if(p!==gk&&p.slot>0&&!e2Locked(p)&&e2h(p.e.x-gk.e.x,p.e.y-gk.e.y)<22&&Math.random()<.45)e2Later(E,.6+Math.random()*.6,()=>{if(!e2Locked(p))setPose(p,'clap',1600)});
   SFX.glove(1.3);if(!sh.s)vib(16);
-  const dir=-e2dir(1-sh.s);/* off his hands: the fuller he had it, the more of the pace is gone; it goes to the side he met it on */const v0=e2h(b.vx,b.vy),ox=b.x-gk.e.x,full=e2cl((pl.m??.3)/.6,0,1);b.vy=v0*(.30-.10*full)*-Math.sign(b.vy);b.vx=e2cl(ox*4+Math.sign(ox||1)*(2+.10*v0),-9,9);b.vz=1.6+.08*v0+1.2*(1-full);const side=(gk.pose==='low'||gk.pose==='reach')&&Math.abs(ox)>.25,wide=(gk.pose==='dive'||side)&&Math.abs(b.y-gy)<6&&((pl.m??1)<.55||Math.abs(ox)>(gk.pose==='dive'?1.05:.6));if(!atK&&!pl.body)b.y=gy===0?.6:104.4;gk.e.vx*=.3;gk.e.vy=0;/* clear of him before his arms and legs come after it */if(Math.abs(b.vy)<8.5)b.vy=(gy===0?1:-1)*9.2;if(!gk.pose||gk.pose==='ready')setPose(gk,b.z<1.35?'spread':'jump',b.z<1.35?600:480);
+  const dir=-e2dir(1-sh.s);/* off his hands: the fuller he had it, the more of the pace is gone; it goes to the side he met it on */const v0=e2h(b.vx,b.vy),ox=b.x-gk.e.x,full=e2cl((pl.m??.3)/.6,0,1);b.vy=v0*(GP.keeper.rebound-GP.keeper.reboundFull*full)*-Math.sign(b.vy);b.vx=e2cl(ox*4+Math.sign(ox||1)*(2+.10*v0),-9,9);b.vz=1.6+.08*v0+1.2*(1-full);const side=(gk.pose==='low'||gk.pose==='reach')&&Math.abs(ox)>.25,wide=(gk.pose==='dive'||side)&&Math.abs(b.y-gy)<6&&((pl.m??1)<.55||Math.abs(ox)>(gk.pose==='dive'?1.05:.6));if(!atK&&!pl.body)b.y=gy===0?.6:104.4;gk.e.vx*=.3;gk.e.vy=0;/* clear of him before his arms and legs come after it */if(Math.abs(b.vy)<8.5)b.vy=(gy===0?1:-1)*9.2;if(!gk.pose||gk.pose==='ready')setPose(gk,b.z<1.35?'spread':'jump',b.z<1.35?600:480);
   /* off his gloves at full stretch it goes on, round the post; off his body it comes back out, to the side */
   if(wide)e2Parry(b,gy,wide?(ox<0?-1:1):pl.x<34?-1:1);else if(Math.abs(pl.x-34)>1.05){const o=(Math.abs(ox)>.12?ox:pl.x-34)<0?-1:1;b.vx=o*(5+.12*v0);if(dv)b.vz=Math.max(b.vz,3)}
   E.kickT=E.t;E.lt=gk;E.lts=gk.side;E.tid++;e2ShotEnd(E,'save');rt(M,gk.side,0,.1)}}

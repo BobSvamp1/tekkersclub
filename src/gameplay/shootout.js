@@ -19,7 +19,7 @@ function e2CtlWant(E,o,C,w){if(o.slot&&w==='l'){const g=e2dir(o.side),gy=e2gy(o.
  e2Act(E,o,e2WantPick(E,o,C,w))}
 function e2WantPick(E,o,C,w,mn){const e=o.e,s=o.side,g=e2dir(s),gy=e2gy(s),m=e2h(C.jx,C.jy),lob=w==='l',dx=m>.2?C.jx/m:e.dd?e.dd[0]:0,dy=m>.2?C.jy/m:e.dd?e.dd[1]:g,ln=/^(throw|corner|gk|ko)$/.test(E.rsK||'')?0:e2OffLine(E,s),O=e2Team(1-s).filter(q=>!q.gone);let B=null,bs=-9;
  for(const q of e2Team(s)){if(q===o||!q.slot||q.gone||e2Locked(q))continue;let x,y;const d0=e2h(q.e.x-e.x,q.e.y-e.y),qs=e2h(q.e.vx,q.e.vy);if(d0>60)continue;
-  if(lob){const t=e2cl(d0/16,.6,2);x=q.e.x+q.e.vx*t*.8;y=q.e.y+q.e.vy*t*.8}else if(qs>3&&q.e.vy*g>1){const t=e2cl(d0/13,.7,1.9);x=q.e.x+q.e.vx*t;y=q.e.y+q.e.vy*t;if((y-q.e.y)*g<5)y=q.e.y+g*5}else{x=q.e.x+(34-q.e.x)*.12;y=q.e.y+g*8}
+  if(lob){const t=e2cl(d0/16,.6,2);x=q.e.x+q.e.vx*t*.8;y=q.e.y+q.e.vy*t*.8}else if(qs>3&&q.e.vy*g>1){const t=e2cl(d0/GP.pass.runLead,.7,GP.pass.runMax);x=q.e.x+q.e.vx*t;y=q.e.y+q.e.vy*t;if((y-q.e.y)*g<5)y=q.e.y+g*5}else{x=q.e.x+(34-q.e.x)*.12;y=q.e.y+g*8}
   /* not so far that it is the keeper's */if(!lob&&(gy-y)*g<9)y=Math.max((gy-q.e.y)*g-3,9)<(gy-q.e.y)*g?gy-g*9:q.e.y+g*2;x=e2cl(x,3,65);y=e2cl(y,2.5,102.5);
   const vx=x-e.x,vy=y-e.y,d=e2h(vx,vy)||1;if(d<(mn||(lob?11:6)))continue;const al=(vx*dx+vy*dy)/d,am=((q.e.x-e.x)*dx+(q.e.y-e.y)*dy)/(d0||1);let op=9;for(const r of O)op=Math.min(op,e2h(r.e.x-x,r.e.y-y)/(r.slot?7.2:6));
   const mine=e2h(q.e.x-x,q.e.y-y)/7.2,v=Math.max(al,am)*3.2+e2cl((op-mine)*.5,-.5,.5)-(e2IsOff(E,q,ln)?.6:0)-Math.max(0,d-(lob?32:24))*.02+(lob?0:e2cl(vy*g*.012,-.3,.3));if(Math.max(al,am)<.3)continue;if(v>bs){bs=v;B={k:'pass',mode:w==='t'?'t':'l',to:q,tx:x,ty:y,d}}}
@@ -30,6 +30,6 @@ function e2CtlPick(E,o,C){const thr=E.rsK==='throw';E.col=[];e2Decide(E,o,'pass'
  const g=e2dir(o.side);let dx=m>.2?C.jx/m:e.dd?e.dd[0]:0,dy=m>.2?C.jy/m:e.dd?e.dd[1]:g;
  /* crosses and through balls have buttons of their own: Pass keeps it on the ground when there is somebody that way */
  if(C.gr&&!thr&&!E.dead&&o.slot){const G=L.filter(c=>c.mode==='g');if(G.some(c=>((c.tx-e.x)*dx+(c.ty-e.y)*dy)/(e2h(c.tx-e.x,c.ty-e.y)||1)>.5))L=G}
- let best=null,bs=-9,alt=null,av=-9;for(const c of L){const tx=c.tx-e.x,ty=c.ty-e.y,tl=e2h(tx,ty)||1,al=(tx*dx+ty*dy)/tl;if(thr&&tl>e2ThrowR(o))continue;if(al<.5){/* nobody that way: the man closest to it, out to square */const v=al-tl*.01+(c.ps||.5)*.2-(c.off?.45:0);if(al>-.1&&v>av){av=v;alt=c}continue}const sc=al*(m>.2?3.4:1.6)+(c.ps||.5)*.9-Math.max(0,tl-22)*.012+(c.mode==='t'?.1:0)-(c.off?.45:0)-(thr?Math.max(0,tl-14)*.05:0)+(c.to&&c.to===C.tgp?.4:0);if(sc>bs){bs=sc;best=c}}
+ let best=null,bs=-9,alt=null,av=-9;for(const c of L){const tx=c.tx-e.x,ty=c.ty-e.y,tl=e2h(tx,ty)||1,al=(tx*dx+ty*dy)/tl;if(thr&&tl>e2ThrowR(o))continue;if(al<GP.pass.cone){/* nobody that way: the man closest to it, out to square */const v=al-tl*.01+(c.ps||.5)*.2-(c.off?.45:0);if(al>-.1&&v>av){av=v;alt=c}continue}const sc=al*(m>.2?GP.pass.aim:1.6)+(c.ps||.5)*GP.pass.safe-Math.max(0,tl-22)*.012+(c.mode==='t'?.1:0)-(c.off?.45:0)-(thr?Math.max(0,tl-14)*.05:0)+(c.to&&c.to===C.tgp?.4:0);if(sc>bs){bs=sc;best=c}}
  if(!best)best=alt;if(!best){const d=thr?10:16;best={k:'pass',mode:'g',to:null,tx:e2cl(e.x+dx*d,1,67),ty:e2cl(e.y+dy*d,1,104),d}}
  return best}

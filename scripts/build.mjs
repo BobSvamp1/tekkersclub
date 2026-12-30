@@ -20,7 +20,9 @@ function build(){
   if(f==='match-bundle')return matchBundle();
   if(seen.has(f))stop(`src/page.html names ${f} twice`);seen.add(f);
   const u=new URL(f,SRC);if(!existsSync(u))stop(`src/${f} is named in src/page.html but is not there`);
-  return mark(f)+'\n'+read(u).replace(/\n*$/,'');
+  const t=read(u).replace(/\n*$/,'');
+  /* a profile of numbers is a plain JSON file: in the page it gets a name */
+  return mark(f)+'\n'+(f.endsWith('.json')?'const GP_FILE=\n'+JSON.stringify(JSON.parse(t),null,1)+'\n;':t);
  });
  /* a file nobody asks for would be code that is never run */
  for(const d of new Set(parts.filter(f=>f.includes('/')).map(f=>f.split('/')[0])))for(const f of readdirSync(new URL(d+'/',SRC),{recursive:true}).map(f=>d+'/'+String(f).replace(/\\/g,'/')))if(/\.(js|css)$/.test(f)&&!seen.has(f))stop(`src/${f} is not named in src/page.html`);
@@ -47,7 +49,7 @@ function adopt(){
  if(!out.size)stop('public/index.html has no file marks: it comes from before the code was divided. Put the change into src by hand, or merge it onto a newer version first.');
  if(!body.includes(matchBundle()))stop('The part between the match-bundle marks was changed. It is written in src/match: make the change there.');
  let n=0;const put=(f,t)=>{const u=new URL(f,SRC);if(existsSync(u)&&read(u)===t)return;mkdirSync(dirname(u.pathname),{recursive:true});writeFileSync(u,t);console.log('src/'+f);n++};
- for(const[f,L]of out)put(f,L.join('\n').replace(/\n*$/,'')+'\n');put('page.html',keep.join('\n'));
+ for(const[f,L]of out)if(f.endsWith('.json'))put(f,JSON.stringify(JSON.parse(L.slice(1,L.indexOf(';')).join('\n')),null,1)+'\n');else put(f,L.join('\n').replace(/\n*$/,'')+'\n');put('page.html',keep.join('\n'));
  console.log(n?`${n} file${n>1?'s':''} updated from public/index.html. Now run node scripts/build.mjs`:'Nothing to take over');
 }
 

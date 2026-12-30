@@ -1,15 +1,15 @@
 /* ---------- movement: every player steers to a target with his own pace and acceleration ---------- */
 function e2Contact(p,q){
- const impact=resolveContact(p,q);
+ const impact=resolveContact(p,q,false,GP.body);
  if(impact>.42)SFX.body(impact)
 }
-function e2Contacts(E,dt){resolveBodies(E,dt,M.pl,e2Contact)}
+function e2Contacts(E,dt){resolveBodies(E,dt,M.pl,e2Contact,GP.body)}
 const movementAPI={
  attributes:p=>e2At(p),difficulty:s=>e2Hard(s),human:p=>e2Hu(p),
  footstep:v=>SFX.step(v)
 };
 function e2Move(E,dt){
- movePlayers(E,dt,M.pl,M.ctl,M.ctl2,E2SPD,M.speed>1,movementAPI);
+ movePlayers(E,dt,M.pl,M.ctl,M.ctl2,GP.move.scale,M.speed>1,movementAPI,GP);
  e2Contacts(E,dt);e2StepRound(E,dt);e2Duel(E,dt);
 }
 /* the ball is at another man's feet: whoever does not go in for it steps round it, he does not run through it */

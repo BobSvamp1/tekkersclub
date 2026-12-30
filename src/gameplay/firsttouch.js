@@ -72,7 +72,7 @@ function e2Loose(E,dt){const b=E.ball,bs=e2h(b.vx,b.vy);E.tid=E.tid||1;
  if(b.z<.9&&bs>3&&!E.dead&&!(E.shot&&!E.shot.done))for(const p of M.pl)if(p.slot&&!p.gone&&!p.e.vp&&p!==E.lt&&!e2Locked(p)&&(!(E.pass&&E.pass.live)||E.pass.s===p.side))e2PrepareTrap(E,p);
  let cand=null,cd=9;for(const p of M.pl){if(p.gone||p===shp||p.e.vp||e2Aside(E,p)||p.pose==='header'&&p.pt<505||e2Locked(p)&&p.pose!=='dive')continue;const gk=p.slot===0,inBox=gk&&!e2BackPass(E,p)&&Math.abs(b.y-e2oy(p.side))<16.5&&Math.abs(b.x-34)<20.2,hz=inBox?2.6:p.pose==='jump'?2.9:e2ThrowMate(E,p)?1.9:!gk&&!e2MayHead(E,p)?2.05:gk?bs<17?1.5:1.05:e2HeadZ(E,p,bs);if(b.z>hz)continue;
   if(p===E.lt&&E.t-(E.kickT||0)<.45||p.e.rob>E.t)continue;
-  const d=e2h(b.x-p.e.x,b.y-p.e.y),reach=inBox?1.1:e2Hu(p)?.95:.68;if(!gk&&b.z>.45&&p.slot&&bs>3&&e2Closing(b,p))continue;if(d<reach&&d<cd&&p.e.tried!==E.tid+'_'+Math.floor(E.t*4)){cd=d;cand=p}}
+  const d=e2h(b.x-p.e.x,b.y-p.e.y),reach=inBox?1.1:e2Hu(p)?GP.touch.reachYou:GP.touch.reachAI;if(!gk&&b.z>.45&&p.slot&&bs>3&&e2Closing(b,p))continue;if(d<reach&&d<cd&&p.e.tried!==E.tid+'_'+Math.floor(E.t*4)){cd=d;cand=p}}
  /* volleys and overhead kicks: an attacker in or near the box can hit a dropping ball first time. He sees it coming and draws his leg back, so that the boot is there when the ball is */
  if(bs>4)for(const p of M.pl){const e=p.e;if(p.gone||p.slot===0)continue;
   if(e.vp){if(e2Volley(E,p,dt))return;continue}
@@ -104,12 +104,12 @@ function e2Loose(E,dt){const b=E.ball,bs=e2h(b.vx,b.vy);E.tid=E.tid||1;
 function e2Take(E,p,{gk,bp,mine,opp,rel}){const b=E.ball,e=p.e,a=e2At(p),hu=e2Hu(p),dx=b.x-e.x,dy=b.y-e.y,vx=b.vx-e.vx,vy=b.vy-e.vy,v=rel||1,cr=(dx*vy-dy*vx)/v,m=Math.min(e2h(dx,dy),Math.abs(cr)),sd=cr>0?-1:1,sp=e2h(e.vx,e.vy);
  if(E.pass&&E.pass.live&&E.pass.ko&&E.pass.to===p)return{x:0,m,sd};
  if(gk){const A=(26+a.gk*.13)*(1-.38*e2cl((m-.35)/.75,0,1));return{x:rel/A,m,sd}}
- const S=e2cl(((mine||!opp?a.dri:(a.def*2+a.dri)/3)-45)/50,0,1);let A=(mine||!opp?15.5:13)+10*S+(hu?4:0);
- A*=1-.50*e2cl((m-.22)/(hu?.75:.46),0,1);/* at a stretch */
- A*=1-.22*e2cl((sp-3)/5,0,1);/* flat out */
+ const S=e2cl(((mine||!opp?a.dri:(a.def*2+a.dri)/3)-45)/50,0,1);const Q=GP.touch;let A=(mine||!opp?Q.own:Q.against)+Q.tech*S+(hu?Q.you:0);
+ A*=1-Q.stretch*e2cl((m-.22)/(hu?.75:.46),0,1);/* at a stretch */
+ A*=1-Q.sprint*e2cl((sp-3)/5,0,1);/* flat out */
  if(b.z>.45){let n=9;for(const q of e2Team(1-p.side))if(!q.gone)n=Math.min(n,e2h(q.e.x-e.x,q.e.y-e.y));A*=(b.z>AIRH.chest||b.z<AIRH.thigh?.82:.70)*(n<1.4&&b.z>1.05?.62:1)}
  {let n=9;for(const q of e2Team(1-p.side))if(!q.gone&&q.slot)n=Math.min(n,e2h(q.e.x-e.x,q.e.y-e.y));if(n<1.1)A*=.86}
- /* he has to see it first */const seen=E.t-(E.kickT||-9),need=.30-.14*S;if(opp&&seen<need)A*=.35+.65*seen/need;
+ /* he has to see it first */const seen=E.t-(E.kickT||-9),need=Q.react-.14*S;if(opp&&seen<need)A*=.35+.65*seen/need;
  if(bp)A*=1.35;if(e2ThrowMate(E,p))A*=1.3;
  return{x:rel/A*(1+e2rn()*.03),m,sd}}
 /* how he takes it down, from where the ball comes and where he is going. 0: the inside of the boot, cushioned. 1: under the sole, standing still.
@@ -118,7 +118,7 @@ function e2TrapKind(p,b,ux,uy,sp,going,sv){const l=e2h(b.vx,b.vy);if(l<.5)return
 /* the career: what your own man does counts towards his rating, not only the goals */
 function crGain(E,p,pv){recordGain(E,p,pv,M.cr,M.ctl&&M.ctl.me,CR)}
 /* a ball along the ground is on its way to him: he sees it early and sets his body for it (e.rcv, 0 to 1) */
-function e2PrepareTrap(E,p){const b=E.ball,e=p.e,dx=e.x-b.x,dy=e.y-b.y,vx=b.vx-e.vx,vy=b.vy-e.vy,v2=vx*vx+vy*vy;if(v2<12||dx*dx+dy*dy>240)return;const t=(dx*vx+dy*vy)/v2;if(t<=0)return;const m2=(dx-t*vx)**2+(dy-t*vy)**2,R0=e2Hu(p)?.95:.68;if(m2>R0*R0*.9)return;
+function e2PrepareTrap(E,p){const b=E.ball,e=p.e,dx=e.x-b.x,dy=e.y-b.y,vx=b.vx-e.vx,vy=b.vy-e.vy,v2=vx*vx+vy*vy;if(v2<12||dx*dx+dy*dy>240)return;const t=(dx*vx+dy*vy)/v2;if(t<=0)return;const m2=(dx-t*vx)**2+(dy-t*vy)**2,R0=e2Hu(p)?GP.touch.reachYou:GP.touch.reachAI;if(m2>R0*R0*.9)return;
  const eta=t-Math.sqrt((R0*R0-m2)/v2);if(eta>.75)return;e.rcv=e2cl((.75-eta)/.4,0,1);e.rce=eta;e.rcT=E.t}
 const e2TrapMs=k=>k===3?470:k===2?350:400,
 e2TrapOn=(E,p,k)=>{p.trk=k[0];setPose(p,'trap',e2TrapMs(k[0]),k[1]);p.pt=30};
@@ -129,15 +129,15 @@ function e2Gain(E,p,gk){if(e2OffCall(E,p))return;if(M.cr)crGain(E,p,E.pass);if(p
  if(gk&&(b.z>.4||Math.random()<.8)&&!E.dead){e2Restart('gkh',p.side,p.e.x,p.e.y,p);return}
  const z0=b.z;E.cushion=z0>.6&&!gk?{owner:p,id:E.tid}:null;p.e.oc=null;{const k=z0>AIRH.chest?'chest':z0>AIRH.thigh?'thigh':null;if(k)e2AirHit(E,p,k);p.e.am=null}
  /* he looks up before he plays it on: a little over half a second to a second and a half, less for a side that goes long or breaks */
- {const S0=(M.tc&&M.tc[p.side]||{}).s,f=1.55-1.15*e2Tempo(E,p.side);p.e.setT=(1.0+Math.random()*1.05)*f;p.e.set=E.t+p.e.setT}
+ {const S0=(M.tc&&M.tc[p.side]||{}).s,f=1.55-1.15*e2Tempo(E,p.side);p.e.setT=(GP.ai.look+Math.random()*GP.ai.lookAdd)*f;p.e.set=E.t+p.e.setT}
  /* first touch: good players kill it, poor ones let it run, above all when it comes hard or out of the air */
  const rx=p.e.rx??.4,heavy=rx>.74,sp=e2h(p.e.vx,p.e.vy),tech=e2cl((a.dri-45)/50,0,1);
  p.trk=null;p.e.ft=p.e.lf=null;
  if(e2Hu(p)&&!gk){const C=e2CtlOf(p.side),m=Math.hypot(C.jx,C.jy),sv=e2h(b.vx-p.e.vx,b.vy-p.e.vy);let ux,uy;if(m>.2){ux=C.jx/m;uy=C.jy/m}else if(sp>1){ux=p.e.vx/sp;uy=p.e.vy/sp}else{const l=e2h(b.vx,b.vy)||1;ux=-b.vx/l;uy=-b.vy/l}
   const kind=e2TrapKind(p,b,ux,uy,sp,m>.2,sv);
   /* no luck in it: his dribbling against the pace of the ball, a ball out of the air and a man at his back. From 86 up it dies at his feet */
-  let x=0;if(!E.dead&&!(E.pass&&E.pass.throw)){let nd=9;for(const q of e2Team(1-p.side))if(!q.gone)nd=Math.min(nd,e2h(q.e.x-p.e.x,q.e.y-p.e.y));x=e2cl(e2cl((86-a.dri)/36,0,1)*(.25+.85*e2cl((sv-7)/14,0,1)+(z0>.45?.3:0)+(nd<2.2?.2:0)/* flat out, or turning a hard ball back where it came from: harder. Ease off as it arrives */+.28*e2cl((sp-5.2)/2.5,0,1)+.25*e2cl(sv/12,0,1)*e2cl(-(ux*(b.vx-p.e.vx)+uy*(b.vy-p.e.vy))/(sv||1)-.1,0,1))*(m>.2||sp>1?1:.6),0,1)}
-  p.e.cd=.15+.12*x;if(x>.04)p.e.ft={t:E.t,x,ux,uy,T:.32+.30*x};if(x>.62&&p.side===0)tagP(p,'Heavy touch');p.e.lf=[ux,uy];
+  let x=0;if(!E.dead&&!(E.pass&&E.pass.throw)){let nd=9;for(const q of e2Team(1-p.side))if(!q.gone)nd=Math.min(nd,e2h(q.e.x-p.e.x,q.e.y-p.e.y));const Q=GP.touch;x=e2cl(e2cl((Q.dead-a.dri)/36,0,1)*(Q.base+Q.speed*e2cl((sv-7)/14,0,1)+(z0>.45?Q.air:0)+(nd<2.2?Q.near:0)/* flat out, or turning a hard ball back where it came from: harder. Ease off as it arrives */+Q.fast*e2cl((sp-5.2)/2.5,0,1)+Q.turn*e2cl(sv/12,0,1)*e2cl(-(ux*(b.vx-p.e.vx)+uy*(b.vy-p.e.vy))/(sv||1)-.1,0,1))*(m>.2||sp>1?1:.6),0,1)}
+  p.e.cd=.15+.12*x;if(x>.04)p.e.ft={t:E.t,x,ux,uy,T:GP.touch.time+GP.touch.timeAdd*x};if(x>.62&&p.side===0)tagP(p,'Heavy touch');p.e.lf=[ux,uy];
   if(m>.2){b.vx=ux*(sp*.9+.6);b.vy=uy*(sp*.9+.6)}else{b.vx=p.e.vx*.5;b.vy=p.e.vy*.5}b.vz=0;if(!E.cushion)b.z=Math.min(b.z,.3);if(z0<AIRH.thigh){p.kickTo={x:(p.e.x+ux*3)/68,y:(p.e.y+uy*3)/105,style:'short',hit:70};e2TrapOn(E,p,kind)}return}
  /* a directional first touch: into the run and towards goal, and away from the nearest opponent when he is close */
  const g=Math.atan2(34-p.e.x,e2gy(p.side)-p.e.y);let dx=Math.sin(g),dy=Math.cos(g);if(sp>1){dx=dx*.6+p.e.vx/sp;dy=dy*.6+p.e.vy/sp}
@@ -146,10 +146,10 @@ function e2Gain(E,p,gk){if(e2OffCall(E,p))return;if(M.cr)crGain(E,p,E.pass);if(p
  const dl=e2h(dx,dy)||1,ux=dx/dl,uy=dy/dl,k=heavy?1.8+(rx-.74)*8:(nq?.5:.8)+tech*.9+.4*rx;
  const ix=b.vx,iy=b.vy,turn=Math.sign(ix*uy-iy*ux)||1,bend=Math.abs(Math.atan2(ix*uy-iy*ux,ix*ux+iy*uy));
  b.vx=ux*(sp*.85+k);b.vy=uy*(sp*.85+k);b.vz=0;if(!E.cushion)b.z=Math.min(b.z,.3);p.e.dd=[ux,uy];p.e.tx=p.e.x+ux*6;p.e.ty=p.e.y+uy*6;
- {const x=heavy?.50+(rx-.74)*1.8:(1-tech)*.35*(.4+rx);if(x>.05)p.e.ft={t:E.t,x,ux,uy,T:.32+.30*x}}p.e.cd=heavy?.55:(.12+(1-a.dri/100)*.25)*(e2Press(p)>.75?.5:1);if(heavy&&p.side===0&&rx>.86)tagP(p,'Heavy touch');
+ {const x=heavy?.50+(rx-.74)*1.8:(1-tech)*.35*(.4+rx);if(x>.05)p.e.ft={t:E.t,x,ux,uy,T:GP.touch.time+GP.touch.timeAdd*x}}p.e.cd=heavy?.55:(.12+(1-a.dri/100)*.25)*(e2Press(p)>.75?.5:1);if(heavy&&p.side===0&&rx>.86)tagP(p,'Heavy touch');
  if(z0<AIRH.thigh){p.kickTo={x:(p.e.x+ux*3)/68,y:(p.e.y+uy*3)/105,style:'short',hit:70};const k=e2TrapKind(p,{vx:ix,vy:iy},ux,uy,sp,true,e2h(ix-p.e.vx,iy-p.e.vy));e2TrapOn(E,p,[k[0],turn])}}
 /* you pressed Shoot just as the cross arrived */
-const e2Timed=(E,p)=>{const C=e2Mine(p);return!!(C&&(C.buf&&C.buf.k==='b'&&E.t-C.buf.t<.55||/* still holding it down counts too */C.charge!=null&&performance.now()-C.charge<400))};
+const e2Timed=(E,p)=>{const C=e2Mine(p);return!!(C&&(C.buf&&C.buf.k==='b'&&E.t-C.buf.t<.55||/* still holding it down counts too */C.charge!=null&&inNow()-C.charge<400))};
 /* a cross into a crowd: who is in the right place, how high he gets, who was on his way to it and who has his body in front. The best placed man wins it */
 function e2Aerial(E,p0){const b=E.ball,L=M.pl.filter(p=>!p.gone&&p.slot&&!e2Locked(p)&&p!==E.lt&&e2MayHead(E,p)&&(b.z<AIRH.leap+.08||p.pose==='header')&&e2h(b.x-p.e.x,b.y-p.e.y)<.8);if(L.length<2)return p0;const v=e2h(b.vx,b.vy)||1;
  let best=p0,bv=-9;for(const p of L){const a=e2At(p),dx=b.x-p.e.x,dy=b.y-p.e.y,d=e2h(dx,dy),run=(p.e.vx*dx+p.e.vy*dy)/(d||1),/* between the ball and where it is going */front=-(dx*b.vx+dy*b.vy)/v;

@@ -3,7 +3,7 @@
 const e2Read=p=>{const a=e2At(p);return e2cl((a.ovr*.6+a.pas*.2+a.dri*.2-50)/40,.05,1)};
 const E2FB=/^[LR]W?B$/;
 /* metres to spare for a pass along the ground from x0,y0 to x,y: against a foot in the way and against the man who marks the spot. A defender needs a moment to react and is seldom already running the right way */
-function e2Clear(O,x0,y0,x,y){const ux=x-x0,uy=y-y0,L2=ux*ux+uy*uy||1,L=Math.sqrt(L2),T=L/(e2cl(9+L*.45,9.8,27)*Math.max(.62,.83-.005*L));let m=4;
+function e2Clear(O,x0,y0,x,y){const ux=x-x0,uy=y-y0,L2=ux*ux+uy*uy||1,L=Math.sqrt(L2),T=L/(e2PassV(L)*Math.max(.62,.83-.005*L));let m=4;
  for(const r of O){const X=r.e.x,Y=r.e.y,u=e2cl(((X-x0)*ux+(Y-y0)*uy)/L2,0,1),d=u*L<.5?9:e2h(X-x0-ux*u,Y-y0-uy*u)-Math.min(.75,.3+.25*u*L)-4.6*Math.max(0,u*T-.3),n=e2h(X-x,Y-y)*.75-1.2;if(d<m)m=d;if(n<m)m=n}return m}
 /* the man on the ball, or the man about to get it, always has somebody to give it to. Two at most run at a time, one overlaps, and three show for the ball */
 function e2Mates(E,c){const s=c.side,O=e2Team(1-s),T=e2Team(s).filter(p=>p!==c&&p.slot&&!e2Locked(p)&&!e2Lone(p));
@@ -15,7 +15,7 @@ function e2Mates(E,c){const s=c.side,O=e2Team(1-s),T=e2Team(s).filter(p=>p!==c&&
 function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s),ly=gy-dir*ln,A=E.rn||(E.rn=[[],[]]);
  const L=A[s]=A[s].filter(p=>{const m=p.e.mv,ok=m&&m.tid!=null&&!p.gone&&p!==c&&p.side===s&&E.t<m.until&&!e2Locked(p);if(!ok&&m)p.e.mv=null;return ok});
  E.rnT=E.rnT||[0,0];
- if(c.slot&&E.own===c&&L.length<2&&E.t>E.rnT[s]&&ln>13&&E.t-(c.e.got||0)>.12&&c.e.vy*dir>-1.5){
+ if(c.slot&&E.own===c&&L.length<GP.ai.runs&&E.t>E.rnT[s]&&ln>13&&E.t-(c.e.got||0)>.12&&c.e.vy*dir>-1.5){
   const D=O.filter(r=>r.slot&&Math.abs(Math.abs(r.e.y-gy)-ln)<9).map(r=>r.e.x).sort((a,b)=>a-b),G=[];
   if(D.length){if(D[0]>11)G.push([D[0]-5.5,D[0]-3]);for(let i=1;i<D.length;i++){const w=D[i]-D[i-1];if(w>6.5)G.push([(D[i]+D[i-1])/2,w])}const z=D[D.length-1];if(z<57)G.push([z+5.5,65-z])}
   let bp=null,bg=0,bs=0;
@@ -23,7 +23,7 @@ function e2Runs(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),ln=e2OffLine(E,s
    const rd=e2Read(p),pc=e2At(p).pac;
    for(const[gx,w]of G){const lat=Math.abs(gx-e.x);if(lat>13||L.some(r=>Math.abs(r.e.mv.x-gx)<9))continue;const y=ly+dir*7,m=e2Clear(O.filter(r=>r.slot&&(r.e.y-ly)*dir<3),c.e.x,c.e.y,gx,y);
     const sc=.25*e2cl(m,-2,3)+.09*Math.min(12,w)-.05*lat+(pc-70)/60+e2V(s,gx,y)*4+.3*(e2cl(e2Open(E,s,gx,ly+dir*5),.4,1.8)-1)+(q>1.5&&q<6?.2:0)-(1-rd)*.35*Math.random();if(sc>bs){bs=sc;bp=p;bg=gx}}}
-  if(bp){const rd=e2Read(bp);if(bs>.4&&Math.random()<(.11+.29*rd+(e2Break(E,s)?.13:0))*(1-.55*e2Press(c))){bp.e.mv={k:'behind',x:bg,t:E.t,until:E.t+2.8,tid:1,lag:(1-rd)*(.1+.45*Math.random())};L.push(bp);E.rnT[s]=E.t+.7+Math.random()*1.2}}}
+  if(bp){const rd=e2Read(bp);if(bs>.4&&Math.random()<(GP.ai.runEager+GP.ai.runRead*rd+(e2Break(E,s)?.13:0))*(1-.55*e2Press(c))){bp.e.mv={k:'behind',x:bg,t:E.t,until:E.t+2.8,tid:1,lag:(1-rd)*(.1+.45*Math.random())};L.push(bp);E.rnT[s]=E.t+.7+Math.random()*1.2}}}
  for(const p of L){const e=p.e,m=e.mv,q=(ly-e.y)*dir;if(e.role2==='chase')continue;e.role2='run';e.run=1;e.jog=0;
   /* the ball is on its way or about to be played to him: go */
   if(E.kick&&E.kick.to===p||E.pass&&E.pass.live&&E.pass.to===p){e.tx=m.x;e.ty=e2cl(e.y+dir*8,3,102);continue}
@@ -69,7 +69,7 @@ function e2Overlap(E,c,O,T){const s=c.side,dir=e2dir(s),gy=e2gy(s),W=c.e.x-34,sg
 const E2SUP=[['fwd',[0,.35,-.35,.7,-.7,1.05,-1.05],[11,14.5,18,22]],['near',[.55,-.55,1.05,-1.05,1.5,-1.5],[9.5,12.5,15.5]],['back',[1.65,-1.65,2.15,-2.15,2.7,-2.7],[10,13.5,17.5]]];
 function e2Support(E,c,O,T){const s=c.side,dir=e2dir(s),X=c.e.x,Y=c.e.y,A=E.sup||(E.sup=[{},{}]),S=A[s],style=M.tc[s].s,ln=e2OffLine(E,s),ly=e2gy(s)-dir*(ln+.9);
  const free=T.filter(p=>!p.e.role2&&!e2Outlet(E,p,style));
- if(S.c!==c||!(E.t<S.t)){const was=S.L||[],L=[];S.c=c;S.t=E.t+.35;
+ if(S.c!==c||!(E.t<S.t)){const was=S.L||[],L=[];S.c=c;S.t=E.t+GP.ai.support;
   for(const[k,AN,RR]of E2SUP){let b=null,bs=-99;
    for(const p of free){if(L.some(l=>l.p===p))continue;const e=p.e,def=e.role==='DEF',cb=def&&!E2FB.test(FORM[p.f][p.slot].p);if(k==='fwd'&&def||k==='near'&&cb||k==='back'&&e.role==='ATT')continue;if(e2h(e.x-X,e.y-Y)>(k==='fwd'?34:26))continue;
     const old=was.find(l=>l.p===p&&l.k===k),rd=e2Read(p);

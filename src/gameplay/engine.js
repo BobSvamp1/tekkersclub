@@ -2,7 +2,7 @@
 /* metres and seconds; side 0 attacks towards y=0, side 1 towards y=105 */
 /* how long your matches are, in minutes. Chosen in Settings, kept on this device. Against a friend it is always four */
 const MLEN={v:(()=>{try{const v=+localStorage.getItem('tekkers-len');return[4,6,10].includes(v)?v:4}catch(e){return 4}})()};
-const E2C={SPD:1.22,HOLD:7.3,/* six seconds of real time */LEN:420,PLAY:290,/* your matches: 2 x 2 minutes with stoppage time (290 / 1.22 = 238 s for 90'), more when you have chosen longer ones (MLEN) */GH:FRAME.height,GW:FRAME.half,BR:FRAME.ball,G:9.81,FR:1.3,DRAG:.016,CTL:.62};
+const E2C={get SPD(){return GP.flow.speed},get HOLD(){return GP.flow.keeperHold},/* six seconds of real time */LEN:420,get PLAY(){return GP.flow.half},/* your matches: 2 x 2 minutes with stoppage time (290 / 1.22 = 238 s for 90'), more when you have chosen longer ones (MLEN) */GH:FRAME.height,GW:FRAME.half,BR:FRAME.ball,get G(){return GP.ball.gravity},FR:1.3,get DRAG(){return GP.ball.drag}};
 const e2gy=s=>s?105:0,e2oy=s=>s?0:105,e2dir=s=>s?1:-1;
 const e2h=(x,y)=>Math.sqrt(x*x+y*y),e2cl=(v,a,b)=>v<a?a:v>b?b:v,e2rn=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return(u-2)*1.73};
 function e2Role(s,i){const r=slotPos(M.sq[s],i)||'CM';return r==='GK'?'GK':/B$|CB|WB/.test(r)?'DEF':/ST|CF|LW|RW/.test(r)?'ATT':'MID'}

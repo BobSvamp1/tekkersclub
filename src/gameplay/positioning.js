@@ -4,7 +4,7 @@ const e2Committed=p=>e2Locked(p)||p.pose==='stagger'||p.pose==='lunge'||p.pose==
 const e2Press=(o)=>{let d=99;for(const r of M.pl)if(!r.gone&&r.side!==o.side&&r.slot>0)d=Math.min(d,e2h(r.e.x-o.e.x,r.e.y-o.e.y));return e2cl(1-(d-1)/5,0,1)};
 /* how far off the ball the second and the third man stay, measured in real matches (tools/lab): tight in front of goal, and the further out the more grass there is between them. They cut off
    the way on and are there if the first one is beaten; three men round the ball is what a playground looks like. A sharp side stands a little closer */
-function e2Room(n,ul,lv){const c=n>1?e2cl(6.6+ul*.17,8,12.8):e2cl(4.3+ul*.12,5.2,9.4);return Math.min(c*(1.04-.12*Math.min(1,lv||0)),ul*(n>1?.62:.5))}
+function e2Room(n,ul,lv){const A=GP.ai,c=n>1?e2cl(A.room2+ul*A.room2Far,8,12.8):e2cl(A.room1+ul*A.room1Far,5.2,9.4);return Math.min(c*(1.04-.12*Math.min(1,lv||0)),ul*(n>1?.62:.5))}
 function e2Think(E,dt){if(M.km)return;if(targetsDue(E,dt))e2Targets(E);const o=E.own,me=e2Ctl(E,0),me2=M.ctl2?e2Ctl(E,1):null;
  /* somebody has asked for it: he looks up again at once */if(o&&M.ctl&&M.ctl.lock!=null&&M.ctl.call&&E.t<M.ctl.call.t&&o.side===0&&o!==me&&!o.e.skill)o.e.cd=Math.min(o.e.cd,.12);
  if(o&&o.e.skill){e2SkillRes(E,o);if(E.own!==o)return}
@@ -54,26 +54,25 @@ function e2Outlet(E,p,style){
   (style==='counter'&&e2Break(E,p.side)&&p.e.role==='ATT');
 }
 /* where a man can meet the ball. With a stick (ux,uy) he meets it where he is heading: pushed forward he lets it run on, pulled back he comes to it */
-function e2Meet(E,p,ux=0,uy=0){const e=p.e,A=E.pass&&E.pass.live&&E.pass.air&&E.t<E.pass.air.t+.2?E.pass.air:null;if(A)return{x:A.x,y:A.y,t:Math.max(0,A.t-E.t),c:null};const v=(5.2+e2At(p).pac/100*4.8)*E2SPD;let b=null,bu=-9,l=null;
+function e2Meet(E,p,ux=0,uy=0){const e=p.e,A=E.pass&&E.pass.live&&E.pass.air&&E.t<E.pass.air.t+.2?E.pass.air:null;if(A)return{x:A.x,y:A.y,t:Math.max(0,A.t-E.t),c:null};const v=e2Top(e2At(p));let b=null,bu=-9,l=null;
  for(let i=0;i<=24;i++){const t=i*.1,q=e2Pred(E,t);l=q;if(q.z>1.7||q.x<.5||q.x>67.5||q.y<.5||q.y>104.5)continue;const dx=q.x-e.x,dy=q.y-e.y,d=e2h(dx,dy);if(d>.6+v*Math.max(0,t-.1))continue;const c=d<.9?.6:(dx*ux+dy*uy)/d,u=c*.75-t;if(u>bu){bu=u;b={x:q.x,y:q.y,t,c}}}
  return b||{x:l.x,y:l.y,t:3,c:null}}
 /* the man in front of the one who runs at him does not charge. He closes the distance quickly while it is long, then gives ground at the same pace with his face to the ball, a little
    inside so that the way past him is the one to the side line. He goes in when the ball runs away from the other man's foot, when he has support behind him and has waited long enough, and the nearer his own
-   goal the less he gives away. Nobody can back off as fast as another man runs: when he is being outpaced he turns and runs with him (E2BACK) */
-const E2BACK=4.3;
+   goal the less he gives away. Nobody can back off as fast as another man runs: when he is being outpaced he turns and runs with him (GP.ai.back) */
 function e2Jockey(E,p,o,ux,uy,ul,D){const e=p.e,b=E.ball,dx=e.x-o.e.x,dy=e.y-o.e.y,d=e2h(dx,dy)||.01,al=dx*ux+dy*uy,v=e2h(o.e.vx,o.e.vy),fw=o.e.vx*ux+o.e.vy*uy,on=e.jy&&E.t-e.jy.t<.3?e.jy:null;
  /* in front of him, and he is coming */
  if(E.kick||o.e.skill||!o.slot||al<(on?.5:.72)*d||al<.55||fw<(on?.6:1.5)||d>12){e.jy=null;return}
  const J=on||(e.jy={t0:E.t,in:0});J.t=E.t;
  const near=e2cl((30-ul)/14,0,1),cov=D.some(q=>q!==p&&e2h(q.e.x-(e.x+ux*4),q.e.y-(e.y+uy*4))<6),touch=e2h(b.x-o.e.x,b.y-o.e.y)>.98||o.e.ft&&o.e.ft.x>.35;
- let gap=(2.35+.16*e2cl(v-3,0,4)-(cov?.35:0))*(1-near)+1.25*near;
+ let gap=(GP.ai.gap+.16*e2cl(v-3,0,4)-(cov?.35:0))*(1-near)+1.25*near;
  /* he has shown him where he may go for long enough: now he steps in, and if nothing comes of it he backs off again */
  const wait=(cov?1.0:1.7)-.6*near;if(!J.in&&d<gap+.9&&(touch||(J.w=(J.w||0)+.1)>wait)&&(!e2Hu(o)||E.t>=(E.tkT||0))){J.in=E.t+.55;J.w=0}
  if(J.in){if(E.t<J.in)return;J.in=0}
- if(fw>E2BACK+.9&&d<gap+.4)return e2JockeyRun(e,o,ux,uy,gap);
+ if(fw>GP.ai.back+.9&&d<gap+.4)return e2JockeyRun(e,o,ux,uy,gap);
  /* how fast he has to give ground: the nearer the other one comes, the more of his pace he takes over, so that they move at the same speed when the distance is right.
     Across: he stays in the way, a step to the inside */
- const back=e2cl(fw-1.35*(d-gap),-2.6,E2BACK),c=34-o.e.x,inn=Math.abs(c)>5?Math.sign(c)*.45*(1-near):0,sx=dx-al*ux-inn,sy=dy-al*uy,lx=o.e.vx-fw*ux-sx*2.2,ly=o.e.vy-fw*uy-sy*2.2,ll=e2h(lx,ly),m=ll>3.2?3.2/ll:1,
+ const back=e2cl(fw-1.35*(d-gap),-2.6,GP.ai.back),c=34-o.e.x,inn=Math.abs(c)>5?Math.sign(c)*.45*(1-near):0,sx=dx-al*ux-inn,sy=dy-al*uy,lx=o.e.vx-fw*ux-sx*2.2,ly=o.e.vy-fw*uy-sy*2.2,ll=e2h(lx,ly),m=ll>3.2?3.2/ll:1,
   wx=ux*back+lx*m,wy=uy*back+ly*m,w=e2h(wx,wy);
  if(w<.3){e.tx=e.x;e.ty=e.y}else{const D=.22+w*w/16.8;e.tx=e.x+wx/w*D;e.ty=e.y+wy/w*D}
  e.run=1;e.jog=0;e.fb=E.t+.18}
@@ -83,25 +82,25 @@ function e2JockeyRun(e,o,ux,uy,gap){e.fb=0;e.tx=o.e.x+ux*(gap+1)+o.e.vx*.7;e.ty=
    Nobody hunts the ball all over the pitch. A side has a height where it starts to press (its manager, the score and the clock decide it); below that it stands in its block, shuts the middle and lets
    the backs have it. From there it goes when there is something to go on: a pass backwards, a poor touch, a man shut in by the side line, or somebody who has stood on the ball for a long while.
    Then they go for a few seconds, and if they do not win it they drop off and get their breath back. Right after they have lost it they hunt it for a moment. x: how far the ball is from the goal of the side that has it */
-function e2EngageLine(E,ds){const t=M.tc?.[ds]||{},pr=t.pr||0,late=M.g[ds]<M.g[1-ds]?M.min>70?14:5:0;return e2cl(45-15*pr-(t.m==='att'?10:0)+(t.m==='def'?9:0)-late-3*Math.min(1,e2Hard(ds)),16,62)}
+function e2EngageLine(E,ds){const t=M.tc?.[ds]||{},pr=t.pr||0,late=M.g[ds]<M.g[1-ds]?M.min>70?14:5:0;return e2cl(GP.ai.pressLine-GP.ai.pressTactic*pr-(t.m==='att'?10:0)+(t.m==='def'?9:0)-late-3*Math.min(1,e2Hard(ds)),16,62)}
 function e2Engaged(E,ds){const K=E.eg&&E.eg[ds];return!!K&&(K.zone||E.t<K.until)}
 function e2Engage(E,o,near){const ds=1-o.side,t=M.tc?.[ds]||{},pr=t.pr||0,K=(E.eg||(E.eg=[]))[ds]||(E.eg[ds]={zone:0,until:-9,rest:-9,o:null,y:0}),x=Math.abs(o.e.y-e2oy(o.side)),dir=e2dir(o.side),ln=e2EngageLine(E,ds),e=o.e,b=E.ball;
  K.zone=x>ln-(K.zone?5:0)?1:0;
  /* a new man has it: which way did the ball go? */
  let back=0;if(K.o!==o){back=K.o&&K.o.side===o.side&&(e.y-K.y)*dir<-7;K.o=o;K.n=(K.n||0)+1}K.y=e.y;
- if(E.t<K.until){/* he is still standing there with it: they stay on him */if(E.t+.12>=K.until&&(E.t-(e.got??E.t)>4||near<2.6)){K.until=E.t+.5;return}if(E.t+.12>=K.until)K.rest=E.t+5.5-3.5*pr;return}
+ if(E.t<K.until){/* he is still standing there with it: they stay on him */if(E.t+.12>=K.until&&(E.t-(e.got??E.t)>4||near<2.6)){K.until=E.t+.5;return}if(E.t+.12>=K.until)K.rest=E.t+GP.ai.pressRest-3.5*pr;return}
  if(K.zone)return;
  const C=e2CtlOf(ds);if(C&&C.hunt>E.t){K.until=E.t+.3;return}
  if(E.t-(E.possT||0)<(t.m==='def'||pr<-.35?0:1.6+1.4*pr+(t.m==='att'?.5:0))&&x>22){K.until=E.t+.2;return}
  if(E.t<K.rest||near>19)return;
  const will=.42+.4*pr+(t.m==='att'?.2:t.m==='def'?-.25:0)+.12*Math.min(1,e2Hard(ds)),luck=(K.n*.618034+ds*.37)%1,held=E.t-(e.got??E.t);
  const why=e2h(b.x-e.x,b.y-e.y)>1.25||e.ft&&e.ft.x>.45?1:back&&luck<will?2:held<.4&&(e.x<8||e.x>60)&&x>20&&luck<will*.7?3:held>(near<9?3.6:5.5)-2*pr?4:/* they have had it for a good while: on the next pass somebody loses his patience */held<.4&&E.t-Math.max(E.possT||0,K.rest)>4&&luck<will?5:0;
- if(why){K.until=E.t+(why===4?2.4:3.6)+1.5*Math.max(0,pr);K.why=why}}
+ if(why){K.until=E.t+(why===4?2.4:GP.ai.pressTime)+1.5*Math.max(0,pr);K.why=why}}
 function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pass.s:E.lts;
  for(const p of M.pl){if(p.gone){p.e.tx=-10;p.e.ty=52.5;continue}if(p===o)continue;p.e.run=0;p.e.jog=1;p.e.role2=null}
  /* a free ball: each side sends whoever gets there first */
  if(!o){const pts=[];for(let i=0;i<=22;i++){const t=i*.11;pts.push([t,e2Pred(E,t)])}
-  for(const s of[0,1]){let best=null,bt=9,bp=null;for(const p of e2Team(s)){if(e2Locked(p)||e2Lone(p)||E.pass&&E.pass.live&&E.pass.off&&E.pass.to!==p&&E.pass.off.includes(p))continue;const a=e2At(p),gk=p.slot===0,v=(5.2+a.pac/100*4.8)*(gk?1:E2SPD);
+  for(const s of[0,1]){let best=null,bt=9,bp=null;for(const p of e2Team(s)){if(e2Locked(p)||e2Lone(p)||E.pass&&E.pass.live&&E.pass.off&&E.pass.to!==p&&E.pass.off.includes(p))continue;const a=e2At(p),gk=p.slot===0,v=(GP.move.base+a.pac/100*GP.move.pace)*(gk?1:GP.move.scale);
     for(const[t,q]of pts){if(q.z>(gk?2.5:1.9))continue;if(gk&&(Math.abs(q.y-e2oy(s))>16.5||Math.abs(q.x-34)>20))continue;if(e2h(q.x-p.e.x,q.y-p.e.y)<=.7+v*Math.max(0,t-.12)){const tt=t*(E.pass&&E.pass.to===p?.6:1);if(tt<bt){bt=tt;best=p;bp=q}break}}}
    /* a pass meant for you, with your thumb on the stick: it is yours, the others stay away unless you have no chance of it */
    {const q=E.pass&&E.pass.live&&E.pass.s===s?E.pass.to:null;if(q&&!q.gone&&e2Lone(q)&&!e2Locked(q)){const w=e2Meet(E,q),C=e2CtlOf(s);if((e2h(C.jx,C.jy)>.15||e2h(w.x-q.e.x,w.y-q.e.y)<3.5)&&w.t<(best&&best.slot?bt:9)+1.1)continue}}
@@ -126,7 +125,7 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
  /* pressing the man on the ball: the closest goes, the next covers */
  if(o){const D=e2Team(1-o.side).filter(p=>p.slot>0&&!e2Locked(p)&&!e2Lone(p)).sort((p,q)=>e2h(p.e.x-o.e.x,p.e.y-o.e.y)-e2h(q.e.x-o.e.x,q.e.y-o.e.y)),gy=e2oy(1-o.side);
   const ux=34-o.e.x,uy=gy-o.e.y,ul=e2h(ux,uy)||1;
-  const hu=e2Hu(o),/* the side a person plays for: his team-mates get the same room */hs=!!e2CtlOf(o.side),lead=hu?.45+.12*e2Hard(1):.25;
+  const hu=e2Hu(o),/* the side a person plays for: his team-mates get the same room */hs=!!e2CtlOf(o.side),lead=hu?GP.ai.shoulder+.12*e2Hard(1):.25;
   /* the men who cover stand between him and the goal; those he has already run past do not count */
   const og=e2h(34-o.e.x,gy-o.e.y),side1=p=>e2h(34-p.e.x,gy-p.e.y)<og-.5,past=hu&&D[0]&&!side1(D[0]);
   const lv=e2Hard(1-o.side);/* weak sides see it late and send one man, good ones two */if(hu&&ul<28+20*Math.min(1,lv/.5)){const c=e2Room(1,ul,lv),X=o.e.x+ux/ul*c,Y=o.e.y+uy/ul*c,G=D.slice(1).filter(side1).sort((p,q)=>e2h(p.e.x-X,p.e.y-Y)-e2h(q.e.x-X,q.e.y-Y)).slice(0,lv<.2?1:2);if(G.length)D.splice(1,D.length-1,...G,...D.slice(1).filter(p=>!G.includes(p)))}
@@ -148,7 +147,7 @@ function e2Targets(E){const b=E.ball,o=E.own,A=o?o.side:E.pass&&E.pass.live?E.pa
   if(hu&&D[2]&&D[2].e.role2!=='press2'&&ul<30+14*Math.min(1,lv+.6*e2Threat(E,o))){const p=D[2],c=Math.min(ul*.62,past?9:e2Room(2,ul,lv));const ld=past?0:1;p.e.tx=o.e.x+ux/ul*c+o.e.vx*ld;p.e.ty=o.e.y+uy/ul*c+o.e.vy*ld;p.e.run=1;p.e.jog=0;p.e.role2='cover'}
   /* near goal: one goes, one covers, one stands in the way of the shot. The rest leave him to them and pick up a man each */
   if(ul<(hu?34:32)){const G=1-o.side,near=q=>e2h(q.e.x-34,q.e.y-gy),men=e2Team(o.side).filter(p=>p!==o&&p.slot&&near(p)<27).sort((a,b)=>near(a)-near(b)),free=D.slice(1).filter(p=>!p.e.role2);
-   for(const m of men){let d=null,bd=15;for(const p of free){const v=e2h(p.e.x-m.e.x,p.e.y-m.e.y);if(v<bd){bd=v;d=p}}if(!d)continue;free.splice(free.indexOf(d),1);const mx=34-m.e.x,my=gy-m.e.y,ml=e2h(mx,my)||1;d.e.tx=m.e.x+mx/ml*1.5;d.e.ty=m.e.y+my/ml*1.5;d.e.run=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y)>1.5?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'}
+   for(const m of men){let d=null,bd=15;for(const p of free){const v=e2h(p.e.x-m.e.x,p.e.y-m.e.y);if(v<bd){bd=v;d=p}}if(!d)continue;free.splice(free.indexOf(d),1);const mx=34-m.e.x,my=gy-m.e.y,ml=e2h(mx,my)||1;d.e.tx=m.e.x+mx/ml*GP.ai.mark;d.e.ty=m.e.y+my/ml*GP.ai.mark;d.e.run=e2h(d.e.tx-d.e.x,d.e.ty-d.e.y)>1.5?1:0;d.e.jog=1-d.e.run;d.e.role2='mark'}
    for(const p of free){const dx=p.e.tx-o.e.x,dy=p.e.ty-o.e.y,l=e2h(dx,dy);const off=hs?e2Room(2,ul,lv)-.5:6;if(l<off){const vx=l>.3?dx/l:p.slot%2?1:-1,vy=l>.3?dy/l:0;p.e.tx=e2cl(o.e.x+vx*off,3,65);p.e.ty=e2cl(o.e.y+vy*off,1,104)}}}
   // Press as a tactical choice. A higher squad rating should not also
   // switch on an extra defensive line or assign extra markers.
@@ -193,20 +192,20 @@ function e2OffCall(E,p){const q=E.pass;if(E.dead||!q||!q.live||q.s!==p.side||!q.
 function e2Line(E,s){/* deepest outfield defender of side s, as distance from his own goal */let d=105;for(const p of e2Team(s)){if(p.slot===0)continue;d=Math.min(d,Math.abs(p.e.y-e2oy(s)))}return d}
 function e2Shape(E,p,att){const e=p.e,b=E.ball,s=p.side,dir=e2dir(s),oy=e2oy(s),gy=e2gy(s),sl=FORM[p.f][p.slot],tac=(M.tc&&M.tc[s])||{m:'bal'},mb=(tac.m==='att'?5:tac.m==='def'?-6:0)+(tac.at||0)*1.5+(tac.ln||0)*(att?2.5:tac.ln<0?3.6:6);
  if(p.slot===0){const dg=e2h(b.x-34,b.y-oy),o=E.own;
-  if(o&&o.side!==s&&dg<22&&dg>3&&!E.dead){const cov=e2Team(s).some(q=>q.slot>0&&!q.gone&&Math.abs(q.e.y-oy)<Math.abs(o.e.y-oy)-1&&Math.abs(q.e.x-o.e.x)<5);
-   if(!cov){const rd=Math.min(dg-2.2,dg*.55+1.5),ux=(o.e.x-34)/dg,uy=(o.e.y-oy)/dg;e.tx=34+ux*rd;e.ty=oy+uy*rd;e.run=1;e.jog=0;p.e.rush=E.t;return}}
+  if(o&&o.side!==s&&dg<GP.keeper.rushFrom&&dg>3&&!E.dead){const cov=e2Team(s).some(q=>q.slot>0&&!q.gone&&Math.abs(q.e.y-oy)<Math.abs(o.e.y-oy)-1&&Math.abs(q.e.x-o.e.x)<5);
+   if(!cov){const rd=Math.min(dg-2.2,dg*GP.keeper.rush+GP.keeper.rushAdd),ux=(o.e.x-34)/dg,uy=(o.e.y-oy)/dg;e.tx=34+ux*rd;e.ty=oy+uy*rd;e.run=1;e.jog=0;p.e.rush=E.t;return}}
   /* set position: when they are attacking his goal he sits on his heels, weight forward, hands ready */
   if(o&&o.side!==s&&dg<28&&!E.dead&&(!p.pose||p.pose==='ready'))setPose(p,'ready',260);
   /* they are within range: he comes off his line and stands between the ball and the middle of the goal, so there is less of it to aim at */
-  if(o&&o.side!==s&&dg<30&&!E.dead){const dep=e2cl(3.5-Math.abs(dg-17)*.07,1.4,3.5),ux=(b.x-34)/Math.max(dg,1),uy=Math.abs(b.y-oy)/Math.max(dg,1);e.tx=34+e2cl(ux*dep*1.1,-2.9,2.9);e.ty=oy+dir*Math.max(.9,uy*dep);e.jog=1;e.run=0;return}
+  if(o&&o.side!==s&&dg<30&&!E.dead){const dep=e2cl(GP.keeper.out-Math.abs(dg-17)*GP.keeper.outFall,1.4,GP.keeper.out),ux=(b.x-34)/Math.max(dg,1),uy=Math.abs(b.y-oy)/Math.max(dg,1);e.tx=34+e2cl(ux*dep*1.1,-2.9,2.9);e.ty=oy+dir*Math.max(.9,uy*dep);e.jog=1;e.run=0;return}
   const dep=e2cl(dg*.09,1,att?10:5),k=dep/Math.max(dg,1);e.tx=34+(b.x-34)*Math.min(.5,k*1.2);e.ty=oy+dir*dep;e.jog=1;e.run=0;return}
  /* the block has weight: it does not turn round for every pass or every ball that is lost and won again. Back it goes quickly, forward it grows */
  const K=E.blk||(E.blk=[]),B=K[s]&&E.t-K[s].t<1&&E.t>=K[s].t?K[s]:K[s]={t:E.t,bo:Math.abs(b.y-oy),x:b.x,a:att?1:0};if(E.t>B.t||E.dead){const h=E.t-B.t,q=Math.abs(b.y-oy);B.bo=E.dead?q:B.bo+(q-B.bo)*(1-Math.exp(-h/(q<B.bo?.3:.8)));B.x=E.dead?b.x:B.x+(b.x-B.x)*(1-Math.exp(-h/.36));B.a=E.dead?att?1:0:e2cl(B.a+(att?h/1.5:-h/.7),0,1);B.t=E.t;
   /* the line reads the man on the ball. Nobody on him and his head up: the ball over the top is on, so they drop off. A man on him, his back to them, or the ball going backwards: they step up and squeeze */
   let ln=0;const o=E.own,P0=E.pass;if(!E.dead&&!att){if(o&&o.side!==s&&o.slot){const pr=e2Press(o),v=e2h(o.e.vx,o.e.vy),f=(v>1?o.e.vy/v:o.e.dd?o.e.dd[1]:0)*-dir;ln=pr<.3&&f>.2?-3.6:pr>.6||f<-.35?3.2:0}else if(P0&&P0.live&&P0.s!==s&&(P0.mode==='g'||P0.air))ln=(E.ball.vy*-dir)<-3?3.4:0;if(B.bo<30)ln=Math.min(0,ln)*.4}
   B.ln=(B.ln||0)+(ln-(B.ln||0))*(1-Math.exp(-h/.55))}
- const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,L=e2cl(B.bo*mx(.55,.5)+mx(14,-2)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(35,27),fromOwn=L+depth;
- let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(1.14,.78)+(B.x-34)*mx(.2,.4);
+ const a=B.a*B.a*(3-2*B.a),mx=(x,y)=>y+(x-y)*a,G=GP.ai,L=e2cl(B.bo*mx(G.followDef,G.follow)+mx(G.lineDef,G.lineAtt)+mb+(att?0:B.ln||0),11,mx(52,38)),depth=e2cl((75-sl.y)/58,0,1.05)*mx(G.depth,G.depthDef),fromOwn=L+depth;
+ let ty=oy+dir*fromOwn,xs=p.side?100-sl.x:sl.x,tx=34+(xs/100*68-34)*mx(G.width,G.widthDef)+(B.x-34)*mx(G.shift,G.shiftDef);
  /* Use the actual slot so a wide midfielder can provide width in a 3-5-2. */
  const lane=xs/100*68-34,wide=/^[LR][WM]$/.test(sl.p);
  if(!att&&tac.m==='def')tx=34+(tx-34)*.86;

@@ -14,7 +14,7 @@ function e2Lines(E){const b=E.ball,py=E.py==null?b.y:E.py,px=E.px??b.x,pz=E.pz??
    if(hit.part){
     b.x=hit.x;b.z=hit.z;
     const bar=hit.part!=='post';
-    /* round iron: it comes back the way it hit it, fuller on the middle, off to the side at the edge */const sg=Math.sign(b.x-34)||1,f=bar?0:e2cl((Math.abs(b.x-34)-edge)/reach,-1,1)*sg,v0=e2h(b.vx,b.vy),g=bar?e2cl((b.z-top)/reach,-1,1):0;if(bar){b.vy*=-.60*(1-.35*Math.abs(g));b.vz=g*v0*.45-Math.abs(b.vz)*.25;b.z=Math.max(.1,top+g*reach)}else{const c=Math.sqrt(Math.max(0,1-f*f)),vy=b.vy;b.vy=-vy*.62*(1-2*(1-c)*.6);b.vx=b.vx*.6+f*Math.abs(vy)*.62}b.y=gy===0?.3:104.7;E.px=b.x;E.py=b.y;E.pz=b.z;SFX.post();if(E.lts===0)vib(24);M.shkT=performance.now()+260;M.shkA=3;feed(M,pick(['Off the post!','Rattles the woodwork!','Off the bar!']),'fl');if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');return}
+    /* round iron: it comes back the way it hit it, fuller on the middle, off to the side at the edge */const sg=Math.sign(b.x-34)||1,f=bar?0:e2cl((Math.abs(b.x-34)-edge)/reach,-1,1)*sg,v0=e2h(b.vx,b.vy),g=bar?e2cl((b.z-top)/reach,-1,1):0;if(bar){b.vy*=-GP.ball.bar*(1-.35*Math.abs(g));b.vz=g*v0*.45-Math.abs(b.vz)*.25;b.z=Math.max(.1,top+g*reach)}else{const c=Math.sqrt(Math.max(0,1-f*f)),vy=b.vy;b.vy=-vy*GP.ball.post*(1-2*(1-c)*.6);b.vx=b.vx*.6+f*Math.abs(vy)*.62}b.y=gy===0?.3:104.7;E.px=b.x;E.py=b.y;E.pz=b.z;SFX.post();if(E.lts===0)vib(24);M.shkT=performance.now()+260;M.shkA=3;feed(M,pick(['Off the post!','Rattles the woodwork!','Off the bar!']),'fl');if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');return}
    if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');
    const att=s;if(E.lts===att)e2Out('gk',1-att,b.x<34?28:40,gy===0?5.5:99.5);else{M.co[att]++;feed(M,`Corner to ${esc(M.sq[att].ab)}.`,'fl');e2Out('corner',att,b.x<34?.6:67.4,gy===0?.6:104.4)}return}
  if(b.x<-.12||b.x>68.12){if(E.shot&&!E.shot.done)e2ShotEnd(E,'miss');const s=1-E.lts;e2Out('throw',s,b.x<0?.1:67.9,e2cl(b.y,1,104))}}
@@ -29,7 +29,7 @@ function e2Goal(E,s,x){let cr=null;const sh=E.shot,own=!sh||sh.s!==s;E.gnet={s,p
 /* ---------- the ball is dead, but the moment is not over ----------
    k: what comes next. For a second or two the ball goes on by itself, into the boards, the net or the crowd, the players slow down and react, and you can walk where you like.
    A pass pressed when the ball is yours and nothing has happened: get on with it */
-const /* in match seconds: about 1.4 to one on the clock on the wall */OUTT={throw:1.7,gk:2.4,corner:2.2,fk:1.8,pen:2.4},inNet=(x,m=0)=>Math.abs(x-34)<E2C.GW+m;
+const /* in match seconds: about 1.4 to one on the clock on the wall */OUTT={get throw(){return GP.flow.throwIn},get gk(){return GP.flow.goalKick},get corner(){return GP.flow.corner},get fk(){return GP.flow.freeKick},get pen(){return GP.flow.penalty}},inNet=(x,m=0)=>Math.abs(x-34)<E2C.GW+m;
 function e2Out(k,s,x,y){const E=M.e2;if(E.so)return e2Restart(k,s,x,y);const sh=E.shot,near=sh&&E.t-sh.t<2.2&&(k==='gk'||k==='corner');e2CtlClr(M.ctl);e2CtlClr(M.ctl2);E.pass=null;E.kick=null;E.own=null;E.bp=null;E.pend=null;E.control=s;E.lts=s;E.cor=null;
  E.dead={k:'out',nk:k,s,x,y,t:0,free:1,taker:null,near:near?1:0,by:near?M.pl.find(p=>p.side===sh.s&&p.slot===sh.sh):null,T:!M.ctl&&(M.speed>=4||M.script)?.2:OUTT[k]+(near?1.1:0)};if(k==='pen'&&M.keep)mkSave()}
 function e2OutBall(b,px,py){const LX=[-4.1,72.1],LY=[-4.4,109.4];

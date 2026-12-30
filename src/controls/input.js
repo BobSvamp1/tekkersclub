@@ -37,14 +37,16 @@ const IN={dev:window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').
 const shUp=()=>!!document.querySelector('#ov .sh:not(.bye)');
 const inPlay=()=>!!(M&&M.ctl&&!M.paused&&!M.over&&M.el&&!M.el.querySelector('.htp')&&!(M.on&&shUp()));
 /* a button goes down; shooting is held for power and goes on release */
+/* the clock behind everything that is held or pressed twice. On the training pitch it can be the clock of the match itself, so that slow motion and a repeated sequence give the same answer */
+const inNow=()=>M&&M.lab&&M.lab.clk!=null?M.lab.clk:performance.now();
 /* you win the ball and the button under your thumb changes from Tackle to Shoot (or Pass): the tap that was already on its way is not a shot. A new press, a moment later, is */
-function ctlStale(C,k){const n=performance.now(),d=C.mode==='def',E=M.e2,o=E&&E.own,st=!d&&C.dk===k&&n-C.dkT<600&&o&&o===C.me&&!E.dead&&E.t-(o.e.got||0)<.35;if(d){C.dk=k;C.dkT=n}return!!st}
-function inDown(c,f){const C=M&&M.ctl;if(M&&M.lab)M.lab.in0=performance.now();if(!C||!f&&ctlStale(C,c))return;if(c==='b'&&C.mode==='att'){C.charge=performance.now();const bar=M.el.querySelector('.pad [data-c=b] i');const tick=()=>{if(!bar)return;if(!M||!M.ctl||M.ctl.charge==null){bar.style.transform='scaleY(0)';bar.parentNode.classList.remove('ch');return}bar.parentNode.classList.add('ch');bar.style.transform=`scaleY(${Math.min(1,(performance.now()-M.ctl.charge)/900)})`;requestAnimationFrame(tick)};tick();return}
+function ctlStale(C,k){const n=inNow(),d=C.mode==='def',E=M.e2,o=E&&E.own,st=!d&&C.dk===k&&n-C.dkT<600&&o&&o===C.me&&!E.dead&&E.t-(o.e.got||0)<.35;if(d){C.dk=k;C.dkT=n}return!!st}
+function inDown(c,f){const C=M&&M.ctl;if(M&&M.lab)M.lab.in0=performance.now();if(!C||!f&&ctlStale(C,c))return;if(c==='b'&&C.mode==='att'){C.charge=inNow();const bar=M.el.querySelector('.pad [data-c=b] i');const tick=()=>{if(!bar)return;if(!M||!M.ctl||M.ctl.charge==null){bar.style.transform='scaleY(0)';bar.parentNode.classList.remove('ch');return}bar.parentNode.classList.add('ch');bar.style.transform=`scaleY(${Math.min(1,(inNow()-M.ctl.charge)/(GP.shot.chargeTime*1000))})`;requestAnimationFrame(tick)};tick();return}
  /* Skill: a tap goes off on release, a second tap turns it into a spin, holding is a turn (fired from e2Ctl) */
- if(c==='c'&&C.mode==='att'){const n=performance.now();if(C.skUp&&n-C.skUp<300){C.skUp=0;C.skD=null;C.press='c2'}else C.skD=n;return}
+ if(c==='c'&&C.mode==='att'){const n=inNow();if(C.skUp&&n-C.skUp<300){C.skUp=0;C.skD=null;C.press='c2'}else C.skD=n;return}
  C.press=c==='c'?'s':c}/* 's': pressed as Slide, never turns into a trick if you win the ball in between */
 const SK_HOLD=180;
-function inUp(c){const C=M&&M.ctl;if(c==='c'&&C&&C.skD!=null){const n=performance.now(),long=n-C.skD>SK_HOLD;C.skD=null;C.skUp=long?0:n;C.press=long?'c3':'c';return}if(c!=='b'||!C||C.charge==null)return;C.pw=Math.max(.3,Math.min(1,(performance.now()-C.charge)/900));C.charge=null;C.press='b'}
+function inUp(c){const C=M&&M.ctl;if(c==='c'&&C&&C.skD!=null){const n=inNow(),long=n-C.skD>SK_HOLD;C.skD=null;C.skUp=long?0:n;C.press=long?'c3':'c';return}if(c!=='b'||!C||C.charge==null)return;C.pw=Math.max(.3,Math.min(1,(inNow()-C.charge)/(GP.shot.chargeTime*1000)));C.charge=null;C.press='b'}
 /* ---- two ways to hold it. Simple: three buttons, and he sprints by himself. Classic: the layout of the big football games, where pass, shot, cross and
    through ball each have a button, sprint is held, and in defence there is contain, tackle, slide and the keeper coming out. Kept on this device */
 const CTL=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('tekkers-ctl')||'{}')||{}}catch(e){}return{v:v.v==='fc'?'fc':'std',spr:v.spr==='auto'?'auto':'hold'}})(),fcOn=()=>CTL.v==='fc';

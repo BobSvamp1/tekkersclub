@@ -3,22 +3,22 @@
 // touch in open grass. A nearby opponent shortens the touch and shifts it away.
 function e2Control(o,dri,sp,fx,fy){
  const e=o.e,tech=e2cl((dri-45)/50,0,1);
- let near=3.4,side=0;
+ const D=GP.dribble;let near=D.pressNear,side=0;
  for(const q of M.pl){
   if(q.gone||q.side===o.side)continue;
   const x=q.e.x-e.x,y=q.e.y-e.y,d=x*x+y*y;
   if(d<near*near){near=Math.sqrt(d);side=(x*fy-y*fx)/Math.max(.1,near)}
  }
- const pressure=e2cl((3.4-near)/2.3,0,1),space=1-pressure;
+ const pressure=e2cl((D.pressNear-near)/2.3,0,1),space=1-pressure;
  const sprint=e2cl((sp-3)/4,0,1)*space;
  const lead=.4+.22*(1-tech)+.44*sprint-.09*pressure;
  const interval=.27+.13*sprint+.085*(1-tech)-.095*pressure;
- return {lead,interval,tech,pressure,away:-side*pressure*(.13+.10*tech)};
+ return {lead,interval,tech,pressure,away:-side*pressure*(D.away+D.awayTech*tech)};
 }
 // Signed weight selects the boot. Record it with the player, never infer a
 // new contact from render time during slow motion.
 /* he wants to go somewhere else than he is going, at speed: one big, clear touch into the new direction */
-function e2Effort(E,o,sp,fx,fy){const e=o.e,d=e.dd;if(e.eff&&(E.t<e.eff.t||E.t-e.eff.t>.72||E.t-e.eff.t>.42&&(!d||e.vx*d[0]+e.vy*d[1]>.8)))e.eff=null;if(!e.eff&&d&&sp>2.4&&d[0]*fx+d[1]*fy<.72&&!(E.t-(e.effT??-9)<.75)){const l=d[0]*fy-d[1]*fx;/* towards his left: the right boot brings it across */{const h0=Math.atan2(fx,fy),h1=Math.atan2(d[0],d[1]);let a=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0));/* right round: past the boot it lies at, never between his legs */if(Math.abs(a)>2.6)a=Math.abs(a)*(e.oc&&e.oc.q?-Math.sign(e.oc.q):l>0?1:-1);e.eff={t:E.t,s:l>0?1:-1,h0,a,w:Math.sign(a)||1}}e.effT=E.t}return e.eff}
+function e2Effort(E,o,sp,fx,fy){const e=o.e,d=e.dd;if(e.eff&&(E.t<e.eff.t||E.t-e.eff.t>.72||E.t-e.eff.t>.42&&(!d||e.vx*d[0]+e.vy*d[1]>.8)))e.eff=null;if(!e.eff&&d&&sp>2.4&&d[0]*fx+d[1]*fy<GP.dribble.cut&&!(E.t-(e.effT??-9)<GP.dribble.cutPause)){const l=d[0]*fy-d[1]*fx;/* towards his left: the right boot brings it across */{const h0=Math.atan2(fx,fy),h1=Math.atan2(d[0],d[1]);let a=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0));/* right round: past the boot it lies at, never between his legs */if(Math.abs(a)>2.6)a=Math.abs(a)*(e.oc&&e.oc.q?-Math.sign(e.oc.q):l>0?1:-1);e.eff={t:E.t,s:l>0?1:-1,h0,a,w:Math.sign(a)||1}}e.effT=E.t}return e.eff}
 const E2_TAP=.36;/* how far into its swing the boot meets the ball */
 function e2Carry(E,o,dt,sp,fx,fy,control){
  const b=E.ball,e=o.e,{lead,interval,tech,pressure,away}=control;
@@ -73,10 +73,10 @@ function e2SkillBall(E,o,dt){
 // Ground contact is resolved once per simulation tick, independent of rendering.
 function e2StrikeStep(E,dt){advanceStrike(E,dt,e2Locked,e2Near,e2Launch)}
 function e2RollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,dt){
- rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,E2GR[M.wx]||E2GR.dry,dt)
+ rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,E2GR[M.wx]||E2GR.dry,dt,GP)
 }
 function e2Dribble(E,dt){
- const o=E.own,e=o.e,b=E.ball,sp=e2h(e.vx,e.vy);
+ const o=E.own,e=o.e,b=E.ball,sp=e2h(e.vx,e.vy),D=GP.dribble;
  if(E.dead&&E.dead.gkh)return;
  // The ball falls in world space. Keep the receiver underneath, without
  // allowing a ground touch, a skill or a kick while it is still high.
@@ -85,10 +85,10 @@ function e2Dribble(E,dt){
   b.vx=e.vx+(e.x-b.x)*2;b.vy=e.vy+(e.y-b.y)*2;
   return
  }
- /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*.46,e.y+lf[1]*.46,11,4,dt);b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
+ /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*D.shield,e.y+lf[1]*D.shield,11,4,dt);b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
  const fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
  const x=e.x+fx*.42,y=e.y+fy*.42;
- if(e2h(b.x-x,b.y-y)>3.4||b.z>1.2){E.own=null;return}
+ if(e2h(b.x-x,b.y-y)>D.tapOut||b.z>1.2){E.own=null;return}
  if(E.kick&&E.kick.by===o&&/^(corner|fk|pen|gk)$/.test(E.rsK||'')){/* it lies still by the flag until he strikes it, or it would roll out */b.vx=b.vy=0;return}
  if(E.kick&&E.kick.by===o){/* the ball is a stride away: he gets to it first, with the leg drawn back */const k=E.kick;if(!E.dead&&o.slot&&!k.throw&&!e2Near(E,o,1.05)&&(k.wt=(k.wt||0)+dt)<.4){k.t=Math.max(k.t,.07);if(o.pose==='kick'&&o.kickTo)o.pt=Math.min(o.pt,Math.max(0,(o.kickTo.hit||105)-k.t*1000));e.tx=b.x;e.ty=b.y;e.run=1;e.jog=0;return}
   if(!e2Near(E,o,1.05))return;
@@ -97,11 +97,11 @@ function e2Dribble(E,dt){
  const control=e2Control(o,e2At(o).dri,sp,fx,fy);
  const mine=e2Hu(o);if(mine||o.slot&&sp>=1.4){/* everybody leads the ball the same way, steered or not. The beat of the touch: the boot swinging through is far enough forward when a third of its step is done (E2_TAP). There the ball is nearest, and from there it runs on: quicker than he is, slowed by the grass, until he has caught up with it again.
      In space and at speed he touches it every other step, always with the same boot; in tight places at every step */const bt=o.ph/Math.PI-E2_TAP,bn=Math.floor(bt),gait=e2cl((sp-1.6)/5,0,1);let oc=e.oc,hit=0;if(oc&&!(E.t-oc.at<.06)){/* he stood still, or lost it and won it back: nothing left of the old touch */oc=e.oc=null}
-  if(!oc||bn-oc.b>=oc.n||bn<oc.b){hit=1;const n=sp>4.6&&control.pressure<.35&&!e.eff&&!e.ft&&!(e.dd&&e.dd[0]*fx+e.dd[1]*fy<.97)?2:1;oc=e.oc={u:oc?oc.u:null,tk:oc?oc.tk:null,f:oc?oc.f:1,sf:oc?oc.sf:1,k:oc?oc.k:0,b:bn,n,A:(.09+(n>1?.26:.17)*gait)*(1.2-.6*control.tech)*(1-.55*control.pressure),s:bn&1?-1:1,looseAt:oc?.looseAt,last:-1};e.tapAt=E.t;e.boot=oc.s;
+  if(!oc||bn-oc.b>=oc.n||bn<oc.b){hit=1;const n=sp>D.twoSpeed&&control.pressure<.35&&!e.eff&&!e.ft&&!(e.dd&&e.dd[0]*fx+e.dd[1]*fy<.97)?2:1;oc=e.oc={u:oc?oc.u:null,tk:oc?oc.tk:null,f:oc?oc.f:1,sf:oc?oc.sf:1,k:oc?oc.k:0,b:bn,n,A:(D.touch+(n>1?D.touchTwo:D.touchStep)*gait)*(D.touchPoor-D.touchTech*control.tech)*(1-D.touchPress*control.pressure),s:bn&1?-1:1,looseAt:oc?.looseAt,last:-1};e.tapAt=E.t;e.boot=oc.s;
    // Miscontrol follows physical load rather than a lottery at each step.
    const load=.34*gait+.36*control.pressure+.32*Math.abs(o.cut||0)+.22*Math.max(0,o.drive||0)-.36*control.tech;
-   if(gait>.25&&load>.54){oc.n=1;oc.A=.32+.38*e2cl((load-.54)/.45,0,1)}}
-  let ld=.46+.15*gait,gx=fx,gy=fy,big=0;
+   if(gait>.25&&load>D.heavy){oc.n=1;oc.A=D.heavyMin+D.heavyAdd*e2cl((load-D.heavy)/.45,0,1)}}
+  let ld=D.front+D.frontRun*gait,gx=fx,gy=fy,big=0;
   /* Between two touches the ball rolls straight on, where the last one sent it; it does not follow him round like something on a string (oc.u: that line).
      In a curve he touches it at every step, and each touch sends it to where he will be at the next one */
   {const hd=Math.atan2(fx,fy),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),st=e.dd?wr(Math.atan2(e.dd[0],e.dd[1])-hd):0;
@@ -118,7 +118,7 @@ function e2Dribble(E,dt){
   if(!E.own)return;
   if(sp>1.4&&hit){if(!o.tap)o.tap=oc.s;if(mine&&o.side===0&&sp>2.2&&!(M.speed>1))SFX.touch()}if(Math.abs(big)>.1){o.tap=Math.sign(big)*(1.05+Math.abs(big)*.95);o.surf=e.eff?e.eff.sf||1:1}}
  else if(sp<1.4){
-  e2Lead(b,e,x+fy*control.away,y-fx*control.away,8+5*control.tech,3.2,dt);
+  e2Lead(b,e,x+fy*control.away,y-fx*control.away,D.still+D.stillTech*control.tech,3.2,dt);
   b.vz=0;b.z=0;
   if(Math.abs(control.away)>.05)o.tap=Math.sign(control.away)*.65;
  }else e2Carry(E,o,dt,sp,fx,fy,control);

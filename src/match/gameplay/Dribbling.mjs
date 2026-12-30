@@ -1,21 +1,22 @@
 import { matchLength, matchClamp } from '../core/Math.mjs';
 import { strideLength } from '../animation/Locomotion.mjs';
+import { gameplayDefaults } from '../core/Tuning.mjs';
 // Plan a rolling touch towards the next stride. Only e2Ball integrates position.
 // A sharp cut or trap can keep the foot on the ball for several ticks.
-export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt){
- const b=E.ball,e=o.e,d=matchLength(b.x-e.x,b.y-e.y);
+export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt,T=gameplayDefaults()){
+ const b=E.ball,e=o.e,D=T.dribble,d=matchLength(b.x-e.x,b.y-e.y);
  oc.at=E.t;
- if(d>1.18){
+ if(d>D.reach){
   // A parallel run beside an unreachable ball is not possession.
   oc.looseAt??=E.t;
-  if(E.t-oc.looseAt>.22||d>1.65||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
+  if(E.t-oc.looseAt>D.letGoTime||d>D.letGo||matchLength(b.vx-e.vx,b.vy-e.vy)>6){E.own=null;e.oc=null}
   return
  }
  oc.looseAt=null;
  const speedDelta=matchLength(b.vx-e.vx,b.vy-e.vy);
  // Intercept an overrun on the approaching stride, before the ball slips
  // behind the hips during acceleration. Preserve free roll between touches.
- const closing=sp>2.2 && (b.x-e.x)*gx+(b.y-e.y)*gy<.31 &&
+ const closing=sp>2.2 && (b.x-e.x)*gx+(b.y-e.y)*gy<D.early &&
    (b.vx-e.vx)*gx+(b.vy-e.vy)*gy<-.25 && E.t-oc.last>.075;
  if(!hit&&!hold&&!closing&&speedDelta<2.8&&E.t-oc.last<.68)return;
  if(closing){oc.n=1;oc.u=[gx,gy];o.tap=oc.s}
@@ -32,10 +33,10 @@ export function rollingTouch(E,o,oc,hit,sp,gait,gx,gy,ld,control,hold,surface,dt
  const lead=hold?ld:ld-.065*gait+oc.A*.14+overshoot-sp*dt;
  const ux=!hold&&oc.u?oc.u[0]:gx,uy=!hold&&oc.u?oc.u[1]:gy;
  const dx=e.x+gx*lead+gy*side-b.x,dy=e.y+gy*lead-gx*side-b.y;
- const drag=surface.fr+.012*sp*sp;
+ const drag=surface.fr+T.ball.rollDrag*sp*sp;
  const run=sp+.5*drag*horizon;
  let vx=(hold?e.vx:ux*run)+dx/horizon,vy=(hold?e.vy:uy*run)+dy/horizon;
- const dv=matchLength(vx-e.vx,vy-e.vy),limit=hold?5.5:3.6;
+ const dv=matchLength(vx-e.vx,vy-e.vy),limit=hold?D.hold:D.catchUp;
  if(dv>limit){vx=e.vx+(vx-e.vx)*limit/dv;vy=e.vy+(vy-e.vy)*limit/dv}
  b.vx=vx;b.vy=vy;b.w=matchLength(vx,vy);b.vz=0;b.z=0;
  oc.last=E.t;

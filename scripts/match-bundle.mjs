@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const modules=[
- 'core/Math','core/FixedStep','core/MatchState','core/MatchEngine',
+ 'core/Math','core/Tuning','core/FixedStep','core/MatchState','core/MatchEngine',
  'animation/Locomotion','animation/FootIK','physics/PlayerPhysics',
  'physics/ContactSolver','physics/BallPhysics','ai/Positioning','ai/SpaceMap',
  'gameplay/Strike','gameplay/Dribbling',

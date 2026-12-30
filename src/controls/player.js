@@ -5,7 +5,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  if(C.lock!=null);else if(o&&o.side===sd)me=o;else if(recv)me=recv;
  else{const sc=p=>e2h(p.e.x-b.x,p.e.y-b.y)+((p.e.y-b.y)*e2dir(sd)>1?3:0),cur=C.me&&!C.me.gone&&C.me.side===sd&&C.me.slot?C.me:null;let bd=1e9,bp=null;
   for(const p of e2Team(sd)){if(p.slot===0||p.gone||e2Locked(p)||p===cur)continue;const d=sc(p);if(d<bd){bd=d;bp=p}}
-  if(bp&&(!cur||C.sw||cur.pose==='fall'&&E.t>(C.lockT||0)&&bd<sc(cur)-4)){me=bp;C.lockT=E.t+(C.sw?2.5:.9)}else if(bp&&E.t>(C.lockT||0)&&!cur.e.kmT&&!cur.e.csl&&!e2Locked(cur)&&bd<sc(cur)-4){me=bp;C.lockT=E.t+.9}else me=cur;C.sw=0}
+  if(bp&&(!cur||C.sw||cur.pose==='fall'&&E.t>(C.lockT||0)&&bd<sc(cur)-GP.flow.switchLead)){me=bp;C.lockT=E.t+(C.sw?2.5:GP.flow.takeOver)}else if(bp&&E.t>(C.lockT||0)&&!cur.e.kmT&&!cur.e.csl&&!e2Locked(cur)&&bd<sc(cur)-GP.flow.switchLead){me=bp;C.lockT=E.t+GP.flow.takeOver}else me=cur;C.sw=0}
  if(!me)return null;if(!sd&&C.tagd&&C.tagd!==me&&C.tagd.tag&&C.tagd.tag.t==='You')C.tagd.tag=null;C.tagd=me;C.me=me;e2AimSee(C);const e=me.e,m=Math.hypot(C.jx,C.jy),att=me===o,/* a team-mate has it: the buttons ask him for the ball */mate=C.lock!=null&&!att&&!recv&&(o?o.side===sd:E.lts===sd);
  trackDirection(C,me,att,m,E.t);
  e2CtlLabels(mate?'mate':att||!!recv||/* knocked loose at his feet: the buttons wait until somebody has it */C.mode==='att'&&!o&&E.t<(E.scr||0),C);if(!sd){const b=M.el.querySelector('.pad [data-c=c]');if(b)b.classList.toggle('wt',att&&E.t<(C.skT||0))}
@@ -15,7 +15,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
    // Bias the interception point inside one stride. Recompute from the
    // trajectory, never from last frame's offset. Release restores assistance.
    const travel=e2h(b.x-e.meetX,b.y-e.meetY),pace=e2h(b.vx,b.vy);
-   const k=.48*e2cl((m-.15)/.85,0,1)*e2cl(travel/Math.max(1,pace*.25),0,1);
+   const k=GP.pass.meet*e2cl((m-.15)/.85,0,1)*e2cl(travel/Math.max(1,pace*.25),0,1);
    e.tx=e2cl(e.meetX+k*C.jx/(m||1),.2,67.8);
    e.ty=e2cl(e.meetY+k*C.jy/(m||1),.2,104.8);
    e.dd=null;
@@ -35,7 +35,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
  if(!sd&&!(me.tag&&me.tag.mv&&me.tag.life>80))me.tag=mate&&e2IsOff(E,me)?{t:'Offside',c:'#ff7b7b',life:260}:{t:'You',c:'#7fd3ff',life:400};/* the name of a trick stays up for a moment */
  /* pressed while the ball is on its way: played first time when it arrives */
  if(recv){if(C.press&&'ablt'.includes(C.press[0]))C.buf={k:C.press,t:E.t};C.press=null}else if(C.buf){if(att&&E.t-C.buf.t<1.3&&!C.press)C.press=C.buf.k;C.buf=null}
- if(att&&C.skD!=null&&!C.press&&performance.now()-C.skD>SK_HOLD){C.skD=null;C.skUp=0;C.press='c3'}
+ if(att&&C.skD!=null&&!C.press&&inNow()-C.skD>SK_HOLD){C.skD=null;C.skUp=0;C.press='c3'}
  // Keep the chest/thigh pose until the ball has descended. A newer
  // command replaces a queued one, which expires on a possession change.
  if(att&&e2Cushion(E)&&C.press){
@@ -57,7 +57,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
 /* what you hold down in defence. Contain: he stays goal-side of the man on the ball, an arm away, and leaves the tackle to you. The keeper comes out
    for as long as you ask him to. And the team-mate who is nearest closes in from the other side */
 function e2Hold(E,sd,me,C){const o=E.own,b=E.ball,opp=o&&o.side!==sd,gy=e2oy(sd),at=(p,r,w)=>{const gx=34-o.e.x,dy=gy-o.e.y,l=e2h(gx,dy)||1,e=p.e;r=Math.min(r,l*.6);e.tx=e2cl(o.e.x+gx/l*r-dy/l*w+o.e.vx*.3,.5,67.5);e.ty=e2cl(o.e.y+dy/l*r+gx/l*w+o.e.vy*.3,.5,104.5);const d=e2h(e.tx-e.x,e.ty-e.y);e.run=d>1.8||e2h(o.e.vx,o.e.vy)>5?1:0;e.jog=d>.6||e.run?0:1;e.slow=0;e.dd=null};
- if(C.con&&!e2Locked(me)&&!me.e.csl&&!me.e.kmT){if(opp)at(me,1.9,0);else if(!o){const e=me.e,w=e2Meet(E,me);e.tx=w.x;e.ty=w.y;e.run=1;e.jog=0;e.slow=0;e.dd=null}}
+ if(C.con&&!e2Locked(me)&&!me.e.csl&&!me.e.kmT){if(opp)at(me,GP.tackle.contain,0);else if(!o){const e=me.e,w=e2Meet(E,me);e.tx=w.x;e.ty=w.y;e.run=1;e.jog=0;e.slow=0;e.dd=null}}
  if(C.lock!=null)return;
  if(C.hlp&&opp){let q=null,bd=30;for(const p of e2Team(sd)){if(p===me||!p.slot||p.gone||e2Locked(p)||p.e.kmT)continue;const d=e2h(p.e.x-o.e.x,p.e.y-o.e.y);if(d<bd){bd=d;q=p}}if(q)at(q,1.4,((q.e.x-o.e.x)*-(gy-o.e.y)+(q.e.y-o.e.y)*(34-o.e.x))>0?1.4:-1.4)}
  if(C.rsh){const g=e2GK(sd);if(g&&g!==me&&!e2Locked(g)&&!(E.shot&&!E.shot.done)&&(opp||!o)){const e=g.e,X=opp?o.e.x+o.e.vx*.25:b.x+b.vx*.3,Y=opp?o.e.y+o.e.vy*.25:b.y+b.vy*.3,dx=X-34,dy=Y-gy,l=e2h(dx,dy)||1,r=Math.min(l-(opp?.5:0),24);e.tx=34+dx/l*r;e.ty=gy+dy/l*r;e.run=1;e.jog=0;e.rush=E.t}}}
@@ -66,7 +66,6 @@ function e2CtlSlide(E,me,C){const e=me.e;if(e2Locked(me)||me.slot===0)return;con
  if(m>.3){ux=C.jx/m;uy=C.jy/m}else{const tx=(o?o.e.x:b.x)-e.x,ty=(o?o.e.y:b.y)-e.y,l=e2h(tx,ty)||1;ux=tx/l;uy=ty/l}
  e.kmT=null;/* he goes where you point, not where the ball is; a little help when it is as good as right */{const w=e2TkAim(E,me,TKC.slide.T,1),a=Math.atan2(ux,uy),d=Math.atan2(Math.sin(w-a),Math.cos(w-a));e2TkStart(E,me,'slide',1,a+(Math.abs(d)<.6?d*.75:0))}}
 /* a skill move on the nearest defender: his dribbling against their defending decides whether it comes off */
-const SKCD=2.2;/* seconds between tricks */
 const SPIN_DRI=76;/* a spin needs a real dribbler; the Technical PlayStyle helps */
 /* You choose the move, his dribbling decides which version he has and how often it comes off.
    tap: a quick feint past him (body feint, step-over from 60, La Croqueta from 70, elastico from 82)
@@ -77,7 +76,7 @@ function e2CtlSkill(E,o,g){const C=e2CtlOf(o.side);let no=0;g=g||'tap';if(E.t<(C
  if(g==='spin'&&!e2CanSpin(o)){no=1;g='tap'}
  let D=null,dd=3.2;for(const q of e2Team(1-o.side)){if(q.slot===0||q.gone||e2Committed(q))continue;const d=e2h(q.e.x-e.x,q.e.y-e.y);if(d<dd){dd=d;D=q}}
  /* every trick soon after the last one is easier to read */
- C.skN=Math.max(0,(C.skN||0)-(E.t-(C.skL??E.t))/9);C.skL=E.t;const ps=e2SkillPs(o,D,g,C.skN);C.skN++;C.skT=E.t+SKCD;
+ C.skN=Math.max(0,(C.skN||0)-(E.t-(C.skL??E.t))/9);C.skL=E.t;const ps=e2SkillPs(o,D,g,C.skN);C.skN++;C.skT=E.t+GP.dribble.skillPause;
  const mv=g==='spin'?'roul':g==='turn'?'drag':a.dri>=82?'elas':a.dri>=70?'cro':a.dri>=60?'step':'body';
  const sp=e2h(e.vx,e.vy),m=e2h(C.jx,C.jy);let hx=sp>.8?e.vx/sp:e.dd?e.dd[0]:0,hy=sp>.8?e.vy/sp:e.dd?e.dd[1]:e2dir(o.side);
  e2Act(E,o,{k:'skill',D,ps,mv});const k=e.skill;k.hu=g;k.fx=hx;k.fy=hy;
@@ -89,14 +88,14 @@ const skTag=o=>{if(o.tag){o.tag.mv=1;o.tag.life=1100}};
 const e2CanSpin=o=>e2At(o).dri>=SPIN_DRI-(hasPS(P[o.id],'tech')?6:0);
 function e2SpinNo(o){if(o.side){const C=e2CtlOf(1);if(C)C.msg=1;return}tagP(o,'Spin needs '+SPIN_DRI+' DRI');o.tag.c='#ff7b7b';skTag(o)}
 function e2SkillPs(o,D,g,n){if(!D)return 1;const a=e2At(o),da=e2At(D),tech=hasPS(P[o.id],'tech')?.08:0,cov=e2Team(1-o.side).filter(q=>q!==D&&q.slot&&!q.gone&&e2h(q.e.x-o.e.x,q.e.y-o.e.y)<4.5).length*.1;
- return e2cl(.43+(a.dri-da.def)/100*1.3+(a.dri-72)/100*.7+tech-cov-n*.2-.1*e2Hard(D.side)+(g==='spin'?-.03+(a.dri-SPIN_DRI)*.008:g==='turn'?.2:0),.06,g==='turn'?.9:.82)}
+ return e2cl(GP.dribble.skillBase+(a.dri-da.def)/100*GP.dribble.skillDri+(a.dri-72)/100*.7+tech-cov-n*.2-.1*e2Hard(D.side)+(g==='spin'?-.03+(a.dri-SPIN_DRI)*.008:g==='turn'?.2:0),.06,g==='turn'?.9:.82)}
 /* the second tap: the feint he has started becomes a spin, judged once on the spin's own odds */
 function e2CtlSpin(E,o){const C=e2CtlOf(o.side),k=o.e.skill;if(!e2CanSpin(o)){e2SpinNo(o);return}k.k='roul';k.hu='spin';k.t=E.t;k.ok=null;k.ps=e2SkillPs(o,k.D,'spin',Math.max(0,C.skN-1));setPose(o,'spin',820,k.side);tagP(o,SKN.roul,1);skTag(o)}
 /* where he comes out of it */
 function e2SkillOut(E,o,k){const C=e2CtlOf(o.side),e=o.e,m=e2h(C.jx,C.jy);let ux,uy;
  if(k.hu==='turn'){const jx=m>.25?C.jx/m:-k.bx,jy=m>.25?C.jy/m:-k.by,into=jx*k.bx+jy*k.by>.35;ux=into&&k.D?k.by*k.side:jx;uy=into&&k.D?-k.bx*k.side:jy}
  else{const an=Math.atan2(k.bx,k.by)+k.side*(k.hu==='spin'?.6:.8);ux=Math.sin(an);uy=Math.cos(an)}
- const v=k.hu==='spin'?6.8:k.hu==='tap'?6:4.6;C.burst={ux,uy,t:E.t+(k.hu==='turn'?.22:.34)};C.hx=null;e.vx=ux*v;e.vy=uy*v;e.dd=[ux,uy]}
+ const v=k.hu==='spin'?GP.dribble.spinOut:k.hu==='tap'?GP.dribble.skillOut:GP.dribble.turnOut;C.burst={ux,uy,t:E.t+(k.hu==='turn'?.22:.34)};C.hx=null;e.vx=ux*v;e.vy=uy*v;e.dd=[ux,uy]}
 /* your set pieces: the taker waits for you; Pass picks a team-mate in the direction you push, Shoot (hold for power) goes for goal */
 /* your corner: the stick puts the marker where the ball should come down, Cross swings it in, Short plays it to the man beside you */
 function e2CorAim(C,s,cx){/* as you see it: up is closer to goal, sideways along it */
@@ -135,7 +134,7 @@ function e2CtlSet(E,D,tk){const sd=D.s;let C=e2CtlOf(sd);/* he is on his way: wh
  if(D.k==='throw'){tk.pose='throwin';tk.pd=900;tk.pt=0}
  /* kick-off: Pass goes to the man standing next to you; pull the stick back to play it to the midfield instead */
  const km=D.k==='ko'&&D.mate&&!D.mate.gone&&C.jy*-e2dir(sd)<.5?D.mate:null;if(km&&!sd){km.tag={t:P[km.id].last,c:'#ffd24a',life:260,to:1};tk.tag=null/* the names would overlap; the yellow ring shows who you are */}
- if(D.k==='pen'&&!sd)M.aimP=e2PenAim(C,C.charge!=null?Math.max(.3,Math.min(1,(performance.now()-C.charge)/900)):.3);if(D.k==='pen'&&C.press&&C.press!=='b')C.press=null;
+ if(D.k==='pen'&&!sd)M.aimP=e2PenAim(C,C.charge!=null?Math.max(.3,Math.min(1,(inNow()-C.charge)/(GP.shot.chargeTime*1000))):.3);if(D.k==='pen'&&C.press&&C.press!=='b')C.press=null;
  if(D.k==='corner'){if(!sd){M.corA=e2CorAim(C,sd,D.x);const q=D.short;if(q&&!q.gone)q.tag={t:'Short',c:'#7fd3ff',life:260};const t=e2SwingTo(sd,tk,M.corA.x,M.corA.y);if(t&&t!==q)t.tag={t:P[t.id].last,c:'#ffd24a',life:260,to:1}}if(C.press!=='a'&&C.press!=='b')C.press=null}
  /* no time-wasting: the keeper has six seconds with the ball in his hands, any other set piece about eleven. Then it is taken as he stands. The clock is stopped at a kick-off, so that one may wait, unless there is an opponent at the other end */
  {const lim=D.gkh?E2C.HOLD:15,lf=lim-(E.t-D.armT);if(!E.so&&!D.ctlThrow&&(D.k!=='ko'||M.on==='host'))e2Count(tk,lf);if(D.gkh&&lf<=0&&D.t>=D.wait){C.press=C.charge=null;D.ctlDone=1;D.go=1;E.dead=null;E.own=tk;e2Hoof(E,tk,1);return true}}

@@ -1,10 +1,11 @@
+import { gameplayDefaults } from '../core/Tuning.mjs';
 // Resolve contact in pitch metres, once per simulation tick. Only the
 // closing component is shared, so a player can still run past a shoulder.
-export function resolveContact(p,q,positionOnly=false){
+export function resolveContact(p,q,positionOnly=false,B=gameplayDefaults().body){
  const a=p.e,b=q.e,dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
- if(d2>=.72*.72)return;
+ if(d2>=B.radius*B.radius)return;
  const low=p.pose==='slide'||q.pose==='slide'||p.pose==='fall'||q.pose==='fall';
- const limit=low?.46:.72;
+ const limit=low?B.low:B.radius;
  if(d2>=limit*limit)return;
  const d=Math.sqrt(d2),rx=a.vx-b.vx,ry=a.vy-b.vy;
  // Exact overlap after a restart has no usable normal. Prefer approach velocity.
@@ -18,13 +19,13 @@ export function resolveContact(p,q,positionOnly=false){
  a.vx-=nx*closing*wa;a.vy-=ny*closing*wa;
  b.vx+=nx*closing*wb;b.vy+=ny*closing*wb;
  if(low||p.side===q.side)return;
- const impact=Math.min(1,closing*.22);
+ const impact=Math.min(1,closing*B.impact);
  a.loadX-=nx*impact*wa;a.loadY-=ny*impact*wa;
  b.loadX+=nx*impact*wb;b.loadY+=ny*impact*wb;
  return impact;
 }
-export function resolveBodies(E,dt,players,contact){
- let overlaps=0;
+export function resolveBodies(E,dt,players,contact,B=gameplayDefaults().body){
+ let overlaps=0;const near=B.radius-.005;
  const active=!E.dead||E.dead.free;
  const decay=Math.exp(-dt*10),blend=1-Math.exp(-dt*22);
  for(let i=0;i<players.length;i++){
@@ -35,9 +36,9 @@ export function resolveBodies(E,dt,players,contact){
   }
   for(let j=i+1;j<players.length;j++){
    const q=players[j];
-   if(q.gone||q.pose==='dive'||a.hug&&q.e.hug||Math.abs(a.x-q.e.x)>=.72)continue;
+   if(q.gone||q.pose==='dive'||a.hug&&q.e.hug||Math.abs(a.x-q.e.x)>=B.radius)continue;
    const dx=a.x-q.e.x,dy=a.y-q.e.y;
-   if(dx*dx+dy*dy>=.72*.72)continue;
+   if(dx*dx+dy*dy>=B.radius*B.radius)continue;
    overlaps++;
    contact(p,q);
   }
@@ -58,9 +59,9 @@ export function resolveBodies(E,dt,players,contact){
     const q=players[j];
     if(q.gone||q.pose==='dive'||p.e.hug&&q.e.hug)continue;
     const dx=p.e.x-q.e.x,dy=p.e.y-q.e.y;
-    if(dx*dx+dy*dy>=.715*.715)continue;
+    if(dx*dx+dy*dy>=near*near)continue;
     const x=q.e.x,y=q.e.y;
-    resolveContact(q,p,true);
+    resolveContact(q,p,true,B);
     if(x!==q.e.x||y!==q.e.y)changed=true;
    }
   }
