@@ -10120,7 +10120,7 @@ const HI=(()=>{const i=(p,x='')=>`<svg class="hi" viewBox="0 0 24 24" aria-hidde
  cross:i('<path d="M4 19C5 9 11 5 19 9.500M20 4v6h-6"/>'),short:i('<circle cx="5.500" cy="12" r="2.500"/><path d="M10.500 12H20M16 8l4 4-4 4"/>'),through:i('<path d="M3 12h17M16 8l4 4-4 4M9.500 4v4M9.500 16v4"/>'),call:i('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18.500 6a9 9 0 0 1 0 12"/>'),
  pause:i('<path d="M8.500 5v14M15.500 5v14"/>'),cam:i('<path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z"/>'),full:i('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),move:i('<path d="M8 4v16M4.500 7.500 8 4l3.500 3.500M16 20V4M12.500 16.500 16 20l3.500-3.500"/>'),x:i('<path d="M6 6l12 12M18 6 6 18"/>')}})();
 /* an instruction is one line. It is shown until you have done the thing twice (n), at most four times, and never longer than it takes to read */
-const lrn=(k,add)=>{const T=lrn.t||(lrn.t={});let v=T[k];if(!v){try{v=(localStorage.getItem('tk_lrn_'+k)||'0,0').split(',').map(Number)}catch(e){v=[0,0]}T[k]=v}if(add){v[add===2?0:1]++;try{localStorage.setItem('tk_lrn_'+k,v.join())}catch(e){}}return v};
+const lrn=(k,add)=>{/* what is tried on the training pitch is not something the player has learned */if(M&&M.lab)return[9,9];const T=lrn.t||(lrn.t={});let v=T[k];if(!v){try{v=(localStorage.getItem('tk_lrn_'+k)||'0,0').split(',').map(Number)}catch(e){v=[0,0]}T[k]=v}if(add){v[add===2?0:1]++;try{localStorage.setItem('tk_lrn_'+k,v.join())}catch(e){}}return v};
 function hint(k,html,n=2){if(!M||!M.el)return;const st=M.el.querySelector('.stage');if(!st)return;const v=lrn(k);if(v[0]>=n||v[1]>=2*n)return;lrn(k,1);let h=st.querySelector('.hin');if(!h){h=document.createElement('div');h.className='hin';h.setAttribute('role','status');st.append(h)}h.innerHTML=html;h.dataset.h=k;void h.offsetWidth;h.classList.add('on');clearTimeout(M.hinT);M.hinT=setTimeout(()=>h.classList.remove('on'),6500)}
 const hintOff=k=>{const h=M&&M.el&&M.el.querySelector('.hin');if(h&&(!k||h.dataset.h===k))h.classList.remove('on')};
 const hbt=(c,n)=>{const l=ctlLb(c);return l?`<b class="kc">${l}</b> ${n}`:`<b>${n}</b>`};
@@ -12559,4 +12559,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 02b0373606fe37f0 -->
+<!-- built from src: a14eb686d94ea64b -->

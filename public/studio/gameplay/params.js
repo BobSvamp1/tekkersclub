@@ -54,14 +54,14 @@ dribble.twoSpeed|Fart för glesare touch|m/s|2|12|0.1|Över den här farten, på
 dribble.touchPoor|Touch utan teknik|×|0.5|3|0.05|Hur mycket längre touchen blir för en spelare med låg dribbling.
 dribble.touchTech|Teknik kortar touchen|×|0|1.5|0.05|Så mycket kortare den blir med hög dribbling.
 dribble.catchUp|Hur hårt foten når bollen|m/s|1|10|0.1|Största fartskillnad en touch kan ge bollen. Lägre känns lösare, högre klistrar.
-dribble.hold|Samma, i vändning|m/s|1|12|0.1|Gäller när foten släpar med sig bollen i en vändning eller mottagning.
+dribble.hold|Fotens fart i vändning|m/s|1|12|0.1|Gäller när foten släpar med sig bollen i en vändning eller mottagning.
 dribble.still|Dra in bollen stillastående|1/s|1|30|0.5|Hur snabbt bollen dras till foten när han står still.
-dribble.stillTech|Samma, teknik|1/s|0|20|0.5|Tillägg vid hög dribbling.
+dribble.stillTech|Dra in bollen, teknik|1/s|0|20|0.5|Tillägg vid hög dribbling.
 # Motståndare nära
 dribble.pressNear|Avstånd för press|m|1.5|7|0.1|Närmare än så här börjar en motståndare påverka bollföringen.
 dribble.touchPress|Kortare touch under press|×|0|0.95|0.01|Så mycket kortare touchen blir med en man på sig.
 dribble.away|Bollen bort från motståndaren|m|0|0.6|0.01|Hur långt åt sidan han för bollen, bort från en motståndare.
-dribble.awayTech|Samma, teknik|m|0|0.6|0.01|Tillägg vid hög dribbling.
+dribble.awayTech|Bort från motståndaren, teknik|m|0|0.6|0.01|Tillägg vid hög dribbling.
 # Vändningar
 dribble.cut|Vinkel för stor vändningstouch|cos|-0.5|0.98|0.02|När du pekar mer än så här från löpriktningen tar han med sig bollen runt i en båge. 0,72 är 44 grader, 0 är 90 grader.
 dribble.cutPause|Tid mellan sådana|s|0.2|2|0.05|Så lång tid innan han kan göra det igen.
@@ -104,7 +104,7 @@ touch.near|Man i ryggen|m|0|1.5|0.02|Tillägg när en motståndare är närmare 
 touch.fast|I full sprint|m|0|1.5|0.02|Tillägg när han själv sprintar. Gäller även bra tekniker.
 touch.turn|Vändning i mottagningen|m|0|1.5|0.02|Tillägg när han vill tillbaka dit bollen kom ifrån. Gäller även bra tekniker.
 touch.time|Tid tills han har den igen|s|0.1|1.5|0.01|Hur länge förstatouchen är öppen för motståndaren.
-touch.timeAdd|Samma, dålig touch|s|0|1.5|0.01|Tillägg för en dålig touch.
+touch.timeAdd|Tid efter dålig touch|s|0|1.5|0.01|Tillägg för en dålig touch.
 
 = ball Ball Physics
 # Luft
@@ -301,9 +301,9 @@ ai.mark|Markeringsavstånd|m|0.5|5|0.05|Avstånd till mannen nära eget mål.
 ai.gap|Avstånd till bollföraren|m|0.8|6|0.05|När han backar framför dig.
 ai.back|Fart bakåt|m/s|1.5|8|0.05|Så fort en försvarare kan backa.
 ai.room1|Andra försvararens avstånd|m|2|12|0.1|Avstånd till bollföraren för den som täcker. Lägre ger trängre yta för dig.
-ai.room1Far|Samma, längre från målet|m per m|0|0.5|0.005|Tillägg för varje meter till målet.
+ai.room1Far|Andra försvararen, längre ut|m per m|0|0.5|0.005|Tillägg för varje meter till målet.
 ai.room2|Tredje försvararens avstånd|m|3|16|0.1|Samma för den tredje.
-ai.room2Far|Samma, längre från målet|m per m|0|0.5|0.005|Tillägg för varje meter till målet.
+ai.room2Far|Tredje försvararen, längre ut|m per m|0|0.5|0.005|Tillägg för varje meter till målet.
 ai.cutReact|Datorn räknar med brytningar|s|0|1|0.01|Högre gör att datorn vågar passa närmare motståndare.
 # Anfall
 ai.lineAtt|Linjehöjd med boll|m|-20|20|0.5|Backlinjens höjd när laget anfaller.
@@ -325,7 +325,7 @@ ai.shoot|Skottvilja|×|0.5|12|0.1|Hur högt datorn värderar en skottchans mot a
 ai.shootTeam|Skottvilja, bra lag|×|0|5|0.05|Tillägg för ett starkt lag.
 ai.box|Vill in i straffområdet|värde|0|0.2|0.001|Extra värde på en passning eller dribbling in i straffområdet.
 ai.lose|Rädsla att tappa bollen|×|0|1.5|0.01|Lägre ger mer risk.
-ai.loseTeam|Samma, bra lag|×|0|1.5|0.01|Tillägg för ett starkt lag, som är mer rädd om bollen.
+ai.loseTeam|Rädsla att tappa, bra lag|×|0|1.5|0.01|Tillägg för ett starkt lag, som är mer rädd om bollen.
 
 = flow Match Flow
 # Tempo
