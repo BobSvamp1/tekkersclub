@@ -27,7 +27,7 @@ body.nu #view{--vp:16px;padding:0 var(--vp) 30px;font-family:var(--tx)}body[data
 /* opening a pack: the paper of the pack, its name behind it, and light only when something comes out */
 .px{background:var(--tar)}.px .pxbg{container-type:size;background:radial-gradient(70% 50% at 60% 26%,rgba(255,255,255,.26),transparent 72%),var(--pa)!important;color:var(--pi);transition:opacity .2s}.px .pxbg .tkp{top:calc(env(safe-area-inset-top) + 34px);--ph:36cqh}.px :is(.pxbeam,.pxfloor,.pxhalo,.pxv){display:none!important}.px.black .pxbg{opacity:0}.px.done .pxbg{opacity:.0}.px .pxcap{color:#fff;font:800 30px/1 var(--hd);text-transform:none;letter-spacing:0}.px .pxhint{color:inherit;font:600 17px/1.2 var(--tx);letter-spacing:0;text-transform:none}.px .pxcap span{font:500 16px/1.2 var(--tx);letter-spacing:0;text-transform:none}
 .pxbk{clip-path:polygon(0 5.2%,100% 0,100% 94.8%,0 100%)!important;background:linear-gradient(90deg,transparent 0 46%,rgba(0,0,0,.13) 46% 66%,transparent 66% 74%,rgba(0,0,0,.13) 74%),var(--house)!important}.pxbk b{background:var(--tar)!important;-webkit-mask:var(--tcm) center/contain no-repeat;mask:var(--tcm) center/contain no-repeat;filter:none!important}
-.px :is(.pxnm,.pxnm span,.pxclue b,.pxclue small){letter-spacing:0;text-transform:none;text-shadow:none}.px .pxnm span{font:900 64px/.95 var(--hd)}.px .pxclue b{font:900 66px/.95 var(--hd)}.px .pxclue small{font:600 17px/1.2 var(--tx)}.px :is(.pxcard,.pxspin,.pxcrest,.pxflag){filter:none}.px .pxpos{background:none!important;-webkit-text-fill-color:#fff!important;filter:none!important}.px .badge{border-radius:0;clip-path:none;transform:skewX(-14deg);background:var(--house);color:var(--tar);font:800 14px/1 var(--hd);letter-spacing:0;text-transform:none}.px .badge.dup{background:#3b413e;color:#fff}
+.px :is(.pxnm,.pxnm span,.pxclue b,.pxclue small){letter-spacing:0;text-transform:none;text-shadow:none}.px .pxnm span{font:900 64px/.95 var(--hd)}.px .pxclue b{font:900 66px/.95 var(--hd)}.px .pxclue small{font:600 17px/1.2 var(--tx)}.px :is(.pxcard,.pxspin,.pxcrest,.pxflag){filter:none}.px .pxpos{background:none!important;-webkit-text-fill-color:#fff!important;filter:none!important}.px .badge{bottom:-14px;border-radius:0;clip-path:none;transform:skewX(-14deg);background:var(--house);color:var(--tar);font:800 14px/1 var(--hd);letter-spacing:0;text-transform:none}.px .badge.dup{background:#3b413e;color:#fff}
 
 /* the sheet at the top of a page */
 body.nu{--acc:var(--house)}
@@ -46,7 +46,7 @@ body.nu{--acc:var(--house)}
 .badge.new,.badge.xi,.cell .badge{border-radius:0}
 .season-steps>b{color:#fff!important}
 .tstyles>button.tsty2.tsty2{display:flex;flex-direction:row;align-items:center}.tstyles>button.tsty2.on span{color:#fff!important}
-.px .pxcap,.px .pxcap span,.px .pxhint{color:#fff!important;opacity:1}.px .pxhint::before{border-color:#fff}
+.px .pxcap,.px .pxcap span,.px .pxhint{color:var(--pi)!important}.px.wk .pxhint,.px.black .pxhint,.pxwin .pxhint,.pxfeat~.pxhint{color:#fff!important}.px .pxhint::before{border-color:currentColor}.px .pxbg{filter:none}.pkcards>i{background:linear-gradient(90deg,transparent 0 46%,rgba(0,0,0,.13) 46% 66%,transparent 66% 74%,rgba(0,0,0,.13) 74%),var(--house)!important;border:0!important}.pkcards>i::before{display:none}.pkcards>i,.pkhot{clip-path:polygon(0 5.2%,100% 0,100% 94.8%,0 100%)!important}.px .pxclue *,.px .pxclue{text-shadow:none!important}
 .wq b{font:600 17.5px/1.25 var(--tx)!important}.wq small{font:400 15px/1.3 var(--tx)!important}
 
 /* a reward every day */
@@ -61,3 +61,6 @@ body.nu{--acc:var(--house)}
 @media(min-width:1000px) and (min-height:560px){.de-h{padding:22px clamp(32px,3.6vw,64px)}.de-h b{font-size:46px}.de-v{padding:26px clamp(32px,3.6vw,64px) 40px}.de-v>*,.de-v>h4,.de-v>.de-q{margin-left:0!important;max-width:860px}}
 /* the door to the game */
 #gate{background:var(--tar);--gold:var(--house)}.ld-in{background:none;color:#fff;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;font:600 17px/1 var(--tx)}.ld-in:hover{background:none}.ld-tx .btn,.ld-end .btn{justify-content:center}.ld-ways li span,.ld-s p,.ld-film p,.ld-ct p,.ld-tx p{font-family:var(--tx);font-weight:400}.ld-ways li b{font:800 32px/1.05 var(--hd)}.ld-ways li em{background:none;color:var(--house);padding:0;font:600 15px/1 var(--tx)}
+.pxres h3{margin:0 0 18px;font:800 34px/1 var(--hd)!important;text-transform:none!important;letter-spacing:0!important}
+@media(min-width:700px){.px .pxres{max-width:none!important;width:min(92vw,1340px)!important}.px .pxres .pbtns{display:flex!important;justify-content:center;align-items:center;gap:44px;margin-top:34px}.px .pbtns>*{flex:none!important;width:auto!important}.px .pxres .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,170px))!important;justify-content:center;gap:26px 14px!important}}
+@media(min-width:1000px) and (min-height:560px){.pxres h3{font-size:46px!important}.px.done .pxc .pxres{margin-top:16vh}}

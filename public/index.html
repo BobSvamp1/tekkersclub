@@ -2260,7 +2260,7 @@ body.nu #view{--vp:16px;padding:0 var(--vp) 30px;font-family:var(--tx)}body[data
 /* opening a pack: the paper of the pack, its name behind it, and light only when something comes out */
 .px{background:var(--tar)}.px .pxbg{container-type:size;background:radial-gradient(70% 50% at 60% 26%,rgba(255,255,255,.26),transparent 72%),var(--pa)!important;color:var(--pi);transition:opacity .2s}.px .pxbg .tkp{top:calc(env(safe-area-inset-top) + 34px);--ph:36cqh}.px :is(.pxbeam,.pxfloor,.pxhalo,.pxv){display:none!important}.px.black .pxbg{opacity:0}.px.done .pxbg{opacity:.0}.px .pxcap{color:#fff;font:800 30px/1 var(--hd);text-transform:none;letter-spacing:0}.px .pxhint{color:inherit;font:600 17px/1.2 var(--tx);letter-spacing:0;text-transform:none}.px .pxcap span{font:500 16px/1.2 var(--tx);letter-spacing:0;text-transform:none}
 .pxbk{clip-path:polygon(0 5.2%,100% 0,100% 94.8%,0 100%)!important;background:linear-gradient(90deg,transparent 0 46%,rgba(0,0,0,.13) 46% 66%,transparent 66% 74%,rgba(0,0,0,.13) 74%),var(--house)!important}.pxbk b{background:var(--tar)!important;-webkit-mask:var(--tcm) center/contain no-repeat;mask:var(--tcm) center/contain no-repeat;filter:none!important}
-.px :is(.pxnm,.pxnm span,.pxclue b,.pxclue small){letter-spacing:0;text-transform:none;text-shadow:none}.px .pxnm span{font:900 64px/.95 var(--hd)}.px .pxclue b{font:900 66px/.95 var(--hd)}.px .pxclue small{font:600 17px/1.2 var(--tx)}.px :is(.pxcard,.pxspin,.pxcrest,.pxflag){filter:none}.px .pxpos{background:none!important;-webkit-text-fill-color:#fff!important;filter:none!important}.px .badge{border-radius:0;clip-path:none;transform:skewX(-14deg);background:var(--house);color:var(--tar);font:800 14px/1 var(--hd);letter-spacing:0;text-transform:none}.px .badge.dup{background:#3b413e;color:#fff}
+.px :is(.pxnm,.pxnm span,.pxclue b,.pxclue small){letter-spacing:0;text-transform:none;text-shadow:none}.px .pxnm span{font:900 64px/.95 var(--hd)}.px .pxclue b{font:900 66px/.95 var(--hd)}.px .pxclue small{font:600 17px/1.2 var(--tx)}.px :is(.pxcard,.pxspin,.pxcrest,.pxflag){filter:none}.px .pxpos{background:none!important;-webkit-text-fill-color:#fff!important;filter:none!important}.px .badge{bottom:-14px;border-radius:0;clip-path:none;transform:skewX(-14deg);background:var(--house);color:var(--tar);font:800 14px/1 var(--hd);letter-spacing:0;text-transform:none}.px .badge.dup{background:#3b413e;color:#fff}
 
 /* the sheet at the top of a page */
 body.nu{--acc:var(--house)}
@@ -2279,7 +2279,7 @@ body.nu{--acc:var(--house)}
 .badge.new,.badge.xi,.cell .badge{border-radius:0}
 .season-steps>b{color:#fff!important}
 .tstyles>button.tsty2.tsty2{display:flex;flex-direction:row;align-items:center}.tstyles>button.tsty2.on span{color:#fff!important}
-.px .pxcap,.px .pxcap span,.px .pxhint{color:#fff!important;opacity:1}.px .pxhint::before{border-color:#fff}
+.px .pxcap,.px .pxcap span,.px .pxhint{color:var(--pi)!important}.px.wk .pxhint,.px.black .pxhint,.pxwin .pxhint,.pxfeat~.pxhint{color:#fff!important}.px .pxhint::before{border-color:currentColor}.px .pxbg{filter:none}.pkcards>i{background:linear-gradient(90deg,transparent 0 46%,rgba(0,0,0,.13) 46% 66%,transparent 66% 74%,rgba(0,0,0,.13) 74%),var(--house)!important;border:0!important}.pkcards>i::before{display:none}.pkcards>i,.pkhot{clip-path:polygon(0 5.2%,100% 0,100% 94.8%,0 100%)!important}.px .pxclue *,.px .pxclue{text-shadow:none!important}
 .wq b{font:600 17.5px/1.25 var(--tx)!important}.wq small{font:400 15px/1.3 var(--tx)!important}
 
 /* a reward every day */
@@ -2294,6 +2294,9 @@ body.nu{--acc:var(--house)}
 @media(min-width:1000px) and (min-height:560px){.de-h{padding:22px clamp(32px,3.6vw,64px)}.de-h b{font-size:46px}.de-v{padding:26px clamp(32px,3.6vw,64px) 40px}.de-v>*,.de-v>h4,.de-v>.de-q{margin-left:0!important;max-width:860px}}
 /* the door to the game */
 #gate{background:var(--tar);--gold:var(--house)}.ld-in{background:none;color:#fff;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;font:600 17px/1 var(--tx)}.ld-in:hover{background:none}.ld-tx .btn,.ld-end .btn{justify-content:center}.ld-ways li span,.ld-s p,.ld-film p,.ld-ct p,.ld-tx p{font-family:var(--tx);font-weight:400}.ld-ways li b{font:800 32px/1.05 var(--hd)}.ld-ways li em{background:none;color:var(--house);padding:0;font:600 15px/1 var(--tx)}
+.pxres h3{margin:0 0 18px;font:800 34px/1 var(--hd)!important;text-transform:none!important;letter-spacing:0!important}
+@media(min-width:700px){.px .pxres{max-width:none!important;width:min(92vw,1340px)!important}.px .pxres .pbtns{display:flex!important;justify-content:center;align-items:center;gap:44px;margin-top:34px}.px .pbtns>*{flex:none!important;width:auto!important}.px .pxres .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,170px))!important;justify-content:center;gap:26px 14px!important}}
+@media(min-width:1000px) and (min-height:560px){.pxres h3{font-size:46px!important}.px.done .pxc .pxres{margin-top:16vh}}
 /* @file src/ui/css/fixture.css */
 /* ---------- the club's first page: a fixture poster. Your eleven on the yellow of the house, the next opponent in its own colour ---------- */
 body[data-v=home]:not(.cron) #app{background:var(--house)}body[data-v=home] #app::before,body[data-v=home] #app::after{display:none}body[data-v=home] #nbg{display:none!important}
@@ -2431,6 +2434,9 @@ body.nu #nav{background:var(--tar)!important;-webkit-backdrop-filter:none;backdr
 #cr .cr-pz.s3 .sc{padding:0 16px}#cr .cr-pz.s3 h3{margin-left:0}@media(min-width:900px){#cr .cr-pz.s3 .sc{width:min(1000px,100%);box-sizing:border-box;margin:0 auto}#cr .cr-pz.s3 .tx{height:44cqh}#cr .cr-pz.s3 .cr-c.xl{width:210px;height:244px;margin-left:-105px}#cr .cr-mo:not(.s3d)>img{right:12%;height:92cqh}#cr .cr-mo:not(.s3d)::after{height:30cqh}#cr .cr-mo .it{left:auto;right:58%;top:26%}}
 
 #cr.tk .cr-w h2,.shp h3,#view h2.h{line-height:1.08!important}
+/* a man's own slip */
+.cr-man header{margin:-34px -16px 6px!important;padding:44px 16px 0!important;background:var(--k)!important}.cr-man h3{font-size:34px!important}.shp:has(.cr-man){--accent:#fff}
+@media(min-width:1000px) and (min-height:560px){.cr-man header{margin:-44px -36px 10px!important;padding:58px 36px 0!important}}
 </style>
 </head><body class="nu">
 
@@ -3692,7 +3698,7 @@ function seasonSteps(s){
  const pending=S.pq?.some(it=>it.mode==='season');
  return `<div class="season-steps"><b>On the way</b>${SEASON_STEPS.map(([pts,coins])=>{
   const hit=s.pts>=pts;
-  return `<span class="${hit?'reached':''}">${pts} points<b>${hit?'Paid':'+'+coins}</b></span>`
+  return `<span class="${hit?'reached':''}">${pts} points<b>+${coins} coins</b></span>`
  }).join('')}</div>${pending?'<p class="sub">Syncing results…</p>':''}`
 }
 function seasonHTML(){const s=S.season;
@@ -4676,8 +4682,8 @@ function dragOpen(o,el,F){return new Promise(res=>{let y0=null,x0=0,dy=0,dx=0,do
 async function openPack(k,cards){if(busy)return;busy=true;inNavOff();
  const res=cards?cards.slice().sort((a,b)=>(P[b.id].tw!=null)-(P[a.id].tw!=null)||P[b.id].sp-P[a.id].sp||P[b.id].ovr-P[a.id].ovr):roll(k).map(id=>{const dup=!!S.owned[id];if(dup)S.coins+=val(P[id]);else S.owned[id]=1;return{id,dup}}),ids=res.map(x=>x.id),best=P[ids[0]];save();
  const bt=tier(best),col=PKC[bt]||'#fff',walk=best.sp||best.ovr>=83,feat=!walk&&best.ovr>=75;
- document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.setProperty('--glow',PKC[PACKS[k].art||k]||'#9fb8ff');$('#ov').append(o);
- o.innerHTML=`<div class="pxbg" style="${tkPaper(PKP[PACKS[k].art||k]||TKY)}">${TKBARS}${tkPrint(PACKS[k].n.replace(' Pack',''))}</div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><div class="pkbest">${walk?'<i class="pkhot"></i>':card(best,'')}</div></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint" data-h="tear">${pxHint('tear')}</p></div>`;
+ document.body.classList.add('pxon');const o=document.createElement('div');o.className='px';o.style.cssText=tkPaper(PKP[PACKS[k].art||k]||TKY);o.style.setProperty('--glow',PKC[PACKS[k].art||k]||'#9fb8ff');$('#ov').append(o);
+ o.innerHTML=`<div class="pxbg">${TKBARS}${tkPrint(PACKS[k].n.replace(' Pack',''))}</div><i class="pxbeam l"></i><i class="pxbeam r"></i><i class="pxfloor"></i><div class="pxv"></div><div class="pxc"><div class="pxpk"><i class="pxhalo"></i><div class="pxlift"><div class="pkcards"><i></i><i></i><div class="pkbest">${walk?'<i class="pkhot"></i>':card(best,'')}</div></div>${packArt(k,true)}<i class="pxleak"></i></div><i class="pxshadow"></i></div><p class="pxcap">${esc(PACKS[k].n)} <span>${PACKS[k].c} player${PACKS[k].c===1?'':'s'}</span></p><p class="pxhint" data-h="tear">${pxHint('tear')}</p></div>`;
  o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});const F=fxLayer(o),pk=o.querySelector('.pxpk'),lift=o.querySelector('.pxlift'),cx=()=>F.w/2,cy=()=>F.h*.44;
  const emb=0;if(S.fxLite)o.classList.add('lite');F.q=S.fxLite?.45:1;{let n=0,t0=performance.now();const m=t=>{n++;if(t-t0<900&&F.on)return requestAnimationFrame(m);if(n<34&&!S.fxLite){S.fxLite=1;save();o.classList.add('lite');F.q=.45}else if(n>=50&&S.fxLite&&!o._lt){o._lt=1}};requestAnimationFrame(m)}
  lift.querySelector('.pkbest').style.fontSize=(lift.querySelector('.pack').offsetWidth*.08)+'px';
@@ -13830,4 +13836,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 32928d7036a97588 -->
+<!-- built from src: 0f388d27e4b4e6b4 -->

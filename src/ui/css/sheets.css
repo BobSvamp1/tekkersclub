@@ -56,3 +56,6 @@
 #cr .cr-pz.s3 .sc{padding:0 16px}#cr .cr-pz.s3 h3{margin-left:0}@media(min-width:900px){#cr .cr-pz.s3 .sc{width:min(1000px,100%);box-sizing:border-box;margin:0 auto}#cr .cr-pz.s3 .tx{height:44cqh}#cr .cr-pz.s3 .cr-c.xl{width:210px;height:244px;margin-left:-105px}#cr .cr-mo:not(.s3d)>img{right:12%;height:92cqh}#cr .cr-mo:not(.s3d)::after{height:30cqh}#cr .cr-mo .it{left:auto;right:58%;top:26%}}
 
 #cr.tk .cr-w h2,.shp h3,#view h2.h{line-height:1.08!important}
+/* a man's own slip */
+.cr-man header{margin:-34px -16px 6px!important;padding:44px 16px 0!important;background:var(--k)!important}.cr-man h3{font-size:34px!important}.shp:has(.cr-man){--accent:#fff}
+@media(min-width:1000px) and (min-height:560px){.cr-man header{margin:-44px -36px 10px!important;padding:58px 36px 0!important}}

@@ -30,7 +30,7 @@ function seasonSteps(s){
  const pending=S.pq?.some(it=>it.mode==='season');
  return `<div class="season-steps"><b>On the way</b>${SEASON_STEPS.map(([pts,coins])=>{
   const hit=s.pts>=pts;
-  return `<span class="${hit?'reached':''}">${pts} points<b>${hit?'Paid':'+'+coins}</b></span>`
+  return `<span class="${hit?'reached':''}">${pts} points<b>+${coins} coins</b></span>`
  }).join('')}</div>${pending?'<p class="sub">Syncing results…</p>':''}`
 }
 function seasonHTML(){const s=S.season;
