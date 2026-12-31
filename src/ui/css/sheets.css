@@ -59,3 +59,4 @@
 /* a man's own slip */
 .cr-man header{margin:-34px -16px 6px!important;padding:44px 16px 0!important;background:var(--k)!important}.cr-man h3{font-size:34px!important}.shp:has(.cr-man){--accent:#fff}
 @media(min-width:1000px) and (min-height:560px){.cr-man header{margin:-44px -36px 10px!important;padding:58px 36px 0!important}}
+@media(min-width:900px){#cr .cr-mo>.btn,#cr .cr-mo .btn.w{width:min(440px,100%)!important;margin-left:8px!important}}
