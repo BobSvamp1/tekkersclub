@@ -1,6 +1,6 @@
 /* ================= Matchday design layer ================= */
 :root{--ink:#eaf2ed;--mute:#969b98;--acc:#2be38b;--acc2:#11a866;--gold:#ffc83d;--gold2:#f08a12;--red:#ff4b5c;--royal:#282b29;
- --pan:linear-gradient(165deg,#2a2d2b 0%,#1b1d1c 55%,#121412 100%);--hd:'Saira Condensed','Arial Narrow',sans-serif;--bd:'Fira TC',system-ui,sans-serif;
+ --pan:linear-gradient(165deg,#2a2d2b 0%,#1b1d1c 55%,#121412 100%);--hd:'Saira Condensed','Arial Narrow',sans-serif;--bd:'Inter TC',system-ui,sans-serif;
  --edge:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(140,170,255,.12);--cut:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 body{background:#080a08}
 #app{background:radial-gradient(90% 40% at 50% -8%,rgba(70,100,230,.35),transparent 70%),radial-gradient(60% 30% at 50% 108%,rgba(40,70,200,.22),transparent 70%),linear-gradient(180deg,#151615 0%,#0c0e0d 45%,#070807 100%)}
@@ -14,8 +14,8 @@ body{background:#080a08}
 .btn::after{content:'';position:absolute;top:0;bottom:0;left:0;width:250%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(120%);animation:sweep 4.5s ease-in-out infinite;pointer-events:none}
 @keyframes sweep{0%,70%{transform:translateX(120%)}100%{transform:translateX(-120%)}}
 .btn:active,.btn2:active,.chip:active{transform:scale(.96)}
-.btn2{background:linear-gradient(180deg,#2d3f92,#232624);box-shadow:var(--edge);font:700 16px/1 var(--hd);letter-spacing:.06em}
-.chip{background:rgba(70,95,190,.22);box-shadow:var(--edge);font:700 16px/1 var(--hd);color:#bcc3bf}
+.btn2{background:linear-gradient(180deg,#2d3f92,#232624);box-shadow:var(--edge);font:600 15px/1 var(--tx);letter-spacing:.06em}
+.chip{background:rgba(70,95,190,.22);box-shadow:var(--edge);font:600 15px/1 var(--tx);color:#bcc3bf}
 .chip.on{background:linear-gradient(180deg,#ffe78f,#ffc83d 50%,#f39a1c);color:#2a1600}
 .tag{font-family:var(--hd)}
 /* surfaces */
@@ -31,7 +31,7 @@ body{background:#080a08}
 /* nav */
 #nav{background:linear-gradient(180deg,rgba(13,15,13,.92),#060706);border-top:0}
 #nav::before{background:linear-gradient(90deg,transparent,rgba(255,200,61,.55),transparent)}
-#nav button{font:700 12px/1 var(--hd);letter-spacing:.08em}
+#nav button{font:600 13px/1 var(--tx);letter-spacing:.08em}
 #nav button.on{color:var(--gold)}
 #nav button.on::after{content:'';position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--gold);box-shadow:0 0 10px var(--gold);border-radius:0 0 3px 3px}
 #nav .pl.on::after{display:none}
@@ -65,12 +65,12 @@ body{background:#080a08}
 .hh-cta{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 16px 16px}
 .hh-op{display:flex;align-items:center;gap:9px;flex:1;min-width:0;pointer-events:none}
 .hh-op .oc{width:36px;height:42px;flex:none}
-.hh-op small{display:block;font:600 12px var(--bd);color:#a3a9a6}.hh-op b{display:block;font:700 17px/1.05 var(--hd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh-op small{display:block;font:600 12px var(--bd);color:#a3a9a6}.hh-op b{display:block;font:600 16px/1.05 var(--tx);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hh-cta .btn{min-height:52px;padding:0 24px;font-size:21px;pointer-events:auto}
 .hm-g{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin-top:10px}
 .hm-t{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:168px;padding:13px 14px;overflow:hidden;background:var(--pan);box-shadow:var(--edge);clip-path:var(--cut);text-align:left}
 .hm-t:active,.hm-m:active,.hm-obj:active{transform:scale(.97)}
-.hm-l{position:relative;z-index:1;font:700 15px var(--hd);letter-spacing:.06em;text-transform:uppercase;color:#bcc3bf}
+.hm-l{position:relative;z-index:1;font:600 14px/1.25 var(--tx);letter-spacing:.06em;text-transform:uppercase;color:#bcc3bf}
 .hm-sq .pf2{position:absolute;right:-24px;top:16px;width:118px;height:150px;transform:perspective(200px) rotateX(28deg);background:repeating-linear-gradient(180deg,#1f8b4c 0 15px,#23994f 15px 30px);border:1.5px solid rgba(255,255,255,.35);opacity:.55}
 .hm-sq .pf2 i{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
 .hm-ovr{position:relative;z-index:1;margin-top:auto}.hm-ovr b{font:800 52px/.85 var(--hd);text-shadow:0 2px 14px rgba(0,0,0,.5)}.hm-ovr span{display:block;font:600 13px var(--bd);color:#a3a9a6;margin-top:4px}

@@ -22,7 +22,7 @@ body.mdon #app,body.mdon #tour,body.mdon #cr,body.cron #app,body.cron #tour{visi
 /* the side you are about to open, with a controller, the keys or the mouse: the band reaches out and a line of chalk along the edge */
 .mdo::after{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--pi);opacity:0;transition:opacity .15s}.mdo:is(.gpn,:focus-visible)::after{opacity:1}
 .cv:has(.mdo:is(.gpn,:focus-visible,:hover)) .tkband{padding-right:62px}.cv:has(.mdo:is(.gpn,:focus-visible,:hover)) .tkband::after{opacity:1;translate:0 0}
-.cv.wait{opacity:.7}.mdb{min-height:34px;padding:0 12px;border-radius:0;background:var(--tar);font:600 14px/1 var(--tx)}
+.cv.wait{opacity:.7}#top .mdb{flex:none;min-height:40px;padding:0 4px;background:none;color:var(--tar);font:600 15px/1 var(--tx);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 #md .cv>.cv-m,#md .cv>.tkp{animation:cvin .55s var(--ez) both}#md .cv>.tkp{animation-duration:.4s}
 @media(min-aspect-ratio:1/1){
  .cvs{flex-direction:row;--s:24.9dvh}.cv.on{flex-grow:1.9}

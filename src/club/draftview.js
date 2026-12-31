@@ -1,5 +1,5 @@
 VIEWS.draft=()=>{const d=S.draft;if(!d)return VIEWS.play();
- const head=(m='',t)=>tkHead('#7a3ff0','Draft',{form:'Step 1 of 3',cap:'Step 2 of 3',pick:'Step 3 of 3',play:DRN[d.round],done:'Draft complete'}[d.step],t||{form:'Pick a formation',cap:'Pick your captain',pick:'Pick your squad'}[d.step],m);
+ const head=(m='',t)=>tkHead('#7a3ff0','Draft',{form:'Step 1 of 3',cap:'Step 2 of 3',pick:'Step 3 of 3',play:DRN[d.round],done:'Draft complete'}[d.step],t||{form:'Pick a formation',cap:'Pick your captain',pick:'Pick your squad'}[d.step],m,'cloth');
  if(d.step==='form')return head()+`<div class="fgrid">${Object.keys(FORM).map(k=>`<button class="tl fopt" data-a="dForm" data-v="${k}">${formSVG(k)}<b>${FN[k]}</b></button>`).join('')}</div>`;
  if(d.step==='cap')return head('<p>He starts in his own position. Pick one of five.</p>')+`<div class="grid">${d.capOpts.map(id=>`<button class="cell" data-a="dCap" data-v="${id}">${card(P[id],'shine')}</button>`).join('')}</div>`;
  const T=team(d.xi,d.f),left=d.xi.filter(x=>x==null).length;

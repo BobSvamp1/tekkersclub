@@ -35,9 +35,9 @@ function seasonSteps(s){
 }
 function seasonHTML(){const s=S.season;
  if(s.m>=10){const rw=seasonReward(s),T={champ:'Division champions!',up:`Promoted to Division ${s.div-1}!`,down:`Relegated to Division ${s.div+1}`,stay:`You stay in Division ${s.div}`}[rw.o];
-  return`<section class="sea" style="${tkPaper(TKY)}">${TKBARS}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i><div class="sea-t"><p>Season complete, ${s.pts} points</p><h1>${T}</h1><p>${rwText(rw)}</p>${tkMarks(s.res)}</div><button class="tkband" data-a="sClaim">Claim and start again</button></section>`}
+  return`<section class="sea" style="${tkPaper(TKY)}">${tkEnv('mast')}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i><div class="sea-t"><p>Season complete, ${s.pts} points</p><h1>${T}</h1><p>${rwText(rw)}</p>${tkMarks(s.res)}</div><button class="tkband" data-a="sClaim">Claim and start again</button></section>`}
  const o=seasonOpp(),need=Math.max(0,PROMO-s.pts),left=10-s.m;
- return`<section class="sea" style="${tkPaper(TKY)}">${TKBARS}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i>
+ return`<section class="sea" style="${tkPaper(TKY)}">${tkEnv('mast')}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i>
  <div class="sea-t"><p>Match ${s.m+1} of 10</p><h1>${esc(o.name)}</h1><p>Rated ${o.rating}</p></div>
  <button class="tkband" data-a="sPlay">Play match</button>
  <div class="sea-p"><p class="sea-n"><b>${s.pts}</b>points</p><div>${tkMarks(Array.from({length:10},(_,i)=>s.res[i]||(i===s.m?'nx':'')))}<p>${need===0?(s.div>1?'Promoted. Keep winning for coins.':'Champions.'):need>left*3?'Out of reach this time. Keep playing for the rewards.':`${need} points to ${s.div>1?'promotion':'the title'}, ${left} to play`}${s.div<10?`. Below ${RELEG} you go down`:''}</p></div></div></section>${seasonSteps(s)}`}
