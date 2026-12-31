@@ -56,10 +56,7 @@ function e2Dribble(E,dt){
   b.vx=e.vx+(e.x-b.x)*2;b.vy=e.vy+(e.y-b.y)*2;
   return
  }
- /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=(E.du.hold?3.6:2.6)){/* his back to the man, the ball on the far side of him, under the sole or the inside of the boot. Where the stick goes he goes, slowly, still turned away */
-  e.skill=null;const d0=e.dd;e.dd=null;e2Look(E,o,sp,lf[0],lf[1],dt);e.dd=d0;
-  const hit=ballContact(E,o,{sp,gait:0,control:e2Control(o,e2At(o).dri,sp,lf[0],lf[1]),want:null,home:lf,surface:E2GR[M.wx]||E2GR.dry,load:0,first:null},dt,GP);if(!E.own)return;
-  if(hit)e.tapAt=E.t;b.vz=0;b.z=0;if(!e2Hu(o)||!d0){const D2=GP.dribble.front;e.tx=b.x-lf[0]*D2;e.ty=b.y-lf[1]*D2;return}e.tx=e.x+d0[0]*6;e.ty=e.y+d0[1]*6;return}
+ /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*D.shield,e.y+lf[1]*D.shield,11,4,dt);b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
  const fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
  const x=e.x+fx*.42,y=e.y+fy*.42;
  if(e2h(b.x-x,b.y-y)>3.4||b.z>1.2){E.own=null;return}

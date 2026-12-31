@@ -1,10 +1,9 @@
-/* Tricks and shielding: the right stick read the way the big football games read it, the ball moved by the boots, legs that a man could have. By hand: node tools/lab/tricks.mjs */
+/* Tricks: the right stick read the way the big football games read it, the ball moved by the boots, legs that a man could have. By hand: node tools/lab/tricks.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {client} from './tools/lab/lab.mjs';
 import {probe} from './tools/lab/touch.mjs';
 import {trickTable} from './tools/lab/tricks.mjs';
-import {makeBench,checkScene} from './public/studio/gameplay/bench.js';
 import {readStick,skillStars,skillFor,skillMove,skillNames,skillExit} from './src/match/gameplay/Skills.mjs';
 const run=client();run(probe());const D=Math.PI/180,J=s=>JSON.parse(run(s));
 /* a thumb: [degrees to his left, how far out, milliseconds] one after the other, for a man who faces `face` */
@@ -42,11 +41,6 @@ test('Shoot and then Pass is a fake shot: nothing leaves his foot, neither while
 });
 test('sprint and forward on the right stick: a long touch to run on to',()=>{
  const r=J(scene({v:6},`C.jy=-1;C.spr=1;if(i===30)C.press='c:knock:';if(i>30)R.d=Math.max(R.d||0,Math.hypot(E.ball.x-e.x,E.ball.y-e.y));else R.b=Math.max(R.b||0,Math.hypot(E.ball.x-e.x,E.ball.y-e.y));R.own=E.own===o`,110));assert.ok(r.d>r.b+.5,JSON.stringify(r));
-});
-test('shielding: held down he turns his back, keeps the ball on the far side and holds a man off longer, also on the move',()=>{
- const G=run('labAPI()'),B=makeBench(G);B.open();B.restart=0;const man=(s,i,x,y,a,st)=>({s,i,x,y,a,v:0,st}),go=(slw,jx)=>{let t=0,far=0,n=0;for(let z=1;z<=8;z++){B.load(checkScene({v:1,name:'t',wx:'dry',seed:z,ctl:9,off:0,hard:.8,men:[man(0,9,34,50,180,[80,60,70,75,40,70]),man(1,3,34,46.5,180,[70,50,60,60,80,78]),man(1,0,34,3,180)],ball:{own:[0,9]},cue:[]}));B.pause(0);const p=G.pl(0,9),q=G.pl(1,3);
-  for(let i=0;i<420;i++){Object.assign(G.M.ctl,{slw,jx,jy:0});B.quick(1);const E=G.M.e2,b=E.ball,e=p.e;if(E.own!==p)break;t++;if(E.du&&E.du.k==='shield'&&E.du.t>.4){n++;if((b.x-e.x)*(q.e.x-e.x)+(b.y-e.y)*(q.e.y-e.y)<0)far++}}}return[t/480,far/Math.max(1,n)]};
- const on=go(1,.6),off=go(0,.6),still=go(1,0),m=JSON.stringify({on,off,still});B.close();assert.ok(on[0]>off[0]*1.5,m);assert.ok(on[1]>.95&&still[1]>.95,m);
 });
 test('a friend can ask for the same tricks, and nothing else gets through',()=>{
  const r=J(`(()=>{window.setup(5);M.ctl2={jx:0,jy:0,me:null,press:null,mode:'att'};const out=[];for(const p of['c:elas:l','c:drag:','c:knock:','c:elas:x','c:<b>:l','c:constructor:l','k:a:l']){M.ctl2.press=null;lvInput({x:0,y:0,p});out.push(M.ctl2.press)}return JSON.stringify(out)})()`);

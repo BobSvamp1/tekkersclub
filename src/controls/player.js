@@ -21,7 +21,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
    e.dd=null;
   }
  }
- else if(!e2Locked(me)&&!recv){if(m>.15){let ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];/* the ball is about to get away from him: he goes round by it, he does not leave it */if(E.own===me&&!E.kick&&!e.skill){const X=b.x-e.x,Y=b.y-e.y,d=e2h(X,Y),k=e2cl((d-GP.dribble.after)/.35,0,.85);if(k>0&&b.z<.5){ux+=(X/d-ux)*k;uy+=(Y/d-uy)*k}}e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog);/* shielding he walks */if(C.slw&&E.own===me)e.sf*=.34}
+ else if(!e2Locked(me)&&!recv){if(m>.15){let ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];/* the ball is about to get away from him: he goes round by it, he does not leave it */if(E.own===me&&!E.kick&&!e.skill){const X=b.x-e.x,Y=b.y-e.y,d=e2h(X,Y),k=e2cl((d-GP.dribble.after)/.35,0,.85);if(k>0&&b.z<.5){ux+=(X/d-ux)*k;uy+=(Y/d-uy)*k}}e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog);}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}}
  for(const p of e2Team(sd))p.e.slow=0;if(!(m>.15)||recv)e.sf=1;
  /* asked, and nobody found a way: say why nothing came */if(C.call&&E.t>C.call.t){C.call=null;if(mate&&!sd&&o)me.tag={t:'Covered',c:'#ffb08a',life:800,mv:1}}

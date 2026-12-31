@@ -5555,7 +5555,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle 2056a83bcbf1630918fe9ad662d2e40b61096537db9c8b4cf8ad4bc3f8ad28f0>
+// <match-bundle af02b6e1028746601e2d5db77c07c047f7673b372bc8036c2c38af0560a0a4fd>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -5571,11 +5571,11 @@ function gameplayDefaults(){return{
   brake:1.5,stop:8.4,turn:1.55,turnSpeed:.62,turnOff:.92,turnOffDri:.12,turnBall:.74,turnBallDri:.32,
   ballTop:.78,ballTopDri:.18,ballTopAI:.92,tire:.09,weight:.0015,passKeep:.57,passKeepFace:.32,space:2.2,spacePush:1.4
  },
- body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5,shieldHold:3.4,shieldAsk:1.1},
+ body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5},
  dribble:{
   front:.46,frontRun:.15,touch:.09,touchStep:.17,touchTwo:.26,touchPoor:1.2,touchTech:.6,touchPress:.55,twoSpeed:4.6,
   pressNear:3.4,away:.13,awayTech:.10,heavy:.54,heavyMin:.32,heavyAdd:.38,catchUp:3.6,hold:8,reach:1.18,letGo:1.65,letGoTime:.22,early:.31,
-  cut:.72,notice:.20,react:.04,pause:.10,rush:2,again:.17,over:2.2,after:.7,around:100,guide:.07,clear:.25,home:.14,
+  cut:.72,notice:.20,react:.04,pause:.10,rush:2,again:.17,over:2.2,after:.7,around:100,guide:.07,clear:.25,home:.14,shield:.46,
   skillPause:.6,skillBase:.43,skillDri:1.3,skillOut:6,spinOut:6.8,turnOut:4.6
  },
  touch:{
@@ -8534,14 +8534,14 @@ const e2Weight=(p,ball)=>{const a=e2At(p);return ball?a.phy*.65+a.dri*.35:a.phy*
 function e2Into(p,q){const C=e2CtlOf(p.side);if(!C||C.me!==p)return .15;const m=e2h(C.jx,C.jy);if(m<.2)return 0;const dx=q.e.x-p.e.x,dy=q.e.y-p.e.y,d=e2h(dx,dy)||1;return(C.jx*dx+C.jy*dy)/(m*d)}
 const e2Wobble=(p,dir,ms)=>{if(!p.pose||p.pose==='trap')setPose(p,'wobble',ms||620,dir||1)};
 function e2Duel(E,dt){const o=E.own;let D=E.du;if(!o||!o.slot||E.dead||E.kick||E.so||o.e.skill||e2Locked(o)||o.pose==='stagger'){E.du=null;return}
- const CS=e2CtlOf(o.side),hold=!!(CS&&CS.me===o&&CS.slw)/* Shield is held down: LT, L2 */;const vo=e2h(o.e.vx,o.e.vy);let q=null,bd=hold?GP.body.shieldHold:2.7;for(const p of e2Team(1-o.side)){const kp=D&&D.q===p&&D.k==='shield';if(p.gone||!p.slot||(kp?e2Locked(p):e2Committed(p))||e2Idle(p)||p.e.rob>E.t||p.e.csl)continue;const d=e2h(p.e.x-o.e.x,p.e.y-o.e.y)-(D&&D.q===p?.25:0);if(d<bd){bd=d;q=p}}
+ const vo=e2h(o.e.vx,o.e.vy);let q=null,bd=2.7;for(const p of e2Team(1-o.side)){const kp=D&&D.q===p&&D.k==='shield';if(p.gone||!p.slot||(kp?e2Locked(p):e2Committed(p))||e2Idle(p)||p.e.rob>E.t||p.e.csl)continue;const d=e2h(p.e.x-o.e.x,p.e.y-o.e.y)-(D&&D.q===p?.25:0);if(d<bd){bd=d;q=p}}
  if(!q){E.du=null;return}
  const dx=q.e.x-o.e.x,dy=q.e.y-o.e.y,d=e2h(dx,dy)||.01,vq=e2h(q.e.vx,q.e.vy),fx=vo>.3?o.e.vx/vo:0,fy=vo>.3?o.e.vy/vo:0,along=dx*fx+dy*fy,same=vq>.3?(q.e.vx*fx+q.e.vy*fy)/vq:0,on=D&&D.o===o&&D.q===q;
- let k=null;if(hold&&vo<3.4&&!(E.t-(o.e.shT||-9)<1&&!(on&&D.k==='shield')))k='shield';else if(vo>2.3&&vq>2&&same>.55&&d<GP.body.shoulder+(on&&D.k==='run'?.25:0)&&Math.abs(along)<.85)k='run';else if(vo<(on&&D.k==='shield'?2.2:1.6)&&d<(on&&D.k==='shield'?GP.body.shieldKeep:GP.body.shieldNear)&&!(E.t-(o.e.shT||-9)<2.5&&!(on&&D.k==='shield')))k='shield';
+ let k=null;if(vo>2.3&&vq>2&&same>.55&&d<GP.body.shoulder+(on&&D.k==='run'?.25:0)&&Math.abs(along)<.85)k='run';else if(vo<(on&&D.k==='shield'?2.2:1.6)&&d<(on&&D.k==='shield'?GP.body.shieldKeep:GP.body.shieldNear)&&!(E.t-(o.e.shT||-9)<2.5&&!(on&&D.k==='shield')))k='shield';
  if(!k){E.du=null;return}
- if(!on||D.k!==k){D=E.du={k,o,q,t:0,nb:k==='run'?.22+Math.random()*.15:.35,n:0};if(k==='shield'){const w=e2Weight(o,1)-e2Weight(q);D.max=GP.body.shieldTime+GP.body.shieldStrong*e2cl((w+22)/44,0,1);D.hold=0;D.w=w;/* he has to get round him first */q.e.tk=Math.max(q.e.tk,.45)}}
+ if(!on||D.k!==k){D=E.du={k,o,q,t:0,nb:k==='run'?.22+Math.random()*.15:.35,n:0};if(k==='shield'){const w=e2Weight(o,1)-e2Weight(q);D.max=GP.body.shieldTime+GP.body.shieldStrong*e2cl((w+22)/44,0,1);D.w=w;/* he has to get round him first */q.e.tk=Math.max(q.e.tk,.45)}}
  if(k==='run'||d<1.9)D.t+=dt;const ux=dx/d,uy=dy/d,C=e2CtlOf(o.side);
- if(k==='shield'){if(hold&&!D.hold){/* asked for, he gets his body in the way properly */D.hold=1;D.max+=GP.body.shieldAsk}/* round goes the ball, away from him */const f=o.e.lf||(o.e.lf=[-ux,-uy]),h=Math.atan2(f[0],f[1]),w=Math.atan2(-ux,-uy);let a=Math.atan2(Math.sin(w-h),Math.cos(w-h));a=e2cl(a,-7*dt,7*dt);f[0]=Math.sin(h+a);f[1]=Math.cos(h+a);
+ if(k==='shield'){/* round goes the ball, away from him */const f=o.e.lf||(o.e.lf=[-ux,-uy]),h=Math.atan2(f[0],f[1]),w=Math.atan2(-ux,-uy);let a=Math.atan2(Math.sin(w-h),Math.cos(w-h));a=e2cl(a,-7*dt,7*dt);f[0]=Math.sin(h+a);f[1]=Math.cos(h+a);
   if(D.t>D.max){/* too strong for him in the end: he leans him off the ball and gets a foot round him */o.e.shT=E.t;q.e.rnd=E.t+.9;q.e.tk=0;E.du=null;return}
   /* the man behind him leans in and gets an elbow back */
   if(D.t>D.nb&&d<1.05){D.nb=D.t+.5+Math.random()*.25;D.n++;const i=.32+.2*e2cl(-D.w/30,0,1),j=.32+.2*e2cl(D.w/30,0,1);o.e.loadX-=ux*i;o.e.loadY-=uy*i;q.e.loadX+=ux*j;q.e.loadY+=uy*j;o.e.vx-=ux*i*1.1;o.e.vy-=uy*i*1.1;q.e.vx+=ux*j*1.4;q.e.vy+=uy*j*1.4;if(M.ctl&&(M.ctl.me===o||M.ctl.me===q))vib(8)}
@@ -9118,10 +9118,7 @@ function e2Dribble(E,dt){
   b.vx=e.vx+(e.x-b.x)*2;b.vy=e.vy+(e.y-b.y)*2;
   return
  }
- /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=(E.du.hold?3.6:2.6)){/* his back to the man, the ball on the far side of him, under the sole or the inside of the boot. Where the stick goes he goes, slowly, still turned away */
-  e.skill=null;const d0=e.dd;e.dd=null;e2Look(E,o,sp,lf[0],lf[1],dt);e.dd=d0;
-  const hit=ballContact(E,o,{sp,gait:0,control:e2Control(o,e2At(o).dri,sp,lf[0],lf[1]),want:null,home:lf,surface:E2GR[M.wx]||E2GR.dry,load:0,first:null},dt,GP);if(!E.own)return;
-  if(hit)e.tapAt=E.t;b.vz=0;b.z=0;if(!e2Hu(o)||!d0){const D2=GP.dribble.front;e.tx=b.x-lf[0]*D2;e.ty=b.y-lf[1]*D2;return}e.tx=e.x+d0[0]*6;e.ty=e.y+d0[1]*6;return}
+ /* pulled up: the ball stays in front of him, the way he came */const du=E.du&&E.du.k==='shield'&&E.du.o===o,lf=du||!e.dd&&e2Hu(o)?e.lf:null;if(du&&lf&&sp<=2.2){e2Lead(b,e,e.x+lf[0]*D.shield,e.y+lf[1]*D.shield,11,4,dt);b.vz=0;b.z=0;if(!e2Hu(o)||!e.dd)return;e.tx=e.x+e.dd[0]*6;e.ty=e.y+e.dd[1]*6;return}
  const fx=sp>.5?e.vx/sp:(e.dd?e.dd[0]:lf?lf[0]:0),fy=sp>.5?e.vy/sp:(e.dd?e.dd[1]:lf?lf[1]:e2dir(o.side));if(sp>.5)(e.lf||(e.lf=[0,0])).splice(0,2,fx,fy);
  const x=e.x+fx*.42,y=e.y+fy*.42;
  if(e2h(b.x-x,b.y-y)>3.4||b.z>1.2){E.own=null;return}
@@ -10186,7 +10183,7 @@ function e2Ctl(E,sd=0){const C=e2CtlOf(sd);if(!C||E.dead||E.rep)return null;cons
    e.dd=null;
   }
  }
- else if(!e2Locked(me)&&!recv){if(m>.15){let ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];/* the ball is about to get away from him: he goes round by it, he does not leave it */if(E.own===me&&!E.kick&&!e.skill){const X=b.x-e.x,Y=b.y-e.y,d=e2h(X,Y),k=e2cl((d-GP.dribble.after)/.35,0,.85);if(k>0&&b.z<.5){ux+=(X/d-ux)*k;uy+=(Y/d-uy)*k}}e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog);/* shielding he walks */if(C.slw&&E.own===me)e.sf*=.34}
+ else if(!e2Locked(me)&&!recv){if(m>.15){let ux=C.jx/m,uy=C.jy/m;e.dd=[ux,uy];/* the ball is about to get away from him: he goes round by it, he does not leave it */if(E.own===me&&!E.kick&&!e.skill){const X=b.x-e.x,Y=b.y-e.y,d=e2h(X,Y),k=e2cl((d-GP.dribble.after)/.35,0,.85);if(k>0&&b.z<.5){ux+=(X/d-ux)*k;uy+=(Y/d-uy)*k}}e.tx=e.x+ux*6;e.ty=e.y+uy*6;e.run=e2Rn(C,m);e.jog=e2Jg(C,m);/* the stick is not a switch: from a walk with the ball at his feet up to a run, as far as it is pushed */e.sf=stickScale(m,C.spr,C.slw,e.run,e.jog);}
   else if(att){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;e.dd=null}}
  for(const p of e2Team(sd))p.e.slow=0;if(!(m>.15)||recv)e.sf=1;
  /* asked, and nobody found a way: say why nothing came */if(C.call&&E.t>C.call.t){C.call=null;if(mate&&!sd&&o)me.tag={t:'Covered',c:'#ffb08a',life:800,mv:1}}
@@ -10789,7 +10786,7 @@ ACT.mLen=()=>{const L=[4,6,10];MLEN.v=L[(L.indexOf(MLEN.v)+1)%3];try{localStorag
 /* controls: two layouts, and below them what every button does on the thing you play with */
 let CTLD=null;
 const CTL_T={std:[['a','Pass','Tackle'],['b','Shoot, hold for power','Switch player'],['c','Skill move','Slide tackle']],
- fc:[['a','Pass','Contain, hold'],['b','Shoot, hold for power','Tackle'],['x','Cross or lofted pass','Slide tackle'],['y','Through ball','Keeper comes out, hold'],['c','Skill move','Switch player'],['lb','With through ball: over the top','Switch player'],['rb','','Team-mate closes in, hold'],['lt','Shield the ball, hold','Contain, hold'],['rt','Sprint, hold','Sprint, hold']]};
+ fc:[['a','Pass','Contain, hold'],['b','Shoot, hold for power','Tackle'],['x','Cross or lofted pass','Slide tackle'],['y','Through ball','Keeper comes out, hold'],['c','Skill move','Switch player'],['lb','With through ball: over the top','Switch player'],['rb','','Team-mate closes in, hold'],['lt','Slow down, hold','Contain, hold'],['rt','Sprint, hold','Sprint, hold']]};
 /* the tricks: what to do with the right stick (or with a thumb on the Skill button), as he faces, and how many stars it asks for */
 const CTL_SK=[['body','Flick to a side'],['step','Roll from forward to a side'],['roll','Hold to a side'],['drag','Flick back'],['fake','Shoot, then Pass at once'],['cro',0],['roul','Three quarters of a circle'],['fgo','Half a circle behind him'],['stop','Forward, then to a side'],['spin','Back, then to a side'],['elas','Half a circle behind him']];
 function ctlTricks(pd,L){const lane=fcOn()&&pd!=='touch'&&pd!=='key'?`Hold ${L.lb}, flick to a side`:0,how={touch:'Put your thumb on Skill and draw it. A tap picks one for you.',key:`Hold ${L&&L.c} and draw it with the direction keys. A tap picks one for you.`}[pd]||'Draw it with the right stick.';
@@ -12883,4 +12880,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: f23f865177e43da0 -->
+<!-- built from src: f5185426212d5c01 -->

@@ -83,12 +83,11 @@ dribble.letGo|Bollen är tappad direkt|m|1|4|0.05|Längre bort än så här räk
 dribble.letGoTime|Tid utanför räckvidd|s|0.02|1|0.02|Så länge får bollen vara utom räckvidd innan han har tappat den.
 dribble.early|Fånga en boll på väg bakåt|m|0|0.8|0.01|Kommer bollen närmare kroppen än så här innan foten är där gör han en ny touch i förtid.
 # Bollskydd
+dribble.shield|Bollen vid bollskydd|m|0.25|1|0.01|Hur långt från kroppen han håller bollen när han skärmar av.
 body.shieldNear|Avstånd för bollskydd|m|1|4|0.05|Så nära måste motståndaren vara för att han ska vända ryggen till.
 body.shieldKeep|Bollskyddet släpper|m|1|5|0.05|Så långt bort slutar det igen. Ska vara större än avståndet ovan.
 body.shieldTime|Tid han orkar|s|0.2|6|0.1|Så länge en svagare spelare kan skärma av.
 body.shieldStrong|Tid, tillägg för styrka|s|0|6|0.1|Tillägg när han är mycket starkare.
-body.shieldHold|Avstånd när du håller Skärma|m|1|6|0.1|LT/L2: så nära måste en motståndare vara.
-body.shieldAsk|Tillägg när du håller Skärma|s|0|5|0.1|Så mycket längre han håller emot när du ber om det.
 # Finter
 dribble.skillPause|Tid mellan finter|s|0.3|6|0.1|Så lång tid måste gå mellan två finter.
 dribble.skillBase|Chans att finten lyckas|andel|0|1|0.01|Mot en jämbra motståndare. Avstånd och hans balans avgör resten.
