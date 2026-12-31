@@ -397,6 +397,16 @@ test('the letters on the badge come from the letters of the name, also with emoj
   const {run}=client(),f=n=>run('abbr('+JSON.stringify(n)+')');
   assert.deepEqual(['Åre Älvsborg 🏔️','Tekkers FC','Ravens',"O'Brien XI",'⚽🔥','东京 FC'].map(f),['ÅÄ','TF','RAV','OX','FC','东F']);
 });
+test('three places for careers: each has its own newest, the first is the one that was there before, and all of them leave with the account',async t=>{
+  const {db,store,join}=world(t),a=await join('Anna'),b=await join('Bertil');
+  await a.me('career',{data:{v:1,season:4},at:100},'PUT');assert.equal((await a.me('career/1',{data:{v:1,season:2},at:50},'PUT')).status,200);assert.equal((await a.me('career/2',{data:{v:1,season:9},at:70},'PUT')).status,200);
+  assert.deepEqual((await a.me('careers',{},'GET')).list.map(x=>[x.slot,x.at]),[[0,100],[1,50],[2,70]]);assert.deepEqual((await b.me('careers',{},'GET')).list,[]);
+  assert.equal((await a.me('career',{},'GET')).data.season,4);assert.equal((await a.me('career/1',{},'GET')).data.season,2);assert.equal((await b.me('career/1',{},'GET')).data,null);
+  assert.equal((await a.me('career/1',{data:{v:1,season:1},at:40},'PUT')).status,409);assert.equal((await a.me('career/1',{data:{v:1,db:{}},at:90},'PUT')).status,400);assert.notEqual((await a.me('career/7',{data:{v:1},at:90},'PUT')).status,200);
+  assert.deepEqual((await a.me('export',{},'GET')).careers.map(x=>x.season),[2,9]);
+  await a.me('career/1',{data:null,at:1},'PUT');assert.deepEqual((await a.me('careers',{},'GET')).list.map(x=>x.slot),[0,2]);assert.equal((await a.me('career',{},'GET')).data.season,4);
+  store.forget(a.id,'anna');assert.equal(db.prepare('SELECT COUNT(*) n FROM career_slots').get().n,0);
+});
 test('a career is kept on the account: the newest wins, one player never sees another, and it leaves with the account',async t=>{
   const {db,store,join}=world(t),a=await join('Anna'),b=await join('Bertil'),W0=JSON.stringify((await a.me('me',{},'GET')).w);
   assert.equal((await a.me('career',{},'GET')).data,null);

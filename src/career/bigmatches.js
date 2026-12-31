@@ -1,6 +1,7 @@
 /* how much is at stake, 0 to 3, what it is called and what they paint on the banner */
 function weight(n){const op=n.h===C.my?n.a:n.h,q=C.rk&&C.rk[op],R={v:0,w:'',tx:''},put=(v,w,tx)=>{if(v>R.v){R.v=v;R.w=w;R.tx=tx||''}};let two=0;
  if(q&&q.v>=1.5)put(q.v>=2.4&&q.w!=='Your former club'?2:1,q.w==='Your former club'?q.w:'Rivals');
+ if(op===C.kc)put(1,'Your childhood club');
  if(derby(op)===C.my){put(2,'Derby','This is our town');two=1}
  if(n.k==='C'){const q=n.r-cupN(curN())+3;if(q>=0)put(q+1,['Quarter-final','Semi-final','Cup final'][q],['','One more step','Bring it home'][q])}
  else if(n.r>=rndN(curN(),myDiv())-3){/* three rounds left or fewer, and one match can still turn it */const d=myDiv(),T=table(d),i=T.findIndex(x=>x.i===C.my),s=j=>T[j]?T[j].s:-99,v=n.r===rndN(curN(),d)-1?3:2,U=upN(d),Dn=dnN(d),Z=T.length,near=(a,b)=>Math.abs(a-b)<=3;let w=null;

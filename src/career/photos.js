@@ -1,8 +1,8 @@
 /* ---------- the photographer by the line ----------
    Now and then, when the ball is out of play, one more picture of the match is drawn from a camera on the grass, copied, and drawn over again with the ordinary camera before anybody has seen it.
-   Never while the ball rolls: one picture costs as much as a frame. A few are kept for the feed, on this device only (PHK0), and are never sent anywhere.
+   Never while the ball rolls: one picture costs as much as a frame. A few are kept for the feed, on this device only (PHKEY), and are never sent anywhere.
    line: on his way somewhere. goal: he has scored. joy: one of the others has. pile: all of them on top of each other. low: they have let one in. miss: after a shot of his */
-const PHK0='tekkers-photos',PHW=640,PHH=480,PHMAX=12;
+const PHKEY=(s=slotOf())=>'tekkers-photos'+(s?':'+s:''),PHW=640,PHH=480,PHMAX=12;
 function phStep(now){const E=M&&M.e2,c=M&&M.cr,g=M&&M.g3;if(!c||!E||!E.on||!g||!g.rdy||M.rep||M.km||M.paused||M.over||M.intro||M.preIntro||c.sub||c.off||document.hidden||M.on)return;const D=E.dead,me=M.ctl&&M.ctl.me&&M.ctl.me.id===c.id?M.ctl.me:M.pl.find(p=>p.side===0&&p.id===c.id&&!p.gone);if(!D||!me){c.phD=null;return}
  if(c.phD!==D){c.phD=D;c.phN={};c.phM=c.sh>(c.phS||0)&&D.k!=='goal';c.phS=c.sh}const N=c.phN,P0=c.ph=c.ph||{},shoot=(k,p,o)=>{N[k]=1;const v=phTake(p,o,now);if(v)P0[k]=v};
  if(D.k==='goal'){if(D.s===1||D.scorer&&D.scorer.side===0){const sc=D.scorer,mine=sc===me;if(!sc||sc.gone)return;const q=D.sc?1.4:!sc.pose&&D.t<4?9:0;/* with the cameras of a scene on him he has a little more to do first */if(!N.a&&D.t>1.9+q){N.a=1;shoot(mine?'goal':'joy',sc,{d:5.6,s:1,h:1.1})}else if(!N.b&&D.t>(D.sc?5.2:(D.up||5)+1.1)&&!D.rp){N.b=1;shoot('pile',sc,{d:7.4,s:2.2,h:1.5,f:30})}}else if(!N.c&&D.t>1.7&&!P0.low){N.c=1;shoot('low',me,{d:4.9,s:-.7,h:1.45,f:18,y:1.36})}return}
@@ -12,7 +12,7 @@ function phTake(p,o,now){const g=M.g3,G=M.geo;if(!g||!g.cv||!g.cv.width)return n
  let sw=W,sh=Math.round(W*PHH/PHW);if(sh>H){sh=H;sw=Math.round(H*PHW/PHH)}const f=(o.f||25)*Math.PI/180,fy=2*Math.atan(Math.tan(f/2)*H/sh);
  M.pcam={e:[clamp(x+sx*o.d+sz_*o.s,-5,73),o.h,clamp(z+sz_*o.d-sx*o.s,-6,111)],a:[x,o.y||1.12,z],fov:fy*180/Math.PI};let v=null;const dp=g.dpr;
  try{g3Frame(now);v=document.createElement('canvas');v.width=PHW;v.height=PHH;v.getContext('2d').drawImage(g.cv,(W-sw)/2,(H-sh)/2,sw,sh,0,0,PHW,PHH)}catch(e){v=null}M.pcam=null;return v}
-const phAll=()=>{const q=localRead(PHK0);return q&&C&&q.k===C.seed&&Array.isArray(q.p)?q:{k:C?C.seed:0,p:[]}},phGet=id=>{const x=phAll().p.find(q=>q.id===id);return x?x.u:''};
+const phAll=()=>{const q=localRead(PHKEY());return q&&C&&q.k===C.seed&&Array.isArray(q.p)?q:{k:C?C.seed:0,p:[]}},phGet=id=>{const x=phAll().p.find(q=>q.id===id);return x?x.u:''};
 /* after the match: made small and put away. Gives {kind: id} */
 function phKeep(c){const P0=c&&c.ph,out={};if(!P0)return out;const Q=phAll();for(const k of['line','low','miss','joy','pile','goal']){const v=P0[k];if(!v)continue;let u='';try{u=v.toDataURL('image/webp',.74);if(!u.startsWith('data:image/webp'))u=v.toDataURL('image/jpeg',.74)}catch(e){}if(u.length<4000)continue;const id=`${C.season}.${C.t}.${k}`;Q.p.push({id,u});out[k]=id}
- while(Q.p.length>PHMAX){/* a goal of his own is kept longer than the rest *//* and the one on the wall longest of all */const i=Q.p.findIndex(x=>!/goal$/.test(x.id)&&x.id!==Q.w);Q.p.splice(i<0||i>=Q.p.length-2?Q.p[0].id===Q.w?1:0:i,1)}for(;;){try{localStorage.setItem(PHK0,JSON.stringify(Q));break}catch(e){if(!Q.p.length)break;Q.p.shift()}}for(const k in out)if(!Q.p.some(x=>x.id===out[k]))delete out[k];return out}
+ while(Q.p.length>PHMAX){/* a goal of his own is kept longer than the rest *//* and the one on the wall longest of all */const i=Q.p.findIndex(x=>!/goal$/.test(x.id)&&x.id!==Q.w);Q.p.splice(i<0||i>=Q.p.length-2?Q.p[0].id===Q.w?1:0:i,1)}for(;;){try{localStorage.setItem(PHKEY(),JSON.stringify(Q));break}catch(e){if(!Q.p.length)break;Q.p.shift()}}for(const k in out)if(!Q.p.some(x=>x.id===out[k]))delete out[k];return out}
