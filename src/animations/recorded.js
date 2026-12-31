@@ -21,14 +21,15 @@ function mvAt(c,t,out,mir){const D=MVLIB.d,n=c.n;let a,b,f;if(c.loop){t=((t%n)+n
  const A=(c.o+a)*MVN,B=(c.o+b)*MVN,k=1/32767;for(let j=0;j<15;j++){const s=(mir?MVM[j]:j)*4,q=A+s,r=B+s;let d=0;for(let i=0;i<4;i++)d+=D[q+i]*D[r+i];const g=d<0?-f:f,e=1-f,o=j*4;let x=D[q]*e+D[r]*g,y=D[q+1]*e+D[r+1]*g,z=D[q+2]*e+D[r+2]*g,w=D[q+3]*e+D[r+3]*g;if(mir){y=-y;z=-z}const l=k/(Math.sqrt(x*x+y*y+z*z+w*w)*k||1);out[o]=x*l;out[o+1]=y*l;out[o+2]=z*l;out[o+3]=w*l}
  out[60]=(D[A+60]*(1-f)+D[B+60]*f)/1e4;out[61]=(D[A+61]*(1-f)+D[B+61]*f)/1e4*(mir?-1:1);return out}
 const mvMix=(a,b,w,from=0,to=15)=>{if(w<=0)return a;for(let j=from;j<to;j++){const o=j*4;let d=0;for(let i=0;i<4;i++)d+=a[o+i]*b[o+i];const g=d<0?-w:w;let l=0;for(let i=0;i<4;i++){a[o+i]=a[o+i]*(1-w)+b[o+i]*g;l+=a[o+i]*a[o+i]}l=1/Math.sqrt(l||1);for(let i=0;i<4;i++)a[o+i]*=l}return a};
-const mvQ=(m,sx,sy,sz)=>{const a=m[0]/sx,b=m[1]/sx,c=m[2]/sx,d=m[4]/sy,e=m[5]/sy,f=m[6]/sy,g=m[8]/sz,h=m[9]/sz,i=m[10]/sz,t=a+e+i;let x,y,z,w;if(t>0){const s=Math.sqrt(t+1)*2;w=s/4;x=(f-h)/s;y=(g-c)/s;z=(b-d)/s}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;w=(f-h)/s;x=s/4;y=(d+b)/s;z=(g+c)/s}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;w=(g-c)/s;x=(d+b)/s;y=s/4;z=(h+f)/s}else{const s=Math.sqrt(1+i-a-e)*2;w=(b-d)/s;x=(g+c)/s;y=(h+f)/s;z=s/4}return[x,y,z,w]};
+const MVQ=new Float64Array(4),mvQ=(m,sx,sy,sz,o)=>{const a=m[0]/sx,b=m[1]/sx,c=m[2]/sx,d=m[4]/sy,e=m[5]/sy,f=m[6]/sy,g=m[8]/sz,h=m[9]/sz,i=m[10]/sz,t=a+e+i;let x,y,z,w;if(t>0){const s=Math.sqrt(t+1)*2;w=s/4;x=(f-h)/s;y=(g-c)/s;z=(b-d)/s}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;w=(f-h)/s;x=s/4;y=(d+b)/s;z=(g+c)/s}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;w=(g-c)/s;x=(d+b)/s;y=s/4;z=(h+f)/s}else{const s=Math.sqrt(1+i-a-e)*2;w=(b-d)/s;x=(g+c)/s;y=(h+f)/s;z=s/4}o[0]=x;o[1]=y;o[2]=z;o[3]=w};
 const mvMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],mvAx=(x,y,z,a)=>{const s=Math.sin(a/2);return[x*s,y*s,z*s,Math.cos(a/2)]};
 const mvRot=(q,x,y,z)=>{const a=q[0],b=q[1],c=q[2],w=q[3],tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);return[x+w*tx+b*tz-c*ty,y+w*ty+c*tx-a*tz,z+w*tz+a*ty-b*tx]};
 const MVW=9;/* the fastest a bone may carry on into the next movement, radians a second */
 /* the turn that takes b to a, as an axis times an angle */
 const mvLog=(a,n,b,m)=>{const x=-b[m],y=-b[m+1],z=-b[m+2],w=b[m+3],A=a[n],B=a[n+1],C=a[n+2],D=a[n+3];let i=D*x+A*w+B*z-C*y,j=D*y-A*z+B*w+C*x,k=D*z+A*y-B*x+C*w,l=D*w-A*x-B*y-C*z;if(l<0){i=-i;j=-j;k=-k;l=-l}const s=hyp3(i,j,k);if(s<1e-7)return[2*i,2*j,2*k];const g=2*Math.atan2(s,l)/s;return[i*g,j*g,k*g]};
 /* how hard each kind of kick is struck, and a bone tipped back (or forward, below zero) in the player's own frame */
-const KICKP={short:0,placed:.4,driven:.35,power:.8,shot:.7,loft:.5,cross:.6,clear:.8},kickThru=t=>t>0&&t<.66?Math.sin(Math.PI*Math.pow(t/.66,.75)):0,mvTilt=(Q,j,a)=>{const n=j*4,z=mvMul([Math.sin(a/2),0,0,Math.cos(a/2)],[Q[n],Q[n+1],Q[n+2],Q[n+3]]);for(let i=0;i<4;i++)Q[n+i]=z[i]};
+const KICKP={short:0,placed:.4,driven:.35,power:.8,shot:.7,loft:.5,cross:.6,clear:.8},kickThru=t=>t>0&&t<.66?Math.sin(Math.PI*Math.pow(t/.66,.75)):0,/* the same turn put before one that lies in a row, on the spot: this is done for every bone in every picture */
+ mvPre=(x,y,z,w,Q,n)=>{const a=Q[n],b=Q[n+1],c=Q[n+2],d=Q[n+3];Q[n]=w*a+x*d+y*c-z*b;Q[n+1]=w*b-x*c+y*d+z*a;Q[n+2]=w*c+x*b-y*a+z*d;Q[n+3]=w*d-x*a-y*b-z*c},mv60=(a,b)=>{for(let i=0;i<60;i++)a[i]=b[i]},mvTilt=(Q,j,a)=>mvPre(Math.sin(a/2),0,0,Math.cos(a/2),Q,j*4);
 const mvE=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 /* several recordings of each kind of kick; which one follows from where the ball is going, so that a replay shows the same */
 const MVK={power:['power','pwA','pwC','drive','pwD'],drive:['drive','drB','drD'],pass:['pass','psB'],loft:['loft','lfB']},mvPick=(C,n,p,vr)=>{const L=(MVK[n]||[n]).filter(k=>C[k]),k=p.kickTo||{};return C[vr==='toe'||vr==='fend'?n:L[hsh(Math.round((k.x||0)*997)+Math.round((k.y||0)*991)*7+(p.k||0)*31)%L.length]]};
@@ -307,15 +308,15 @@ const pose_=k=>k[0]!=='|';
 /* blend the clip into the finished rig, before the parts are scaled to the player's build */
 function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G3C.PS*(p.ref?.97:1),c=Math.cos(J.yaw),s=Math.sin(J.yaw),ox=p.x*68,oz=p.y*105,cur=st.mq||(st.mq=new Float32Array(63)),fresh=!st.mok;
  /* the programmed pose as turns in the player's own frame (yaw taken out) */
- const iy=[0,-Math.sin(J.yaw/2),0,Math.cos(J.yaw/2)],P0=st.mp||(st.mp=new Float32Array(62)),len=(m,i)=>Math.sqrt(m[i]*m[i]+m[i+1]*m[i+1]+m[i+2]*m[i+2]);
+ const iq=-Math.sin(J.yaw/2),iw=Math.cos(J.yaw/2),P0=st.mp||(st.mp=new Float32Array(62)),len=(m,i)=>Math.sqrt(m[i]*m[i]+m[i+1]*m[i+1]+m[i+2]*m[i+2]);
  const arms=o.up<1||!o.arms||J.abL||J.abR||J.tuckL||J.tuckR,legs=o.lg<1;/* the clip replaces the rest anyway */
- for(let j=0;j<15;j++){if(j>8?!legs:j>2&&!arms){P0[j*4+3]=1;continue}const m=O[MVB[j]],q=mvMul(iy,mvQ(m,len(m,0),len(m,4),len(m,8)));for(let i=0;i<4;i++)P0[j*4+i]=q[i]}
+ for(let j=0;j<15;j++){if(j>8?!legs:j>2&&!arms){P0[j*4+3]=1;continue}const m=O[MVB[j]];mvQ(m,len(m,0),len(m,4),len(m,8),MVQ);/* the turn as it is, then the yaw off it: rounded once, on the way into the row */const a=MVQ[0],b=MVQ[1],d=MVQ[2],e=MVQ[3],n=j*4;P0[n]=iw*a+iq*d;P0[n+1]=iw*b+iq*e;P0[n+2]=iw*d-iq*a;P0[n+3]=iw*e-iq*b}
  const loc=m=>{const x=(m[12]-ox)/PS,y=m[13]/PS,z=(m[14]-oz)/PS;return[x*c-z*s,y,x*s+z*c]},HL=loc(O.thL),HR=loc(O.thR),hip=[(HL[0]+HR[0])/2,(HL[1]+HR[1])/2,(HL[2]+HR[2])/2],aL=loc(O.ftL),aR=loc(O.ftR),Q=st.mvT||(st.mvT=new Float32Array(62));
  Q.set(P0);const q=o.q;
  if(o.up||o.lg){
   /* leaning into a turn, pushing off, braking, shoulder contact: on top of the clip */
   const b=J.jb||J,ln=(J.lean-b.lean)*(o.tr?.25:.9)+(o.bow||0),rl=J.roll*(o.gait?1:o.tr?.35:.5),tw=o.gait||o.idle!=null?J.tw-b.tw:0;
-  if(ln||rl||tw){const T=mvMul(mvMul(mvAx(0,0,1,rl),mvAx(1,0,0,ln)),mvAx(0,1,0,tw));for(const j of[1,3,4,5,6,7,8]){const z=mvMul(T,[q[j*4],q[j*4+1],q[j*4+2],q[j*4+3]]);for(let i=0;i<4;i++)q[j*4+i]=z[i]}}
+  if(ln||rl||tw){const T=mvMul(mvMul(mvAx(0,0,1,rl),mvAx(1,0,0,ln)),mvAx(0,1,0,tw));for(let j=1;j<9;j++)if(j!==2)mvPre(T[0],T[1],T[2],T[3],q,j*4)}
   if(o.up){mvMix(Q,q,o.up,0,2);mvMix(Q,q,o.up*Math.max(p.rowK||0,o.kick||o.floor?1:o.soft?.7:.25),2,3);const al=o.arms?clamp(J.abL*1.5+(J.tuckL||0)*2,0,1):0,ar=o.arms?clamp(J.abR*1.5+(J.tuckR||0)*2,0,1):0;mvMix(Q,q,o.up*(1-al*.85),3,6);mvMix(Q,q,o.up*(1-ar*.85),6,9)}
   if(o.lg)mvMix(Q,q,o.lg,9,15);
   if(o.y!=null){const y=o.y-(o.floor||o.kick?0:(o.tr?.2:o.gait?.45:.85)*Math.max(0,J.drop-(o.gait?.10:.13)));hip[1]+=(y+(o.rise||0)*o.gait-hip[1])*Math.max(o.lg,o.idle!=null?.8*o.up:0);if(o.gait)hip[0]+=q[61]*o.gait*.8}
@@ -326,7 +327,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
     or cut across. The same when a clip jumps on its own (another side, another foot) */
  const el=st.mvdt||0,raw=st.rq||(st.rq=new Float32Array(60)),far=st.rx!=null&&Math.abs(ox-st.rx)+Math.abs(oz-st.rz)>1.2;let brk=st.mkey!==o.key?1:0;st.rx=ox;st.rz=oz;if(far)st.mvS=null;
  if(!brk&&!fresh){const lim=Math.cos(Math.min(1.3,Math.max(.55,26*el)));for(let j=0;j<14;j++){if(j===11)continue;const n=j*4;if(Math.abs(raw[n]*Q[n]+raw[n+1]*Q[n+1]+raw[n+2]*Q[n+2]+raw[n+3]*Q[n+3])<lim){brk=2;break}}}
- raw.set(Q.subarray(0,60));if(!st.mq0)st.mq0=new Float32Array(63);const cut=fresh||far;
+ mv60(raw,Q);if(!st.mq0)st.mq0=new Float32Array(63);const cut=fresh||far;
  /* inertialization: at a change the body keeps both where it was and how fast every part was moving. The difference to the new movement is a
     turn (and a turning speed) per bone that dies away like a damped spring, so nothing stops, snaps or starts from rest */
  const F=st.mf||(st.mf=new Float32Array(126)),P=st.mq0,I=st.mI;
@@ -341,13 +342,13 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
  if(cut)st.mI=null;st.mel=el;
  let w=1;{const I=st.mI;if(I){I.n++;let big=0;
    if(I.n>1)for(let j=0;j<16;j++){const k=j===0||j>8&&j<15?I.K:j===15?I.K:I.U,x=j*3,e=Math.exp(-k*el);for(let i=0;i<3;i++){const p=F[x+i],v=F[63+x+i],q=(v+k*p);F[x+i]=(p+q*el)*e;F[63+x+i]=(v-k*q*el)*e}}
-   for(let j=0;j<15;j++){const x=j*3,a=hyp3(F[x],F[x+1],F[x+2]);if(a>big)big=a;if(a<1e-4)continue;const h=Math.min(a,2.6)/2,s=Math.sin(h)/a,n=j*4,q=mvMul([F[x]*s,F[x+1]*s,F[x+2]*s,Math.cos(h)],[Q[n],Q[n+1],Q[n+2],Q[n+3]]);for(let i=0;i<4;i++)Q[n+i]=q[i]}
+   for(let j=0;j<15;j++){const x=j*3,a=hyp3(F[x],F[x+1],F[x+2]);if(a>big)big=a;if(a<1e-4)continue;const h=Math.min(a,2.6)/2,s=Math.sin(h)/a;mvPre(F[x]*s,F[x+1]*s,F[x+2]*s,Math.cos(h),Q,j*4)}
    for(let i=0;i<3;i++)hip[i]+=F[45+i];
    if(I.n>3&&big<.012&&Math.abs(F[45])+Math.abs(F[46])+Math.abs(F[47])<.004)st.mI=null;else w=0}}
  st.mraw=st.mraw||new Float32Array(60);st.mraw.set(raw);st.mhip=st.mhip||[0,0,0];for(let i=0;i<3;i++)st.mhip[i]=hip[i]-(st.mI?F[45+i]:0);
- if(!o.up&&!o.lg&&w>=1&&!st.fot&&!(o.hand>.02)){st.mq0.set(cur);cur.set(Q.subarray(0,60));cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;st.mvS=null;st.fp0=st.ff;st.ff=[aL,aR];st.fr=[aL,aR];return}
+ if(!o.up&&!o.lg&&w>=1&&!st.fot&&!(o.hand>.02)){st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;st.mvS=null;st.fp0=st.ff;st.ff=[aL,aR];st.fr=[aL,aR];return}
  const FT=[];
- st.mq0.set(cur);cur.set(Q.subarray(0,60));cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;
+ st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;
  if(p.e&&p.slot&&!p.pose){
    // Soften the knees under the loaded hip as the torso changes heading.
    hip[1]-=(.028)*clamp(-(p.drive||0),0,1)+(.014)*Math.abs(p.cut||0);hip[0]+=.012*(p.cut||0);
@@ -483,18 +484,21 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
    if(O2){const dx=(t[0]-O2[0])*sx,dz=(t[2]-O2[2])*(dx<.05?.6:1),m=.17*(1-mvE((Math.abs(t[1]-O2[1])-.20)/.20));if(dx*dx+dz*dz<m*m)t[0]=O2[0]+sx*Math.sqrt(m*m-dz*dz)}}
   (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0);if(p.look!=null&&!p.pose&&!o.floor){const x2=kneeLimit(N,S,h,st.fd[i],qp,sx);if(x2)mvLeg(h,st.fd[i],x2,foot,N,S);const up=ankleLimit(N,S,foot,sx);if(up>.002){const a=st.fd[i];st.fd[i]=mvLeg(h,[a[0],a[1]+up,a[2]],x2||xa,foot,N,S);ankleLimit(N,S,foot,sx)}}});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
- for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);[X,Y,Z].forEach((v,a)=>{const e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e});m[12]=W[0];m[13]=W[1];m[14]=W[2]}
+ for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);for(let a=0;a<3;a++){const v=a?a>1?Z:Y:X,e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e}m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
-/* build the world matrices of every part from the joint angles */
-function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p.y*105);g3RY(R,J.yaw);
+/* build the world matrices of every part from the joint angles. Every man has two sets of matrices that take turns, so nothing new is asked for while the match runs
+   and what was worked out for him last time is still there while this time is worked out */
+let RGP=null,RGN=0;
+const rgCp=m=>{const o=RGP[RGN]||(RGP[RGN]=new Float32Array(16));RGN++;o.set(m);return o},RGI=g3M();
+function g3Rig(p,J){{const Q=p._mp||(p._mp=[[],[],0]);RGP=Q[Q[2]^=1];RGN=0}const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=rgCp(RGI);g3T(R,p.x*68,0,p.y*105);g3RY(R,J.yaw);
  if(J.bp||J.br){g3T(R,0,J.piv,0);g3RX(R,J.bp);g3RZ(R,J.br);g3T(R,0,-J.piv,0)}g3S(R,PS);
  /* crouch: drop the hips and fold the legs so the feet stay under the body */
- const d=clamp(J.drop,0,.55),a=Math.acos(clamp(1-d/(B.th+B.sh),-1,1)),pel=g3Cp(R);g3T(pel,0,B.hip-d+J.lift,0);g3RX(pel,J.lean*.35);
- const build=g3Build(p),O={},hips=g3Cp(pel);
+ const d=clamp(J.drop,0,.55),a=Math.acos(clamp(1-d/(B.th+B.sh),-1,1)),pel=rgCp(R);g3T(pel,0,B.hip-d+J.lift,0);g3RX(pel,J.lean*.35);
+ const build=g3Build(p),O={},hips=rgCp(pel);
  g3RY(hips,J.hipYaw||0);g3RZ(hips,J.hipRoll||0);
  O.shorts=g3S(hips,1+(build.width-1)*.52,1,build.limb);
  {const w=J.ikw>0&&p.g3&&p.g3.fp?J.ikw:0,A=G3C.PS*.055,f=w?p.g3.fp:null;
-  const mk=(sx,t,k,ab,fu,i)=>{const H=g3Cp(pel);g3RX(H,-J.lean*.35);g3T(H,sx*.095,-.02+sx*.095*(J.hipRoll||0),-sx*.095*(J.hipYaw||0));let an=[ab+.03,t-a,k+2*a,-(t-a)-(k+2*a)*.85+fu];
+  const mk=(sx,t,k,ab,fu,i)=>{const H=rgCp(pel);g3RX(H,-J.lean*.35);g3T(H,sx*.095,-.02+sx*.095*(J.hipRoll||0),-sx*.095*(J.hipYaw||0));let an=[ab+.03,t-a,k+2*a,-(t-a)-(k+2*a)*.85+fu];
    if(w){const ia=g3LegA(H,sx,[f[i][0],f[i][1]+A,f[i][2]],f[i][3]);an=an.map((v,j)=>v+(ia[j]-v)*w)}
    if(J.runWeight)g3RunLeg(an,J,i,d,H,p.g3);
    else if(p.g3)p.g3[i?'stanceR':'stanceL']=null;
@@ -509,12 +513,12 @@ function g3Rig(p,J){const B=G3B,PS=G3C.PS*(p.ref?.97:1),R=g3M();g3T(R,p.x*68,0,p
     const ia=g3LegA(H,sx,[H[12]+dx*m,A,H[14]+dz*m],-1);
     for(let j=0;j<4;j++)an[j]+=(ia[j]-an[j])*wt;
    }
-   const th=g3Cp(H);g3RZ(th,sx*an[0]);g3RX(th,an[1]);const sh=g3Cp(th);g3T(sh,0,-B.th,0);g3RX(sh,an[2]);const ft=g3Cp(sh);g3T(ft,0,-B.sh,0);g3RX(ft,an[3]);if(J.plant===-sx)g3RY(ft,J.bootTurn);else if(J.carry&&J.carry.foot===sx&&J.carry.turn)g3RY(ft,J.carry.turn*J.carry.weight);return[th,sh,ft]};
+   const th=rgCp(H);g3RZ(th,sx*an[0]);g3RX(th,an[1]);const sh=rgCp(th);g3T(sh,0,-B.th,0);g3RX(sh,an[2]);const ft=rgCp(sh);g3T(ft,0,-B.sh,0);g3RX(ft,an[3]);if(J.plant===-sx)g3RY(ft,J.bootTurn);else if(J.carry&&J.carry.foot===sx&&J.carry.turn)g3RY(ft,J.carry.turn*J.carry.weight);return[th,sh,ft]};
   [O.thL,O.shL,O.ftL]=mk(1,J.tl,J.kl,J.tlr,J.ful,0);[O.thR,O.shR,O.ftR]=mk(-1,J.tr,J.kr,J.trr,J.fur,1)}
  if(p.g3){const a=O.ftL,b=O.ftR;p.g3.fw=[[a[12],0,a[14]],[b[12],0,b[14]]]}
- const sp=g3Cp(pel);g3T(sp,0,B.sp,0);g3RX(sp,J.lean*.65+a*.5);g3RY(sp,J.tw);g3RZ(sp,J.roll);O.torso=sp;
- const nk=g3Cp(sp);g3T(nk,0,B.tor*build.height+.12,0);O.neck=nk;const hd=g3Cp(nk);g3T(hd,0,.008,0);g3RY(hd,J.hy-J.tw);g3RX(hd,J.hp-J.lean*.4);g3T(hd,0,.1,0);O.head=hd;
- const arm=(sx,al,el,ab)=>{const ua=g3Cp(sp);g3T(ua,sx*B.shX*build.width,B.shY*build.height,0);g3RZ(ua,sx*(J.ab+ab+.035));g3RX(ua,al);const fa=g3Cp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);const tuck=J.grip||(sx>0?J.tuckL:J.tuckR);if(tuck)g3RZ(fa,-sx*tuck);const hn=g3Cp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
+ const sp=rgCp(pel);g3T(sp,0,B.sp,0);g3RX(sp,J.lean*.65+a*.5);g3RY(sp,J.tw);g3RZ(sp,J.roll);O.torso=sp;
+ const nk=rgCp(sp);g3T(nk,0,B.tor*build.height+.12,0);O.neck=nk;const hd=rgCp(nk);g3T(hd,0,.008,0);g3RY(hd,J.hy-J.tw);g3RX(hd,J.hp-J.lean*.4);g3T(hd,0,.1,0);O.head=hd;
+ const arm=(sx,al,el,ab)=>{const ua=rgCp(sp);g3T(ua,sx*B.shX*build.width,B.shY*build.height,0);g3RZ(ua,sx*(J.ab+ab+.035));g3RX(ua,al);const fa=rgCp(ua);g3T(fa,0,-B.ua,0);g3RX(fa,-el);const tuck=J.grip||(sx>0?J.tuckL:J.tuckR);if(tuck)g3RZ(fa,-sx*tuck);const hn=rgCp(fa);g3T(hn,0,-B.fa-.03,0);return[ua,fa,hn]};
  [O.uaL,O.faL,O.hnL]=arm(1,J.al,J.el,J.abL);[O.uaR,O.faR,O.hnR]=arm(-1,J.ar,J.er,J.abR);
  if(J.mv)mvRig(p,J,O,R,build);
  // Scale meshes only after solving joints. Preserve ankle targets and ball reach.

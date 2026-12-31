@@ -33,17 +33,22 @@ void main(){float px=max(fwidth(vP.x),fwidth(vP.y)),m=0.;
  for(int k=0;k<${SBN};k++){vec4 s=uS[k*2],r=uS[k*2+1];vec2 d=s.zw-s.xy,e=vP-s.xy;float t=clamp(dot(e,d)/max(dot(d,d),1e-6),0.,1.),z=mix(r.y,r.w,t)+px*.6;m=max(m,1.-smoothstep(-z,z,length(e-d*t)-mix(r.x,r.z,t)+n));}
  o=vec4(.005,.014,.02,m*uA);}`;
 /* one body: where the light throws it. D as in uD: how far a point one metre up is thrown, or a lamp at x, z. soft: how much wider the edge gets per metre up */
-function shBody(gl,p,O,D,str,soft){const PS=G3C.PS,B=shBody.b||(shBody.b=new Float32Array(SBN*8));let n=0,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const J=m=>[m[12],m[13],m[14]],mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],
-  th=(a,r)=>{let dx=D[0],dz=D[1];if(D[3]){dx=a[0]-D[0];dz=a[2]-D[1];const l=Math.hypot(dx,dz),s=Math.min(1.35,l*.019)/Math.max(l,.01);dx*=s;dz*=s}const y=Math.max(a[1],0),h=Math.max(y-r,0),X=a[0]+dx*y,Z=a[2]+dz*y,w=.014+soft*h,R=r+w*1.6;x0=Math.min(x0,X-R);x1=Math.max(x1,X+R);z0=Math.min(z0,Z-R);z1=Math.max(z1,Z+R);return[X,Z,w]},
-  add=(a,b,ra,rb)=>{ra*=PS;rb*=PS;const u=th(a,ra),v=th(b,rb);B.set([u[0],u[1],v[0],v[1],ra,u[2],rb,v[2]],n);n+=8};
- const nk=J(O.neck),hl=J(O.thL),hr=J(O.thR),hp=mid(hl,hr,.5);add(mid(nk,hp,.12),g3Pt(O.head,0,.02,.01),.10,.062);add(g3Pt(O.head,0,.03,.01),g3Pt(O.head,0,.12,.01),.088,.098);add(mid(nk,hp,.1),hp,.13,.15);
- for(const q of['L','R']){const s=J(O['ua'+q]),e=J(O['fa'+q]),h=J(O['hn'+q]),i=q==='L'?hl:hr,k=J(O['sh'+q]),a=J(O['ft'+q]);add(mid(s,nk,.18),i,.10,.125);add(s,e,.078,.056);add(e,h,.050,.042);/* loose shorts down to the knee */add(i,k,.128,.092);add(k,a,.070,.046);add(a,g3Pt(O['ft'+q],0,-.03,.17),.052,.042)}
- gl.uniform4f(p.U.uB,x0,z0,x1,z1);gl.uniform4fv(p.U.uS,B);gl.uniform1f(p.U.uA,str);gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0)}
+const SHP=Array.from({length:16},()=>new Float64Array(3)),SHO=new Float64Array(4),SHB=new Float32Array(SBN*8),
+ shJ=(o,m)=>{o[0]=m[12];o[1]=m[13];o[2]=m[14];return o},shPt=(o,m,x,y,z)=>{o[0]=m[0]*x+m[4]*y+m[8]*z+m[12];o[1]=m[1]*x+m[5]*y+m[9]*z+m[13];o[2]=m[2]*x+m[6]*y+m[10]*z+m[14];return o},
+ shMid=(o,a,b,t)=>{for(let k=0;k<3;k++)o[k]=a[k]+(b[k]-a[k])*t;return o};
+let SHN=0;
+/* one end of a part, laid on the ground: where, and how soft its edge is. The square it is drawn in grows with it (SHO) */
+function shEnd(a,r,D,soft,at,w8){let dx=D[0],dz=D[1];if(D[3]){dx=a[0]-D[0];dz=a[2]-D[1];const l=Math.hypot(dx,dz),s=Math.min(1.35,l*.019)/Math.max(l,.01);dx*=s;dz*=s}const y=Math.max(a[1],0),h=Math.max(y-r,0),X=a[0]+dx*y,Z=a[2]+dz*y,w=.014+soft*h,R=r+w*1.6;SHO[0]=Math.min(SHO[0],X-R);SHO[2]=Math.max(SHO[2],X+R);SHO[1]=Math.min(SHO[1],Z-R);SHO[3]=Math.max(SHO[3],Z+R);SHB[at]=X;SHB[at+1]=Z;SHB[w8-1]=r;SHB[w8]=w}
+function shPart(a,b,ra,rb,D,soft){ra*=G3C.PS;rb*=G3C.PS;shEnd(a,ra,D,soft,SHN,SHN+5);shEnd(b,rb,D,soft,SHN+2,SHN+7);SHN+=8}
+function shBody(gl,p,O,D,str,soft){SHN=0;SHO[0]=SHO[1]=1e9;SHO[2]=SHO[3]=-1e9;const Q=SHP,nk=shJ(Q[0],O.neck),hl=shJ(Q[1],O.thL),hr=shJ(Q[2],O.thR),hp=shMid(Q[3],hl,hr,.5);
+ shPart(shMid(Q[4],nk,hp,.12),shPt(Q[5],O.head,0,.02,.01),.10,.062,D,soft);shPart(shPt(Q[4],O.head,0,.03,.01),shPt(Q[5],O.head,0,.12,.01),.088,.098,D,soft);shPart(shMid(Q[4],nk,hp,.1),hp,.13,.15,D,soft);
+ for(let n=0;n<2;n++){const s=shJ(Q[6],n?O.uaR:O.uaL),e=shJ(Q[7],n?O.faR:O.faL),h=shJ(Q[8],n?O.hnR:O.hnL),i=n?hr:hl,k=shJ(Q[9],n?O.shR:O.shL),ft=n?O.ftR:O.ftL,a=shJ(Q[10],ft);shPart(shMid(Q[4],s,nk,.18),i,.10,.125,D,soft);shPart(s,e,.078,.056,D,soft);shPart(e,h,.050,.042,D,soft);/* loose shorts down to the knee */shPart(i,k,.128,.092,D,soft);shPart(k,a,.070,.046,D,soft);shPart(a,shPt(Q[5],ft,0,-.03,.17),.052,.042,D,soft)}
+ gl.uniform4f(p.U.uB,SHO[0],SHO[1],SHO[2],SHO[3]);gl.uniform4fv(p.U.uS,SHB);gl.uniform1f(p.U.uA,str);gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0)}
 const shStand=(x,z,L)=>{/* in the shade of a stand the sun throws nothing */const kx=L[1]/Math.max(Math.abs(L[0]),.001),kz=L[1]/Math.max(Math.abs(L[2]),.001),a=(L[0]<0?x+7.3:75.3-x)*kx-RF[0],b=(L[2]<0?z+7.3:99)*kz-RF[1];return clamp((Math.min(a,b)+.9)/1.8,0,1)};
 function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SHFS,SHVS),s:g3Prog(gl,[],SBFS,SBVS),b:new Float32Array(384),L:[]}})()),U=K.p.U,L=K.L;L.length=0;
- const add=(a,b,r,k)=>L.push(a[0],Math.max(a[1],0),a[2],r*PS,b[0],Math.max(b[1],0),b[2],k),J=m=>[m[12],m[13],m[14]];
- for(const r of rigs){if(!r.on||L.length>8*12*26)continue;const O=r.O,hd=g3Pt(O.head,0,.10,.02),nk=J(O.neck),hp=[(O.thL[12]+O.thR[12])/2,(O.thL[13]+O.thR[13])/2,(O.thL[14]+O.thR[14])/2],k=W.lamps?1:.35+.65*shStand(r.p.x*68,r.p.y*105,W.sun);r.shk=k;
-  add(hd,hd,.12,k);add(nk,hp,.19,k);for(const q of['L','R']){const sh=J(O['ua'+q]),el=J(O['fa'+q]),ha=J(O['hn'+q]),hi=J(O['th'+q]),kn=J(O['sh'+q]),an=J(O['ft'+q]),to=g3Pt(O['ft'+q],0,-.03,.17);add(sh,el,.062,k);add(el,ha,.050,k);add(hi,kn,.092,k);add(kn,an,.062,k);add(an,to,.055,k)}}
+ const Q=SHP,add=(a,b,r,k)=>{L.push(a[0],Math.max(a[1],0),a[2],r*PS,b[0],Math.max(b[1],0),b[2],k)};
+ for(const r of rigs){if(!r.on||L.length>8*12*26)continue;const O=r.O,hd=shPt(Q[0],O.head,0,.10,.02),nk=shJ(Q[1],O.neck),hl=O.thL,hr=O.thR,hp=Q[2],k=W.lamps?1:.35+.65*shStand(r.p.x*68,r.p.y*105,W.sun);hp[0]=(hl[12]+hr[12])/2;hp[1]=(hl[13]+hr[13])/2;hp[2]=(hl[14]+hr[14])/2;r.shk=k;
+  add(hd,hd,.12,k);add(nk,hp,.19,k);for(let n=0;n<2;n++){const sh=shJ(Q[3],n?O.uaR:O.uaL),el=shJ(Q[4],n?O.faR:O.faL),ha=shJ(Q[5],n?O.hnR:O.hnL),hi=shJ(Q[6],n?hr:hl),kn=shJ(Q[7],n?O.shR:O.shL),ft=n?O.ftR:O.ftL,an=shJ(Q[8],ft),to=shPt(Q[9],ft,0,-.03,.17);add(sh,el,.062,k);add(el,ha,.050,k);add(hi,kn,.092,k);add(kn,an,.062,k);add(an,to,.055,k)}}
  // A rolling ball must meet its shadow even when the camera enlarges it.
  if(ball)add(ball,ball,(ball[3]||G3C.BR)/PS,1);
  gl.useProgram(K.p.p);gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(K.m.vao);
