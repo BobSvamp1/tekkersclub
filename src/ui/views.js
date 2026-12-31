@@ -62,7 +62,7 @@ function storeSel(){const d=PACKS[PSEL],w=d.w,sum=w.reduce((a,b)=>a+b,0),pc=v=>{
 /* the paper each pack lies on */const PKP={bronze:'#b4693a',silver:'#c6cecb',gold:'#e3ad24',prime:'#b80d2a'};
 ACT.packS=k=>{if(k===PSEL)return;PSEL=k;const t=$('#view .st-t');if(!t)return go('store');t.innerHTML=storeSel();t.parentElement.style.cssText=tkPaper(PKP[k]||TKY);document.querySelectorAll('#view .st-p').forEach(b=>b.classList.toggle('on',b.dataset.v===k))};
 const lgTile=()=>`<button class="lgpl" data-a="lgHub"><span><b>Friends League</b><small>A week-long season with your mates</small></span><em class="btn sm">Open</em></button>`;
-VIEWS.play=()=>{if(S.cup)return seasonHTML()+cupView(S.cup)+lgTile();
+VIEWS.play=()=>{if(S.cup)return cupView(S.cup)+'<div class="gap"></div>'+seasonHTML()+lgTile();
  return seasonHTML()+`<h2 class="h">Tournaments</h2><p class="sub">Three knockout games. Win all three, lift the cup. You're rated <b style="color:#f1f6f2">${myT().rating}</b>.</p>
  <div class="cups">${CUPS.map((u,i)=>{const rt=myT().rating,ok=rt>=u.min&&rt<=u.max;return`<div class="cup${ok?'':' lock'}" style="--c:${u.col}">${trophy()}<div><b>${u.n}</b><small>${u.max>=99?u.min+'+':u.min?u.min+'–'+u.max:'Up to '+u.max} rated</small><small class="pz"><i class="cn"></i>Champion ${fmt(u.prize)}${u.pk?' + '+PACKS[u.pk].n:''}</small></div><button class="btn sm${ok&&S.coins>=u.fee?'':' dis'}" data-a="enter" data-v="${i}" aria-label="Enter for ${u.fee} coins"><i class="cn"></i>${fmt(u.fee)}</button></div>`}).join('')}</div>
  ${draftTile()}<h2 class="h">Friendly</h2><div class="cup" style="--c:#3ee08f">${trophy()}<div><b>Quick friendly</b><small>Someone your level</small><small class="pz"><i class="cn"></i>80 for a win</small></div><button class="btn sm" data-a="friendly">Kick off</button></div>${lgTile()}`};
@@ -70,12 +70,11 @@ const draftIco='<svg viewBox="0 0 48 48" class="tro"><path class="f" d="M7 14 22
 const draftTile=()=>`<h2 class="h">Prime Draft</h2><div class="cup" style="--c:#c58bff">${draftIco}<div><b>${S.draft?'Draft in progress':'Draft a dream XI'}</b><small>Pick 1 of 5 for every spot, then win four in a row.</small><small class="pz"><i class="cn"></i>Up to 25,000 + Prime Pack</small></div><button class="btn sm${S.draft||drFree()||S.coins>=DRAFT.fee?'':' dis'}" data-a="dStart">${S.draft?'Resume':drFree()?'Free':`<i class="cn"></i>${fmt(DRAFT.fee)}`}</button></div>${!S.draft&&drFree()?'<p class="note">Your first draft is free.</p>':''}`;
 const alive=(c,r)=>r===0?[0,1,2,3,4,5,6,7]:c.res[r-1].map(m=>m.w);
 const tm=(c,i)=>i===0?me():c.teams[i];
-function cupView(c){const u=CUPS[c.tier];let h=`<div class="cuphead" style="--c:${u.col}">${trophy()}<div><small>${c.done==='won'?'Champions!':c.done==='lost'?'Knocked out':RN[c.round]}</small><b>${u.n}</b></div></div>`;
+function cupView(c){const u=CUPS[c.tier];const nx=c.done?null:tm(c,(L=>L[L.indexOf(0)^1])(alive(c,c.round)));let h=tkHead(u.col,u.n.replace(' Cup',''),c.done?'':RN[c.round],c.done==='won'?'Champions':c.done==='lost'?'Knocked out':esc(nx.name),nx?`<p>${u.n}, rated ${nx.rating}</p><button class="tkband" data-a="playcup">Play match</button>`:`<p>${u.n}</p><button class="tkband" data-a="endcup">Back to tournaments</button>`);
  for(let r=0;r<3;r++){h+=`<h4 class="rd">${RN[r]}</h4><div class="bk${r===2?' one':''}">`;
   if(r>c.round&&!c.res[r-1]){for(let m=0;m<(4>>r);m++)h+=`<div class="mt"><div class="tr tbd"><i></i><span>To be decided</span></div><div class="tr tbd"><i></i><span>To be decided</span></div></div>`}
   else{const al=alive(c,r);for(let m=0;m<al.length/2;m++){const a=al[2*m],b=al[2*m+1],res=c.res[r]&&c.res[r][m];h+=`<div class="mt${a===0||b===0?' me':''}">${trow(c,a,res,0)}${trow(c,b,res,1)}</div>`}}
   h+='</div>'}
- if(!c.done){const al=alive(c,c.round),o=tm(c,al[al.indexOf(0)^1]);h+=`<button class="cta" data-a="playcup"><span><small>${RN[c.round]}</small><b>vs ${esc(o.name)} · ${o.rating}</b></span>${arrow}</button><button class="lnk" data-a="abandon">Abandon cup</button>`}
- else h+=`<button class="cta" data-a="endcup"><span><small>${c.done==='won'?'Trophy and prize collected':'Better luck next time'}</small><b>Back to tournaments</b></span>${arrow}</button>`;
+ if(!c.done)h+='<button class="lnk" data-a="abandon">Abandon cup</button>';
  return h+draftTile()}
 function trow(c,ti,res,side){const t=tm(c,ti),w=res&&res.w===ti;return`<div class="tr${w?' w':''}${res&&!w?' l':''}">${crest(t)}<span>${esc(t.name)}</span><small>${t.rating}</small><b>${res?(side?res.gb:res.ga):''}${res&&res.pen&&w?'<sup>p</sup>':''}</b></div>`}

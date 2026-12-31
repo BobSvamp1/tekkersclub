@@ -6,7 +6,7 @@ ACT.friends=async()=>{go('friends');if(AC.token){await frLoad();if(cur==='friend
 const frWhen=t=>ago(t);
 function frCrest(c){try{return crest(Object.assign({c1:'#1d4ed8',c2:'#ffffff'},c||{}))}catch(e){return''}}
 VIEWS.friends=()=>{
- const head=`<div class="lghero frh"><b>Friends</b><p>Add friends by username, look at their teams and play friendlies against them. They don't need to be online.</p></div>`;
+ const head=tkHead(TKY,'Friends','','Play a friend',"<p>Add friends by username and play their teams. They don't need to be online.</p>");
  if(!AC.token)return head+`<div class="frempty"><p>Sign in to add friends. Your club is saved to your account at the same time.</p><button class="btn w" data-a="account">Sign in or create account</button></div>`;
  const d=FR.d;
  const add=`<form class="fradd" novalidate><input name="u" placeholder="Friend's username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17"><button class="btn sm" type="submit">Add</button></form><p class="frme">Your username: <b>${esc(AC.user.username)}</b></p>`;
