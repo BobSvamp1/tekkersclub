@@ -51,6 +51,8 @@ function bakeStand(G,A){
   for(let k=0;k<3;k++)G.c[i+k]*=shade;
  }
 }
+/* the blades are the same on every pitch: painted for the first match, kept for the next */
+let TURF=null;
 function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.kits[HS()],K1=M.kits[1-HS()],BG=M.big,A=arOf();g.ar=A;
  const conc=H('#5c6370'),concD=H('#363d49'),seat=H(mixHex(ST.seat||'#2a3350','#6a7078',.30)),roofC=H('#1b1f27'),S=g3G(),R=g3G();
  const RD=.82,RH=.42,W0=1.3,ROWS=A.N.r,TOP=W0+ROWS*RH,DEP=ROWS*RD,ROOF=TOP+A.h;
@@ -98,12 +100,13 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
  /* light rails: a glowing strip per stand */
  {const Lg=g3G();for(const l of g.lights){const m=g3M();g3T(m,l.x,l.y,l.z);g3RY(m,l.ang);g3Add(Lg,g3Box(l.h?.12:.5,l.h||.18,l.L*.96,[1,1,1],[1,1,1]),m)}g.mL=g3Mesh(gl,Lg)}
  /* grass: a tileable texture of clumps and short blades in many greens */
- {const N=512,cv=g3Cv(N,N),x=cv.getContext('2d'),r=mulberry(5),wrap=(px,py,f)=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N])f(px+ox,py+oy)};x.fillStyle='#557d36';x.fillRect(0,0,N,N);
+ if(!TURF){const N=512,cv=g3Cv(N,N),x=cv.getContext('2d'),r=mulberry(5),wrap=(px,py,f)=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N])f(px+ox,py+oy)};x.fillStyle='#557d36';x.fillRect(0,0,N,N);
   for(let i=0;i<140;i++){const px=r()*N,py=r()*N,rr=12+r()*46,lt=r()<.5,a=.12+r()*.16;wrap(px,py,(X,Y)=>{if(X<-rr||X>N+rr||Y<-rr||Y>N+rr)return;const gr=x.createRadialGradient(X,Y,0,X,Y,rr);gr.addColorStop(0,lt?`rgba(150,170,80,${a})`:`rgba(20,45,15,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(X-rr,Y-rr,rr*2,rr*2)})}
   x.lineCap='round';const cols=['#2e5520','#3a6527','#467230','#527f37','#5e8b3d','#6c9844','#7aa34a','#8bab4f','#9bb35a','#41622a','#6a8a3a'];
   for(let i=0;i<30000;i++){const px=r()*N,py=r()*N,a=r()*Math.PI*2,l=3+r()*9,c=cols[Math.floor(r()*cols.length)];x.strokeStyle=c;x.lineWidth=1+r()*1.8;x.globalAlpha=.5+r()*.5;
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
-  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;g.detM=[R/n/255,Gs/n/255,B/n/255];g.tDet=g3Tex(gl,cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,g3Normal(d,N),{rep:1,aniso:4})}
+  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;TURF={cv,nm:g3Normal(d,N),m:[R/n/255,Gs/n/255,B/n/255]}}
+ g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});
  /* ground: the painted pitch canvas */
  {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */

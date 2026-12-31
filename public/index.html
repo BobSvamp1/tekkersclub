@@ -5072,7 +5072,8 @@ const GRASS_LIGHT=` /* a wet pitch mirrors the grey sky and, further out, the la
 /* @file src/graphics/materials.js */
 /* 1024 by 1024 corners. Whole numbers all the way: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch.
    The pitch lies between -200 and 823 for everything that is read from it, so no spot comes back twice */
-function noiseTex(gl){const N=1024,d=new Uint8Array(N*N*2);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let n=Math.imul((x+200&1023)-200+40000,1597334677)^Math.imul((y+200&1023)-200+40000,-482951495);n=Math.imul(n^n>>>15,-2048144777);n^=n>>>13;const v=Math.min(65535,Math.round((n>>>8)/16777216*65280)),o=(y*N+x)*2;d[o]=v>>8;d[o+1]=v&255}
+let NOISE=null;
+function noiseTex(gl){const N=1024,d=NOISE||(NOISE=new Uint8Array(N*N*2));if(!NOISE.ok)for(let y=0;y<N;y++)for(let x=0;x<N;x++){let n=Math.imul((x+200&1023)-200+40000,1597334677)^Math.imul((y+200&1023)-200+40000,-482951495);n=Math.imul(n^n>>>15,-2048144777);n^=n>>>13;const v=Math.min(65535,Math.round((n>>>8)/16777216*65280)),o=(y*N+x)*2;d[o]=v>>8;d[o+1]=v&255}NOISE.ok=1;
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,N,N,0,gl.RG,gl.UNSIGNED_BYTE,d);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* ---------- shaders ---------- */
 const G3VS=`#version 300 es
@@ -5165,8 +5166,10 @@ ${GRASS_LIGHT}
    It began as the only way that holds on a Pixel 10 (PowerVR) and is now the one way, so what is tested on one phone holds for all */
 /* see-through edges: with smoothing on, the share of the pixel that is covered decides, and nothing has to be thrown away in the shader, which phone
    graphics are slow at. Only the plain picture without smoothing (the safe start) still cuts them out */
-function g3Prog(gl,defs,fs,vs){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh},head=s0=>s0.replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
- const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,head(vs||G3VS)));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,head(fs||G3FS)));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+function g3Prog(gl,defs,fs,vs,ask){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const head=s0=>s0.replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
+ /* asked for in good time (g3Ask) it is ready now, or nearly: the driver works on several at once as long as nobody waits for the answer to one of them */
+ const v=head(vs||G3VS),f=head(fs||G3FS),K=gl._ask||(gl._ask=new Map()),key=v+f;let q=K.get(key);if(!q){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh},p=gl.createProgram();q={p,s:[mk(gl.VERTEX_SHADER,v),mk(gl.FRAGMENT_SHADER,f)]};for(const s of q.s)gl.attachShader(p,s);gl.linkProgram(p);if(ask){K.set(key,q);return null}}K.delete(key);
+ const p=q.p;if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(q.s.map(s=>gl.getShaderInfoLog(s)).join('')||gl.getProgramInfoLog(p));for(const s of q.s)gl.deleteShader(s);
  const U={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');U[nm]=gl.getUniformLocation(p,a.name)}return{p,U}}
 function g3Mesh(gl,G,inst){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buf=(loc,data,sz,div)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,0,0);if(div)gl.vertexAttribDivisor(loc,1);return b};
  const m={vao,n:G.i.length};m.pb=buf(0,G.p,3);buf(1,G.n,3);buf(2,G.u,2);if(!inst&&G.c.length)buf(4,G.c,3);
@@ -5286,6 +5289,8 @@ function bakeStand(G,A){
   for(let k=0;k<3;k++)G.c[i+k]*=shade;
  }
 }
+/* the blades are the same on every pitch: painted for the first match, kept for the next */
+let TURF=null;
 function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.kits[HS()],K1=M.kits[1-HS()],BG=M.big,A=arOf();g.ar=A;
  const conc=H('#5c6370'),concD=H('#363d49'),seat=H(mixHex(ST.seat||'#2a3350','#6a7078',.30)),roofC=H('#1b1f27'),S=g3G(),R=g3G();
  const RD=.82,RH=.42,W0=1.3,ROWS=A.N.r,TOP=W0+ROWS*RH,DEP=ROWS*RD,ROOF=TOP+A.h;
@@ -5333,12 +5338,13 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
  /* light rails: a glowing strip per stand */
  {const Lg=g3G();for(const l of g.lights){const m=g3M();g3T(m,l.x,l.y,l.z);g3RY(m,l.ang);g3Add(Lg,g3Box(l.h?.12:.5,l.h||.18,l.L*.96,[1,1,1],[1,1,1]),m)}g.mL=g3Mesh(gl,Lg)}
  /* grass: a tileable texture of clumps and short blades in many greens */
- {const N=512,cv=g3Cv(N,N),x=cv.getContext('2d'),r=mulberry(5),wrap=(px,py,f)=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N])f(px+ox,py+oy)};x.fillStyle='#557d36';x.fillRect(0,0,N,N);
+ if(!TURF){const N=512,cv=g3Cv(N,N),x=cv.getContext('2d'),r=mulberry(5),wrap=(px,py,f)=>{for(const ox of[-N,0,N])for(const oy of[-N,0,N])f(px+ox,py+oy)};x.fillStyle='#557d36';x.fillRect(0,0,N,N);
   for(let i=0;i<140;i++){const px=r()*N,py=r()*N,rr=12+r()*46,lt=r()<.5,a=.12+r()*.16;wrap(px,py,(X,Y)=>{if(X<-rr||X>N+rr||Y<-rr||Y>N+rr)return;const gr=x.createRadialGradient(X,Y,0,X,Y,rr);gr.addColorStop(0,lt?`rgba(150,170,80,${a})`:`rgba(20,45,15,${a})`);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(X-rr,Y-rr,rr*2,rr*2)})}
   x.lineCap='round';const cols=['#2e5520','#3a6527','#467230','#527f37','#5e8b3d','#6c9844','#7aa34a','#8bab4f','#9bb35a','#41622a','#6a8a3a'];
   for(let i=0;i<30000;i++){const px=r()*N,py=r()*N,a=r()*Math.PI*2,l=3+r()*9,c=cols[Math.floor(r()*cols.length)];x.strokeStyle=c;x.lineWidth=1+r()*1.8;x.globalAlpha=.5+r()*.5;
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
-  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;g.detM=[R/n/255,Gs/n/255,B/n/255];g.tDet=g3Tex(gl,cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,g3Normal(d,N),{rep:1,aniso:4})}
+  x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;TURF={cv,nm:g3Normal(d,N),m:[R/n/255,Gs/n/255,B/n/255]}}
+ g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});
  /* ground: the painted pitch canvas */
  {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */
@@ -7793,7 +7799,7 @@ function rbPrep(g,rigs){const K=g.sk;if(!K||g.rbErr)return null;const gl=g.gl,q=
    /* skin and hair are drawn towards his own, as light would do it, never all the way */const L=v=>Math.pow(clamp(v,.004,1),2.2),[S0,H0]=RBH[j.hd],sk=j.p.ref?S0:g3Hex(j.F.sk),hr=j.p.ref?H0:g3Hex(j.F.hr),T1=S=>S.map((v,i)=>clamp(Math.pow(L(sk[i])/L(v),.80),.10,1.12)),sr=T1(S0),S1=RBH[j.m.f][0],sf=T1(S1),own=S1.map((v,i)=>Math.pow(clamp(L(v)*sf[i],0,1),1/2.2)),lum=c=>L(c[0])*.3+L(c[1])*.59+L(c[2])*.11,bq=j.m.b,hc=hr.map(v=>L(v*.92)),ho=q.sl.get(j.p.rk0),hq_=hr.map(v=>L(v*.93)),hm_=lum(hr),hk=clamp((hm_-.12)/.4,0,1),hx=hq_.map((v,i)=>clamp((lum(hr)*.85+(v-lum(hr)*.85)*(1+.18*hk))*(1-.38*hk)*(1+[.10,-.035,.02][i]*hk),.009,.6)),hl=1/Math.max(lum(H0),.0035);
    if(j.p.rv&&ho&&j.p.rk0!==j.k){gl.deleteVertexArray(ho.vao);gl.deleteBuffer(ho.vb);q.sl.delete(j.p.rk0);q.want.delete(j.p.rk0)}
    q.sl.set(j.p.rk0=j.k,{vao,vb,hl,ly,hd:j.hd,fc:j.m.f,h,sr,hx,sf,bd:bq?[0,bq[0]*(.55+.45*(j.m.k??1)),bq[1],1]:[0,0,0,1],bw:bq?bq.slice(2):[0,0,0,0],bc:hc.map((v,i)=>clamp(/* a fair man's beard is darker and warmer than his hair */v*.8*(1-(hm_>.05?.52:0)*clamp((hm_-.05)/.16,0,1))*(1+[.16,-.06,-.20][i]*clamp((hm_-.05)/.16,0,1)),.006,.5)),ey:j.m.e?[...g3Hex(j.m.e).map(L),1]:[0,0,0,0],br:j.m.br??1,cl:ho&&ho.cl,sk:own,fat:(g3Build(j.p).width-1)*.075,mo:new Float32Array(8),w:{},t:Math.random()*3,B:new Float32Array(668),P:new Float32Array(104),fist:.35,fs:rbRnd(j.p.ref?3:j.p.id,99)})}catch(e){fail(e)}}
- if(q.mip&&!q.todo.length){q.mip=0;gl.activeTexture(gl.TEXTURE0);for(const t of[q.ha,q.hn]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}}
+ /* once the match is on, a new man never makes the others wait (or they would all be gone for a picture when two come on at once) */if(q.mip&&(!q.todo.length||q.ok)){q.mip=0;gl.activeTexture(gl.TEXTURE0);for(const t of[q.ha,q.hn]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}}
  if(!q.ok&&q.C&&!q.mip&&q.sl.size&&q.sl.size>=q.want.size&&(!M.hq||q.mvE||q.mv))q.ok=1;return q.ok&&!q.mip?q:null}
 /* @file src/animations/skeleton.js */
 /* ---- his joints from the bones of the present player. Feet land where they would have, so the ball, the grass and the timing are the same. No memory is asked for while the match runs */
@@ -8117,6 +8123,8 @@ function g3New(cv,safe){
  const gl=cv.getContext('webgl2',{antialias:!safe,alpha:!!M.solo,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'})||/* asked for nothing in particular: the last chance on a device that says no to the rest */(safe?cv.getContext('webgl2'):null);if(!gl||gl.isContextLost()===true)return null;
  const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=XB&&!M.solo?Math.min(devicePixelRatio||1,Math.sqrt(1.5e6/Math.max(1,innerWidth*innerHeight))):1.5}g3At('shaders');gl.vertexAttrib3f(4,1,1,1);
  {const A=arOf(),hi=q=>A===AR0?16.6:!q.r?1.2:arRoof(A,q)*(q.a!=null&&q.b-q.a<.6?.55:1);RF=[hi(A.W),hi(A.N)]}
+ /* all that a match is drawn with is asked for at once, also what is needed first when somebody scores: nothing is left to be made while the ball rolls */
+ const ask=(d,f,v)=>g3Prog(gl,d,f,v,1);ask([]);if(!M.solo&&!M.wall){ask(['GROUND']);ask(['BALL']);ask(['INST']);ask([],RBFS,RBVS);ask([],FANFS,FANVS);ask([],SKYFS,SKYVS);ask([],SHFS,SHVS);ask([],SBFS,SBVS);ask([],BGFS,BGVS);if(g.q!==0&&GFX.v!=='smooth')ask([],POFS,POVS)}
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST'])};
  g.tNz=noiseTex(gl);g.white=g3Tex(gl,(()=>{const c=g3Cv(2,2),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);return c})());
  const WS={day:{sun:[-.55,.76,-.4],sc:[1.53,1.38,1.18],sky:[.73,.84,1.01],gnd:[.42,.45,.38],fog:'#aebccb',fd:.0014,ex:1.02,em:.12,clr:[.62,.72,.84]},
@@ -10549,13 +10557,16 @@ document.addEventListener('visibilitychange',()=>{if(M)M.last=null});
 function menOk(now){const g=M.g3;if(!g||g.rdy||M.on)return true;const stg=g.cv.parentElement;if(g.rbErr){/* this device would not draw them: once more from the start, then say so */G3WHY='men';g3Fail(g.rbErr.slice(0,120));g3SetLost(Math.min(2,g3Lost()+1));g3Free();M.bg=null;if(M.cam)M.cam.eye=null;if(!stg)return false;stg.classList.remove('g3v');M.menN=(M.menN||0)+1;if(M.menN<3)g3Start(stg,1);else g3Note(stg,2);return false}
  const L=[...M.pl.filter(p=>!p.gone),M.ref].filter(Boolean).map(p=>({p})),t=performance.now();do{rbPrep(g,L)}while(g.rb&&g.rb.C&&g.rb.todo.length&&performance.now()-t<22);const q=g.rb;if(q&&q.ok&&!q.mip){g.rdy=1;g3At('match');if(stg)g3Note(stg,0);return true}
  g.w0=g.w0||now;if(stg&&now-g.w0>700)g3Note(stg,q&&q.bad>4?3:1);return false}
+/* does this device manage every picture on its fast screen? Judged over two seconds: if more than one in twelve comes late it goes back to an even every other, and stays there */
+function g3Full(g,real){if(g.full===undefined)g.full=GFX.v==='high'||GFX.v!=='smooth'&&typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches?1:0;if(!g.full||g.ri<6.3)return false;
+ if(!M.paused&&!document.hidden){g.fn=(g.fn||0)+1;if(real>g.ri*1.5)g.fl8=(g.fl8||0)+1;if(g.fn>=240){if((g.fl8||0)*12>g.fn)g.full=0;g.fn=g.fl8=0}}return!!g.full}
 function loop(now){/* Gameplay Studio draws fewer pictures on purpose, to see what the match is like at 15 or 30 a second */if(M&&M.lab&&M.lab.skip&&M.lab.skip(now)){requestAnimationFrame(loop);return}if(M&&M.ctl&&(M.paused&&!M.km||!M.g3&&!M.on)){/* a shot being charged ends with the pause */e2CtlClr(M.ctl);e2CtlClr(M.ctl2)}if(M&&M.ctl&&M.el){const pd=M.el.querySelector('.pad');if(pd){const h=M.paused&&!M.km?'none':'';if(pd.style.display!==h)pd.style.display=h}}if(!M||M.dead||M.resultsShown)return;const real=Math.max(0,now-(M.last??now));M.last=now;
  if(document.hidden||(M.paused&&!M.km&&M.geo&&now-M.pauseDraw<200&&/* choosing a camera: the picture has to follow every step */!M.el.classList.contains('vwon'))){requestAnimationFrame(loop);return}
  M.pauseDraw=M.paused?now:undefined;
  if(!M.g3&&!M.on){requestAnimationFrame(loop);return}
  if(!menOk(now)){requestAnimationFrame(loop);return}
  const dt=Math.min(50,real);sbTick(now);
- if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);hudSync(now);if(M.g3){const g=M.g3;/* a 120 Hz screen gets every other picture; 60 and 90 Hz get them all */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||now-g.last>12.5)g3Frame(now)}}
+ if(M.e2&&M.e2.on)e2Tick(real,now);else if(!(M.hitT&&now<M.hitT))tick(dt,now);if(M.geo){camStep(dt);if(M.e2)e2Show(M.e2,1);hudSync(now);if(M.g3){const g=M.g3;/* 60 and 90 Hz get every picture. So does a computer with a screen of 120 or 144, and a phone that is set to High, for as long as it keeps up (g3Full). Otherwise every other */if(g.raf)g.ri=g.ri?g.ri*.9+Math.min(40,now-g.raf)*.1:now-g.raf;g.raf=now;if(!g.last||!(g.ri<9.6)||g3Full(g,real)||now-g.last>12.5)g3Frame(now)}}
  if(!M.rep&&!M.paused&&M.live&&(!M.e2||M.speed<4)&&!M.on&&!(/* the goal is on tape: while they celebrate nothing more is recorded, or the attack would be gone before the replay */M.e2&&M.e2.dead&&M.e2.dead.k==='goal'&&now-(M.goalT||0)>950)){(M.rec=M.rec||[]).push({t:now,net:M.net?.t,b:[M.ball.x,M.ball.y,M.ball.z],c:M.carrier,p:M.pl.map(p=>[p.x,p.y,p.ph,p.pose,p.pt,p.pd,p.dd,p.vx,p.vy,p.kickTo,p.drive,p.cut,p.tap,p.bumpX,p.bumpY,p.pose&&p.g3&&p.g3.vp===p.pose&&p.g3.vpt<=p.pt+1?p.g3.vr:null,p.pose&&p.air?[p.air,p.ay,p.hc]:null,/* the boot and the ball: see Dribbling.mjs */p.look!=null||p.tap?[p.surf,p.tcx,p.tcy,p.tcn,p.tcs,p.look,p.dip]:null])});while(M.rec.length&&now-M.rec[0].t>6000)M.rec.shift()}if(M.e2)e2Show(M.e2,0);requestAnimationFrame(loop)}
 /* @file src/graphics/camera.js */
 /* ---------- broadcast camera: tilted perspective view that follows the ball ---------- */
@@ -12942,4 +12953,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 204829f685366604 -->
+<!-- built from src: 32b077ed90897a61 -->

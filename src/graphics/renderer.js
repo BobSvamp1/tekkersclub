@@ -7,6 +7,8 @@ function g3New(cv,safe){
  const gl=cv.getContext('webgl2',{antialias:!safe,alpha:!!M.solo,preserveDrawingBuffer:true,depth:true,stencil:false,powerPreference:safe?'default':'high-performance'})||/* asked for nothing in particular: the last chance on a device that says no to the rest */(safe?cv.getContext('webgl2'):null);if(!gl||gl.isContextLost()===true)return null;
  const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=XB&&!M.solo?Math.min(devicePixelRatio||1,Math.sqrt(1.5e6/Math.max(1,innerWidth*innerHeight))):1.5}g3At('shaders');gl.vertexAttrib3f(4,1,1,1);
  {const A=arOf(),hi=q=>A===AR0?16.6:!q.r?1.2:arRoof(A,q)*(q.a!=null&&q.b-q.a<.6?.55:1);RF=[hi(A.W),hi(A.N)]}
+ /* all that a match is drawn with is asked for at once, also what is needed first when somebody scores: nothing is left to be made while the ball rolls */
+ const ask=(d,f,v)=>g3Prog(gl,d,f,v,1);ask([]);if(!M.solo&&!M.wall){ask(['GROUND']);ask(['BALL']);ask(['INST']);ask([],RBFS,RBVS);ask([],FANFS,FANVS);ask([],SKYFS,SKYVS);ask([],SHFS,SHVS);ask([],SBFS,SBVS);ask([],BGFS,BGVS);if(g.q!==0&&GFX.v!=='smooth')ask([],POFS,POVS)}
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST'])};
  g.tNz=noiseTex(gl);g.white=g3Tex(gl,(()=>{const c=g3Cv(2,2),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);return c})());
  const WS={day:{sun:[-.55,.76,-.4],sc:[1.53,1.38,1.18],sky:[.73,.84,1.01],gnd:[.42,.45,.38],fog:'#aebccb',fd:.0014,ex:1.02,em:.12,clr:[.62,.72,.84]},
