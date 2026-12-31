@@ -57,3 +57,4 @@ body.nu #top .bell .bdg{top:2px;right:-1px;background:var(--tar);color:var(--hou
  #cr .cr-ev.lk>div:last-child{bottom:8px;width:36cqw}#cr .cr-ev.lk h1{font-size:21px;margin:0}#cr .cr-ev.lk .ov b{font-size:46px}#cr .cr-ev.lk .ov{font-size:22px}#cr .cr-ev.lk .btn2{min-height:34px}
  #cr .cr-mo>.tkp{--ph:28cqh;--pw:60cqw;top:8px;left:16px;right:auto;text-align:left}#cr .cr-mo:not(.s3d) .tx h1{font-size:46px}#cr .cr-mo:not(.s3d)>img{height:112cqh;right:4%;bottom:-14cqh}#cr .cr-mo:not(.s3d) .it{left:46cqw;bottom:40cqh;width:84px}#cr .cr-mo>.btn,#cr .cr-mo .btn.w{width:300px!important;margin-left:8px!important}
  #cr .cr-ev.en .tkp{--pw:46cqw;left:auto;right:2cqw;--ph:150px}#cr .cr-ev.en p{font-size:23px;max-width:34cqw}}
+@media(max-aspect-ratio:1/1){#cr .cr-mo:not(.s3d) .it{left:auto;right:12px;bottom:calc(25cqh + 26px);width:88px}}
