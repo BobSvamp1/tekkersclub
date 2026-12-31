@@ -4,7 +4,7 @@ document.addEventListener('error',event=>{
  const ph=img.closest('.ph'),box=ph||img.closest('.pf');if(box)box.innerHTML=ph?face(P[id],1):face(P[id]);
 },true);
 function card(p,cls=''){const lb=p.pos==='GK'?GKK:SK,x=xtra(p);
- return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(p.ck||CLUBS[p.club])}</div><div class="nm"><span${nmFit(p.last,5.7)}>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true"><s></s></i><i class="gl"></i></div>`}
+ return`<div class="card t-${tier(p)}${p.evo?' evo':''} ${cls}" data-pid="${p.id}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${p.evo?'<i class="evb">EVO</i>':''}${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><i class="dv d1"></i>${flag(p.nat)}<i class="dv d2"></i><div class="cr">${crest(p.ck||CLUBS[p.club])}</div><div class="nm"><span${nmFit(p.last,4.55)}>${esc(p.last)}</span></div><div class="st">${p.st.map((v,i)=>`<span><b>${v}</b>${lb[i]}</span>`).join('')}</div><i class="stamp" aria-hidden="true"><s></s></i><i class="gl"></i></div>`}
 // Pick by the card's natural position, even when played out of position.
 const MINI_STATS={
  GK:[0,1,3], CB:[0,4,5], LB:[0,2,4], RB:[0,2,4],
@@ -17,9 +17,9 @@ function miniStats(p){
 }
 /* a long name gets smaller letters instead of three dots. Measured once per name in the card's own typeface (again when that has loaded); w: how many ems of room there are */
 const NMW=new Map();let NMC=null;
-function nmFit(t,w){t=String(t||'').toUpperCase();let k=NMW.get(t);if(k===undefined){try{if(!NMC){NMC=document.createElement('canvas').getContext('2d');if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>NMW.clear())}NMC.font="800 100px 'Big Shoulders TC','Arial Narrow',sans-serif";k=+NMC.measureText(t).width/100}catch(e){k=0}if(!(k>0))k=0;NMW.set(t,k)}
+function nmFit(t,w){t=String(t||'').toUpperCase();let k=NMW.get(t);if(k===undefined){try{if(!NMC){NMC=document.createElement('canvas').getContext('2d');if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>NMW.clear())}NMC.font="900 100px 'Big Shoulders TC','Arial Narrow',sans-serif";k=+NMC.measureText(t).width/100}catch(e){k=0}if(!(k>0))k=0;NMW.set(t,k)}
  return k>w?` style="--nf:${Math.max(.6,w/k).toFixed(3)}"`:''}
-const mini=(p,ch,stats=miniStats(p))=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span${nmFit(p.last,5.35)}>${esc(p.last)}</span></div><div class="key-stats">${stats.map(([label,value])=>`<span><b>${value}</b><small>${label}</small></span>`).join('')}</div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
+const mini=(p,ch,stats=miniStats(p))=>`<div class="mini t-${tier(p)}${p.evo?' evo':''}"><i class="ed"></i><i class="fr"></i><i class="pn"></i>${cardPhoto(p)}<div class="r"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="nm"><span${nmFit(p.last,4.5)}>${esc(p.last)}</span></div><div class="key-stats">${stats.map(([label,value])=>`<span><b>${value}</b><small>${label}</small></span>`).join('')}</div></div><div class="chd">${[0,1,2].map(i=>`<i class="${i<ch?'on':''}"></i>`).join('')}</div>`;
 /* Foil wrappers share the same top seam across all pack sizes. */
 const packArt=(k,big=false)=>{
  const d=PACKS[k],a=d.art||k,count=d.c+' player'+(d.c===1?'':'s'),tag=d.mini?'<b>MINI</b><small>'+count.toUpperCase()+'</small>':d.c===1?'<b>1</b><small>PLAYER</small>':'',f='/packs/'+a;

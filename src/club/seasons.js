@@ -28,20 +28,19 @@ function seasonReward(s){const o=seasonOutcome(s),c=seasonCoins(s,o),p=o==='cham
 const sdots=s=>`<div class="sdots">${Array.from({length:10},(_,i)=>`<i class="${s.res[i]||(i===s.m?'nx':'')}">${s.res[i]?s.res[i].toUpperCase():i+1}</i>`).join('')}</div>`;
 function seasonSteps(s){
  const pending=S.pq?.some(it=>it.mode==='season');
- return `<div class="season-steps">${SEASON_STEPS.map(([pts,coins])=>{
+ return `<div class="season-steps"><b>On the way</b>${SEASON_STEPS.map(([pts,coins])=>{
   const hit=s.pts>=pts;
-  return `<span class="${hit?'reached':''}">${hit?'✓ ':''}${pts} pts<b>+${coins} coins</b></span>`
- }).join('')}</div><p class="sub" style="margin:5px 0 0">${pending?'Syncing results…':'Bonuses included in match earnings when you reach each target.'}</p>`
+  return `<span class="${hit?'reached':''}">${pts} points<b>${hit?'Paid':'+'+coins}</b></span>`
+ }).join('')}</div>${pending?'<p class="sub">Syncing results…</p>':''}`
 }
 function seasonHTML(){const s=S.season;
  if(s.m>=10){const rw=seasonReward(s),T={champ:'Division champions!',up:`Promoted to Division ${s.div-1}!`,down:`Relegated to Division ${s.div+1}`,stay:`You stay in Division ${s.div}`}[rw.o];
-  return`<h2 class="h">Season</h2><div class="seas" style="--c:${divCol(s.div)}"><div class="sh1">${divBadge(s.div)}<div><small>Season complete · ${s.pts} pts</small><b>${T}</b></div></div>${sdots(s)}<div class="sbr" style="margin:12px 0 0">${rwText(rw)}</div><button class="cta" data-a="sClaim"><span><small>Claim rewards</small><b>Start next season</b></span>${arrow}</button></div>`}
+  return`<section class="sea" style="${tkPaper(TKY)}">${TKBARS}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i><div class="sea-t"><p>Season complete, ${s.pts} points</p><h1>${T}</h1><p>${rwText(rw)}</p>${tkMarks(s.res)}</div><button class="tkband" data-a="sClaim">Claim and start again</button></section>`}
  const o=seasonOpp(),need=Math.max(0,PROMO-s.pts),left=10-s.m;
- return`<h2 class="h">Season</h2><div class="seas" style="--c:${divCol(s.div)}"><div class="sh1">${divBadge(s.div)}<div><small>Matchday ${s.m+1}/10</small><b>Division ${s.div}</b></div><div class="pts"><b>${s.pts}</b><span>pts</span></div></div>
- <div class="pbar2"><s style="width:${Math.min(100,s.pts/30*100).toFixed(1)}%"></s>${s.div<10?`<i class="rl" style="left:${RELEG/30*100}%"></i>`:''}<i class="pr" style="left:${PROMO/30*100}%"></i></div>
- <div class="plg"><span>${s.div<10?'Relegation below '+RELEG:'No relegation'}</span><span>${s.div>1?'Promotion '+PROMO:'Title '+PROMO}</span></div>
- ${sdots(s)}${seasonSteps(s)}<p class="sub" style="margin:10px 0 0">${need===0?(s.div>1?'Promoted! Keep winning for coins.':'Champions!'):need>left*3?'Keep playing for match and season rewards.':`${need} pts to ${s.div>1?'promotion':'the title'}, ${left} to play.`}</p>
- <button class="cta" data-a="sPlay"><span><small>Matchday ${s.m+1} · rated ${o.rating}</small><b>vs ${esc(o.name)}</b></span>${arrow}</button></div>`}
+ return`<section class="sea" style="${tkPaper(TKY)}">${TKBARS}${tkPrint('Division '+s.div)}<i class="sea-b">${divBadge(s.div)}</i>
+ <div class="sea-t"><p>Match ${s.m+1} of 10</p><h1>${esc(o.name)}</h1><p>Rated ${o.rating}</p></div>
+ <button class="tkband" data-a="sPlay">Play match</button>
+ <div class="sea-p"><p class="sea-n"><b>${s.pts}</b>points</p><div>${tkMarks(Array.from({length:10},(_,i)=>s.res[i]||(i===s.m?'nx':'')))}<p>${need===0?(s.div>1?'Promoted. Keep winning for coins.':'Champions.'):need>left*3?'Out of reach this time. Keep playing for the rewards.':`${need} points to ${s.div>1?'promotion':'the title'}, ${left} to play`}${s.div<10?`. Below ${RELEG} you go down`:''}</p></div></div></section>${seasonSteps(s)}`}
 ACT.sPlay=()=>{const s=S.season;if(s.m>=10)return;const o=seasonOpp();
  startMatch(me(),o,{keep:`season ${s.div} ${s.m} ${s.pts}`,clubTraining:1,hard:HARD_DIV[s.div],title:`Division ${s.div} · Match ${s.m+1}/10`,back:'play'},r=>{const pay=seasonPay(s.div,s.pts,r.w),pts=r.w===0?3:r.w<0?1:0;s.pts+=pts;s.res.push(r.w===0?'w':r.w<0?'d':'l');s.m++;s.opp=null;
   return{...pay,mode:'season',n:s.m>=10?'Season over! See your result under Play.':`+${pts} point${pts===1?'':'s'} · ${s.pts} pts after ${s.m} of 10`}})};

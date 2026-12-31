@@ -4,7 +4,7 @@
 const TKY='#ffd60a',TKT='#101211',tkInk=h=>lum(h)>.52?TKT:'#ffffff';
 /* how wide a word is in the letters of the print, counted in their own size; the style sheet divides the sheet by it */
 let tkX=null;const tkW=t=>{try{tkX=tkX||document.createElement('canvas').getContext('2d');tkX.font="900 100px 'Big Shoulders TC','Arial Narrow',sans-serif";const w=tkX.measureText(t).width/100;if(w>.1)return w}catch(e){}return t.length*.5};
-const tkUp=t=>String(t).toLocaleUpperCase('en'),tkPrint=(t,c='')=>{const s=tkUp(t);return`<b class="tkp ${c}" aria-hidden="true" style="--fw:${Math.max(1.5,tkW(s)).toFixed(3)}">${esc(s)}</b>`};
+const tkUp=t=>String(t).toLocaleUpperCase('en'),tkPrint=(t,c='')=>{const s=/raw/.test(c)?String(t):tkUp(t);return`<b class="tkp ${c}" aria-hidden="true" style="--fw:${Math.max(1.5,tkW(s)).toFixed(3)}">${esc(s)}</b>`};
 /* the letters may arrive after the page */if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const e of document.querySelectorAll('.tkp'))e.style.setProperty('--fw',Math.max(1.5,tkW(e.textContent)).toFixed(3))});
 /* a sheet in this colour: what is written on it, and its darker and lighter shade */
 const tkPaper=h=>`--pa:${h};--pi:${tkInk(h)}`,tkMarks=(L,c='')=>`<span class="tkm ${c}" aria-hidden="true">${L.map(x=>`<i class="${x}"></i>`).join('')}</span>`;
