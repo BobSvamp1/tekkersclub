@@ -22,7 +22,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(!M.hq&&g.cv.className!=='g3c '+M.ctx.canvas.className)g.cv.className='g3c '+M.ctx.canvas.className;
  g3Cam(g,now);const t=(now-g.t0)/1000;
  /* who is on screen */
- const vis=p=>{/* nobody blocks the lens */if(M.shot&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<(M.intro?1.3:3.8))return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
+ const vis=p=>{/* nobody blocks the lens */if(M.shot&&!M.pcam&&Math.hypot(p.x*68-g.eye[0],p.y*105-g.eye[2])<(M.intro?1.3:3.8))return false;const q=g3W(p.x*68,1,p.y*105);const pd=80+q.s*1.6;return q.w>.2&&q.X>-pd&&q.X<G.W+pd&&q.Y>-pd-60&&q.Y<G.H+pd+60};
  const list=M.pl.filter(p=>!p.gone);if(M.ref)list.push(M.ref);
  const rigs=[],turn=g.frame&3;for(let i=0;i<list.length;i++){const p=list[i],on=vis(p),o=p._rg,off=o&&o.g===g&&!o.on;/* well outside the picture a body is worked out every fourth frame, with the time that has passed; the one on the ball always */
   if(off&&!on&&!M.shot&&(i&3)!==turn&&p!==M.carrier&&p!==M.held&&p.pose!=='throwin'){o.dt+=dt;rigs.push(o);continue}

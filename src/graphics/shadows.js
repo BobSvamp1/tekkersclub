@@ -61,7 +61,7 @@ function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{c
  if(key){gl.useProgram(K.s.p);gl.uniformMatrix4fv(K.s.U.uVP,false,g.VP);for(const r of rigs)if(r.on&&r.shk>.02)shBody(gl,K.s,r.O,key,(key[3]?.24:snow?.20:.56)*r.shk,key[3]?.05:.016);gl.useProgram(K.p.p)
   if(ball){K.b.set(L.slice(-8));gl.uniform4fv(U.uS,K.b);gl.uniform4f(U.uD,...key.slice(0,4));gl.uniform4f(U.uK,key[4],key[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,1)}}
  /* the rings */
- gl.uniform4f(U.uK,0,0,0,0);{const mk=M.ctl&&!M.rep&&!M.intro&&!M.over&&!M.shot&&!M.celOn,you=mk?M.ctl.me:null,ca=M.shot||M.hq?null:mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;let c=0;const B=K.b,put=(q,R,w)=>{if(c<48){const j=c++*8;B[j]=q.x*68;B[j+1]=q.y*105;B[j+2]=R*PS;B[j+3]=w}};
+ gl.uniform4f(U.uK,0,0,0,0);{const mk=M.ctl&&!M.rep&&!M.pcam&&!M.intro&&!M.over&&!M.shot&&!M.celOn,you=mk?M.ctl.me:null,ca=M.shot||M.hq?null:mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;let c=0;const B=K.b,put=(q,R,w)=>{if(c<48){const j=c++*8;B[j]=q.x*68;B[j+1]=q.y*105;B[j+2]=R*PS;B[j+3]=w}};
   if(mk)for(const r of rigs){const q=r.p;if(r.on&&!q.ref&&q.side===0&&q!==you&&q.tag?.to)put(q,.64,2)}if(ca)put(ca,.55,1);
   if(c){gl.uniform4fv(U.uS,B);gl.uniform4f(U.uK,0,0,1,0);if(snow)gl.uniform4f(U.uC,.08,.30,.62,.42);else gl.uniform4f(U.uC,1,1,1,.34);if(snow)gl.uniform4f(U.uC2,.98,.66,.05,1);else gl.uniform4f(U.uC2,1,.84,.24,.96);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.bindVertexArray(null)}

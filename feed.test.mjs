@@ -1,0 +1,45 @@
+/* the feed in the phone: what people write after a match, who writes it, and what it may not do */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+const file=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
+const script=file('public/index.html').split('<script>')[1].split('</script>')[0];
+function client(){
+ const noop=()=>{},store=new Map();
+ const node=new Proxy(function(){},{get(_,k){if(k===Symbol.toPrimitive)return()=>0;if(k==='getContext')return t=>t==='webgl2'?null:node;if(k==='querySelectorAll')return()=>[];if(k==='contains'||k==='matches')return()=>false;return node},set(){return true},apply(){return node},construct(){return node}});
+ const doc={documentElement:node,body:node,head:node,createElement:()=>node,querySelector:s=>s.includes('.sh.in')?null:node,querySelectorAll:()=>[],getElementById:()=>null,addEventListener:noop};
+ const ctx={document:doc,navigator:{userAgent:''},location:{search:'',hostname:'test.invalid',reload:noop},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},sessionStorage:{getItem:()=>null,setItem:noop},matchMedia:node,requestAnimationFrame:noop,addEventListener:noop,ResizeObserver:node,MutationObserver:node,URLSearchParams,performance,crypto:webcrypto,setInterval:noop,clearInterval:noop,setTimeout:()=>0,clearTimeout:noop,fetch:()=>new Promise(()=>{}),innerWidth:390,innerHeight:844,devicePixelRatio:1,history:node,console};
+ ctx.window=ctx;ctx.Math=Object.create(Math);const end=script.lastIndexOf('ntLoad();');
+ new Function(...Object.keys(ctx),script.slice(0,end)+'\nwindow.runTest=source=>eval(source);\n'+script.slice(end))(...Object.values(ctx));return ctx.runTest}
+const run=client();
+run(`S.snd=0;endMatch=()=>{M.over=1};globalThis.K=CR._;
+globalThis.born=(seed,cn=0,p='ST')=>{const w=K.newWorld(cn,seed);K.C=w;w.my=w.div[2][4];w.me=K.addMan(w,w.my,K.newMe({f:'Test',l:'Man',n:0,p,fc:3,num:9}));w.cl[w.my].f=K.FPOS[p];K.begin({});return w}`);
+const J=s=>JSON.parse(run(`JSON.stringify((()=>{${s}})())`));
+const TOK='won draw lost big heavy goal two hat shs assist top mom good ok bad miss red sub start cup home away derby tm late clean def att won3 new first young old loved booed drought waited streakw streakl topt bottomt season rested cold mated fed ijd susp still win'.split(' ');
+test('every line in the feed asks for something that exists, has the words it needs, and there are a great many of them',()=>{
+ const r=J(`const cond=new Set(),words=new Set();let n=0;const rows=[...Object.values(K.POSTS),K.HEAD,...Object.values(K.TALK),...Object.values(K.REPL)],dup=[];for(const L of rows){const s=new Set();for(const x of L){const[c,t]=Array.isArray(x)?x:['',x];n++;if(s.has(t))dup.push(t);s.add(t);c&&c.split('&').forEach(q=>cond.add(q.replace('!','')));(t.match(/\\{(\\w+)\\}/g)||[]).forEach(q=>words.add(q))}}return{n,dup,cond:[...cond],words:[...words]}`);
+ assert.ok(r.n>650,'lines '+r.n);assert.deepEqual(r.dup,[]);assert.deepEqual(r.cond.filter(c=>!TOK.includes(c)),[]);
+});
+test('two seasons in the phone: five to eight posts after a match, nothing half-written, nobody repeats himself at once, and the save stays small',()=>{
+ for(const[sd,p]of[[811,'ST'],[812,'CB'],[813,'CM']]){const r=J(`const w=born(${sd},1,'${p}'),bad=[],cnt=[],rep=[],kinds={},who={};K.feedSync();let last=[];const join=w.fd.length;for(let s=0;s<2;s++){let g=0;while(w.t<K.CAL.length&&g++<60){if(!K.next())break;w.fn=0;const q=[6.5,7.6,5.4,8.8,6.2,7.3][g%6],o=K.auto(q,{g:q>8?3:q>7.5?1:0,a:q===7.3?1:0});if(!o)break;const N=w.fd.slice(0,w.fn);if(o.x)cnt.push(N.length);for(const x of N){who[x.a.split(':')[0]]=1;if(x.i)kinds[x.i[0]]=1;const t=JSON.stringify([x.x,x.r]),h=K.fdHTML(x);if(/undefined|NaN|null|[{}]/.test(t)||/undefined|NaN/.test(h)||!x.x||/  /.test(x.x))bad.push(x.a+' '+x.x);if(!x.a.startsWith('club')&&x.a!=='lg'&&last.includes(x.x))rep.push(x.x)}last=N.map(x=>x.x)}K.finish();if(!s)K.turn(w.end.ren?'ren':w.end.off.length?0:null)}return{bad,cnt,rep,join,k:Object.keys(kinds).length,who:Object.keys(who).length,n:w.fd.length,size:JSON.stringify([w.fd,w.fu,w.fl]).length}`);
+  assert.deepEqual(r.bad,[]);assert.ok(r.join>=3);assert.deepEqual(r.rep,[]);assert.ok(r.cnt.length>15&&r.cnt.every(n=>n>=4&&n<=14),r.cnt.join());assert.ok(r.cnt.reduce((a,b)=>a+b,0)/r.cnt.length<8.5,r.cnt.join());assert.ok(r.k>=7,'kinds of pictures '+r.k);assert.ok(r.who>=12,'accounts '+r.who);assert.ok(r.n<=40);assert.ok(r.size<16000,'size '+r.size)}
+});
+test('what they write fits the match: a hat-trick is a hat-trick, a defeat is not celebrated, and a red card is not forgotten',()=>{
+ const r=J(`const w=born(821,1,'ST');for(let i=0;i<4;i++)K.auto(6.5);const op=w.div[w.div.findIndex(D=>D.includes(w.my))].find(k=>k!==w.my),L=(gf,ga,r,g,o={})=>[w.season,3,0,w.my,op,1,gf,90,ga,r,g,0,20,28,1,4,o.sh??g,0,o.red||0,1];const say=(l,e)=>{const out=[];for(let i=0;i<40;i++)out.push(...K.fdMatch(l,e||{},mulberry(i+1)).map(p=>p.a.split(':')[0]+'|'+p.x));return out};
+  return{hat:say(L(3,0,92,3),{min:88}),lost:say(L(0,4,52,0,{sh:1})),red:say(L(1,1,50,0,{red:1})),draw:say(L(0,0,64,0))}`);
+ const has=(L,re)=>L.filter(x=>re.test(x)).length;assert.ok(has(r.hat,/three|hat|goals|88/i)>40);assert.equal(has(r.hat,/we lost|defeat|sent off|red card/i),0,r.hat.filter(x=>/we lost|defeat|sent off/i.test(x)).join('\n'));
+ assert.equal(has(r.lost,/we won|FULL TIME\. .* win|Three points\./),0,r.lost.filter(x=>/we won|win/.test(x)).join('\n'));assert.ok(has(r.red,/red|ten men|sent off|early shower|stand/i)>12);assert.equal(has(r.draw,/\bwe won(?! that\. 1)|what a win|win \d/i),0,r.draw.filter(x=>/\bwe won(?! that\. 1)|what a win|win \d/i.test(x)).join('\n'));
+});
+test('the insider mostly knows, and nobody in the feed threatens or swears',()=>{
+ const r=J(`const w=born(831,1,'ST');let ok=0,n=0;K.feedSync();for(let i=0;i<30&&w.t<K.CAL.length;i++){const had={...w.int};w.fn=0;if(!K.auto(8.2,{g:1}))break;for(const p of w.fd.slice(0,w.fn))if(p.a==='insider'){n++;const k=w.cl.findIndex(c=>p.x.includes(c.n)&&(w.int[w.cl.indexOf(c)]>=45||w.kn[w.cl.indexOf(c)]));if(k>=0)ok++}}return{ok,n,all:JSON.stringify([K.POSTS,K.TALK,K.REPL])}`);
+ assert.ok(!r.n||r.ok/r.n>=.5,r.ok+' of '+r.n);assert.ok(!/\b(kill|die|dead|shoot him|fuck|shit|bastard|idiot|stupid man|hate him|ugly man|go back to)\b/i.test(r.all));
+});
+test('a career from before there was a feed gets one, it survives being saved, and pictures that are gone are replaced',()=>{
+ const r=J(`const w=born(841,1,'LW');for(let i=0;i<5;i++)K.auto(7);for(const k of['fd','fu','fl','fn'])delete w.hu[0][k];const a=w.fd===undefined;K.feedSync();const n=w.fd.length,b=K.wire(JSON.parse(JSON.stringify(w)));K.C=b;const same=JSON.stringify(b.fd)===JSON.stringify(w.fd);b.fd.unshift({s:1,t:1,a:'club',k:b.my,x:'x',l:3,r:[],i:['photo','gone']});const h=K.fdHTML(b.fd[0]);b.fd.unshift({s:1,t:1,a:'mate:999999',k:b.my,x:'x',l:3,r:[]});return{a,n,same,h:h.includes('fd-i')&&!h.includes('undefined'),m:K.fdHTML(b.fd[0]).includes('Team-mate')}`);
+ assert.ok(r.a&&r.n>=3&&r.same&&r.h&&r.m,JSON.stringify(r));
+});
+test('the photographer never works while the ball is rolling',()=>{
+ const s=file('src/career/photos.js'),f=s.slice(s.indexOf('function phStep'),s.indexOf('/* the picture:'));assert.match(f,/if\(!D\|\|!me\)\{c\.phD=null;return\}/);assert.ok(f.indexOf('const D=E.dead')<f.indexOf('shoot('));assert.ok(!/fetch\(|api\(|XMLHttp|sendBeacon/.test(s+file('src/career/feed.js')),'nothing is sent anywhere');
+ assert.match(file('src/ui/hud.js'),/CR\.shoot\(now\);g3Frame\(now\)/);
+});
