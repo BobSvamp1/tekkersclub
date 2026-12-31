@@ -60,16 +60,16 @@ function statsHTML(M,full){const rows=mStats(M),p=rows[0];
   return`<div class="srow"><b class="${a>b?'w':''}">${fa}${pct?'<i>%</i>':''}</b><div><span>${n}</span><p><i class="l"><s style="width:${wa.toFixed(1)}%"></s></i><i class="r"><s style="width:${wb.toFixed(1)}%"></s></i></p></div><b class="${b>a?'w':''}">${fb}${pct?'<i>%</i>':''}</b></div>`}).join('');
  return`<div class="poss"><div><b>${p[1]}<i>%</i></b><span>${esc(M.sq[0].ab)}</span></div><div class="pl"><span>Possession</span><i><s style="width:${p[1]}%"></s></i></div><div><b>${p[2]}<i>%</i></b><span>${esc(M.sq[1].ab)}</span></div></div>${momHTML(M,full)}<div class="srows">${rw}</div>`}
 function hsbHTML(M,lab){const sc=s=>(M.scor[s]||[]).map(t=>`<p>${esc(t)}</p>`).join(''),any=M.scor[0].length||M.scor[1].length;
- return`<div class="hsb"><div class="t">${crest(M.sq[0])}<b>${esc(M.sq[0].name)}</b></div><div class="sc"><b>${M.g[0]}</b><i></i><b>${M.g[1]}</b><small>${lab}</small></div><div class="t">${crest(M.sq[1])}<b>${esc(M.sq[1].name)}</b></div></div>${any?`<div class="hgs"><div>${sc(0)}</div><i></i><div>${sc(1)}</div></div>`:''}`}
-/* FUT-style line-up screen before kick-off */
+ const v=s=>{const k=tkRead((M.el.style.getPropertyValue(s?'--kbl':'--kal')||'').trim()||'#2c322f');return tkPaper(k)};return`<div class="hsb">${[0,1].map(s=>`<div class="t" style="${v(s)}">${crest(M.sq[s])}<b>${esc(M.sq[s].name)}</b><strong>${M.g[s]}</strong></div>`).join('')}<small>${lab}</small></div>${any?`<div class="hgs"><div>${sc(0)}</div><i></i><div>${sc(1)}</div></div>`:''}`}
+/* full time: one word on a sheet, and the score */
+function resHead(M,w,pen,col){const W=w===0?'Victory':w===1?'Defeat':'Draw';return`<section class="rsh" style="${tkPaper(w===0?col||TKY:'#cfd6d2')}">${TKBARS}${tkPrint(W)}<h1><span class="sr">${W}. </span>${M.g[0]}<i>–</i>${M.g[1]}</h1>${pen?`<p>${pen[0]}–${pen[1]} on penalties</p>`:''}<div class="rsh-t">${[0,1].map(s=>`<div>${crest(M.sq[s])}<b>${esc(M.sq[s].name)}</b><p>${M.scor[s].map(esc).join('<br>')}</p></div>`).join('')}</div></section>`}
+/* the line-ups before kick-off */
 function pmRender(){const el=M&&M.el.querySelector('.pmx');if(!el)return;if(M.opt.cr){el.innerHTML=CR.pre(M);return}const me=M.pmTab==='me',s=me?0:1,t=M.sq[s],T=M.T[s],star=t.xi.map(id=>P[id]).sort((a,b)=>b.ovr-a.ovr)[0];
- el.innerHTML=`<div class="pmc"><small class="pmt">${esc(M.opt.title||'Match')}</small>
- <div class="pmh">${crest(t)}<div><small>${me?'Your team':'Your opponent'}</small><b>${esc(t.name)}</b><span>${FN[t.f]||t.f} · ${tacName(M.tc[s])}</span></div><div class="pmr"><b>${T.rating}</b><small>Rating</small></div></div>
- <div class="pmstat"><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b></div><div><small>Attack</small><b>${Math.min(99,Math.round(T.att))}</b></div><div><small>Midfield</small><b>${Math.min(99,Math.round(T.mid))}</b></div><div><small>Defence</small><b>${Math.min(99,Math.round(T.def))}</b></div></div>
+ el.innerHTML=`<div class="pmc">${tkHead(me?TKY:tkOther(t),t.ab||t.name,esc(M.opt.title||'Match'),esc(t.name),`<p>${FN[t.f]||t.f}, ${tacName(M.tc[s])}</p><i class="pm-c">${crest(t)}</i><button class="tkband" data-a="pmGo">${M.kept?`Continue, ${M.g[0]}–${M.g[1]} in ${M.min}'`:'Kick off'}</button>`)}
+ <div class="pmstat"><div><small>Rating</small><b>${T.rating}</b></div><div><small>Chemistry</small><b>${T.chem}<i>/33</i></b></div><div><small>Attack</small><b>${Math.min(99,Math.round(T.att))}</b></div><div><small>Midfield</small><b>${Math.min(99,Math.round(T.mid))}</b></div><div><small>Defence</small><b>${Math.min(99,Math.round(T.def))}</b></div></div>
  <div class="seg htab"><button class="${me?'':'on'}" data-a="pmTab" data-v="op">Opponent</button><button class="${me?'on':''}" data-a="pmTab" data-v="me">Your XI</button></div>
  ${pitchHTML(t.f,t.xi,T,me?'pmMe':'oppSlot')}
- <p class="pmk">${me?'Your best player':'Danger man'}: <b>${esc(star.first)} ${esc(star.last)}</b> · ${star.ovr} ${star.pos}</p><p class="pmhint">Hold a card to inspect it</p>
- <button class="btn w" data-a="pmGo">${M.kept?`Continue · ${M.g[0]}–${M.g[1]}, ${M.min}'`:'Kick off'}</button></div>`;
+ <p class="pmk">${me?'Your best player':'Danger man'}: <b>${esc(star.first)} ${esc(star.last)}</b> · ${star.ovr} ${star.pos}</p><p class="pmhint">Hold a card to inspect it</p></div>`;
  el.querySelectorAll('.slot').forEach((q,i)=>{q.style.animationDelay=(i*55)+'ms'})}
 ACT.pmTab=v=>{if(!M)return;M.pmTab=v;pmRender()};ACT.oppSlot=()=>{};ACT.pmMe=()=>{};
 ACT.pmGo=()=>{if(!M)return;if(fsPref())fsSet(true);const el=M.el.querySelector('.pmx');if(el){el.classList.add('out');setTimeout(()=>el.remove(),260)}M.paused=0;tone(660,.06,{type:"triangle",vol:.04})};

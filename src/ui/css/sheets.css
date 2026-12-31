@@ -54,3 +54,5 @@
 #cr .cr-cq,#cr .cr-ph{background:var(--pa);color:var(--pi)}#cr .cr-cq :is(li span,.nm h3,header p){color:inherit;opacity:.8}#cr .cr-cq h1{font:900 56px/.86 var(--hd);text-transform:none}#cr .cr-cq li{border-color:color-mix(in srgb,currentColor 22%,transparent)}#cr .cr-cq li b{font:800 20px/1.4 var(--hd)}#cr .cr-cq:not(.pg){--accent:var(--pi)}#cr .cr-cq:not(.pg) .btn{color:var(--pa)!important}#cr .cr-cq li.me{background:var(--pi);color:var(--pa)}#cr .cr-cq footer .cr-sy{color:inherit}
 
 #cr .cr-pz.s3 .sc{padding:0 16px}#cr .cr-pz.s3 h3{margin-left:0}@media(min-width:900px){#cr .cr-pz.s3 .sc{width:min(1000px,100%);box-sizing:border-box;margin:0 auto}#cr .cr-pz.s3 .tx{height:44cqh}#cr .cr-pz.s3 .cr-c.xl{width:210px;height:244px;margin-left:-105px}#cr .cr-mo:not(.s3d)>img{right:12%;height:92cqh}#cr .cr-mo:not(.s3d)::after{height:30cqh}#cr .cr-mo .it{left:auto;right:58%;top:26%}}
+
+#cr.tk .cr-w h2,.shp h3,#view h2.h{line-height:1.08!important}

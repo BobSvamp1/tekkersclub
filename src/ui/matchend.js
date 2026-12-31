@@ -51,9 +51,8 @@ async function endMatch(){if(M.over||M.opt.watch)return;if(M.on==='host')lvHostE
  const pc=Math.round(possession(M)*100),row=(l,a,b)=>`<div><b>${a}</b><span>${l}<i><s style="width:${a+b?a/(a+b)*100:50}%"></s></i></span><b>${b}</b></div>`;
  M.resultsShown=1;{const pd=M.el.querySelector('.pad');if(pd)pd.remove();M.ctl=null;M.el.classList.remove('ctlon')}M.ro.disconnect();g3Free(); M.el.querySelector('.stage').remove();M.el.querySelector('.feed').remove();M.el.querySelector('.mctl').remove();M.el.querySelector('.pbar').remove();
  const r=document.createElement('div');r.className='res';
- r.innerHTML=`<span class="rtag ${w===0?'w':w===1?'l':'d'}">${w===0?'Victory':w===1?'Defeat':'Draw'}</span>${pen?`<p style="margin:4px 0;color:#94ad9f">${pen[0]} – ${pen[1]} on penalties</p>`:''}
- <div class="scr"><div>${M.scor[0].map(esc).join('<br>')}</div><div>${M.scor[1].map(esc).join('<br>')}</div></div>
- <div class="motm"><div class="sc tilt">${card(P[mo.id],'shine')}</div><div><small>Player of the match</small><b>${esc(P[mo.id].first)} ${esc(P[mo.id].last)}</b><span style="color:#94ad9f;font-size:14px">${esc(M.sq[mo.s].name)}</span><br><strong>${mo.r.toFixed(1)}</strong></div></div>
+ r.innerHTML=`${resHead(M,w,pen)}
+ <div class="motm"><div class="sc tilt">${card(P[mo.id],'shine')}</div><div><small>Player of the match</small><b>${esc(P[mo.id].first)} ${esc(P[mo.id].last)}</b><span>${esc(M.sq[mo.s].name)}</span><br><strong>${mo.r.toFixed(1)}</strong></div></div>
  ${statsHTML(M,1)}
  <div class="earn"><i class="cn"></i>+${fmt(rw.c)}</div><p>${esc(rw.n)}</p>${en.length?`<p class="evn">Evolution ready: ${en.map(esc).join(', ')}! Claim it in Club → Evolutions.</p>`:''}${wd.length?`<p class="evn">Weekly objective complete: ${wd.map(esc).join(', ')}! Claim it on the Home screen.</p>`:''}<button class="btn w" data-a="mclose">Continue</button>`;
  if(rw.html)r.innerHTML=rw.html;setClk('FT');M.el.append(r);w===0?SFX.win():w===1?SFX.lose():0}
