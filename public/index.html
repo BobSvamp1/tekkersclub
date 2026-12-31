@@ -3949,7 +3949,7 @@ ACT.m=(v,btn)=>{if(!localDev)return;const d=S.draft;
  case'wipe':if(!btn.dataset.c){btn.dataset.c=1;btn.textContent='Tap again to wipe';return}S=fresh();applyBoosts();save();shownCoins=0;break}
  save();setCoins();ACT.close();toast(v==='god'?'God mode '+(S.mod.god?'on':'off'):'Done');go(v[0]==='d'&&S.draft?'draft':v==='wipe'?'home':['swin','sfull','sbad'].includes(v)?'play':v==='evfin'?'club':cur)};
 /* what the tools in public/studio get to work with. They are fetched only for ?studio and never by the game itself */
-const labAPI=()=>({get M(){return M},GP,GP_FILE,gameplayUse,gameplayDefaults,E2C,E2GR,TKC,P,S,CLUBS,FORM,LABS,ACT,SFX,IN,VW,CAMV,matchSystems,mulberry,withSeed,startMatch,aiTeam,labSet,labStep,e2Tick,e2Show,g3Frame,g3Pose,g3Rig,e2Sync,g3W,g3Pt,queueMatchTime,pl,e2At,e2Ball,e2Feet,e2TkR,e2TkSkill,e2Decide,e2Tempo,e2Press,e2Control,e2OffLine,e2gy,e2dir,e2oy,e2h,e2Team,e2Hu,e2Restart,e2Later,e2Act,e2TkStart,strideLength,ctlFlags,setPose,staF,e2Out,e2Swing,camStep,hudSync,menOk,dressed:()=>{const q=M.g3&&M.g3.rb;return!!q&&[...M.pl,M.ref].every(p=>!p||p.gone||rbOf(q,p))}})
+const labAPI=()=>({get M(){return M},GP,GP_FILE,gameplayUse,gameplayDefaults,E2C,E2GR,TKC,P,S,CLUBS,FORM,LABS,ACT,SFX,IN,VW,CAMV,matchSystems,mulberry,withSeed,startMatch,aiTeam,labSet,labStep,e2Tick,e2Show,g3Frame,g3Pose,g3Rig,e2Sync,g3W,g3Pt,queueMatchTime,pl,e2At,e2Ball,e2Feet,e2TkR,e2TkSkill,e2Decide,e2Tempo,e2Press,e2Control,e2OffLine,e2gy,e2dir,e2oy,e2h,e2Team,e2Hu,e2Restart,e2Later,e2Act,e2TkStart,strideLength,ctlFlags,setPose,staF,e2Out,e2Swing,camStep,hudSync,menOk,shapeRun,dressed:()=>{const q=M.g3&&M.g3.rb;return!!q&&[...M.pl,M.ref].every(p=>!p||p.gone||rbOf(q,p))}})
 /* @file src/club/draftview.js */
 VIEWS.draft=()=>{const d=S.draft;if(!d)return VIEWS.play();
  const head=`<div class="cuphead" style="--c:#c58bff">${draftIco}<div><small>${{form:'Step 1 · Formation',cap:'Step 2 · Captain',pick:'Step 3 · Squad',play:DRN[d.round]+' is next',done:'Draft complete'}[d.step]}</small><b>Prime Draft</b></div></div>`;
@@ -6815,7 +6815,7 @@ function g3Vary(p,st,pose,sp){if(typeof window!=='undefined'&&window.__vr!=null)
   if(y==='shot'||y==='power'||y==='placed')return q&&d<1.9&&f>.2&&Math.abs(l)<f?'toe':q&&d<1.5?'fend':go('k',['hop',0])}
  return 0}
 /* @file src/animations/pose.js */
-function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0}),b=M.ball,gk=p.slot===0&&!p.ref,wob=p.pose==='wobble',pose=wob?null:p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=hyp3(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=hyp3((b.x-p.x)*68,(b.y-p.y)*105);
+function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0,/* all it will ever remember, see shapes.js */vp:undefined,vr:undefined,vpt:undefined,lk:undefined,lpt:undefined,ly:undefined,kickY:undefined,mvdt:undefined,yv:undefined,lph:undefined,rat:undefined,ph:undefined,kp:undefined,vs:undefined,ft:undefined,ikOn:undefined,fp:undefined,hy:undefined,hpp:undefined,pwl:undefined,ld:undefined,kneeLoad:undefined,supportPose:undefined,supportTime:undefined,supportSide:undefined,support:undefined,mok:undefined,rise:undefined,blendFrom:undefined,blendTime:undefined,lastPose:undefined,action:undefined,gait:undefined,replay:undefined,drawTime:undefined,drawX:undefined,drawY:undefined,kpt:undefined,mx:undefined,gpt:undefined,gs:undefined,tx:undefined,tr:undefined,fcx:undefined,ch:undefined,sk:undefined,dLayer:undefined,al:undefined,hh:undefined,ln:undefined,dr:undefined,hpT:undefined,stanceL:undefined,stanceR:undefined,fw:undefined,mq:undefined,mp:undefined,mvT:undefined,rq:undefined,rx:undefined,rz:undefined,mq0:undefined,mf:undefined,mkey:undefined,mI:undefined,mel:undefined,mraw:undefined,mhip:undefined,gw:undefined,hs:undefined,rk:undefined,mvS:undefined,twp:undefined,mvG:undefined,fo:undefined,mvL:undefined,fd:undefined,fr:undefined,fp0:undefined,ff:undefined,fot:undefined,fol:undefined,inF:undefined,inS:undefined,jk:undefined,mt:undefined,mode:undefined,sdt:undefined,sd:undefined,trn:undefined,target:undefined,kt:undefined,kd:undefined,kb:undefined,mvP:undefined,rw:undefined,tw:undefined,trpT:undefined,hr:undefined,hy0:undefined,hb0:undefined,chT:undefined,chz:undefined,dvl:undefined,fk:undefined,fpt:undefined,spn:undefined,airM:undefined,airT:undefined,airP:undefined,hpE:undefined,thT:undefined}),b=M.ball,gk=p.slot===0&&!p.ref,wob=p.pose==='wobble',pose=wob?null:p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=hyp3(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=hyp3((b.x-p.x)*68,(b.y-p.y)*105);
  /* heading */if(st.spn&&pose!=='spin'){/* stopped halfway round: go on from there */st.yaw+=st.spn;st.spn=0}
  if(pose&&(pose!==st.vp||(p.pt||0)<(st.vpt||0)-120)){st.vr=M.rep&&p.rvr!=null?p.rvr:g3Vary(p,st,pose,sp);if(st.vr==='heel')st.hy0=st.yaw}st.vp=pose||null;st.vpt=p.pt||0;const vr=pose?st.vr:0;
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
@@ -6864,7 +6864,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  /* the stride follows the ground: phase advances with distance covered, cycle length grows with speed, so planted feet don't slide */
  if(live)g3Stride(p,st,sp,elapsed);else{st.rat=1;st.ph=(st.ph==null?(p.k||0)*7:st.ph)+sp*(p.ref||p.scn&&M.e2?elapsed:dt)/1000/(woOn(p,sp)?woStep(p):1.05+.36*sp)*Math.PI*2}
  g3Foot(p,st,sp);if(live)sp=st.vs=st.vs==null||Math.abs(st.vs-sp)>5?sp:st.vs+(sp-st.vs)*(1-Math.exp(-elapsed/75));/* the simulation nudges people about; legs answer to the pace, not to every nudge */const ph=st.ph,s=Math.sin(ph),c=Math.cos(ph),r=clamp((sp-2)/6,0,1),rr=clamp((sp-1.8)/1.6,0,1),A=clamp(.06+G3K.a*sp,.06,.74),KN=(.22+.62*rr+.95*r),J={yaw:st.yaw,lift:0,drop:0,lean:st.lean*(sp>.3?1:.4),roll:st.roll,tw:-s*(.06+.12*r),hy:0,hp:.06,
-  tl:-A*s,tr:A*s,kl:.06+KN*G3sw(ph)+.06*rr,kr:.06+KN*G3sw(ph+Math.PI)+.06*rr,al:A*(.6+.35*rr)*s,ar:-A*(.6+.35*rr)*s,el:.25+.45*rr+.75*r,er:.25+.45*rr+.75*r,ab:.1+.06*r,bp:0,br:0,piv:0,abL:0,abR:0,tlr:0,trr:0,ful:0,fur:0};
+  tl:-A*s,tr:A*s,kl:.06+KN*G3sw(ph)+.06*rr,kr:.06+KN*G3sw(ph+Math.PI)+.06*rr,al:A*(.6+.35*rr)*s,ar:-A*(.6+.35*rr)*s,el:.25+.45*rr+.75*r,er:.25+.45*rr+.75*r,ab:.1+.06*r,bp:0,br:0,piv:0,abL:0,abR:0,tlr:0,trr:0,ful:0,fur:0,mv:undefined,mvOn:undefined,jb:undefined,inF:undefined,inS:undefined,hipRoll:undefined,hipYaw:undefined,plant:undefined,plantWeight:undefined,bootTurn:undefined,runWeight:undefined,cycle:undefined,pace:undefined,step:undefined,stance:undefined,tuckL:undefined,tuckR:undefined,touch:undefined,groundAction:undefined,gw:undefined,carry:undefined,recovering:undefined,air:undefined,grip:undefined};
  J.lift=sp>.3?Math.abs(c)*(.012+.05*r):0;
  /* feet: planted on the grass, stepping when they fall behind (any direction, any speed); legs are solved to reach them */
  /* planted feet for walking, idling and small adjustments; the running cycle takes over as the player speeds up */
@@ -7173,7 +7173,7 @@ function mvRun(p,Q,o,v,phase,w,X){const T=RUNT||runTab();let i=0;while(i<T.lengt
  {let a=sag(1,0,1,0);const lean=(5+8*run)*R+y.bow*.6+.05*z;to(1,-Math.atan2(a[2],a[1]),-lean);a=sag(0,0,1,0);to(0,-Math.atan2(a[2],a[1]),-(5+3*run)*R);a=sag(2,0,1,0);to(2,-Math.atan2(a[2],a[1]),-.02)}
  {const c=(phase-o.fc[0]+D/2)*2,h=c-Math.floor(c),d2=D*2,s=h<d2?h/d2*.5:.5+(h-d2)/(1-d2)*.5;Q[60]+=(rd('y',s)-Q[60])*w}
  o.fc[1]+=(D-o.fc[1])*w;o.fc[3]+=(D-o.fc[3])*w;o.k+=(1-o.k)*w}
-function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=sp/G3C.PS,X=st.mx||(st.mx={a:new Float32Array(62),b:new Float32Array(62),q:new Float32Array(62)}),Q=X.q,o=J.mv={q:Q,up:0,lg:0,k:1,ax:2,y:0,dl:0,st:.15,gait:0,key:(pose||'')+'|'+(st.mode||0)+(st.mode===1&&st.sd<0?'-':'')},ease=mvE;
+function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=sp/G3C.PS,X=st.mx||(st.mx={a:new Float32Array(62),b:new Float32Array(62),q:new Float32Array(62)}),Q=X.q,o=J.mv={q:Q,up:0,lg:0,k:1,ax:2,y:0,dl:0,st:.15,gait:0,key:(pose||'')+'|'+(st.mode||0)+(st.mode===1&&st.sd<0?'-':''),fc:undefined,phase:undefined,idle:undefined,arms:undefined,rise:undefined,kick:undefined,hitW:undefined,low:undefined,bow:undefined,steadyRun:undefined,thr:undefined,floor:undefined,soft:undefined,step:undefined,hand:undefined,raw:undefined,one:undefined,tr:undefined,fwd:undefined,tall:undefined,hop:undefined,cel:undefined},ease=mvE;
  // Even a backheel needs a tracked striking boot. Keep its facing and
  // follow-through, and route it through the same contact constraint.
  const vr=st.vr;if(pose==='kick'&&!(p.slot===0&&!p.ref&&p._hb)){const s=p.kickTo&&p.kickTo.style,n=s==='power'||s==='shot'||s==='clear'?'power':s==='loft'||s==='cross'?'loft':s==='short'||s==='placed'||s==='driven'?'pass':'drive',low=s==='short'||s==='driven',c=mvPick(C,n,p,vr),hit=clamp((p.kickTo?.hit??105)/(p.pd||300),.15,.62),f=c.n/c.T,dur=(p.pd||300)/1000;
@@ -8410,6 +8410,19 @@ const GP=gameplayConfig(GP_FILE);
 function gameplayUse(file){const N=gameplayConfig(file);for(const g in N)Object.assign(GP[g],N[g])}
 /* how fast an outfield player runs when he runs flat out */
 const e2Top=a=>(GP.move.base+a.pac/100*GP.move.pace)*GP.move.scale;
+/* @file src/gameplay/shapes.js */
+/* ---- the same form for all. A man, his place in the match and what his body remembers pick up new fields as the match goes on (a tackle, a trick, a catch), and
+   each in his own order. The browser then has to treat them as twenty different things, and does all it knows about them over again every time one of them learns something new.
+   Here every field has its place from the start. It says nothing yet (undefined), exactly as when it was not there: nothing in the match can tell the difference */
+function shapeMan(o){o.e=o.e;o.yw=o.yw;o.tap=o.tap;o.look=o.look;o.dip=o.dip;o.drive=o.drive;o.cut=o.cut;o.bumpY=o.bumpY;o.bumpX=o.bumpX;o.g3=o.g3;o._hb=o._hb;o.row=o.row;o.rowK=o.rowK;
+ o.build=o.build;o._rg=o._rg;o.gst=o.gst;o.ref=o.ref;o.kickTo=o.kickTo;o.trk=o.trk;o.tcx=o.tcx;o.tcy=o.tcy;o.tcs=o.tcs;o.tcn=o.tcn;o.surf=o.surf;o.air=o.air;o.ay=o.ay;
+ o.hc=o.hc;o._c=o._c;o._k=o._k;o._ikOff=o._ikOff;o._mk=o._mk;o._sup=o._sup;o.rk0=o.rk0;o.turnT=o.turnT;o.gone=o.gone;o.faceCam=o.faceCam;o.faceX=o.faceX;o.mood=o.mood;
+ o.rvr=o.rvr;return o}
+function shapeRun(o){o.slow=o.slow;o.o=o.o;o.tx=o.tx;o.ty=o.ty;o.jog=o.jog;o.run=o.run;o.skill=o.skill;o.resistance=o.resistance;o.loadX=o.loadX;o.loadY=o.loadY;o.sx=o.sx;o.hs=o.hs;
+ o.eco=o.eco;o.role2=o.role2;o.sy=o.sy;o.laneOwner=o.laneOwner;o.laneAt=o.laneAt;o.laneX=o.laneX;o.laneY=o.laneY;o.supR=o.supR;o.pk=o.pk;o.go=o.go;o.dd=o.dd;o.want=o.want;
+ o.lim=o.lim;o.jy=o.jy;o.meetX=o.meetX;o.meetY=o.meetY;o.meetT=o.meetT;o.rcv=o.rcv;o.rce=o.rce;o.rcT=o.rcT;o.tried=o.tried;o.rx=o.rx;o.tapAt=o.tapAt;o.got=o.got;o.oc=o.oc;
+ o.am=o.am;o.setT=o.setT;o.set=o.set;o.lf=o.lf;o.ft=o.ft;o.look=o.look;o.lookV=o.lookV;o.lookT=o.lookT;o.wr=o.wr;o.boot=o.boot;o.fb=o.fb;o.jk=o.jk;o.jkT=o.jkT;o.mv=o.mv;
+ o.kmT=o.kmT;o.rob=o.rob;o.late=o.late;o.slT=o.slT;o.hug=o.hug;o.bxG=o.bxG;o.hd=o.hd;o.skT=o.skT;o.push=o.push;o.cap=o.cap;o.rush=o.rush;return o}
 /* @file src/gameplay/engine.js */
 /* ================= Engine 2: real-time football. Players read the game and decide; the score is what happens on the pitch ================= */
 /* metres and seconds; side 0 attacks towards y=0, side 1 towards y=105 */
@@ -8440,7 +8453,7 @@ const e2CtlOf=s=>(s?M.ctl2:M.ctl)||null,e2Hu=p=>{const C=p?e2CtlOf(p.side):null;
 const e2Mine=p=>{const C=p?e2CtlOf(p.side):null;return C&&(C.lock==null||C.me===p)?C:null},e2Lone=p=>{const C=e2CtlOf(p.side);return!!C&&C.lock!=null&&C.me===p&&!(M.e2&&M.e2.dead)};
 function e2Start(s){M.hard=M.opt&&M.opt.hard||0;M.posC=[0,0];const E=M.e2={on:1,rem:0,ps:[[0,0],[0,0]],tid:0,t:0,mt:0,half:1,stop:0,own:null,lt:null,lts:s,ball:{x:34,y:52.5,z:0,vx:0,vy:0,vz:0},dead:null,poss:[0,0],chain:[],cool:0,ev:[],shot:null,lastPass:null,ref:{x:40,y:55}};
  M.q=[];M.act=null;M.carrier=null;M.loose=null;M.setup=0;
- for(const p of M.pl){p.e={x:p.x*68,y:p.y*105,vx:0,vy:0,role:e2Role(p.side,p.slot),cd:0,beat:0,tk:0,wait:0};p.force=null;p.pose=null;p.sprint=0;p.walk=0}
+ for(const p of M.pl){p.e={x:p.x*68,y:p.y*105,vx:0,vy:0,role:e2Role(p.side,p.slot),cd:0,beat:0,tk:0,wait:0};p.force=null;p.pose=null;p.sprint=0;p.walk=0;shapeRun(p.e);shapeMan(p)}
  if(M.ref)M.ref.e={x:M.ref.x*68,y:M.ref.y*105,vx:0,vy:0};
  e2Restart('ko',s,34,52.5);feed(M,`Kick-off! ${esc(M.sq[s].name||M.sq[s].ab)} get us underway.`)}
 /* team quality 0..1 from the average rating on the pitch */
@@ -12920,4 +12933,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 8db8b0d2bf41e0f6 -->
+<!-- built from src: ebfe9b362a09c968 -->

@@ -27,7 +27,7 @@ const e2CtlOf=s=>(s?M.ctl2:M.ctl)||null,e2Hu=p=>{const C=p?e2CtlOf(p.side):null;
 const e2Mine=p=>{const C=p?e2CtlOf(p.side):null;return C&&(C.lock==null||C.me===p)?C:null},e2Lone=p=>{const C=e2CtlOf(p.side);return!!C&&C.lock!=null&&C.me===p&&!(M.e2&&M.e2.dead)};
 function e2Start(s){M.hard=M.opt&&M.opt.hard||0;M.posC=[0,0];const E=M.e2={on:1,rem:0,ps:[[0,0],[0,0]],tid:0,t:0,mt:0,half:1,stop:0,own:null,lt:null,lts:s,ball:{x:34,y:52.5,z:0,vx:0,vy:0,vz:0},dead:null,poss:[0,0],chain:[],cool:0,ev:[],shot:null,lastPass:null,ref:{x:40,y:55}};
  M.q=[];M.act=null;M.carrier=null;M.loose=null;M.setup=0;
- for(const p of M.pl){p.e={x:p.x*68,y:p.y*105,vx:0,vy:0,role:e2Role(p.side,p.slot),cd:0,beat:0,tk:0,wait:0};p.force=null;p.pose=null;p.sprint=0;p.walk=0}
+ for(const p of M.pl){p.e={x:p.x*68,y:p.y*105,vx:0,vy:0,role:e2Role(p.side,p.slot),cd:0,beat:0,tk:0,wait:0};p.force=null;p.pose=null;p.sprint=0;p.walk=0;shapeRun(p.e);shapeMan(p)}
  if(M.ref)M.ref.e={x:M.ref.x*68,y:M.ref.y*105,vx:0,vy:0};
  e2Restart('ko',s,34,52.5);feed(M,`Kick-off! ${esc(M.sq[s].name||M.sq[s].ab)} get us underway.`)}
 /* team quality 0..1 from the average rating on the pitch */
