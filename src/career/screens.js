@@ -1,6 +1,6 @@
 /* ---------- screens ---------- */
 const pm=(i,k)=>toP(i,k),av=(m,c='')=>`<span class="cr-f ${c}">${facePic({id:0,dxi:pidOf(m),fid:m.fc%640,nat:m.n,pic:m.lk&&m.pic})}</span>`,cb=(k,c='')=>k>=NT0?flag(k-NT0,'cr-c nf '+c):`<i class="cr-c ${c}">${crest(C.cl[k])}</i>`;
-function show(){if(C){try{fresh()}catch(e){}}if(!root){root=document.createElement('div');root.id='cr';document.body.append(root)}root.hidden=false;document.body.classList.add('cron');CR.on=1;render()}
+function show(){if(C){try{fresh()}catch(e){}}if(!root){root=document.createElement('div');root.id='cr';root.className='tk';document.body.append(root)}root.hidden=false;document.body.classList.add('cron');CR.on=1;render()}
 function hide(){if(root)root.hidden=true;document.body.classList.remove('cron');CR.on=0;stOff()}
 const TABS=[['home','Home'],['squad','Squad'],['table','League'],['player','Player'],['agent','Agent']];
 function render(){if(!root)return;if(SV&&!M){svShow();return}if(!C&&!draft)suNew(slotOf());if(draft&&(draft.edit||!C)){createShow();return}const stay=ST&&ST.md==='hero'&&tab==='player'&&!view&&!pz&&root.dataset.t==='player'&&!(C&&C.mq&&C.mq.length);if(!stay)stOff();if(SC&&!(pz&&pz.step===1)&&!(C&&C.mq&&C.mq.length))scOff();const sc=root.querySelector('.cr-v'),y=sc?sc.scrollTop:0,tk=view?'club'+view.k:tab,same=root.dataset.t===tk,TI=TABS.map(x=>x[0]),back=TI.indexOf(tab)<TI.indexOf(root.dataset.t);let h;

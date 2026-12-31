@@ -39,10 +39,10 @@
  --inkplate:#231706;--paper:#fff1cf
 }
 .t-bronze.card,.t-bronze.mini{--inkplate:#301610;--paper:#ffe0cc}
-.t-silver.card,.t-silver.mini{--inkplate:#101b2c;--paper:#f0f7ff}
+.t-silver.card,.t-silver.mini{--inkplate:#171918;--paper:#edf6f1}
 .t-prime.card,.t-prime.mini{--inkplate:#320413;--pbg:radial-gradient(ellipse at 68% 28%,#ff5257,#b3072c 38%,#470419 69%)}
-.t-mythic.card,.t-mythic.mini{--inkplate:#160833;--pbg:conic-gradient(from 25deg at 32% 61%,#190541,#5517bb 9%,#8de6ff 10%,#a749fa 11%,#331386 13%,#9f44ff 17%,#190541 21%,#5517bb 72%,#9266fd 76%,#280a62 83%,#190541)}
-.t-totw.card,.t-totw.mini{--inkplate:#0b0b10}
+.t-mythic.card,.t-mythic.mini{--inkplate:#101110;--pbg:conic-gradient(from 25deg at 32% 61%,#101210,#5517bb 9%,#8de6ff 10%,#a749fa 11%,#331386 13%,#9f44ff 17%,#101210 21%,#5517bb 72%,#9266fd 76%,#280a62 83%,#101210)}
+.t-totw.card,.t-totw.mini{--inkplate:#0a0c0b}
 .card .fr:before{inset:.092em}.card .fr:after{inset:.145em}
 .card .pn{inset:.215em}.mini .pn{inset:.14em}
 .card .pn:before,.mini .pn:before{background:var(--foil),repeating-linear-gradient(125deg,#fff1 0 .025em,transparent .03em .15em),var(--art)}

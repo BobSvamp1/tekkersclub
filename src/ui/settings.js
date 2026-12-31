@@ -73,6 +73,6 @@ ACT.privacy=()=>sheet(`<h2 class="h" style="margin-top:4px">Privacy policy</h2><
  <p class="lgsig">Tekkers Club is run by Emil Hogsnes, Sweden, who is responsible for the data described here (the data controller). Questions about privacy or your data: support@tekkersclub.com</p></div>`);
 ACT.about=()=>sheet(`<h2 class="h" style="margin-top:4px">About</h2><div class="legal"><p><b>Tekkers Club</b> · version 1.0</p>
  <p>All players, clubs, leagues and sponsors in Tekkers Club are fictional. Any resemblance to real people or teams is a coincidence.</p>
- <p>Fonts: Big Shoulders, Barlow, Barlow Condensed and Saira Condensed, used under the SIL Open Font License.</p><p>The figures on the club badges are based on icons by Lorc, Delapouite and other artists at game-icons.net, changed and used under CC BY 3.0.</p>
+ <p>Fonts: Big Shoulders and Fira Sans, used under the SIL Open Font License.</p><p>The figures on the club badges are based on icons by Lorc, Delapouite and other artists at game-icons.net, changed and used under CC BY 3.0.</p>
  <p>The players are based on Microsoft Rocketbox avatars, changed and used under the MIT License.</p>
  <p>Sound is generated live in the app.</p></div>`);

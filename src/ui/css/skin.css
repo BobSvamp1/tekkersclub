@@ -1,0 +1,20 @@
+/* ---------- the printed look on everything that has no page of its own: black, words, and one thing to press ---------- */
+body.nu{font-family:var(--tx);background:var(--tar);--accent:var(--house)}#nbg{display:none!important}
+#cr.tk{--accent:#fff}
+/* the thing to press: a slanted block. In a dialog it fills the width */
+.btn:not(.tkband){position:relative;isolation:isolate;min-height:52px;padding:0 24px 1px;border-radius:0;clip-path:none;background:none!important;color:var(--tar)!important;font:800 23px/1 var(--hd);letter-spacing:0;text-transform:none;box-shadow:none!important;transition:translate .16s var(--ez)}
+.btn:not(.tkband)::before{content:'';position:absolute;z-index:-1;inset:0;border-radius:0;background:var(--accent);transform:skewX(-14deg);transition:inset .16s var(--ez),background .16s}
+.btn:not(.tkband):hover::before{inset:0 -7px}.btn:not(.tkband):active{transform:none;translate:3px 0}.btn.sm:not(.tkband){min-height:42px;padding:0 17px;font-size:18px}.btn.big:not(.tkband){min-height:64px;padding:0 34px;font-size:29px}.btn.w:not(.tkband){min-height:60px;margin-left:8px;margin-right:8px;width:calc(100% - 16px)!important;font-size:26px}
+.btn:is(.dis,[disabled]):not(.tkband){color:#8b9590!important;filter:none}.btn:is(.dis,[disabled]):not(.tkband)::before{background:#2c322f!important}
+/* the other things: words with a line under them */
+.btn2{min-height:46px;padding:0 4px;border-radius:0;clip-path:none;background:none!important;box-shadow:none!important;color:inherit;font:600 17px/1.15 var(--tx);letter-spacing:0;text-transform:none;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;text-decoration-color:rgba(255,255,255,.5)}.btn2:hover{text-decoration-color:currentColor}.btn2.warn{background:none!important;color:#ff8a75;text-decoration-color:#ff8a75}.btn2.big{min-height:56px;font-size:19px}
+/* a choice between a few: words, the chosen one with a thick line */
+.seg:not(#cr .seg){display:flex!important;gap:26px!important;padding:14px 0 0!important;overflow-x:auto;scrollbar-width:none}.seg button,.chip{flex:none;min-height:48px;padding:0!important;border-radius:0;background:none!important;color:#fff!important;font:800 25px/1 var(--hd)!important;letter-spacing:0;text-transform:none;opacity:.52;box-shadow:none!important}.seg button.on,.chip.on{background:none!important;color:#fff!important;opacity:1;box-shadow:inset 0 -5px 0 var(--accent)!important}.seg button:hover,.chip:hover{opacity:.85}.chip{min-height:42px;font:600 17px/1 var(--tx)!important}.chip.on{box-shadow:inset 0 -4px 0 var(--accent)!important}.chips{gap:20px!important}
+h2.h,#view h2.h,.shp h3{margin-top:30px;font:800 31px/1 var(--hd)!important;letter-spacing:0;text-transform:none}h2.h small{font:400 15px/1.2 var(--tx)!important}
+:is(.tl,.sbc,.prow,.cup,.ptile,.daily,.dly,.sqbar,.mt,.motm,.recr>div,.tacp,.wq,.instr,.lgpl,.hq,.seas,.hm-obj,.hm-t,.tprof div,.cuphead,.pnl,.lghero,.frempty,.frme,.frc,.frr,.lgh,.lgbox,.lgfin,.lgnext,.lgmt,.ntr){background:none!important;border-color:transparent;padding-left:0!important;padding-right:0!important}
+/* dialogs: a black slip that comes up from below, cut on the slant like the sheets */
+.shp{background:#1b1f1d!important;clip-path:polygon(0 22px,100% 0,100% 100%,0 100%)!important;padding-top:30px!important;color:#fff;font-family:var(--tx)}.shp::before{display:none!important}.grab{display:none}.shb{background:rgba(8,9,9,.72)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.shp h3{margin:2px 0 14px;font-size:36px!important}
+.srow2{background:none!important;border-bottom:1px solid var(--line)}
+input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{border-radius:0!important}
+#toast{border-radius:0;background:var(--house)!important;color:var(--tar)!important;font:600 17px/1.3 var(--tx)}
+@media(min-width:1000px) and (min-height:560px){.shp{clip-path:polygon(0 22px,100% 0,100% calc(100% - 22px),0 100%)!important;padding:40px 36px 44px!important}body.nu #view{padding-left:clamp(32px,3.6vw,64px);padding-right:clamp(32px,3.6vw,64px)}body.nu #app{grid-template-rows:84px minmax(0,1fr) 50px}}

@@ -6,8 +6,8 @@ const DMET=d=>d<=3?['#f3e2ff','#b46bff','#3f1275','#2a0f52']:d<=6?['#fff3b8','#d
 const divBadge=d=>{const[m1,m2,m3,p1]=DMET(d),n=d<=3?3:d<=6?2:1,S1='M50 3 92 18v36c0 27-18 43-42 55C26 97 8 81 8 54V18Z',S2='M50 11.5 84.5 24v30c0 22-14.5 35.5-34.5 46C30 89.5 15.5 76 15.5 54V24Z';
  return`<svg viewBox="0 0 100 112" class="dbg"><defs><linearGradient id="dm${d}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m1}"/><stop offset=".3" stop-color="${m2}"/><stop offset=".52" stop-color="${m3}"/><stop offset=".72" stop-color="${m1}"/><stop offset="1" stop-color="${m2}"/></linearGradient><radialGradient id="dp${d}" cx=".5" cy=".28" r=".85"><stop offset="0" stop-color="${p1}"/><stop offset="1" stop-color="#070b1a"/></radialGradient></defs>
  <path d="${S1}" fill="url(#dm${d})"/><path d="M50 3 92 18v7L50 10.5 8 25v-7Z" fill="#fff" opacity=".35"/><path d="${S2}" fill="url(#dp${d})"/><path d="${S2}" fill="none" stroke="${m2}" stroke-width="1.4" opacity=".7"/>
- <text x="50" y="35" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="9.5" letter-spacing="2.2" fill="${m1}">DIVISION</text>
- <text x="50" y="74" text-anchor="middle" font-family="Kanit,Arial,sans-serif" font-weight="800" font-size="${d>9?36:42}" fill="#fff" style="paint-order:stroke" stroke="${p1}" stroke-width="2">${d}</text>
+ <text x="50" y="35" text-anchor="middle" font-family="Big Shoulders TC,Arial Narrow,sans-serif" font-weight="800" font-size="9.5" letter-spacing="2.2" fill="${m1}">DIVISION</text>
+ <text x="50" y="74" text-anchor="middle" font-family="Big Shoulders TC,Arial,sans-serif" font-weight="800" font-size="${d>9?36:42}" fill="#fff" style="paint-order:stroke" stroke="${p1}" stroke-width="2">${d}</text>
  <g fill="${m1}">${Array.from({length:n},(_,k)=>{const y=82+k*5.5;return`<path d="M41 ${y}l9 4.2 9-4.2v2.6l-9 4.2-9-4.2Z"/>`}).join('')}</g></svg>`};
 function seasonOpp(){const s=S.season;if(!s.opp){const n=S.rec.w+S.rec.d+S.rec.l,ez=s.div===10&&n<2?(n?52:49):0;s.opp=aiTeam(pick(CLUBS),ez||DIVS[s.div][0]+Math.round(R()*4-2));save()}return s.opp}
 const SEASON_STEPS = [[5, 100], [10, 150], [15, 250]];

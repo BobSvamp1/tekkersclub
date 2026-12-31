@@ -1,7 +1,7 @@
 const g3W=(x,y,z)=>{const g=M.g3,G=M.geo,m=g.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15],iw=1/Math.max(.01,w);return{X:(cx*iw*.5+.5)*G.W,Y:(.5-cy*iw*.5)*G.H,s:G.H/(2*Math.tan(g.fy/2)*Math.max(.01,w)),w}};
 /* the board behind a new signing: the club's badge and two sponsors, over and over. One tile of three by three, moved a step on every row */
 const WALLW=.27,WALLH=.235;
-function wallTile(c){const w=300,h=Math.round(w*WALLH/WALLW),cv=g3Cv(w*3,h*3),x=cv.getContext('2d'),F="'Big Shoulders TC','Saira Condensed','Arial Narrow',sans-serif",kt=c.kt||{},own=kt.sp&&BDG.get(kt.sp),bg=mixHex(c.c1,'#0c0f16',.88),nm=(kt.tx||'TEKKERS').slice(0,12),two=SPON[hsh((c.n||'').length*5+1)%SPON.length];
+function wallTile(c){const w=300,h=Math.round(w*WALLH/WALLW),cv=g3Cv(w*3,h*3),x=cv.getContext('2d'),F="'Big Shoulders TC','Arial Narrow',sans-serif",kt=c.kt||{},own=kt.sp&&BDG.get(kt.sp),bg=mixHex(c.c1,'#0c0f16',.88),nm=(kt.tx||'TEKKERS').slice(0,12),two=SPON[hsh((c.n||'').length*5+1)%SPON.length];
  x.fillStyle=bg;x.fillRect(0,0,cv.width,cv.height);x.textAlign='center';x.textBaseline='middle';
  const D=[(X,Y)=>crestCv(x,c,X-54,Y-62,108),(X,Y)=>{if(own){const W=own.im.naturalWidth||320,H=own.im.naturalHeight||120,q=Math.min(200/W,92/H);x.drawImage(spoIm(own,bg),X-W*q/2,Y-H*q/2,W*q,H*q);return}x.fillStyle='#eef0f4';x.font='900 66px '+F;x.fillText(nm,X,Y+3,214)},
   (X,Y)=>{x.fillStyle='#eef0f4';/* the maker's mark from the shirt */for(const d of[0,1]){x.beginPath();x.moveTo(X-31+d*30,Y+4);x.lineTo(X-9+d*30,Y-42);x.lineTo(X+9+d*30,Y-42);x.lineTo(X-13+d*30,Y+4);x.fill()}x.font='800 40px '+F;x.fillText(two,X,Y+34,200)}];
