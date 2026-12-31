@@ -20,7 +20,7 @@ Gäller hela spelet: karriären, Club, matchmenyerna, inställningar, databaser 
 | Bindeln | `.tkband` | Den enda stora knappen på skärmen. Kommer in från kanten och sträcker sig när den är vald. |
 | Baksidan | `--tar` | Svart, bara ord. Allt som inte är skärmens huvudsak. |
 
-- Rubriker: Big Shoulders 800, tryck 900. Text: Fira Sans 400, 500 och 600. Båda ligger i spelet och har fri licens (OFL).
+- Rubriker: Big Shoulders 800, tryck 900. Text: Inter 400, 500 och 600. Rubriktypsnittet används från ungefär 21 punkter och uppåt och för siffror. Namn i listor, knappar i menyn och all liten text är Inter. Båda ligger i spelet och har fri licens (OFL).
 - Inga rundade hörn, ingen genomskinlig glaseffekt, ingen glöd och ingen låda runt text.
 - Spelarbilderna tas av spelets egen motor (`src/career/heroes.js`), en gång, och sparas bara på enheten. Kan enheten inte det används de gamla bilderna eller korten.
 - Rörelse: trycket byter när dagen byter, bindeln sträcker sig, arket växer. Högst en halv sekund, och av vid "minska rörelse".
@@ -39,3 +39,11 @@ Gäller hela spelet: karriären, Club, matchmenyerna, inställningar, databaser 
 ## CSS-filerna, i ordning
 `print.css` grunddelar, `skin.css` allt som saknar egen sida, `cards.css`, `cover.css` första skärmen, `studio.css` skapa karriär, `dayhome.css` karriärens hem och ram, `pages.css` Clubs sidor, redigera klubb, databaser och startsida, `fixture.css` klubbens hem och liggande telefon, `matchpages.css` före, under paus och efter match, `sheets.css` karriärens övriga sidor.
 Äldre filer ligger kvar under dem för uppställning och mått. De kan städas bort bit för bit.
+
+## Finputsningen
+- **Platser** (`tkEnv`, `rooms.css`). Varje skärm utspelar sig någonstans. Hem: planen på träningsdagar, omklädningsrummet på gymdagar, taktiktavlan, gården på lediga dagar och tunneln på matchdagen. Ligan: läktaren. Agenten: ett rum med persienner. Landslaget och draften: tyg. Butiken: folie. Cupen: pokalen. Säsongen: strålkastarna. Vinst: målnätet. Förlust: omklädningsrummet. De två strecken finns bara kvar på första skärmen och på klubbens hem.
+- **Slöjan** (`--veil`) drar undan platsen där det står ord.
+- **Spelaren** (`HRP` i `heroes.js`) fotograferas med en lampa framifrån och en bakifrån i klubbens färg. Ställningarna är ögonblick ur de inspelade rörelserna, en för varje läge. Kameran följer längden så att inget huvud kapas.
+- **Rörelse** (`polish.css`): trycket kommer från det håll man bläddrar, bindeln från kanten, platsen tonar in. Allt är på plats efter en tredjedels sekund och klart efter en halv. Spelaren andas. Allt är av vid "minska rörelse".
+- **Tryck**: rader ger efter åt sidan, knappar åt höger, flikar tonar.
+- **Matchen som linje**: målen står på minuten de gjordes, ovanför det som hände i matchen.
