@@ -137,3 +137,6 @@ In the drawing (`recorded.js`): `legRoom` keeps the ankle where a leg can be (ne
 The limits are in `public/studio/gameplay/anatomy.js`. `node tools/lab/legs.mjs [page]` measures all situations, `ball-contact.test.mjs` keeps them. Before (30 Dec 2026): a joint more than 6 degrees outside in 7-50 % of the steps. After: under 1 %.
 
 `node tools/lab/touch.mjs [page]` measures it with the drawn boots, `ball-contact.test.mjs` keeps it. Before and after (30 Dec 2026), share of all changes of the ball's speed with no boot within 9 cm: run and turn 90: 37 % -> 0, stop: 81 % -> 0, zigzag 55 % -> 0. Time to turn unchanged.
+
+## Performance
+How it is measured, what costs and what must not come back: docs/PERFORMANCE.md. On any computer: `?studio=prestanda`.
