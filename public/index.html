@@ -1454,6 +1454,7 @@ body.mxon #app::after,body.mxon #app *,body.mxon #app *::before,body.mxon #app *
 .mx .nte b{font:700 20px/1.1 var(--hd)}.mx .nte p{margin:2px 0 0;font:500 14px/1.3 var(--bd);color:#c4cde2}.mx .nte .nk{width:19px;height:27px;border-radius:2px;box-shadow:none}.mx .nte .nk.w{width:24px;height:24px}.mx .nte .nk svg{width:24px;height:24px}.mx .nte.on .nk{animation:none}
 .mx:has(.lvtag) .nte{top:calc(var(--ht) + 74px)}.mx .lvtag{left:calc(env(safe-area-inset-left) + var(--hm));top:calc(var(--ht) + 38px);border-radius:var(--hr);background:var(--hp);font:600 13px/1 var(--bd);text-transform:none}
 @media(max-aspect-ratio:1/1){.mx:has(.myr) .nte{top:calc(var(--ht) + 70px)}}
+/* while the foul is shown again the reason stands at the foot of the picture, out of the way of the two it is about */.mx:has(.rpl.on) .nte,.mx.cine:has(.rpl.on):has(.myr) .nte{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}@media(max-aspect-ratio:1/1){.mx:has(.rpl.on) .nte,.mx.cine:has(.rpl.on):has(.myr) .nte{bottom:calc(env(safe-area-inset-bottom) + 74px)}}
 /* a goal: a strap along the bottom, his card standing on it */
 .mx .gol.on{background:none}.mx .gol .gt{align-items:flex-start;padding:12px 18px 12px 16px;border-radius:var(--hr);background:var(--hn);box-shadow:inset 0 3px 0 var(--kal)}.mx .gol.s1 .gt{box-shadow:inset 0 3px 0 var(--kbl)}
 .mx .gol .gt>b,.mx .gol.wc .gt>b,.mx .gol.s1 .gt>b{font:800 46px/.95 var(--hd);transform:none;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;filter:none;animation:none;text-transform:none}.mx .gol .gt>span{display:flex;gap:9px;align-items:baseline;margin-top:5px;font:600 20px/1.1 var(--hd);letter-spacing:0;text-shadow:none;animation:none;text-transform:none;color:#e8ecf6}.mx .gol .gt>span i{font-style:normal;color:var(--gold)}.mx .gol .gt>em{margin-top:8px;padding:4px 8px;border-radius:3px;font:700 14px/1 var(--bd);text-transform:none;animation:none}
@@ -5630,7 +5631,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle af02b6e1028746601e2d5db77c07c047f7673b372bc8036c2c38af0560a0a4fd>
+// <match-bundle 176bc8c716d0cf938902fb1be62da9d46f2f72b4ad39121dbeb4599fd158cd43>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -5675,7 +5676,7 @@ function gameplayDefaults(){return{
   ball:.27,leg:.19,time:.185,timeDef:.05,reach:1.00,reachDef:.16,hold:.07,steer:2.2,steerDef:4.5,
   slideTime:.235,slideTimeDef:.04,slideReach:1.42,slideReachDef:.20,slideHold:.30,slideSteer:.5,slideSteerDef:.8,slideMin:3.6,slidePush:2.4,
   miss:.24,slideMiss:.5,missPoor:.22,block:.82,slideBlock:1.0,hook:.85,slideHook:.40,maxOut:11,
-  stable:3.3,stableDri:2.9,wobble:.55,stagger:.95,fall:1.45,wild:4.2,behind:1.2,late:.8,pause:1.9,contain:1.9
+  stable:3.3,stableDri:2.9,wobble:.55,stagger:.95,fall:1.45,wild:4.2,behind:1.2,late:1.45,fair:2.3,contest:.55,pull:.95,nudge:1.3,pause:1.9,contain:1.9
  },
  keeper:{
   react:.245,reactGk:.07,arm:.47,arms:.40,armsGk:.08,push:3.45,pushGk:1.85,max:2.36,maxGk:.42,high:1.15,fast:.045,hold:19,holdGk:10,catchAt:.24,
@@ -8247,13 +8248,14 @@ function g3Intro(now){const C=M.cam,I=M.intro;if(!I||I.g||M.skip||M.speed>=4||!M
  /* or as someone has set it in the studio */if(I.sc===undefined)I.sc=E0&&!M.on&&SCN.get('walk')||null;if(I.sc&&I.sc.cams.length){const c=SCN.evalCam(I.sc,I.t/1000);e=c.e;a=c.a;f=c.v}
  C.eye=e;C.at=a;C.fov=f;return true}
 function g3Shot(now){if(M.intro&&!M.hq&&g3Intro(now))return;if(M.shot==='fl'||M.shot==='wk'||M.shot==='ln'){M.shot=null;M.cutT=now;M.cam.eye=null;M.el.classList.remove('cine','intr')}const E=M.e2,C=M.cam;if(M.hq||!E||!C)return;const D=E.dead,R0=E.rep;let k=null;
- if(M.rep&&R0&&!M.over)k=R0.pass?'net':'side';else if(D&&D.sc)k='scn';else if(D&&D.k==='mom')k='mom';
+ if(M.rep&&R0&&!M.over)k=R0.foul?'foul':R0.pass?'net':'side';else if(D&&D.sc)k='scn';else if(D&&D.k==='mom')k='mom';
  const cut=k!==(M.shot||null),b0=cut&&k==='side'&&R0.fr[0].b,b=b0?{x:b0[0],y:b0[1],z:b0[2]}:M.ball,bx=b.x*68,by=b.z*3.2,bz=b.y*105,asp=M.geo.W/M.geo.H,tall=asp<1.1;
  if(cut){M.shot=k;M.cutT=now;M.el.classList.toggle('cine',!!k);for(const p of M.pl)p.sd2=0;if(!k){C.eye=null;return}C.sm=null}
  if(!k)return;
  let e,a,f,sm=.006;
 if(k==='scn'){const c=SCN.cam(D);C.eye=c.e;C.at=c.a;C.fov=c.v;return}
 if(k==='mom'){/* from the grass, with the stand behind him */const T=D.t,X=D.X,u=clamp(T/D.d,0,1),o=D.p;C.eye=D.q.sub?[X(14.5-1.2*u),2.0,56.5-2.2*u]:[X(15.5-2.6*u),2.3,D.Y+5.2-1.6*u];C.at=D.q.sub?[clamp(o.x*68,-2,70)*.6+X(1)*.4,1.75,o.y*105*.6+20.4]:[X(4),tall?1.75:2.1,D.Y];C.fov=tall?46:32;return}
+if(k==='foul'){/* a man with a camera, down on the grass and square to the two of them */const F=R0.foul,A=M.pl[F.q],B=M.pl[F.o],u=clamp((R0.tt-R0.fr[0].t)/Math.max(300,R0.end-R0.fr[0].t),0,1),d=tall?7.2:6.4,x=(A.x+B.x)*34,z=(A.y+B.y)*52.5,ex=F.m[0]+F.n[0]*d,ez=F.m[1]+F.n[1]*d;C.eye=[clamp(ex,-3.5,71.5),1.35-.2*u,clamp(ez,-4,109)];C.at=[F.m[0]*.4+x*.6,.72,F.m[1]*.4+z*.6];C.fov=(tall?40:27)-3*u;return}
 const gz=R0.gs>0?0:105,back=R0.gs>0?-1:1,ar=M.geo.W/M.geo.H;
  if(k==='side'){/* the attack. On a tall screen from above the goal it is going for, so that they come towards you; on a wide one from the stand */
   if(tall){const ex=34+(bx-34)*.34,ez=gz+back*9.4,ey=6.9,dx=bx-ex,dz=bz-ez,L=Math.hypot(dx,dz)||1,dep=Math.min(.44,Math.atan2(ey-1-by*.6,L));f=clamp(2*Math.atan(8.2/L)*57.3,27,44);/* the ball a little above the middle, the net along the bottom */const an=dep+f*.0027,h=Math.min(L,24);e=[ex,ey,ez];a=[ex+dx/L*h,ey-Math.tan(an)*h,ez+dz/L*h];sm=.0045}
@@ -9487,7 +9489,7 @@ function e2Feet(o,out){const e=o.e,sp=e2h(e.vx,e.vy),l=sp>.5?[e.vx/sp,e.vy/sp]:e
 const TKF=[0,0,0,0];
 /* he goes in. k: lunge or slide; mine: you pressed the button; a: the way he throws himself, otherwise at the ball */
 function e2TkStart(E,q,k,mine,a){const c=TKC[k],s=e2TkSkill(q),b=E.ball,o=E.own&&E.own.side!==q.side?E.own:null,T=c.T-c.Tk*s;
- const t={q,k,mine,s,t:0,T,R:c.R+c.Rk*s,steer:c.steer+c.sk*s,err:0,a:a==null?e2TkAim(E,q,T*.8,s,k):a,fix:a!=null,bx:b.x,by:b.y,hit:0,man:0,bk:0};
+ const t={q,k,mine,s,t:0,T,R:c.R+c.Rk*s,steer:c.steer+c.sk*s,err:0,a:a==null?e2TkAim(E,q,T*.8,s,k):a,fix:a!=null,bx:b.x,by:b.y,hit:0,man:0,bk:0,vic:o};
  if(o){const v=e2h(o.e.vx,o.e.vy),dx=q.e.x-o.e.x,dy=q.e.y-o.e.y;t.bk=v>1&&dx*o.e.vx+dy*o.e.vy<-.6*v*(e2h(dx,dy)||1)?1:0}
  const ux=Math.sin(t.a),uy=Math.cos(t.a),sp=Math.max(0,q.e.vx*ux+q.e.vy*uy);
  if(k==='slide'){const v=Math.max(sp,GP.tackle.slideMin)+GP.tackle.slidePush;q.e.vx=ux*v;q.e.vy=uy*v;q.e.dd=[ux,uy];dust(q.x,q.y,5)}else{q.e.vx+=ux*1.1;q.e.vy+=uy*1.1}
@@ -9519,6 +9521,8 @@ function e2TkShow(t){const r=e2TkR(t),q=t.q;q.air=[Math.sin(t.a)*r,Math.cos(t.a)
 function e2TkRun(E,dt){const L=E.tks;if(!L||!L.length)return;if(E.dead&&!E.dead.free){L.length=0;return}
  for(let i=L.length-1;i>=0;i--){const t=L[i],q=t.q,b=E.ball,c=TKC[t.k];
   if(q.pose!==t.k||q.gone){L.splice(i,1);continue}
+  /* the ball has been played on and is out of his reach: he sees it and pulls his foot back, instead of kicking a man who no longer has it */
+  if(t.k==='lunge'&&!t.hit&&t.vic&&E.own!==t.vic&&e2h(b.x-t.fx,b.y-t.fy)>GP.tackle.pull&&t.t<t.T){L.splice(i,1);q.e.beat=.12;continue}
   t.t+=dt;/* he can still correct it a little on the way */
   if(!t.hit&&!t.fix&&t.t<t.T){const w=e2TkAim(E,q,Math.max(0,t.T-t.t),t.s,t.k,t.t)+t.err-t.a,d=Math.atan2(Math.sin(w),Math.cos(w)),m=t.steer*dt;t.a+=e2cl(d,-m,m)}
   const r=e2TkR(t),X=q.e.x+Math.sin(t.a)*r,Y=q.e.y+Math.cos(t.a)*r,vx=(X-t.fx)/dt,vy=(Y-t.fy)/dt;
@@ -9562,21 +9566,25 @@ function e2TkBall(E,t,vx,vy,X,Y,dt){const q=t.q,b=E.ball,o=E.own&&E.own.side!==q
  if(o){if(E.kick&&E.kick.by===o)E.kick=null;if(o.e.skill)o.e.skill=null;o.e.rob=E.t+(e2Hu(o)?.36:e2Hu(q)?.60:.45)+.25*(1-e2At(o).dri/100);/* he needs a moment to see that it is gone and to stop his own weight */o.e.late=E.t+.34-.12*e2At(o).dri/100;rt(M,q.side,q.slot,.07);rt(M,o.side,o.slot,-.041);psTag(q,hasPS(P[q.id],'bru')?'bru':'int')||q.side===0&&t.mine&&tagP(q,'Clean tackle');if(!o.pose||o.pose==='trap'){o.pose=null;/* the ball is gone from under his foot */if(rl>4.5)e2Wobble(o,t.a>0?1:-1,420)}}
  E.own=null;E.lt=q;E.lts=q.side;E.tid++;E.chain=[];E.du=null;E.scr=E.t+.5;E.tkc={q,t:E.t+1.1};q.e.rob=E.t+.17-.08*t.s;b.vx=wx;b.vy=wy;b.vz=Math.max(0,(1-full)*rl*.22-.2);b.z=Math.max(b.z,0);b.x+=nx*.03;b.y+=ny*.03}
 /* the boot, or the shin behind it, on the other man's leg */
-function e2TkMan(E,t,o,vx,vy){const q=t.q,b=E.ball;t.man=1;const rx=vx-o.e.vx,ry=vy-o.e.vy,v=e2h(rx,ry),J=v*(t.k==='slide'?1.05:.62)*(.72+.38*e2At(q).phy/100)*/* the ball has taken the sting out of it */(t.hit?t.k==='slide'?.75:.5:1),S=e2Stab(o),x=J/S,sd=(rx*o.e.vy-ry*o.e.vx)>0?1:-1,has=E.own===o;
+function e2TkMan(E,t,o,vx,vy){const q=t.q,b=E.ball,/* both had a foot in for the ball: that is a duel, not a kick */duel=t.k==='lunge'&&!t.bk&&!t.hit&&E.own===o&&e2h(b.x-t.fx,b.y-t.fy)<GP.tackle.contest;t.man=1;const rx=vx-o.e.vx,ry=vy-o.e.vy,v=e2h(rx,ry),J=v*(t.k==='slide'?1.05:.62)*(.72+.38*e2At(q).phy/100)*/* the ball has taken the sting out of it */(t.hit?t.k==='slide'?.75:.5:duel?.7:1),S=e2Stab(o),x=J/S,sd=(rx*o.e.vy-ry*o.e.vx)>0?1:-1,has=E.own===o;
  /* what it does to him */
  o.e.vx+=rx*.10*Math.min(1.5,x);o.e.vy+=ry*.10*Math.min(1.5,x);if(M.ctl&&(q===M.ctl.me||o===M.ctl.me))vib(x>1?28:12);if(x<GP.tackle.wobble)return;
- const k=x<GP.tackle.stagger?'wobble':x<GP.tackle.fall?'stagger':'fall';
+ const k=x<(t.bk&&t.k==='lunge'?GP.tackle.nudge:GP.tackle.stagger)?'wobble':x<(duel?GP.tackle.fair:GP.tackle.fall)?'stagger':'fall';/* nobody goes down in a duel without a whistle, and a nudge from behind only makes him stumble with the ball */
  /* the referee looks at what happened. Ball first and then the man is a fair tackle, unless it comes from straight behind or far too hard. The man first is a foul
-    when it stops him; if he just stumbles and still has the ball, play goes on */
- const wild=x>GP.tackle.wild,foul=!(E.dead&&E.dead.free)&&(t.hit?wild||t.bk&&t.k==='slide'&&x>GP.tackle.behind:k!=='wobble'||!has&&x>GP.tackle.late);
+    when it stops him; if he just stumbles and still has the ball, play goes on. Standing up and from the front or the side it takes more: he has to go down (late), and when the foot
+    was on its way to a ball that was there to be won, he has to be mown down (fair). From behind and with a slide there is no such allowance */
+ const wild=x>GP.tackle.wild,foul=!(E.dead&&E.dead.free)&&(t.hit?wild||t.bk&&t.k==='slide'&&x>GP.tackle.behind:t.k==='slide'||t.bk?k!=='wobble':x>(duel?GP.tackle.fair:GP.tackle.late));
  if(k==='wobble')e2Wobble(o,sd,560);else setPose(o,k,k==='fall'?(foul?1900:1000):460,sd);if(k!=='wobble')dust(o.x,o.y,k==='fall'?8:3);
- if(foul){e2Foul(E,q,o,{slide:t.k==='slide',behind:t.bk,ugly:t.k==='slide'&&t.bk&&!t.hit});return}
+ if(foul){e2Foul(E,q,o,{slide:t.k==='slide',behind:t.bk,ugly:t.k==='slide'&&t.bk&&!t.hit,gone:!has,hard:t.hit,at:[t.fx,t.fy]});return}
  if(has&&k!=='wobble'){/* he goes over, the ball runs on */if(E.kick&&E.kick.by===o)E.kick=null;b.vx=o.e.vx*.8+vx*.12;b.vy=o.e.vy*.8+vy*.12;b.vz=0;E.own=null;E.lt=o;E.lts=o.side;E.tid++;E.chain=[];E.du=null;E.scr=E.t+.5;o.e.rob=E.t+.35;if(!t.hit)q.e.rob=E.t+.2}}
-function e2Foul(E,q,o,{slide,behind,ugly}){if(Math.random()<.7)e2Later(E,.55,()=>{if(!e2Locked(q))setPose(q,'appeal',1600)});SFX.whistle(1);const pen=Math.abs(o.e.y-e2oy(q.side))<16.5&&Math.abs(o.e.x-34)<20.16;M.fo[q.side]++;rt(M,q.side,q.slot,-.05);
- const [card,why]=e2Card(M,q,ugly,e2Thru(q,o),slide,behind);if(card)cardEv(M,q.side,q.slot,card===2);
- {const off=M.mods[q.side][q.slot]===0,wn=P[q.id].last,go=pen?`Penalty to ${o.side?M.B.ab:'you'}`:fkTo(o.side);note(card?off?'r':'y':'f',o.side,card?card===2?'Red card':off?'Second yellow: sent off':'Yellow card':pen?'Penalty':fkTo(o.side),card?`${wn}: ${why.toLowerCase()}. ${go}`:`${wn}: ${why.toLowerCase()}`,card?M.pl.indexOf(q):-1)}
- if(pen){feed(M,`PENALTY! ${nm(M,q.side,q.slot)} brings down ${nm(M,o.side,o.slot)}.`,'fl');e2Out('pen',o.side,34,e2gy(o.side)-e2dir(o.side)*11)}
- else{feed(M,`Free kick to ${esc(M.sq[o.side].ab)}. ${nm(M,q.side,q.slot)} brings him down.`,'fl');e2Out('fk',o.side,o.e.x,o.e.y)}}
+function e2Foul(E,q,o,{slide,behind,ugly,gone,hard,at}){const how=e2FoulWhy(P[o.id].last,{slide,behind,gone,hard});if(Math.random()<.7)e2Later(E,.55,()=>{if(!e2Locked(q))setPose(q,'appeal',1600)});SFX.whistle(1);const pen=Math.abs(o.e.y-e2oy(q.side))<16.5&&Math.abs(o.e.x-34)<20.16;M.fo[q.side]++;rt(M,q.side,q.slot,-.05);
+ const [card,why]=e2Card(M,q,ugly,e2Thru(q,o),how);if(card)cardEv(M,q.side,q.slot,card===2);
+ {const off=M.mods[q.side][q.slot]===0,wn=P[q.id].last,go=pen?`Penalty to ${o.side?M.B.ab:'you'}`:fkTo(o.side);note(card?off?'r':'y':'f',o.side,card?card===2?'Red card':off?'Second yellow: sent off':'Yellow card':pen?'Penalty':fkTo(o.side),card?`${wn}: ${why===how?why:why.toLowerCase()+(why==='Third foul'?', '+how:'')}. ${go}`:`${wn}: ${how}`,card?M.pl.indexOf(q):-1)}
+ if(pen){feed(M,`PENALTY! ${nm(M,q.side,q.slot)} brings down ${nm(M,o.side,o.slot)}.`,'fl');e2Out('pen',o.side,34,e2gy(o.side)-e2dir(o.side)*11)}/* what the replay needs to know */
+ else{feed(M,`Free kick to ${esc(M.sq[o.side].ab)}. ${nm(M,q.side,q.slot)} brings him down.`,'fl');e2Out('fk',o.side,o.e.x,o.e.y)}
+ if(E.dead&&!M.on&&(card||pen||e2Hu(q)||e2Hu(o)))E.dead.fo={g:M.rec&&M.rec.length?M.rec[M.rec.length-1].t:0,at:at||[o.e.x,o.e.y],q:M.pl.indexOf(q),o:M.pl.indexOf(o)}}
+/* what he did, in words that say what you should have seen. n: the name of the man who was hit */
+const e2FoulWhy=(n,{slide,behind,gone,hard})=>hard?'got the ball, but went in far too hard':gone?`too late, ${n} had already played the ball`:slide?behind?`slid into ${n} from behind`:`slid into ${n}, not the ball`:behind?`kicked ${n} from behind`:`hit ${n}’s leg, not the ball`;
 /* what he sees before he goes in. d: how much too far away the ball will be when his foot is there; leg: the other man's leg is in the way; open: how far the ball
    is from the nearest foot of the man who has it. A poor defender believes he reaches further than he does */
 function e2TkSee(E,q,o,k){const c=TKC[k],s=e2TkSkill(q),T=c.T-c.Tk*s,b=E.ball,ux0=q.e.vx,uy0=q.e.vy,bx=b.x+b.vx*T-q.e.x-ux0*T,by=b.y+b.vy*T-q.e.y-uy0*T,d=e2h(bx,by)||.01,R=(c.R+c.Rk*s+(k==='slide'?.55:.12))*(1+.14*(1-s)),F=e2Feet(o,TKF);let leg=false,open=9;
@@ -9589,19 +9597,20 @@ function e2Tackles(E,dt){const o=E.own;if(!o||(E.dead&&E.dead.gkh))return;const 
   if(kt){/* pressed early: he takes the step first and puts his foot in when he gets there */const V=e2TkSee(E,q,o,kt==='slide'?'slide':'lunge');if(V.d<=0||kt!=='slide'&&e2Hu(q)&&q.e.kmTo-E.t<=.14)e2TkStart(E,q,kt==='slide'?'slide':'lunge',e2Hu(q));continue}
   if(o.e.skill&&o.e.skill.hu&&o.e.skill.D===q)continue;/* shoulder to shoulder he uses his body, not his feet */if(E.du&&E.du.k==='run'&&E.du.q===q&&E.du.t<1.3)continue;
   if(E.tks&&E.tks.length)continue;/* one at a time */
+  /* straight behind a man who runs there is a leg in the way of the ball. He follows him, and waits until he is beside him or the ball has got away */{const v=e2h(o.e.vx,o.e.vy);if(v>1.5&&(q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy<-.5*v*d&&e2h(E.ball.x-o.e.x,E.ball.y-o.e.y)<1.1&&!(q.e.rnd>E.t))continue}
   const V=e2TkSee(E,q,o,'lunge'),hd=e2Hard(q.side),rnd=q.e.rnd>E.t;if(rnd)V.leg=false;
   if(hu){if(V.d>0||V.leg||!rnd&&!e2MayTackle(E,q,o,dt))continue;E.tkT=E.t+(E.du&&E.du.k==='shield'?2.0:1.9)-.35*Math.min(1,hd)}
   else{/* he waits for the ball to come away from the other man's foot; close to his own goal, or when he has been waiting, he cannot be as choosy */
    if(E.t-(q.e.jkT??-9)>.4)q.e.jk=0;q.e.jkT=E.t;if(d<1.9)q.e.jk=(q.e.jk||0)+dt;const got=E.t-(o.e.got||-9),need=.52+/* he has just taken it and has it close: no opening unless the touch was poor */(got<.7&&!(o.e.ft&&o.e.ft.x>.35)?.16:0)-.10*V.s-.22*Math.min(1,(q.e.jk||0)/.8)-(Math.abs(o.e.y-e2oy(q.side))<30?.10:0);
-   if(V.d>0||V.leg||V.open<need&&!rnd){/* he is getting away: the last way to stop him is off his feet */const Z=V.d>.15&&!V.leg&&!(q.e.slT>E.t)&&e2h(o.e.vx,o.e.vy)>5&&Math.abs(o.e.y-e2oy(q.side))<34&&V.s>.45?e2TkSee(E,q,o,'slide'):null;if(!Z||Z.d>0||Z.leg||M.yc[q.side+'-'+q.id])continue;q.e.slT=E.t+40;e2TkStart(E,q,'slide');q.e.tk=1.4;continue}}
+   if(V.d>0||V.leg||V.open<need&&!rnd){/* he is getting away: the last way to stop him is off his feet */const Z=V.d>.15&&!V.leg&&!(q.e.slT>E.t)&&!((E.slS||[])[q.side]>E.t)&&e2h(o.e.vx,o.e.vy)>5&&Math.abs(o.e.y-e2oy(q.side))<30&&V.s>.5&&V.open>.62&&/* not through him: only from where he can see the ball */(q.e.x-o.e.x)*o.e.vx+(q.e.y-o.e.y)*o.e.vy>-.35*e2h(o.e.vx,o.e.vy)?e2TkSee(E,q,o,'slide'):null;if(!Z||Z.d>-.12||Z.leg||M.yc[q.side+'-'+q.id])continue;q.e.slT=E.t+40;/* and not the whole back line one after the other */(E.slS||(E.slS=[0,0]))[q.side]=E.t+25;e2TkStart(E,q,'slide');q.e.tk=1.4;continue}}
   e2TkStart(E,q,'lunge');q.e.jk=0;q.e.tk=GP.tackle.pause-.4*V.s;return}}
 /* through on goal: nobody but this man left between him and the keeper */
 const e2Thru=(q,o)=>{const gy=e2oy(q.side),m=Math.abs(o.e.y-gy);return m<38&&Math.abs(o.e.x-34)<21&&!e2Team(q.side).some(p=>p!==q&&p.slot&&Math.abs(p.e.y-gy)<m-.5&&Math.abs(p.e.x-o.e.x)<16)};
 /* the rules for cards, with no luck in them. Off his feet from straight behind without the ball: always a foul, always yellow, red if the man was through on goal.
    Any other foul on a man who is through: yellow. A player's third foul: yellow */
-function e2Card(M,q,ugly,thru,slide,behind){const k=q.side+'-'+q.id,n=(M.pf=M.pf||{})[k]=(M.pf[k]||0)+1;
+function e2Card(M,q,ugly,thru,how){const k=q.side+'-'+q.id,n=(M.pf=M.pf||{})[k]=(M.pf[k]||0)+1;
  if(ugly)return[thru?2:1,thru?'Slide tackle from behind, last man':'Slide tackle from behind'];if(thru)return[1,'Fouled the man through on goal'];if(n===3)return[1,'Third foul'];
- return[0,slide?'Late slide tackle':behind?'Tackle from behind':'Late tackle']}
+ return[0,how]}
 /* your own tackle is decided by what you see, not by a dice: can his foot get to the ball? 0 out of reach, 1 right in front of it.
    shut: the other man's body is in the way. Then you foul him or bounce off, so go round him first */
 function e2Reach(E,q,o,slide){const b=E.ball,bx=b.x-q.e.x,by=b.y-q.e.y,dq=e2h(bx,by)||.01,ox=o.e.x-q.e.x,oy=o.e.y-q.e.y,al=(ox*bx+oy*by)/dq,sd=Math.abs(ox*by-oy*bx)/dq,db=e2h(b.x-o.e.x,b.y-o.e.y);
@@ -9797,7 +9806,7 @@ function e2OutBall(b,px,py){const LX=[-4.1,72.1],LY=[-4.4,109.4];
   else if(!inNet(px,.06)){b.x=34+Math.sign(px-34)*(E2C.GW+.1);b.vx*=-.18;b.vy*=.6}
   else if(d0>2.05){b.y=g?107.1:-2.1;b.vy*=-.15;b.vx*=.6}}
  /* somebody in the crowd keeps it */if(b.x<-10||b.x>78||b.y<-10.5||b.y>115.5){b.vx=b.vy=0;b.vz=0;b.z=Math.max(b.z,1.7);b.ax=1}}
-function e2OutStep(E,D,dt){for(const sd of[0,1]){const C=e2CtlOf(sd);if(!C)continue;if(C.press==='a'&&sd===D.s&&C.lock==null&&!D.near&&D.nk!=='pen'&&D.t>.6)D.T=Math.min(D.T,D.t)}
+function e2OutStep(E,D,dt){/* a foul that has to do with you is shown once more, close and slowly, when he has gone down */if(D.fo&&!D.fr&&D.t>.8){D.fr=1;if(e2RepFoul(E,D))return}for(const sd of[0,1]){const C=e2CtlOf(sd);if(!C)continue;if(C.press==='a'&&sd===D.s&&C.lock==null&&!D.near&&D.nk!=='pen'&&D.t>.6)D.T=Math.min(D.T,D.t)}
  if(!D.go2){/* the nearest man goes to fetch it */D.go2=1;D.nx=D.nk==='throw'?e2Team(D.s).filter(p=>p.slot>0&&!e2Locked(p)&&!e2MyMan(p)).sort((p,q)=>e2h(p.e.x-D.x,p.e.y-D.y)-e2h(q.e.x-D.x,q.e.y-D.y))[0]:D.nk==='gk'?e2GK(D.s):null}
  for(const p of M.pl){if(p.gone)continue;const e=p.e;e.hug=0;if(p===D.by&&D.t<2.1||p.slot===0&&p!==D.nx){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;continue}e2Shape(E,p,p.side===D.s);e.run=0;e.jog=1;e.slow=1;if(p===D.nx){e.tx=D.x;e.ty=D.y;e.slow=D.nk==='gk'?1:0}}
  e2DeadCtl(E,D,dt);
@@ -10058,9 +10067,14 @@ function e2RepStart(E){const g=M.goalT||0,fr=(M.rec||[]).filter(f=>f.t>=g-3500&&
  {/* cut to the net just before the shot: the last frame somebody had the ball */const q=E.rep;let n=fr.findIndex(f=>f.t>=g);if(n<0)n=fr.length-1;let ks=g-900;for(let i=n;i>0;i--)if(fr[i].c){ks=fr[i].t;break}
   q.ks=Math.min(ks,g-60);q.pass=q.ks-fr[0].t<1100?1:0;if(q.pass)q.tt=Math.max(fr[0].t,q.ks-650);const at=fr[n];q.gs=at.b[1]<.5?1:-1;{/* where it was struck and where it went in */let c=fr[0];for(const f of fr)if(f.t<=ks)c=f;q.st=[c.b[0]*68,c.b[1]*105];q.go=[at.b[0]*68,q.gs>0?0:105]}q.nx=at.b[0]*68>34?-2.3:2.3;{const x0=fr[0].b[0]*68;q.sd=x0<12?1:x0>56?-1:x0>34?1:-1/* from the pitch when it starts out by the line */}}
  const gl=M.el.querySelector('.gol');if(gl)gl.className='gol';const r=M.el.querySelector('.rpl');r.classList.add('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz')}
-function e2Replay(E,dt){const R2=E.rep,q=R2.pass?R2.tt<R2.ks-120?.62:R2.tt<R2.g+170?.34:.62:.9;R2.rate=(R2.rate||q)+(q-(R2.rate||q))*Math.min(1,dt/140);R2.tt+=dt*R2.rate;
+/* the same for a foul, only shorter: the last steps, the boot and the leg, and then the match goes on. fo: when, where and who (tackling.js) */
+function e2RepFoul(E,D){const f=D.fo,g=f.g,fr=(M.rec||[]).filter(x=>x.t>=g-620&&x.t<=g+430);if(!g||!M.g3||M.speed>=4||M.script||M.lab||fr.length<16||fr[0].t>g-250||fr.some(x=>!x.p[f.q]||!x.p[f.o]))return 0;let i=fr.findIndex(x=>x.t>=g);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-8)].p[f.q],b=fr[i].p[f.o],c=fr[i].p[f.q],mx=(b[0]+c[0])*34,mz=(b[1]+c[1])*52.5;
+ /* across the line between them, from the side where the ball is, so that boot, leg and ball are all seen */let dx=b[0]*68-a[0]*68,dz=b[1]*105-a[1]*105;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const B=fr[i].b,s=((B[0]*68-mx)*-dz+(B[1]*105-mz)*dx)>=0?1:-1;
+ E.rep={fr,tt:fr[0].t,end:fr[fr.length-1].t,g,pass:1,foul:{q:f.q,o:f.o,at:f.at,n:[-dz*s,dx*s],m:[mx,mz]},save:M.pl.map(p=>({pose:p.pose,pt:p.pt,pd:p.pd,dd:p.dd,ph:p.ph,kickTo:p.kickTo,drive:p.drive,cut:p.cut,tap:p.tap,bumpX:p.bumpX,bumpY:p.bumpY}))};M.rep=E.rep;M.repSkip=0;M.btr=[];M.pl.forEach(p=>{if(p.g3){p.g3.mvS=null;p.g3.mok=0}});
+ M.el.querySelector('.rpl').classList.add('on');const n=M.el.querySelector('.nte');if(n&&n.textContent){clearTimeout(M.ntT);n.classList.add('on');M.ntT=setTimeout(()=>n.classList.remove('on'),3600)}const cv=M.el.querySelector('.stage canvas');cv.classList.remove('hlz','zoom');cv.classList.add('rpz');return 1}
+function e2Replay(E,dt){const R2=E.rep,q=R2.foul?R2.tt<R2.g-230?.62:R2.tt<R2.g+170?.24:.55:R2.pass?R2.tt<R2.ks-120?.62:R2.tt<R2.g+170?.34:.62:.9;R2.rate=(R2.rate||q)+(q-(R2.rate||q))*Math.min(1,dt/140);R2.tt+=dt*R2.rate;
  /* once at speed to see how it came about. When the ball is in, back to the strike for the slow one */if(!R2.pass&&R2.tt>=R2.g+150){R2.pass=1;R2.tt=Math.max(R2.fr[0].t,R2.ks-420);R2.i=0;R2.rate=.62;M.net=null;M.btr=[];M.pl.forEach(p=>{if(p.g3){p.g3.mvS=null;p.g3.mok=0}})}
- if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;M.net=null;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
+ if(R2.tt>=R2.end||M.repSkip){M.repSkip=0;M.net=null;E.rep=null;M.rep=null;M.btr=[];M.pl.forEach((p,i)=>Object.assign(p,R2.save[i]));const r=M.el.querySelector('.rpl');r.classList.remove('on');const cv=M.el.querySelector('.stage canvas');cv.classList.remove('rpz');if(R2.foul){const D=E.dead;M.carrier=null;if(D)D.T=Math.min(D.T,D.t+.45);e2Sync(E);return}e2Restart('ko',E.dead?E.dead.s:0,34,52.5);for(const p of M.pl){const[bx,by]=e2Base(p);p.e.x=e2cl(p.e.x,0,68)}e2Sync(E);return}
  /* Interpolate recorded motion, never blend across a pause, cut or restart. */
  const fr=R2.fr;let i=R2.i||0;
  while(i<fr.length-1&&fr[i+1].t<=R2.tt)i++;
@@ -13382,4 +13396,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: e39e821481266a11 -->
+<!-- built from src: 4a7bb382e801539f -->

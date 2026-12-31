@@ -37,7 +37,7 @@ export function gameplayDefaults(){return{
   ball:.27,leg:.19,time:.185,timeDef:.05,reach:1.00,reachDef:.16,hold:.07,steer:2.2,steerDef:4.5,
   slideTime:.235,slideTimeDef:.04,slideReach:1.42,slideReachDef:.20,slideHold:.30,slideSteer:.5,slideSteerDef:.8,slideMin:3.6,slidePush:2.4,
   miss:.24,slideMiss:.5,missPoor:.22,block:.82,slideBlock:1.0,hook:.85,slideHook:.40,maxOut:11,
-  stable:3.3,stableDri:2.9,wobble:.55,stagger:.95,fall:1.45,wild:4.2,behind:1.2,late:.8,pause:1.9,contain:1.9
+  stable:3.3,stableDri:2.9,wobble:.55,stagger:.95,fall:1.45,wild:4.2,behind:1.2,late:1.45,fair:2.3,contest:.55,pull:.95,nudge:1.3,pause:1.9,contain:1.9
  },
  keeper:{
   react:.245,reactGk:.07,arm:.47,arms:.40,armsGk:.08,push:3.45,pushGk:1.85,max:2.36,maxGk:.42,high:1.15,fast:.045,hold:19,holdGk:10,catchAt:.24,

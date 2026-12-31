@@ -41,7 +41,7 @@ function e2OutBall(b,px,py){const LX=[-4.1,72.1],LY=[-4.4,109.4];
   else if(!inNet(px,.06)){b.x=34+Math.sign(px-34)*(E2C.GW+.1);b.vx*=-.18;b.vy*=.6}
   else if(d0>2.05){b.y=g?107.1:-2.1;b.vy*=-.15;b.vx*=.6}}
  /* somebody in the crowd keeps it */if(b.x<-10||b.x>78||b.y<-10.5||b.y>115.5){b.vx=b.vy=0;b.vz=0;b.z=Math.max(b.z,1.7);b.ax=1}}
-function e2OutStep(E,D,dt){for(const sd of[0,1]){const C=e2CtlOf(sd);if(!C)continue;if(C.press==='a'&&sd===D.s&&C.lock==null&&!D.near&&D.nk!=='pen'&&D.t>.6)D.T=Math.min(D.T,D.t)}
+function e2OutStep(E,D,dt){/* a foul that has to do with you is shown once more, close and slowly, when he has gone down */if(D.fo&&!D.fr&&D.t>.8){D.fr=1;if(e2RepFoul(E,D))return}for(const sd of[0,1]){const C=e2CtlOf(sd);if(!C)continue;if(C.press==='a'&&sd===D.s&&C.lock==null&&!D.near&&D.nk!=='pen'&&D.t>.6)D.T=Math.min(D.T,D.t)}
  if(!D.go2){/* the nearest man goes to fetch it */D.go2=1;D.nx=D.nk==='throw'?e2Team(D.s).filter(p=>p.slot>0&&!e2Locked(p)&&!e2MyMan(p)).sort((p,q)=>e2h(p.e.x-D.x,p.e.y-D.y)-e2h(q.e.x-D.x,q.e.y-D.y))[0]:D.nk==='gk'?e2GK(D.s):null}
  for(const p of M.pl){if(p.gone)continue;const e=p.e;e.hug=0;if(p===D.by&&D.t<2.1||p.slot===0&&p!==D.nx){e.tx=e.x;e.ty=e.y;e.run=0;e.jog=1;continue}e2Shape(E,p,p.side===D.s);e.run=0;e.jog=1;e.slow=1;if(p===D.nx){e.tx=D.x;e.ty=D.y;e.slow=D.nk==='gk'?1:0}}
  e2DeadCtl(E,D,dt);

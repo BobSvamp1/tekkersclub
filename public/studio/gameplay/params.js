@@ -351,7 +351,11 @@ flow.switchLead|Så mycket närmare måste han vara|m|0|15|0.5|För att spelet s
 # Domaren
 tackle.wild|För hård tackling på bollen|×|1.5|10|0.1|Gräns för regelbrott trots att bollen träffades först.
 tackle.behind|Glidtackling bakifrån på bollen|×|0.1|8|0.05|Gräns för regelbrott när bollen träffas först men han kommer bakifrån.
-tackle.late|Träff på man utan boll|×|0.1|5|0.05|Gräns för regelbrott på en spelare som inte har bollen. Den som har bollen får alltid frispark när han snubblar eller faller.
+tackle.late|Stående träff på benet|×|0.1|5|0.05|Gräns för frispark när foten tar benet i stället för bollen, framifrån eller från sidan. Under den snubblar han och spelet går vidare.
+tackle.fair|Träff i kamp om bollen|×|0.1|6|0.05|Gräns för frispark när foten var på väg till en boll som gick att vinna.
+tackle.contest|Kamp om bollen|m|0|1.5|0.05|Så nära bollen ska foten vara för att träffen ska räknas som en kamp om den.
+tackle.pull|Drar tillbaka foten|m|0.3|3|0.05|När bollen redan är passad och längre bort än så här avbryts en stående tackling.
+tackle.nudge|Knuff bakifrån|×|0.1|5|0.05|Under den här gränsen snubblar han bara när någon tar i bakifrån stående. Över den är det frispark.
 # Avbrott
 flow.throwIn|Paus före inkast|s|0.1|6|0.1|Tid från att bollen gått ut tills spelet gör sig klart för inkastet.
 flow.goalKick|Paus före inspark|s|0.1|6|0.1|Samma för inspark.
