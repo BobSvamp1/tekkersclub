@@ -1,5 +1,5 @@
 /* what every shader wants to know. A program keeps its values, so the weather is told once and the camera once a frame */
-function skCommon(g,U){const gl=g.gl,W=g.W;if(U._w!==W){U._w=W;gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uFogC,g3Hex(W.fog));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uExp,W.ex);gl.uniform1f(U.uWet,W.wet||0);if(U.uNt)gl.uniform1f(U.uNt,W.lamps?1:0)}
+function skCommon(g,U){const gl=g.gl,W=g.W;if(U._w!==W){U._w=W;gl.uniformMatrix4fv(U.uLVP,false,g.LVP);gl.uniform3fv(U.uSun,W.sun);gl.uniform3fv(U.uSunC,W.sc);gl.uniform3fv(U.uSky,W.sky);gl.uniform3fv(U.uGnd,W.gnd);gl.uniform3fv(U.uFogC,g3Hex(W.fog).map(v=>v**2.2));gl.uniform1f(U.uFogD,W.fd);gl.uniform1f(U.uExp,W.ex);gl.uniform1f(U.uWet,W.wet||0);if(U.uNt)gl.uniform1f(U.uNt,W.lamps?1:0)}
  if(U._f===g.frame)return;U._f=g.frame;gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniform3fv(U.uEye,g.eye);gl.uniform1f(U.uFog0,g.dist);gl.uniform2f(U.uRes,g.cv.width,g.cv.height)}
 function g3New(cv,safe){
  // Mobile compositors may present the HUD between pitch frames. Keep the
@@ -8,7 +8,7 @@ function g3New(cv,safe){
  const g={gl,cv,t0:performance.now(),frame:0};if(safe){g.q=0;g.cap=XB&&!M.solo?Math.min(devicePixelRatio||1,Math.sqrt(1.5e6/Math.max(1,innerWidth*innerHeight))):1.5}g3At('shaders');gl.vertexAttrib3f(4,1,1,1);
  {const A=arOf(),hi=q=>A===AR0?16.6:!q.r?1.2:arRoof(A,q)*(q.a!=null&&q.b-q.a<.6?.55:1);RF=[hi(A.W),hi(A.N)]}
  g.pr={m:g3Prog(gl,[]),g:g3Prog(gl,['GROUND']),b:g3Prog(gl,['BALL']),i:g3Prog(gl,['INST'])};
- g.white=g3Tex(gl,(()=>{const c=g3Cv(2,2),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);return c})());
+ g.tNz=noiseTex(gl);g.white=g3Tex(gl,(()=>{const c=g3Cv(2,2),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);return c})());
  const WS={day:{sun:[-.55,.76,-.4],sc:[1.53,1.38,1.18],sky:[.73,.84,1.01],gnd:[.42,.45,.38],fog:'#aebccb',fd:.0014,ex:1.02,em:.12,clr:[.62,.72,.84]},
   night:{sun:[.25,.9,.36],sc:[2.28,2.38,2.54],sky:[.14,.18,.29],gnd:[.04,.05,.06],fog:'#0a1430',fd:.0016,ex:1.0,lamps:1,em:2.1,clr:[.02,.03,.07]},
   rain:{sun:[-.35,.88,-.3],sc:[1.10,1.15,1.23],sky:[.60,.67,.78],gnd:[.17,.19,.17],fog:'#59636f',fd:.007,ex:1.2,em:.5,wet:1,clr:[.34,.38,.43]},

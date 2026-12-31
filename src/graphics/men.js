@@ -1,27 +1,41 @@
 /* ---- the men: rigged footballers (Microsoft Rocketbox, MIT, models/men/LICENSE.txt) moved by the bones in RIG and the movements in models/moves.bin.
    Everybody is one of them, in matches, menus and scenes, on every device. There is no other kind to fall back on, so a match waits until they are dressed (menOk) */
-const RBVS=`#version 300 es
+/* what is his own goes over in two rows of numbers, one call each: uB the bones and, after them, what his face does; uP his colours and measures. Laid out in rbDraw */
+const RBOWN=`uniform vec4 uP[26];
+#define uFat uP[16].w
+#define uGl uP[25].xy
+#define uSk uP[16].xyz
+#define uBr uP[17].w
+#define uHr uP[18].xyz
+#define uHl uP[18].w
+#define uSf uP[19].xyz
+#define uBc uP[20].xyz
+#define uBd uP[21]
+#define uBw uP[22]
+#define uEy uP[23]
+#define uLy uP[24]
+`,RBVS=`#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec2 aU;layout(location=3) in vec2 aK;layout(location=4) in uvec4 aB;layout(location=5) in vec4 aW;
 layout(location=6) in vec4 aM0;layout(location=7) in vec4 aM1;layout(location=8) in vec4 aM2;layout(location=9) in vec4 aM3;layout(location=10) in vec4 aM4;layout(location=11) in vec4 aM5;
-uniform vec4 uB[165];uniform mat4 uVP;uniform float uMo[8];uniform float uFat;uniform vec2 uGl;out vec3 vW,vN,vQ;out vec2 vU,vK;flat out int vZ;
-void main(){int z=int(aP.w*32767.+.5);vec3 n=aN.xyz,q=aP.xyz*2.;if(z==7||z==6||z==11)q+=vec3(aM0.xyz)*uMo[0]+vec3(aM0.w,aM1.xy)*uMo[1]+vec3(aM1.zw,aM2.x)*uMo[2]+aM2.yzw*uMo[3]+aM3.xyz*uMo[4]+vec3(aM3.w,aM4.xy)*uMo[5]+vec3(aM4.zw,aM5.x)*uMo[6]+aM5.yzw*uMo[7];
+uniform vec4 uB[167];uniform mat4 uVP;${RBOWN}out vec3 vW,vN,vQ;out vec2 vU,vK;flat out int vZ;
+void main(){int z=int(aP.w*32767.+.5);vec3 n=aN.xyz,q=aP.xyz*2.;if(z==7||z==6||z==11)q+=vec3(aM0.xyz)*uB[165].x+vec3(aM0.w,aM1.xy)*uB[165].y+vec3(aM1.zw,aM2.x)*uB[165].z+aM2.yzw*uB[165].w+aM3.xyz*uB[166].x+vec3(aM3.w,aM4.xy)*uB[166].y+vec3(aM4.zw,aM5.x)*uB[166].z+aM5.yzw*uB[166].w;
  else if(z!=5&&z!=6&&z<10)q+=n*(uFat*(z==1?1.-smoothstep(1.36,1.47,aP.y*2.):1.)*mix(1.,step(0.,uFat),z==0?1.:z<3?smoothstep(.16,.27,abs(aP.x*2.)):0.)*(z==8?.3:1.)+(z==8?uGl.x*.0055:z==4?uGl.y*.006:0.));
  vec4 p=vec4(q,1.),a=vec4(0.),b=a,c=a;for(int i=0;i<4;i++){int k=int(aB[i])*3;float w=aW[i];a+=uB[k]*w;b+=uB[k+1]*w;c+=uB[k+2]*w;}
  vW=vec3(dot(a,p),dot(b,p),dot(c,p));vN=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));vQ=q;vU=aU;vK=aK*2.;vZ=z;gl_Position=uVP*vec4(vW,1.);}`;
 /* zones: 0 shorts, 1 shirt, 2 sleeves, 3 socks, 4 arms, 5 boots, 6 the chest inside the collar, 7 the head, 8 hands, 9 thighs, 10 eyes */
 const RBFS=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;in vec3 vW,vN,vQ;in vec2 vU,vK;flat in int vZ;
-uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC,uSk,uSr,uHr;uniform highp vec3 uPal[16];uniform float uFogD,uExp,uFog0,uWet,uNt,uHi;uniform vec4 uLy,uBd,uEy;uniform vec3 uSf,uBc;uniform float uBr,uHl;uniform vec2 uRes,uGl;uniform sampler2D uT,uM,uKit,uMap,uHT,uHF;uniform sampler2DArray uHA,uHN;uniform sampler2D uBe;uniform vec4 uBw;uniform int uK;out vec4 o;
+uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC;uniform float uFogD,uExp,uFog0,uWet,uNt,uHi;uniform vec2 uRes;${RBOWN}uniform sampler2D uT,uM,uKit,uMap,uHT,uHF;uniform sampler2DArray uHA,uHN;uniform sampler2D uBe;uniform int uK;out vec4 o;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-RFV;s*=smoothstep(-1.45,1.45,h.x)*smoothstep(-1.45,1.45,h.y);return s;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float al=1.,skin=1.,cl_=0.,hg=0.;bool in_=!gl_FrontFacing;if(in_)N=-N;
  if(uK==0){vec3 t=texture(uT,vU,-.5).rgb,mp=texture(uMap,vU).rgb,kt=texture(uKit,vK,-.8).rgb;nm=texture(uM,vU).xyz*2.-1.;
   /* the glove and the sleeve meet at the wrist, not along the edges of triangles */float wr=dot(vec3(abs(vQ.x),vQ.yz)-vec3(.584,1.049,.079),vec3(.632,-.679,.368));bool ha=(vZ==4||vZ==8)&&wr>0.;float g=ha?uGl.x:0.,sl=vZ==4||vZ==8?(ha?0.:uGl.y):0.;
-  if(vZ==5){b=pow(t*uPal[8],vec3(2.2))*.80;skin=0.;}
-  else if(vZ==4||vZ==8||vZ==9){b=pow(t*uSk/.62,vec3(2.2));if(g+sl>.5){b=pow(ha?uPal[11]:uPal[12],vec3(2.2))*(ha?.86:.9);skin=0.;cl_=1.;nm.xy*=.35;}}
-  else{vec3 c=vZ==1?kt:vZ==0?uPal[5]:vZ==2?uPal[3]:uPal[6];float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);c=mix(c,vZ==3?uPal[7]:uPal[4],tr);if(vZ==0)c=mix(c,uPal[14],uPal[13].z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.70;}}
+  if(vZ==5){b=pow(t*uP[8].xyz,vec3(2.2))*.80;skin=0.;}
+  else if(vZ==4||vZ==8||vZ==9){b=pow(t*uSk/.62,vec3(2.2));if(g+sl>.5){b=pow(ha?uP[11].xyz:uP[12].xyz,vec3(2.2))*(ha?.86:.9);skin=0.;cl_=1.;nm.xy*=.35;}}
+  else{vec3 c=vZ==1?kt:vZ==0?uP[5].xyz:vZ==2?uP[3].xyz:uP[6].xyz;float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);c=mix(c,vZ==3?uP[7].xyz:uP[4].xyz,tr);if(vZ==0)c=mix(c,uP[14].xyz,uP[13].xyz.z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.70;}}
  else if(vZ==6){b=pow(texture(uHA,vec3(vU,uLy.y)).rgb,vec3(2.2))*uSf;nm=vec3(0.,0.,1.);}
  else{vec4 t=texture(uHA,vec3(vU,uLy.x),-.6);vec4 n4=texture(uHN,vec3(vU,uLy.x));n4.b=clamp((1.-t.a)*2.008,0.,1.);if(uK==2){t=texture(uHT,vU,-.4);n4=vec4(.5,.5,1.,1.);al=clamp((t.a-.5)/max(fwidth(t.a),.08)+.5,0.,1.);}else if(uHi>.5)t=texture(uHT,vU,-.4);
 #ifdef CUT
@@ -66,7 +80,7 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float al=1.,skin=1.,c
   col+=vec3(.038,.091,.058)*b*max(-N.y,0.)*(1.-uNt*.55);
  }
  if(uNt>.5){vec3 e=normalize(vec3(-V.x,.62,-V.z));float q=pow(1.-nv,2.2)*smoothstep(.05,.75,dot(N,e));col+=q*(b*.91+.048)*vec3(1.10,1.22,1.38);}
- col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float g=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(g),col,.96),0.);}
+ col=mix(col,uFogC,1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float g=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(g),col,.96),0.);}
  o=vec4(pow(col,vec3(1./2.2))*.965+.022,al);}`;
 /* the heads there are: skin and hair as photographed, cut, beard, loose hair. x, y and z are older men, for the referee */
 /* the last figure: loose hair on top of the head. Five of them look better without: theirs showed as strips */const RBH={a:[[0.808,0.57,0.446],[0.22,0.149,0.094],'short',0,0],b:[[0.634,0.43,0.289],[0.067,0.051,0.035],'locs',0.3,1],c:[[0.829,0.621,0.506],[0.667,0.51,0.373],'short',0,0],d:[[0.39,0.259,0.183],[0.09,0.075,0.059],'buzz',0,0],e:[[0.78,0.559,0.443],[0.255,0.184,0.145],'short',0.2,0],f:[[0.795,0.562,0.374],[0.067,0.039,0.012],'mid',0,0],g:[[0.725,0.544,0.437],[0.153,0.098,0.063],'mid',0,1],h:[[0.757,0.583,0.469],[0.125,0.094,0.071],'mid',0,0],i:[[0.424,0.302,0.216],[0.133,0.102,0.082],'curl',1,1],j:[[0.761,0.557,0.433],[0.29,0.2,0.137],'long',0,1],k:[[0.716,0.501,0.356],[0.133,0.086,0.055],'fade',0.2,1],l:[[0.749,0.541,0.41],[0.165,0.106,0.071],'fade',0,1],m:[[0.841,0.59,0.473],[0.333,0.2,0.133],'buzz',0,0],n:[[0.718,0.519,0.431],[0.224,0.149,0.114],'short',0.3,0],o:[[0.716,0.519,0.39],[0.149,0.11,0.078],'mid',0.4,1],p:[[0.784,0.575,0.444],[0.298,0.212,0.145],'short',0.7,0],q:[[0.748,0.544,0.435],[0.176,0.125,0.098],'mid',0,0],r:[[0.793,0.604,0.471],[0.075,0.067,0.055],'short',0,0],s:[[0.79,0.573,0.463],[0.09,0.071,0.059],'short',0,0],t:[[0.652,0.437,0.339],[0.393,0.265,0.206],'bald',0,0],u:[[0.604,0.424,0.297],[0.165,0.114,0.082],'buzz',0.4,0],v:[[0.693,0.471,0.348],[0.129,0.106,0.082],'short',0.2,0],x:[[0.766,0.528,0.412],[0.286,0.169,0.11],'old',0,0],y:[[0.722,0.515,0.414],[0.129,0.094,0.071],'old',1,1],z:[[0.793,0.539,0.409],[0.784,0.576,0.455],'old',0,0]};
@@ -129,6 +143,6 @@ function rbPrep(g,rigs){const K=g.sk;if(!K||g.rbErr)return null;const gl=g.gl,q=
    const V=new Uint8Array(rbForm(h,j.s,j.fc,j.hd,j.m.g).buffer),B=new Uint8Array(h.n*52);for(let i=0;i<h.n;i++){B.set(V.subarray(i*28,i*28+28),i*52);B.set(h.m.subarray(i*24,i*24+24),i*52+28)}const vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,B,gl.STATIC_DRAW);rbAttr(gl,vb,h,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,q.ib[j.hd]);gl.bindVertexArray(null);
    /* skin and hair are drawn towards his own, as light would do it, never all the way */const L=v=>Math.pow(clamp(v,.004,1),2.2),[S0,H0]=RBH[j.hd],sk=j.p.ref?S0:g3Hex(j.F.sk),hr=j.p.ref?H0:g3Hex(j.F.hr),T1=S=>S.map((v,i)=>clamp(Math.pow(L(sk[i])/L(v),.80),.10,1.12)),sr=T1(S0),S1=RBH[j.m.f][0],sf=T1(S1),own=S1.map((v,i)=>Math.pow(clamp(L(v)*sf[i],0,1),1/2.2)),lum=c=>L(c[0])*.3+L(c[1])*.59+L(c[2])*.11,bq=j.m.b,hc=hr.map(v=>L(v*.92)),ho=q.sl.get(j.p.rk0),hq_=hr.map(v=>L(v*.93)),hm_=lum(hr),hk=clamp((hm_-.12)/.4,0,1),hx=hq_.map((v,i)=>clamp((lum(hr)*.85+(v-lum(hr)*.85)*(1+.18*hk))*(1-.38*hk)*(1+[.10,-.035,.02][i]*hk),.009,.6)),hl=1/Math.max(lum(H0),.0035);
    if(j.p.rv&&ho&&j.p.rk0!==j.k){gl.deleteVertexArray(ho.vao);gl.deleteBuffer(ho.vb);q.sl.delete(j.p.rk0);q.want.delete(j.p.rk0)}
-   q.sl.set(j.p.rk0=j.k,{vao,vb,hl,ly,hd:j.hd,fc:j.m.f,h,sr,hx,sf,bd:bq?[0,bq[0]*(.55+.45*(j.m.k??1)),bq[1],1]:[0,0,0,1],bw:bq?bq.slice(2):[0,0,0,0],bc:hc.map((v,i)=>clamp(/* a fair man's beard is darker and warmer than his hair */v*.8*(1-(hm_>.05?.52:0)*clamp((hm_-.05)/.16,0,1))*(1+[.16,-.06,-.20][i]*clamp((hm_-.05)/.16,0,1)),.006,.5)),ey:j.m.e?[...g3Hex(j.m.e).map(L),1]:[0,0,0,0],br:j.m.br??1,cl:ho&&ho.cl,sk:own,fat:(g3Build(j.p).width-1)*.075,mo:new Float32Array(8),w:{},t:Math.random()*3,B:new Float32Array(660),fist:.35,fs:rbRnd(j.p.ref?3:j.p.id,99)})}catch(e){fail(e)}}
+   q.sl.set(j.p.rk0=j.k,{vao,vb,hl,ly,hd:j.hd,fc:j.m.f,h,sr,hx,sf,bd:bq?[0,bq[0]*(.55+.45*(j.m.k??1)),bq[1],1]:[0,0,0,1],bw:bq?bq.slice(2):[0,0,0,0],bc:hc.map((v,i)=>clamp(/* a fair man's beard is darker and warmer than his hair */v*.8*(1-(hm_>.05?.52:0)*clamp((hm_-.05)/.16,0,1))*(1+[.16,-.06,-.20][i]*clamp((hm_-.05)/.16,0,1)),.006,.5)),ey:j.m.e?[...g3Hex(j.m.e).map(L),1]:[0,0,0,0],br:j.m.br??1,cl:ho&&ho.cl,sk:own,fat:(g3Build(j.p).width-1)*.075,mo:new Float32Array(8),w:{},t:Math.random()*3,B:new Float32Array(668),P:new Float32Array(104),fist:.35,fs:rbRnd(j.p.ref?3:j.p.id,99)})}catch(e){fail(e)}}
  if(q.mip&&!q.todo.length){q.mip=0;gl.activeTexture(gl.TEXTURE0);for(const t of[q.ha,q.hn]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}}
  if(!q.ok&&q.C&&!q.mip&&q.sl.size&&q.sl.size>=q.want.size&&(!M.hq||q.mvE||q.mv))q.ok=1;return q.ok&&!q.mip?q:null}

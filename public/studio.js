@@ -6,7 +6,8 @@ window.tkStudio=game=>{
 const script=(src,fn)=>()=>new Promise((ok,no)=>{const q=document.createElement('script');q.src=src;q.onload=()=>ok(window[fn]);q.onerror=no;document.head.append(q)});
 const TOOLS=[
  {id:'scener',n:'Scener',t:'Målgester, kameror och andra scener',load:script('/studio/scenes.js','tkScenes')},
- {id:'gameplay',n:'Gameplay',t:'Hur matchen känns: spelare, boll, passningar, skott',load:()=>import('/studio/gameplay/main.js').then(m=>m.start)}
+ {id:'gameplay',n:'Gameplay',t:'Hur matchen känns: spelare, boll, passningar, skott',load:()=>import('/studio/gameplay/main.js').then(m=>m.start)},
+ {id:'prestanda',n:'Prestanda',t:'Vad varje bild kostar på den här datorn',load:()=>import('/studio/perf.js').then(m=>m.start)}
 ];
 const KEY='tk-studio-tool',asked=new URLSearchParams(location.search).get('studio');let last='';try{last=localStorage.getItem(KEY)||''}catch(e){}
 const now=TOOLS.find(t=>t.id===asked)||TOOLS.find(t=>t.id===last)||TOOLS[0];try{localStorage.setItem(KEY,now.id)}catch(e){}

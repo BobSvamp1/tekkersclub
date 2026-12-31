@@ -1,3 +1,7 @@
+/* 1024 by 1024 corners. Whole numbers all the way: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch.
+   The pitch lies between -200 and 823 for everything that is read from it, so no spot comes back twice */
+function noiseTex(gl){const N=1024,d=new Uint8Array(N*N*2);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let n=Math.imul((x+200&1023)-200+40000,1597334677)^Math.imul((y+200&1023)-200+40000,-482951495);n=Math.imul(n^n>>>15,-2048144777);n^=n>>>13;const v=Math.min(65535,Math.round((n>>>8)/16777216*65280)),o=(y*N+x)*2;d[o]=v>>8;d[o+1]=v&255}
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,N,N,0,gl.RG,gl.UNSIGNED_BYTE,d);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* ---------- shaders ---------- */
 const G3VS=`#version 300 es
 precision highp float;
@@ -30,9 +34,13 @@ uniform vec4 uUVT;uniform sampler2D uTex;
 uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
 #endif
 out vec4 o;
-/* whole-number noise: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch */
-float hash(vec2 p){uvec2 q=uvec2(ivec2(floor(p+.5))+40000);uint n=q.x*1597334677u^q.y*3812015801u;n=(n^(n>>15u))*2246822519u;n^=n>>13u;return float(n>>8u)/16777216.;}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+/* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
+   Two bytes a number, so that nothing is lost, and the card itself mixes the four corners */
+uniform sampler2D uNz;
+/* the finest grain, close to the lens, has more corners than there is room for: worked out on the spot, in whole numbers */
+float hash(vec2 p){uvec2 q=uvec2(ivec2(p)+40000);uint n=q.x*1597334677u^q.y*3812015801u;n=(n^(n>>15u))*2246822519u;n^=n>>13u;return float(n>>8u)/16777216.;}
+float vf(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/1024.,0.).rg,vec2(1.,.00390625));}
 ${LIGHT_SHADE}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}
@@ -79,7 +87,7 @@ ${GRASS_SHADE}
 #ifdef GROUND
 ${GRASS_LIGHT}
 #endif
- col=mix(col,pow(uFogC,vec3(2.2)),1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
+ col=mix(col,uFogC,1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));
  col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float l=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(l),col,.93),0.);}col=pow(col,vec3(1./2.2));o=vec4(col*.965+.022,a);}`;
 /* every phone and computer runs the same 3D: shadows are worked out, never read from a shadow map, and the heads use the body's shader.
    It began as the only way that holds on a Pixel 10 (PowerVR) and is now the one way, so what is tested on one phone holds for all */

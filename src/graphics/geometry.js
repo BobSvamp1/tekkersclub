@@ -21,6 +21,8 @@ function g3Ortho(l,r,b,t,n,f){const m=g3M();m[0]=2/(r-l);m[5]=2/(t-b);m[10]=-2/(
 function g3Look(e,t,u){let z=[e[0]-t[0],e[1]-t[1],e[2]-t[2]],l=Math.hypot(...z);z=z.map(v=>v/l);let x=[u[1]*z[2]-u[2]*z[1],u[2]*z[0]-u[0]*z[2],u[0]*z[1]-u[1]*z[0]];l=Math.hypot(...x);x=x.map(v=>v/l);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
  const m=g3M();m[0]=x[0];m[4]=x[1];m[8]=x[2];m[1]=y[0];m[5]=y[1];m[9]=y[2];m[2]=z[0];m[6]=z[1];m[10]=z[2];m[12]=-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]);m[13]=-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]);m[14]=-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]);return m}
 const g3Pt=(m,x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
+/* is any of this box in the picture? Never no when it is: only when all of it lies outside one and the same edge */
+function g3In(m,b){let L=0,R=0,D=0,U=0,N=0;for(let i=0;i<8;i++){const x=i&1?b.x1:b.x0,y=i&2?b.y1:b.y0,z=i&4?b.z1:b.z0,X=m[0]*x+m[4]*y+m[8]*z+m[12],Y=m[1]*x+m[5]*y+m[9]*z+m[13],w=m[3]*x+m[7]*y+m[11]*z+m[15];if(X<-w)L++;if(X>w)R++;if(Y<-w)D++;if(Y>w)U++;if(w<=0)N++}return L<8&&R<8&&D<8&&U<8&&N<8}
 const g3Hex=h=>{h=(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h.slice(0,6),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
 
 /* ---------- geometry: a builder that collects positions, normals, uvs and colours, with a transform per piece ---------- */
