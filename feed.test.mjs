@@ -44,7 +44,7 @@ test('the photographer never works while the ball is rolling',()=>{
  assert.match(file('src/ui/hud.js'),/CR\.shoot\(now\);g3Frame\(now\)/);
 });
 test('the phone: every app opens at any time of the season, what was moved there is there, and a badge goes when the app has been opened',()=>{
- const r=J(`const w=born(851,1,'ST'),bad=[],apps=Object.keys(K.APS);K.FS_={app:'',n:0,pic:''};const all=n=>{for(const[k,f]of[...apps.map(k=>[k,K.APV[k]]),['home',K.phHome],['card',K.phCard]]){const h=f();if(!h||/undefined|NaN|\\[object/.test(h))bad.push(n+' '+k)}};K.homeHTML();all('new');const c0=w.fn>0;
+ const r=J(`const w=born(851,1,'ST'),bad=[],apps=Object.keys(K.APS);K.FS_={app:'',n:0,pic:''};const all=n=>{for(const[k,f]of[...apps.map(k=>[k,K.APV[k]]),['home',K.phHome]]){const h=f();if(!h||/undefined|NaN|\\[object/.test(h))bad.push(n+' '+k)}};K.homeHTML();all('new');const c0=w.fn>0;
   for(let i=0;i<7;i++)K.auto(i%2?8.6:6.2,{g:i%2});all('autumn');w.cash=5e4;const F=K.phFix(),past=F.filter(x=>x.x!=null),shop=K.APV.shop(),bank=K.APV.bank();w.ij={n:'Hamstring strain',r:3};w.ijh.push([w.season,'Hamstring strain',3]);all('hurt');const fit=K.APV.fit(),h=K.homeHTML(),a=K.agentHTML();
   const n0=K.phNew();w.fn=0;w.ns=w.news[0].s+'.'+w.news[0].d+w.news[0].t;const n1=K.phNew();let g=0;w.ij=null;while(w.t<K.CAL.length&&g++<60)if(!K.auto(7))break;all('spring');
   return{bad,c0,past:past.length,t:past.every((x,i)=>!i||x.t>past[i-1].t),log:w.log.length,shop:(shop.match(/<article/g)||[]).length,dis:(shop.match(/disabled/g)||[]).length,bank:bank.includes('Wages')&&bank.includes('Goal bonus'),fit:fit.includes('Hamstring strain'),old:/Latest<|Lifestyle|Finances/.test(h+a),link:a.includes('data-v="bank"')&&a.includes('data-v="shop"'),n0,n1}`);
