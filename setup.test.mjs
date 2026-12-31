@@ -30,3 +30,10 @@ test('three careers live side by side: each keeps its own, the old one stays whe
   await K.svDel(1);o.left=K.svList().map(q=>q&&q.l);o.cur=K.C&&K.C.pl[K.C.me].l;await K.svDel(0);o.end=K.svList().map(q=>q&&q.l);o.sl=K.slotOf();o.keys=[...new Set([0,1,2].map(K.KEYC))].length;o.ph=[0,1].map(K.PHKEY);return o`);
  assert.ok(r.key);assert.deepEqual(r.all,['Ett','Tva','Tre']);assert.deepEqual(r.a,['Ett',1,0]);assert.deepEqual(r.b,['Tre',3]);assert.deepEqual(r.c,['Ett',2]);assert.deepEqual(r.left,['Ett',null,'Tre']);assert.deepEqual(r.end,[null,null,'Tre']);assert.equal(r.sl,2);assert.equal(r.keys,3);assert.deepEqual(r.ph,['tekkers-photos','tekkers-photos:1']);
 });
+
+test('the printed look: words can be read on every club\'s sheet, no opponent comes in the yellow of the house, and the list of players is whole after a picture',async()=>{
+ const r=await A(`const L=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)},cr=(a,b)=>{const x=L(a),y=L(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  const w=K.newWorld(0,77);K.C=w;const S0=w.cl.map((c,k)=>K.sheetC(k)),low=S0.map(h=>[h,cr(h,tkInk(h))]).filter(x=>x[1]<4.45),O=[...CLUBS,...w.cl].map(c=>tkOther(c)),lo2=O.map(h=>[h,cr(h,tkInk(h))]).filter(x=>x[1]<4.45),yl=O.filter(h=>{const n=parseInt(h.slice(1),16);return Math.hypot((n>>16)-255,(n>>8&255)-214,(n&255)-10)<=95});
+  const n=P.length;try{await K.hrTake('team','x',K.hrTeam([1,2,3],CLUBS[0]))}catch(e){}return{low,lo2,yl,n:P.length===n,w:[tkW('AB')>0,/--fw:/.test(tkPrint('Emil'))]}`);
+ assert.deepEqual(r.low,[]);assert.deepEqual(r.lo2,[]);assert.deepEqual(r.yl,[]);assert.ok(r.n&&r.w.every(Boolean));
+});

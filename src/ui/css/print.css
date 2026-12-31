@@ -1,0 +1,19 @@
+/* ---- the printed look. Paper, print, and the maker's two strokes. --pa is the sheet, --pi the ink on it ---- */
+@font-face{font-family:'Fira TC';src:url(fira-400.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Fira TC';src:url(fira-500.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:'Fira TC';src:url(fira-600.woff) format('woff');font-weight:600 900;font-display:swap}
+:root{--tar:#101211;--chalk:#e4e8e6;--house:#ffd60a;--tx:'Fira TC',system-ui,sans-serif;--ez:cubic-bezier(.2,.8,.2,1);--lean:14deg}
+/* a word as wide as the sheet. The box it is in has to be a container; --pw is how much of its width it takes, --ph the highest the letters may be */
+.tkp{position:absolute;left:0;right:0;z-index:0;display:block;overflow:visible;font:900 min(calc(var(--pw,96cqw)/var(--fw)),var(--ph,60cqh))/.86 var(--hd);letter-spacing:0;text-align:center;white-space:nowrap;color:var(--pi);pointer-events:none;user-select:none}
+/* the two strokes, as tall as the sheet and a shade off it */
+.tkb{position:absolute;z-index:0;top:-6%;bottom:-6%;left:var(--bx,46%);width:var(--bw,34%);pointer-events:none;background:linear-gradient(90deg,#000 0 42%,transparent 42% 58%,#000 58%);opacity:.085;transform:skewX(calc(var(--lean)*-1))}
+/* what is counted: one stroke for each */
+.tkm{display:flex;gap:5px;padding-left:4px}.tkm i{width:11px;height:26px;background:currentColor;opacity:.2;transform:skewX(calc(var(--lean)*-1))}.tkm .w,.tkm .on{opacity:1}.tkm .d{opacity:1;background:linear-gradient(0deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px currentColor}.tkm .l{opacity:.55;background:none;box-shadow:inset 0 0 0 1.5px currentColor}.tkm .nx{opacity:1;background:none;box-shadow:inset 0 0 0 3px currentColor}
+/* the armband: the one thing to press. It comes in from the edge of the sheet and reaches further when it is chosen */
+.tkband{position:relative;display:inline-flex;align-items:center;min-height:64px;margin:0;padding:0 40px 2px var(--in,20px);border:0;border-radius:0;color:var(--pa);font:800 30px/1 var(--hd);text-align:left;white-space:nowrap;isolation:isolate;transition:padding .28s var(--ez)}
+.tkband::before{content:'';position:absolute;z-index:-1;inset:0 0 0 -60px;background:var(--pi);transform:skewX(calc(var(--lean)*-1));transform-origin:0 100%}
+.tkband::after{content:'';position:absolute;top:0;bottom:0;right:-26px;width:14px;background:var(--pi);transform:skewX(calc(var(--lean)*-1));transform-origin:0 100%;opacity:0;translate:-22px 0;transition:opacity .2s,translate .28s var(--ez)}
+button.tkband:is(:hover,:focus-visible,.gpn){padding-right:62px;outline:0}button.tkband:is(:hover,:focus-visible,.gpn)::after{opacity:1;translate:0 0}button.tkband:active{padding-right:34px}
+/* where the controller is: a square line, white on the dark and dark on the light */#gpf{border:3px solid #fff!important;border-radius:0!important;outline:3px solid var(--tar);box-shadow:none!important;background:none!important}
+@media(min-width:900px){.tkband{min-height:78px;font-size:38px;padding-right:56px}.tkm{gap:7px}.tkm i{width:15px;height:34px}}
+@media(prefers-reduced-motion:reduce){.tkband,.tkband::after{transition:none}}
