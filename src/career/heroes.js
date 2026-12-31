@@ -6,7 +6,9 @@ const hrMood=()=>{const q=moodOf();return q?'-'+q.k:''},hrKey=()=>'1|'+picKey();
 /* the sheet he stands in front of: his club's first colour, a shade darker than the shirt. A white club gets its second, or the shirt would be lost in it */
 const sheetC=(k,W=C)=>{const c=ob(k,W),l=lum(c.c1),h=l>.80?lum(c.c2)<.72?c.c2:'#d9dfdd':l<.09?'#23272b':c.c1;return tkRead(l<=.80&&l>=.09?mixHex(h,'#000000',.14):h)};
 let hrB=0;
-async function hrTake(w,k,mk){const u0=hrPic(w,k);if(u0)return u0;if(hrB||phB||M||ST||SC||navigator.webdriver&&window.__no3d)return null;let no=0;try{no=XB||localStorage.getItem('tekkers-still')}catch(e){}if(no)return null;hrB=phB=1;let u=null;try{u=await mk()}catch(e){}stOff();hrB=phB=0;if(u)hrPut(w,k,u);return u}
+/* one picture at a time. A screen that is opened meanwhile takes the stage from it: then it waits its turn and is taken again */
+async function hrTake(w,k,mk){if(navigator.webdriver&&window.__no3d)return null;for(let n=0,t=0;n<3&&t<120;t++){const u0=hrPic(w,k);if(u0)return u0;if(M)return null;let no=0;try{no=XB||localStorage.getItem('tekkers-still')}catch(e){}if(no)return null;if(hrB||phB||ST||SC){await new Promise(r=>setTimeout(r,250));continue}
+  n++;hrB=phB=1;let u=null;try{u=await mk()}catch(e){}try{stOff()}catch(e){}hrB=phB=0;if(u){hrPut(w,k,u);return u}}return null}
 const hrMan=(look,club,l,num,o)=>async()=>stOn(null,look,{club,l,num})?stPhoto(HRC1,900,1200,{lt:HRL,rk:6,n:60,max:420000,...o}):null;
 /* three of the eleven, shoulder to shoulder in the club's own shirt. Or one, for whoever has no player yet. They are men from the list of players: the place the stage
    keeps there for its own man is given back at once, for the club goes on dealing and picking from that list meanwhile */

@@ -8,7 +8,7 @@
 .wd::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 46% at 66% 24%,rgba(255,255,255,.16),transparent 70%)}
 .wd>.tkb{z-index:-1}.wd>.tkp{top:12px;--ph:150px;z-index:0}.wd>.tkp.nw{animation:wdday .42s var(--ez) both}@keyframes wdday{from{translate:0 46px;opacity:0}}
 .wd-m{position:absolute;right:-17cqw;top:46px;z-index:1;width:min(98cqw,470px);height:auto;transition:opacity .2s}.wd-m.bust{right:-4cqw;top:70px;width:74cqw}.wd-m.sw{opacity:0}
-.wd-f{position:relative;z-index:2;align-self:end;grid-row:1;width:54cqw;padding:0 0 26px var(--gut)}.wd-f>i{display:block;width:42px;height:49px;margin-bottom:9px}.wd-f>i svg{width:100%;height:100%}.wd-f b{display:block;font:800 33px/1 var(--hd);text-wrap:balance}.wd-f span{display:block;margin-top:7px;font:500 15.5px/1.3 var(--tx)}
+.wd-f{position:relative;z-index:2;align-self:end;grid-row:1;width:54cqw;padding:0 0 26px var(--gut)}.wd-f>i{display:block;width:42px;height:49px;margin-bottom:9px}.wd-f>i svg{width:100%;height:100%}.wd-f b{display:block;font:800 33px/1 var(--hd);text-wrap:balance}.wd-f span{display:block;max-width:44cqw;margin-top:7px;font:500 15.5px/1.3 var(--tx)}
 #cr .wd .crk{position:static;display:table;margin:0 0 10px 4px;transform:skewX(-14deg);background:var(--pi);color:var(--pa);font:800 17px/1.1 var(--hd);padding:4px 11px}
 .wd .cr-dy{display:contents}#cr .wd :is(.cr-wk,.cr-dl,.cr-tp,.cr-th,.wd-r){position:relative;z-index:2;max-width:none;margin:0 0 -1px!important;background:var(--pd);color:var(--pi)}
 /* the week: seven words, no boxes. What has been fades, today carries the strokes */
@@ -38,7 +38,7 @@
  #cr .wd{grid-template-columns:minmax(330px,30cqw) minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) repeat(5,auto);height:max(520px,calc(100dvh - 84px - 118px));min-height:0;container-type:size;padding:0 var(--gut) 40px}
  .wd>.tkp{top:16px;--pw:calc(100cqw - var(--gut)*2);--ph:39cqh}
  .wd-m,.wd-m.bust{right:auto;left:52%;top:5cqh;width:auto;height:132cqh;translate:-50% 0}.wd-m.bust{top:auto;height:86cqh;bottom:0}
- .wd-f{grid-row:2;grid-column:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;width:auto;padding:0}.wd-f>i{width:58px;height:67px;margin:0}#cr .wd .crk{grid-column:1/-1;justify-self:start;font-size:20px}.wd-f b{font-size:clamp(33px,2.7vw,46px)}.wd-f span{margin-top:6px;font-size:18px}
+ .wd-f{grid-row:2;grid-column:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;width:auto;padding:0}.wd-f>i{width:58px;height:67px;margin:0}#cr .wd .crk{grid-column:1/-1;justify-self:start;font-size:20px}.wd-f b{font-size:clamp(33px,2.7vw,46px)}.wd-f span{max-width:none;margin-top:6px;font-size:18px}
  #cr .wd :is(.cr-wk,.cr-dl,.cr-tp,.cr-th,.wd-r){background:none}
  #cr .wd :is(.cr-dl,.cr-tp,.cr-th,.wd-r){grid-column:1;padding-left:0;padding-right:0}#cr .wd :is(.cr-dl,.wd-r){grid-row:3}#cr .wd .cr-tp{grid-row:4}#cr .wd .cr-th{grid-row:5}#cr .wd>.tkband{grid-row:6}.wd-x{grid-row:7}#cr .wd .cr-dl{padding-top:18px;font-size:18px}#cr .wd .cr-tp{gap:26px;padding-top:14px}#cr .wd .cr-tp button{font-size:27px;min-height:52px}#cr .wd .cr-tp button:hover{opacity:1}#cr .wd .cr-th{padding-top:10px;font-size:17px}
  .wd .wd-r{clip-path:none;padding-top:20px}#cr .wd .wd-r p{font-size:18px}#cr .wd .wd-r p b{font-size:34px}
