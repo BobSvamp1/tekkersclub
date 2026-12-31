@@ -37,11 +37,11 @@ uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uN
 out vec4 o;
 /* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
    Two bytes a number, so that nothing is lost, and the card itself mixes the four corners */
-uniform sampler2D uNz;
+uniform sampler2D uNz;/* the finest thing in the picture, in metres a pixel, or a little less: the same for every pixel, so textures may be read behind a question about it */uniform float uFine;
 /* the finest grain, close to the lens, has more corners than there is room for: worked out on the spot, in whole numbers */
 float hash(vec2 p){uvec2 q=uvec2(ivec2(p)+40000);uint n=q.x*1597334677u^q.y*3812015801u;n=(n^(n>>15u))*2246822519u;n^=n>>13u;return float(n>>8u)/16777216.;}
 float vf(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/1024.,0.).rg,vec2(1.,.00390625));}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(texture(uNz,(i+f*f*(3.-2.*f)+.5)/1024.).rg,vec2(1.,.00390625));}
 ${LIGHT_SHADE}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}

@@ -4980,14 +4980,14 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}`;
 /* ---------- the pitch: how the turf looks, the shade on it and what the light does. Three parts of G3FS, in this order ---------- */
 const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  // Fade detail smaller than a pixel as the camera pulls back. What has faded out completely is not worked out at all:
- // from the match camera that is most of it. (Textures read inside an if get their slopes by hand, or they would be undefined.)
+ // from the match camera that is most of it. (Where a texture with smaller sizes is read the question has to be the same for the whole picture: uFine.)
  float footprint=max(length(wx),length(wy)),n1=.5,n2=vn(wp*.9),n4=.5;
  if(23.*footprint<1.)n4=mix(vf(wp*23.),.5,smoothstep(.35,1.,23.*footprint));
  if(6.3*footprint<1.)n1=mix(vn(wp*6.3),.5,smoothstep(.35,1.,6.3*footprint));
  /* the paint was sprayed on blades that lean every way: near the lens its edge wanders a couple of centimetres with them and is soft, not cut with a knife */
- {float near=(1.-smoothstep(.006,.024,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.),ux=dFdx(u),uy=dFdy(u);
-  if(near>0.){vec2 e=vec2(.55,.85)*.574349,j=(textureGrad(uDet,wp*vec2(.55,.85)+.3,wx*e,wy*e).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
-  base=mix(base,pow((textureGrad(uTex,u+j+k,ux,uy).rgb+textureGrad(uTex,u+j*.6-k,ux,uy).rgb)*.5,vec3(2.2)),near);}}
+ {float near=(1.-smoothstep(.006,.024,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.);
+  if(uFine<.024){vec2 j=(texture(uDet,wp*vec2(.55,.85)+.3,-.8).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
+  base=mix(base,pow((texture(uTex,u+j+k).rgb+texture(uTex,u+j*.6-k).rgb)*.5,vec3(2.2)),near);}}
  /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel. A packed picture keeps one tint for
     several points in a row, so the green next to a line is taken out of it here */
  float ln=smoothstep(.10,.55,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
@@ -5004,8 +5004,8 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  /* from the stand the cut is almost even: a percent or two of grain. Only near the lens do the blades stand out */
  float tuft=clamp(1.+(bl*.62+b3*.70)*mix(.5,1.,closeDetail),.46,1.56);
  /* the same blades as slopes, turned the way each layer lies. There is nothing wider than the blades in it: a pitch is rolled flat, and any wider relief looks like creased leather in a low sun */
- vec2 lean=vec2(0.);if(closeDetail>0.){const mat2 tw=mat2(.86,-.51,.51,.86);const vec2 a=vec2(.55,1.15),b=vec2(.95,1.7);
-  lean=((textureGrad(uNrm,wp*a,wx*a,wy*a).rg-.502)*vec2(.7,1.)+(textureGrad(uNrm,tw*wp*b+vec2(.13,.71),tw*wx*b,tw*wy*b).rg-.502)*tw)*closeDetail;}
+ vec2 lean=vec2(0.);if(uFine<.045){const mat2 tw=mat2(.86,-.51,.51,.86);const vec2 a=vec2(.55,1.15),b=vec2(.95,1.7);
+  lean=((texture(uNrm,wp*a).rg-.502)*vec2(.7,1.)+(texture(uNrm,tw*wp*b+vec2(.13,.71)).rg-.502)*tw)*closeDetail;}
  /* finer than the blades: the grain that is only there close to the lens */
  if(footprint<.018)tuft*=1.+(vf(wp*61.)-.5)*(1.-smoothstep(.004,.018,footprint))*.18;
  vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35*closeDetail+.1);
@@ -5109,11 +5109,11 @@ uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uN
 out vec4 o;
 /* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
    Two bytes a number, so that nothing is lost, and the card itself mixes the four corners */
-uniform sampler2D uNz;
+uniform sampler2D uNz;/* the finest thing in the picture, in metres a pixel, or a little less: the same for every pixel, so textures may be read behind a question about it */uniform float uFine;
 /* the finest grain, close to the lens, has more corners than there is room for: worked out on the spot, in whole numbers */
 float hash(vec2 p){uvec2 q=uvec2(ivec2(p)+40000);uint n=q.x*1597334677u^q.y*3812015801u;n=(n^(n>>15u))*2246822519u;n^=n>>13u;return float(n>>8u)/16777216.;}
 float vf(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/1024.,0.).rg,vec2(1.,.00390625));}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(texture(uNz,(i+f*f*(3.-2.*f)+.5)/1024.).rg,vec2(1.,.00390625));}
 ${LIGHT_SHADE}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
  if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}
@@ -8230,8 +8230,8 @@ const POVS=`#version 300 es
 uniform vec2 uD;out vec2 u;out vec4 a,b,c,d;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);u=p*.5+.5;a=u.xyxy+vec4(4.,2.,-2.,4.)*uD.xyxy;b=u.xyxy-vec4(4.,2.,-2.,4.)*uD.xyxy;c=u.xyxy+vec4(14.,-7.,7.,14.)*uD.xyxy;d=u.xyxy-vec4(14.,-7.,7.,14.)*uD.xyxy;gl_Position=vec4(p,0.,1.);}`,
 POFS=`#version 300 es
 precision highp float;in vec2 u;in vec4 a,b,c,d;out vec4 o;uniform sampler2D uT;uniform vec4 uK;
-/* only what is brighter than uK.x counts, fully from uK.y. b is which of the smaller sizes */
-vec3 lit(vec2 p,float b){vec3 s=textureLod(uT,p,b).rgb;return s*smoothstep(uK.x,uK.y,max(s.r,max(s.g,s.b)));}
+/* only what is brighter than uK.x counts, fully from uK.y. The bias picks the smaller sizes: the pixels lie one to one, so it is the size itself */
+vec3 lit(vec2 p,float b){vec3 s=texture(uT,p,b).rgb;return s*smoothstep(uK.x,uK.y,max(s.r,max(s.g,s.b)));}
 void main(){vec3 g=lit(u,2.)*.12+(lit(a.xy,3.)+lit(a.zw,3.)+lit(b.xy,3.)+lit(b.zw,3.))*.13
  +(lit(c.xy,4.)+lit(c.zw,4.)+lit(d.xy,4.)+lit(d.zw,4.))*.10;
  vec2 q=u-.5;float v=1.-uK.w*smoothstep(.10,.52,dot(q,q));o=vec4(g*uK.z*v,v);}`;
@@ -8301,7 +8301,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  if(M.solo){skDraw(g,rigs);if(M.wrap){/* a bandage with an ice pack on the knee */if(!g.wrM){const G=g3G();g3Add(G,g3Lathe([[-.095,.060],[-.09,.066],[-.055,.070],[-.02,.075],[.02,.078],[.055,.080],[.075,.079],[.08,.070]].map(([y,q])=>[y,q,q*1.06]),20));const I=g3G();g3Add(I,g3Lathe([[-.05,.001],[-.045,.030],[-.01,.044],[.03,.040],[.05,.012],[.052,.001]].map(([y,q])=>[y,q,q*.55]),14));g.wrM=[g3Mesh(gl,G),g3Mesh(gl,I)]}const O=rigs[0].O.shR,m=g3Cp(O);cur=use(pr.m);gl.disable(gl.CULL_FACE);dr(g.wrM[0],m,{col:[.93,.93,.90],spec:.05});const i=g3Cp(O);g3T(i,0,.012,.075);dr(g.wrM[1],i,{col:[.45,.68,.92],spec:.9,gloss:50,rim:.3});gl.enable(gl.CULL_FACE)}gl.bindVertexArray(null);return}
  if(M.wall){wallDraw(g,()=>{cur=use(pr.m)},dr);skDraw(g,rigs);if(M.hold)hsDraw(g,()=>{cur=use(pr.m)},dr);gl.bindVertexArray(null);return}
  /* ground with contact shadows and the carrier ring */
- cur=use(pr.g);{const U=cur.U;gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.tNrm);gl.uniform1i(U.uNrm,3);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,g.tNz);gl.uniform1i(U.uNz,4);gl.uniform3fv(U.uDetM,g.detM);/* how light the two passes of the cut are painted */{const l=c=>{const q=g3Hex(c).map(v=>v**2.2);return q[0]*.3+q[1]*.55+q[2]*.15},[a,b]=ST_GT[(M.st||ST_DEF).gt]||ST_GT.classic;gl.uniform2f(U.uCut,l(b),l(a))}}
+ cur=use(pr.g);{const U=cur.U;gl.uniform1f(U.uWet,W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.tNrm);gl.uniform1i(U.uNrm,3);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,g.tNz);gl.uniform1i(U.uNz,4);gl.uniform1f(U.uFine,g3Fine(g));gl.uniform3fv(U.uDetM,g.detM);/* how light the two passes of the cut are painted */{const l=c=>{const q=g3Hex(c).map(v=>v**2.2);return q[0]*.3+q[1]*.55+q[2]*.15},[a,b]=ST_GT[(M.st||ST_DEF).gt]||ST_GT.classic;gl.uniform2f(U.uCut,l(b),l(a))}}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  shDraw(g,rigs,showBall?[bx,bm[13],bz,shadowRadius]:null);
  /* what is solid is drawn from the lens outwards, so that nothing is worked out that somebody stands in front of: the men, the ball, the boards, the crowd, the stands and the sky last.
@@ -8331,6 +8331,8 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  g3Over(now,rigs)}
 /* the lit boards: whose name is where changes, the boards do not. All with the same name go in one drawing */
 function boardSets(g){const gl=g.gl,T=[...new Set(g.boards.map(b=>b.t))],one=L=>L.length?g3Mesh(gl,L.reduce((G,b)=>g3Add(G,b.G),g3G())):null;return{T,c:new Map(g.boards.map(b=>[b.t,b.c]).reverse()),all:one(g.boards.filter((b,i)=>i%11!==2)),us:one(g.boards.filter((b,i)=>i%11===2)),own:M.hq?T.map(t=>[t,one(g.boards.filter(b=>b.t===t))]):null}}
+/* how small the smallest pixel on the grass is, in metres: it lies in one of the corners of the picture. A little less is said, never more */
+function g3Fine(g){const V=g.V,e=g.eye,t=Math.tan(g.fy/2),r=t*g.cv.width/g.cv.height;let w=1e9;for(let i=0;i<4;i++){const x=i&1?r:-r,y=i&2?t:-t,d=V[4]*x+V[5]*y-V[6];if(d<-1e-4)w=Math.min(w,e[1]/-d)}return w*2*t/g.cv.height*.92}
 function g3NetBulge(g,n){
  const gl=g.gl,N=M.net,on=N&&((N.s===1)===(n.gz===105));
  if(!on&&!n.dirty)return;
@@ -12955,4 +12957,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 23d50f9740480f89 -->
+<!-- built from src: c8847e5af2f356e0 -->

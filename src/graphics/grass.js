@@ -1,14 +1,14 @@
 /* ---------- the pitch: how the turf looks, the shade on it and what the light does. Three parts of G3FS, in this order ---------- */
 const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  // Fade detail smaller than a pixel as the camera pulls back. What has faded out completely is not worked out at all:
- // from the match camera that is most of it. (Textures read inside an if get their slopes by hand, or they would be undefined.)
+ // from the match camera that is most of it. (Where a texture with smaller sizes is read the question has to be the same for the whole picture: uFine.)
  float footprint=max(length(wx),length(wy)),n1=.5,n2=vn(wp*.9),n4=.5;
  if(23.*footprint<1.)n4=mix(vf(wp*23.),.5,smoothstep(.35,1.,23.*footprint));
  if(6.3*footprint<1.)n1=mix(vn(wp*6.3),.5,smoothstep(.35,1.,6.3*footprint));
  /* the paint was sprayed on blades that lean every way: near the lens its edge wanders a couple of centimetres with them and is soft, not cut with a knife */
- {float near=(1.-smoothstep(.006,.024,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.),ux=dFdx(u),uy=dFdy(u);
-  if(near>0.){vec2 e=vec2(.55,.85)*.574349,j=(textureGrad(uDet,wp*vec2(.55,.85)+.3,wx*e,wy*e).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
-  base=mix(base,pow((textureGrad(uTex,u+j+k,ux,uy).rgb+textureGrad(uTex,u+j*.6-k,ux,uy).rgb)*.5,vec3(2.2)),near);}}
+ {float near=(1.-smoothstep(.006,.024,footprint))*(1.-uSnow);vec2 u=vU*uUVT.xy+uUVT.zw,m=uUVT.xy/vec2(88.,125.);
+  if(uFine<.024){vec2 j=(texture(uDet,wp*vec2(.55,.85)+.3,-.8).rg/uDetM.rg-1.+vec2(n4-.5,.5-n4)*.7)*.075*m*near,k=.022*m;
+  base=mix(base,pow((texture(uTex,u+j+k).rgb+texture(uTex,u+j*.6-k).rgb)*.5,vec3(2.2)),near);}}
  /* lines are white paint: how much of this pixel is line, also when it is far away and thinner than a pixel. A packed picture keeps one tint for
     several points in a row, so the green next to a line is taken out of it here */
  float ln=smoothstep(.10,.55,min(base.r,base.b));base=mix(base,vec3(dot(base,vec3(.24,.62,.14)))*vec3(.985,1.02,.95),ln);
@@ -25,8 +25,8 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  /* from the stand the cut is almost even: a percent or two of grain. Only near the lens do the blades stand out */
  float tuft=clamp(1.+(bl*.62+b3*.70)*mix(.5,1.,closeDetail),.46,1.56);
  /* the same blades as slopes, turned the way each layer lies. There is nothing wider than the blades in it: a pitch is rolled flat, and any wider relief looks like creased leather in a low sun */
- vec2 lean=vec2(0.);if(closeDetail>0.){const mat2 tw=mat2(.86,-.51,.51,.86);const vec2 a=vec2(.55,1.15),b=vec2(.95,1.7);
-  lean=((textureGrad(uNrm,wp*a,wx*a,wy*a).rg-.502)*vec2(.7,1.)+(textureGrad(uNrm,tw*wp*b+vec2(.13,.71),tw*wx*b,tw*wy*b).rg-.502)*tw)*closeDetail;}
+ vec2 lean=vec2(0.);if(uFine<.045){const mat2 tw=mat2(.86,-.51,.51,.86);const vec2 a=vec2(.55,1.15),b=vec2(.95,1.7);
+  lean=((texture(uNrm,wp*a).rg-.502)*vec2(.7,1.)+(texture(uNrm,tw*wp*b+vec2(.13,.71)).rg-.502)*tw)*closeDetail;}
  /* finer than the blades: the grain that is only there close to the lens */
  if(footprint<.018)tuft*=1.+(vf(wp*61.)-.5)*(1.-smoothstep(.004,.018,footprint))*.18;
  vec3 det=tuft*mix(vec3(1),d1*.5+d3*.5,.35*closeDetail+.1);
