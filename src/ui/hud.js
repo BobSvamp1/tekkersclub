@@ -61,7 +61,7 @@ function radDraw(c,W,H){if(!RAD.v||!M.e2||!M.ctl||M.shot||M.intro||M.preIntro||M
  if(me&&!me.gone){const[x,y]=P(me.x,me.y);c.fillStyle='#ffd24a';c.strokeStyle='#0a1124';c.lineWidth=1.2;c.beginPath();c.arc(x,y,R*1.35,0,7);c.fill();c.stroke()}
  {const[x,y]=P(M.ball.x,M.ball.y);c.fillStyle='#fff';c.strokeStyle='#0a1124';c.lineWidth=1;c.beginPath();c.arc(x,y,R*.75,0,7);c.fill();c.stroke()}
  c.restore()}
-function wxDraw(c,W,H){if(M.wx!=='rain'&&M.wx!=='snow')return;const t=performance.now();c.save();
+function wxDraw(c,W,H){if(M.wx!=='rain'&&(M.wx!=='snow'||M.fall===0))return;const t=performance.now();c.save();
  /* three depths, one path each: far drops are short, faint and slow, near ones long and fast. A bigger window gets more of them */
  const k=clamp(W*H/3.3e5,.8,2.4),near=M.shot?1.5:1;
  if(M.wx==='rain')for(const[n,v,l,w,a]of[[90,.62,8,.8,.20],[60,1.0,16,1,.30],[16,1.7,34,1.5,.20]]){c.strokeStyle=`rgba(210,224,242,${a})`;c.lineWidth=w;c.beginPath();for(let i=0;i<n*k;i++){const q=H+l*2,y=(i*71.317+(i%7)*133.1+t*v)%q-l,x=(i*137.508+(i%5)*61.7-y*.2+t*.02)%W;c.moveTo(x<0?x+W:x,y);c.lineTo((x<0?x+W:x)-l*.2*near,y+l*near)}c.stroke()}

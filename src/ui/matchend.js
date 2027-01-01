@@ -3,7 +3,7 @@ function drawStatic(){/* big windows get a sharper painted pitch, so the lines s
  /* concrete apron and the grass around the pitch */
  x.fillStyle=ST.ar&&ST.ar.lv===2?'#56683f':'#565b63';x.fillRect(0,0,c.width,c.height);if(!(ST.ar&&ST.ar.lv===2)){x.fillStyle='#454d5b';x.fillRect(X(-9),Y(-9),86*KB,.6*KB)}
  x.fillStyle='#2e8a45';x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);
- let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=M.g3?.pitch?.pattern||ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
+ let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;if(M.szn){const q=szn().grass;ga=mixHex(ga,q[0],q[1]);gb=mixHex(gb,q[0],q[1])}const gr=M.g3?.pitch?.pattern||ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
  if(gr==='stripes'||gr==='wide'){const h=gr==='wide'?10.5:5.25;for(let i=-4;i<24;i++)if(i%2===0)x.fillRect(X(-6.5),Y(i*h),81*KB,h*KB+1)}
  else if(gr==='checks'){for(let i=-2;i<23;i++)for(let j=-1;j<9;j++)if((i+j)%2===0)x.fillRect(X(j*8.5),Y(i*5.25),8.5*KB+1,5.25*KB+1)}
  else if(gr==='diagonal'){x.translate(X(34),Y(52.5));x.rotate(Math.PI/4);for(let i=-16;i<16;i+=2)x.fillRect(-90*KB,i*5*KB,180*KB,5*KB)}

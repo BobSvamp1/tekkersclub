@@ -73,14 +73,20 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
  float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);
  spec*=mix(1.,mix(1.9,.25,rough),grass);gl=mix(gl,mix(20.,5.,rough),grass);
- /* a pitch that has been cleared and snowed on again: a thin, even layer with the grass and the mowing stripes coming through it, broken up blade by blade
-    and not in big clouds. What was cleared lies deep outside the lines, and it is trodden away where they play the most */
- if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.21)*.30+vn(mat2(.6,-.8,.8,.6)*wp*.83+3.7)*.30+vn(mat2(.96,-.28,.28,.96)*wp*2.9+8.)*.25+mix(vn(wp*8.3+2.),.5,smoothstep(.35,1.,8.3*footprint))*.15;
-  vec2 od=max(-wp,wp-vec2(68.,105.));float outer=smoothstep(.5,2.1,max(od.x,od.y)+(f-.5)*1.4);
-  float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.055,.035)),2.))*.16+exp(-pow(length((wp-vec2(34.,4.))*.13),2.))*.30+exp(-pow(length((wp-vec2(34.,101.))*.13),2.))*.30;
-  float cov=.50+(f-.5)*.95-wear-smoothstep(.88,1.35,tuft)*.42+(1.-smoothstep(.7,1.,tuft))*.14;cov=clamp(mix(cov,.97,outer),.10,.97);
-  base=mix(base*1.05,vec3(.58,.635,.72)*(.88+.12*tuft)*(1.+.10*(f-.5)),uSnow*grass*cov);
-  base=mix(base,vec3(.012,.085,.55),uSnow*clamp(ln*1.5,0.,1.));}
+ /* snow on a pitch in use: a thin dusting that the grass comes through, drawn out a little the way the plough has gone, and small crisp scraps where it has been left alone.
+    uSnow: how much of it there is, from a few patches to half the pitch. The lines are swept and stay white */
+ if(uSnow>0.){vec2 q=mat2(.985,-.174,.174,.985)*wp,q2=mat2(.97,.24,-.24,.97)*wp;float far=smoothstep(.045,.16,footprint),
+   big=vn(q*vec2(.050,.075)+9.)*.45+vn(q2*vec2(.16,.23)+3.)*.55,mid=vn(q*vec2(.62,1.25)+21.)*.5+vn(q2*vec2(1.35,2.9)+6.)*.5,
+   near=1.-smoothstep(.008,.035,footprint),fine=mix(vn(q*vec2(3.3,5.9)+13.)*.5+vn(q2*vec2(7.1,12.)+2.)*.5,.5,far)+near*((vn(q*vec2(21.,29.))-.5)*.30+(vn(q2*vec2(52.,61.)+7.)-.5)*.22);
+  vec2 od=max(-wp,wp-vec2(68.,105.));float outer=smoothstep(.3,2.4,max(od.x,od.y)+(mid-.5)*1.6);
+  /* trodden away where they play the most */float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.055,.035)),2.))*.05+(exp(-pow(length((wp-vec2(34.,6.))*vec2(.11,.16)),2.))+exp(-pow(length((wp-vec2(34.,99.))*vec2(.11,.16)),2.)))*.11;
+  float blade=clamp((tuft-1.)*closeDetail,-.5,.5),h=big*.26+mid*.34+fine*.40+outer*.10*uSnow-wear-ln*.12-blade*.22,t=mix(.76,.49,uSnow);
+  float dust=smoothstep(t-.20,t+.10,h),e=mix(.018,.045,far),scrap=smoothstep(t+.095-e,t+.095+e,h);
+  /* the grass underneath sleeps: dull, greyish, more olive than green */float l=dot(base,vec3(.3,.59,.11));base=mix(base,vec3(l)*vec3(.98,.90,.50),.66)*mix(.80,.62,uSnow)*(1.+.5*blade);
+  base=mix(base,vec3(.205,.215,.190)*(.72+.34*tuft),grass*(.06+.14*uSnow));
+  base=mix(base,vec3(.33,.35,.35)*(.72+.34*tuft),grass*dust*(.50+.26*uSnow));
+  base=mix(base,vec3(.63,.665,.71)*(.90+.10*tuft),grass*scrap*(.70+.16*uSnow));
+  base=mix(base,vec3(.70,.73,.75),clamp(ln*1.2,0.,1.)*.72);}
  /* wet grass is darker and deeper green; only the tips of the tufts catch the light, never a white sheet */
  base*=mix(vec3(1),vec3(.54,.65,.64),uWet*grass);spec+=uWet*grass*.10*smoothstep(1.05,1.5,tuft);gl=mix(gl,18.,uWet*grass);
  float ao=1.;{vec2 e=min(wp-vec2(-4.4,-4.5),vec2(72.4,109.5)-wp);float m=min(e.x,e.y);ao*=1.-.42*exp(-max(m,0.)*max(m,0.)*.55);ao*=1.-.1*exp(-max(m,0.)*.28);}`;

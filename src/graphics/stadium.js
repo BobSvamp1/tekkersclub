@@ -39,6 +39,7 @@ function nordGround(g,O,box,house,r,snow){
   for(const d of [-1.52,1.52])box(O,.09,.83,.09,bx+d,.42,-10.68,0,steel);
  }
  // A single, seeded cutout atlas. No billboard updates during the match.
+ /* in the winter the birches are only twigs */const bare=snow||M.szn==='winter';
  const G=g3G(),c=g3Cv(1024,512),ctx=c.getContext('2d');
  for(let i=0;i<4;i++){
   const cx=i*256+128;
@@ -49,11 +50,11 @@ function nordGround(g,O,box,house,r,snow){
    for(let j=0;j<85;j++){
     const a=6.28*r(),rho=Math.sqrt(r()),bx=cx+Math.cos(a)*rho*87,by=219+Math.sin(a)*rho*165;
     const sun=.7+.3*r()-.25*(by/400);
-    for(let k=0;k<70;k++){
+    for(let k=0;k<(bare?60:70);k++){
      const v=r()*.38+sun;
-     ctx.fillStyle=snow?'#b8c5c6':'rgb('+Math.floor(85*v)+','+Math.floor(113*v)+','+Math.floor(59*v)+')';
+     const B=szn().birch;ctx.fillStyle=snow&&r()<.5?'#b8c5c6':'rgb('+Math.floor(B[0]*v)+','+Math.floor(B[1]*v)+','+Math.floor(B[2]*v)+')';
      const t=r()*6.28,d=Math.sqrt(r());
-     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),2+r()*6,0,6.29);ctx.fill();
+     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),bare?.6+r()*1.5:2+r()*6,0,6.29);ctx.fill();
     }
    }
    continue;
@@ -63,7 +64,7 @@ function nordGround(g,O,box,house,r,snow){
    const shade=Math.round(42+36*(1-h)+r()*23);
    for(const s of [-1,1]){
     const len=(3+100*h**.76)*(.45+.44*r()+.11*Math.sin(j*.68)),dip=len*(.14+.43*r());
-    ctx.fillStyle=snow?'#bdc9c6':'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
+    /* snow on the upper side of some of the branches, dark needles between them */ctx.fillStyle=snow&&r()<.40?['#c3ced2','#aebcc0','#d3dbde'][Math.floor(r()*3)]:'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
     ctx.beginPath();ctx.moveTo(axis,y-13);
     for(let k=1;k<=25;k++){
      const v=k/25;
@@ -82,7 +83,7 @@ function nordGround(g,O,box,house,r,snow){
    const t=(i+r())/count,h=7+10*r()+2.1*Math.sin(t*23),w=h*(.152+r()*.148);
    const X=x+dx*t+r()*9,Z=z+dz*t+r()*9;
    const a=Math.atan2(34-X,52-Z)+.42*(r()-.5),u=Math.floor(4*r())*.25;
-   const b=G.p.length/3,lit=.66+.54*r();
+   const b=G.p.length/3,lit=(snow?.58:.66)+(snow?.34:.54)*r();
    for(const [side,v] of [[-1,0],[1,0],[1,1],[-1,1]]){
     G.p.push(X+side*w*Math.cos(a),v*h-.08,Z-side*w*Math.sin(a));
     G.n.push(0,.84,.54);G.u.push(u+(side<0?.003:.247),1-v);G.c.push(lit,lit,lit);
@@ -97,7 +98,7 @@ function nordGround(g,O,box,house,r,snow){
 }
 
 function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),T=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
- const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?'#dfe5ea':'#466133');
+ const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?mixHex(szn().land,'#dfe5ea',.35+.6*clamp(M.sn||.62,0,1)):szn().land);
  /* the ground goes on. It leaves out the painted part, and gets paler with the distance */
  {const q=(x0,z0,x1,z1)=>{const nx=Math.ceil((x1-x0)/24),nz=Math.ceil((z1-z0)/24);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const o=O.p.length/3,X=[x0+(x1-x0)*i/nx,x0+(x1-x0)*(i+1)/nx],Z=[z0+(z1-z0)*j/nz,z0+(z1-z0)*(j+1)/nz];for(const[x,z]of[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]]){O.p.push(x,-.02,z);O.n.push(0,1,0);O.u.push(0,0);const v=.86+.28*((Math.sin(x*.11+z*.07)+Math.sin(z*.13-x*.05))*.25+.5);O.c.push(gc[0]*v,gc[1]*v,gc[2]*v)}O.i.push(o,o+2,o+1,o,o+3,o+2)}};q(-170,-190,238,-10);q(-170,-10,-10,115);q(78,-10,238,115);q(-170,115,238,230)}
  /* a road along the left with parked cars */
@@ -113,7 +114,7 @@ function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='s
  /* a church among the houses: every village knows its own */
  if(!g.pitch?.local&&(A.lv===2||sd%2)){const x=8+(sd%5)*13,z=back-26;house(x,z,Math.PI/2,8,17,6.5,'#eee9dd','#4a4d55');box(O,4.4,14,4.4,x+10.5,7,z,0,H('#eee9dd'));const m=g3M();g3T(m,x+10.5,14,z);const o=O.p.length/3,c=H('#3e5a4c');for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4,b=a+Math.PI/2,n=(a+b)/2;for(const p of[[Math.cos(a)*3.3,0,Math.sin(a)*3.3],[Math.cos(b)*3.3,0,Math.sin(b)*3.3],[0,11,0]]){const q=g3Pt(m,...p);O.p.push(q[0],q[1],q[2]);O.n.push(Math.cos(n)*.95,.3,Math.sin(n)*.95);O.u.push(0,0);O.c.push(...c)}O.i.push(o+k*3,o+k*3+2,o+k*3+1)}}
  /* trees: leafy ones as a few soft lumps on a trunk, firs as three skirts */
- const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':['#3f6a2f','#4c7a36','#5a7f38','#38602d'][Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
+ const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':szn().leaf[Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
   if(fir)for(let i=0;i<3;i++){const m=g3M(),w=h*(.30-.075*i);g3T(m,x,h*(.16+.24*i),z);g3S(m,w*2,h*.40,w*2);g3Add(T,cone,m,c.map(v=>v*(.85+.13*i)))}else for(let i=0;i<4;i++){const m=g3M(),w=h*(.24+r()*.10);g3T(m,x+(r()-.5)*h*.26,h*(.52+.11*i+r()*.05),z+(r()-.5)*h*.26);g3S(m,w,w*.9,w);g3Add(T,lump,m,c.map(v=>v*(.82+.1*i)))}};
  const nT=g.pitch?.local?0:A.lv===2?46:34;for(let i=0;i<nT;i++)tr(-40+148*(i+r()*.8)/nT,N-(A.lv===2?7:12)-r()*r()*26,.85+r()*.5);if(!g.pitch?.local)for(let i=0;i<22;i++){tr(R+7+r()*r()*40,-14+124*(i+r()*.8)/22,.85+r()*.5);tr(-L-16-r()*30,-14+124*(i+r()*.8)/22,.85+r()*.5)}
  /* hills behind everything, in the colour of the haze */

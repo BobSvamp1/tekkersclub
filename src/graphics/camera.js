@@ -105,6 +105,7 @@ function softCut(x,X0,Y0,W,H,pattern){
  // to the fixed match light into the existing map, including the club's cut.
  const pitch=M.g3.pitch,light=M.g3.W,[sx,,sz]=light.sun,contrast=light.lamps?.32:light.wet?.44:1;
  const diagonal=pattern==='diagonal',round=pattern==='circles',check=pattern==='checks';
+ /* what the stripes fade into where nobody tends them, in the colour of the season */const dull=[55,150,78].map((v,i)=>{const q=szn().grass;return v+(Math.round(g3Hex(q[0])[i]*255)-v)*(M.szn?q[1]:0)});
  const along=diagonal?(sx+sz)*Math.SQRT1_2:check?(sx-sz)*.7:sx;
  const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
  let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41+(pitch?.seed||0)),L=new Float32Array(4096).map(()=>r()-.5);
@@ -123,7 +124,7 @@ function softCut(x,X0,Y0,W,H,pattern){
    const v=pitch.variation,level=1+(broad*.24+patch*.19+chop*.1)*v;
    const band=(.16+.84*pitch.maintenance),lightness=1+cut*band+.035*patch;
    for(let channel=0;channel<3;channel++){
-    const flat=(channel===0?55:channel===1?150:78);
+    const flat=dull[channel];
     const value=S.data[j+channel],base=value+(flat-value)*(1-band);
     D.data[i+channel]=base*level*lightness;
    }

@@ -4058,7 +4058,7 @@ function aiTac(sq,opp){const me=team(sq.xi,sq.f,1),op=team(opp.xi,opp.f,opp.me||
 function aiBench(t){if(t.bench&&t.bench.some(x=>x!=null))return t.bench.filter(x=>x!=null);const used=new Set(t.xi),r=t.rating||70;
  return['GK','CB','LB','CM','CAM','RW','ST'].map(pos=>{let b=null,bv=1e9;for(const p of P){if(used.has(p.id)||p.tw!=null)continue;const v=Math.abs(p.ovr-(r-2))+(p.pos===pos?0:NEAR[pos].includes(p.pos)?5:40)+R()*4;if(v<bv){bv=v;b=p}}used.add(b.id);return b.id})}
 function prepSide(t,o){const u=t.me||t.draft||t.lg;return Object.assign({},t,{xi:t.xi.slice(),bench:u?(t.bench||[]).filter(x=>x!=null):aiBench(t),tac:t.plan?{...t.plan}:u?{...(t.tac||S.tac)}:aiTac(t,o),foc:t.foc?{...t.foc}:u?{...(S.focus||{})}:aiFocus(t)})}
-function newMS(a,b,live,opt){const M={opt,sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:opt&&opt.wx?opt.wx:live?['day','dusk','night','rain','snow'][wi([38,18,28,11,5])]:'day'};
+function newMS(a,b,live,opt){const M={opt,sq:[a,b],tc:[{...a.tac},{...b.tac}],mods:[Array(11).fill(1),Array(11).fill(1)],subs:[0,0],win:[0,0],sta:[Array(11).fill(100),Array(11).fill(100)],aiWin:[0,1].map(()=>[58+Math.floor(R()*10),70+Math.floor(R()*12)]),out:[[],[]],yc:{},g:[0,0],sh:[0,0],ot:[0,0],xg:[0,0],co:[0,0],fo:[0,0],sv:[0,0],cards:[0,0],mom:[],gmin:[],rat:{},scor:[[],[]],min:0,ht:0,live,st0:[a.xi.slice(),b.xi.slice()],tr:[{},{}],wx:opt&&opt.wx?opt.wx:live?['day','dusk','night','rain','snow'][wi([38,18,28,11,5])]:'day',/* in a career the calendar decides: the time of the year, how much snow lies there and if it falls */szn:opt&&opt.szn||null,sn:opt&&opt.sn||null,fall:opt&&opt.szn?opt.fall?1:0:1};
  /* wx is the weather, and 'night' a clear night; tod the time of day: day, dusk or night *//* 'dusk' is drawn, or sent by a friend's phone, as one word: a dry match at sunset */const dk=M.wx==='dusk';if(dk)M.wx='day';M.tod=opt&&opt.tod||(M.wx==='night'?'night':dk?'dusk':'day');
  const mo=localDev&&live&&!(opt&&opt.wx)&&S.mod;if(mo){if(mo.tod)M.tod=mo.tod;if(mo.wx)M.wx=mo.wx==='clear'?'day':mo.wx;if(M.wx==='day'||M.wx==='night')M.wx=M.tod==='night'?'night':'day'}
  recalc(M);return M}
@@ -4988,6 +4988,11 @@ function refKit(){if(!M.refK){const T=(M.kits||[]).flatMap(k=>[k.body,(KIT_MIX[k
 const g3Walk=()=>{M.introE=5000;M.pl.forEach(p=>{p.x=(-.6-(10-p.slot)*1.4)/68;p.y=.5+(p.side?-.0115:.0115);p.force=[p.x,p.y]});M.ref.x=1.5/68;M.ref.force=[M.ref.x,.5]};
 /* @file src/graphics/grounds.js */
 // Visual presets, independent of ARV geometry. No gameplay or save state.
+/* the time of the year (M.szn, only in a career): the leaves on the trees, the land around, how tired the grass is and how hard the pitch has been used by then */
+const SZN={summer:{leaf:['#3f6a2f','#4c7a36','#5a7f38','#38602d'],birch:[85,113,59],land:'#466133',grass:['#6f8a3a',0],load:0},
+ autumn:{leaf:['#b0752a','#c08a2e','#9a4f24','#7f7a30'],birch:[176,132,46],land:'#5f6336',grass:['#8a8b3c',.16],load:.10},
+ winter:{leaf:['#6b6252','#5d564a','#776c5a','#544f45'],birch:[112,102,88],land:'#5c6142',grass:['#7f8048',.34],load:.26},
+ spring:{leaf:['#6f9a3c','#7fa746','#5d8a35','#8aa84e'],birch:[118,150,66],land:'#54713a',grass:['#7d9a40',.06],load:.20}},szn=()=>SZN[M&&M.szn]||SZN.summer;
 const GROUND_PROFILES={
  grassroots:{quality:.52,maintenance:.46,density:.66,variation:.94,wear:.78,soil:.75,mud:.75,moisture:.22,drainage:.38,lineWear:.6,irregularity:.85,pattern:'wide',surface:'natural'},
  regional:{quality:.69,maintenance:.68,density:.8,variation:.55,wear:.48,soil:.44,mud:.46,moisture:.19,drainage:.61,lineWear:.34,irregularity:.5,pattern:'stripes',surface:'natural'},
@@ -5600,14 +5605,20 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
  float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);
  spec*=mix(1.,mix(1.9,.25,rough),grass);gl=mix(gl,mix(20.,5.,rough),grass);
- /* a pitch that has been cleared and snowed on again: a thin, even layer with the grass and the mowing stripes coming through it, broken up blade by blade
-    and not in big clouds. What was cleared lies deep outside the lines, and it is trodden away where they play the most */
- if(uSnow>0.){float f=vn(mat2(.8,-.6,.6,.8)*wp*.21)*.30+vn(mat2(.6,-.8,.8,.6)*wp*.83+3.7)*.30+vn(mat2(.96,-.28,.28,.96)*wp*2.9+8.)*.25+mix(vn(wp*8.3+2.),.5,smoothstep(.35,1.,8.3*footprint))*.15;
-  vec2 od=max(-wp,wp-vec2(68.,105.));float outer=smoothstep(.5,2.1,max(od.x,od.y)+(f-.5)*1.4);
-  float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.055,.035)),2.))*.16+exp(-pow(length((wp-vec2(34.,4.))*.13),2.))*.30+exp(-pow(length((wp-vec2(34.,101.))*.13),2.))*.30;
-  float cov=.50+(f-.5)*.95-wear-smoothstep(.88,1.35,tuft)*.42+(1.-smoothstep(.7,1.,tuft))*.14;cov=clamp(mix(cov,.97,outer),.10,.97);
-  base=mix(base*1.05,vec3(.58,.635,.72)*(.88+.12*tuft)*(1.+.10*(f-.5)),uSnow*grass*cov);
-  base=mix(base,vec3(.012,.085,.55),uSnow*clamp(ln*1.5,0.,1.));}
+ /* snow on a pitch in use: a thin dusting that the grass comes through, drawn out a little the way the plough has gone, and small crisp scraps where it has been left alone.
+    uSnow: how much of it there is, from a few patches to half the pitch. The lines are swept and stay white */
+ if(uSnow>0.){vec2 q=mat2(.985,-.174,.174,.985)*wp,q2=mat2(.97,.24,-.24,.97)*wp;float far=smoothstep(.045,.16,footprint),
+   big=vn(q*vec2(.050,.075)+9.)*.45+vn(q2*vec2(.16,.23)+3.)*.55,mid=vn(q*vec2(.62,1.25)+21.)*.5+vn(q2*vec2(1.35,2.9)+6.)*.5,
+   near=1.-smoothstep(.008,.035,footprint),fine=mix(vn(q*vec2(3.3,5.9)+13.)*.5+vn(q2*vec2(7.1,12.)+2.)*.5,.5,far)+near*((vn(q*vec2(21.,29.))-.5)*.30+(vn(q2*vec2(52.,61.)+7.)-.5)*.22);
+  vec2 od=max(-wp,wp-vec2(68.,105.));float outer=smoothstep(.3,2.4,max(od.x,od.y)+(mid-.5)*1.6);
+  /* trodden away where they play the most */float wear=exp(-pow(length((wp-vec2(34.,52.5))*vec2(.055,.035)),2.))*.05+(exp(-pow(length((wp-vec2(34.,6.))*vec2(.11,.16)),2.))+exp(-pow(length((wp-vec2(34.,99.))*vec2(.11,.16)),2.)))*.11;
+  float blade=clamp((tuft-1.)*closeDetail,-.5,.5),h=big*.26+mid*.34+fine*.40+outer*.10*uSnow-wear-ln*.12-blade*.22,t=mix(.76,.49,uSnow);
+  float dust=smoothstep(t-.20,t+.10,h),e=mix(.018,.045,far),scrap=smoothstep(t+.095-e,t+.095+e,h);
+  /* the grass underneath sleeps: dull, greyish, more olive than green */float l=dot(base,vec3(.3,.59,.11));base=mix(base,vec3(l)*vec3(.98,.90,.50),.66)*mix(.80,.62,uSnow)*(1.+.5*blade);
+  base=mix(base,vec3(.205,.215,.190)*(.72+.34*tuft),grass*(.06+.14*uSnow));
+  base=mix(base,vec3(.33,.35,.35)*(.72+.34*tuft),grass*dust*(.50+.26*uSnow));
+  base=mix(base,vec3(.63,.665,.71)*(.90+.10*tuft),grass*scrap*(.70+.16*uSnow));
+  base=mix(base,vec3(.70,.73,.75),clamp(ln*1.2,0.,1.)*.72);}
  /* wet grass is darker and deeper green; only the tips of the tufts catch the light, never a white sheet */
  base*=mix(vec3(1),vec3(.54,.65,.64),uWet*grass);spec+=uWet*grass*.10*smoothstep(1.05,1.5,tuft);gl=mix(gl,18.,uWet*grass);
  float ao=1.;{vec2 e=min(wp-vec2(-4.4,-4.5),vec2(72.4,109.5)-wp);float m=min(e.x,e.y);ao*=1.-.42*exp(-max(m,0.)*max(m,0.)*.55);ao*=1.-.1*exp(-max(m,0.)*.28);}`;
@@ -5847,6 +5858,7 @@ function nordGround(g,O,box,house,r,snow){
   for(const d of [-1.52,1.52])box(O,.09,.83,.09,bx+d,.42,-10.68,0,steel);
  }
  // A single, seeded cutout atlas. No billboard updates during the match.
+ /* in the winter the birches are only twigs */const bare=snow||M.szn==='winter';
  const G=g3G(),c=g3Cv(1024,512),ctx=c.getContext('2d');
  for(let i=0;i<4;i++){
   const cx=i*256+128;
@@ -5857,11 +5869,11 @@ function nordGround(g,O,box,house,r,snow){
    for(let j=0;j<85;j++){
     const a=6.28*r(),rho=Math.sqrt(r()),bx=cx+Math.cos(a)*rho*87,by=219+Math.sin(a)*rho*165;
     const sun=.7+.3*r()-.25*(by/400);
-    for(let k=0;k<70;k++){
+    for(let k=0;k<(bare?60:70);k++){
      const v=r()*.38+sun;
-     ctx.fillStyle=snow?'#b8c5c6':'rgb('+Math.floor(85*v)+','+Math.floor(113*v)+','+Math.floor(59*v)+')';
+     const B=szn().birch;ctx.fillStyle=snow&&r()<.5?'#b8c5c6':'rgb('+Math.floor(B[0]*v)+','+Math.floor(B[1]*v)+','+Math.floor(B[2]*v)+')';
      const t=r()*6.28,d=Math.sqrt(r());
-     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),2+r()*6,0,6.29);ctx.fill();
+     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),bare?.6+r()*1.5:2+r()*6,0,6.29);ctx.fill();
     }
    }
    continue;
@@ -5871,7 +5883,7 @@ function nordGround(g,O,box,house,r,snow){
    const shade=Math.round(42+36*(1-h)+r()*23);
    for(const s of [-1,1]){
     const len=(3+100*h**.76)*(.45+.44*r()+.11*Math.sin(j*.68)),dip=len*(.14+.43*r());
-    ctx.fillStyle=snow?'#bdc9c6':'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
+    /* snow on the upper side of some of the branches, dark needles between them */ctx.fillStyle=snow&&r()<.40?['#c3ced2','#aebcc0','#d3dbde'][Math.floor(r()*3)]:'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
     ctx.beginPath();ctx.moveTo(axis,y-13);
     for(let k=1;k<=25;k++){
      const v=k/25;
@@ -5890,7 +5902,7 @@ function nordGround(g,O,box,house,r,snow){
    const t=(i+r())/count,h=7+10*r()+2.1*Math.sin(t*23),w=h*(.152+r()*.148);
    const X=x+dx*t+r()*9,Z=z+dz*t+r()*9;
    const a=Math.atan2(34-X,52-Z)+.42*(r()-.5),u=Math.floor(4*r())*.25;
-   const b=G.p.length/3,lit=.66+.54*r();
+   const b=G.p.length/3,lit=(snow?.58:.66)+(snow?.34:.54)*r();
    for(const [side,v] of [[-1,0],[1,0],[1,1],[-1,1]]){
     G.p.push(X+side*w*Math.cos(a),v*h-.08,Z-side*w*Math.sin(a));
     G.n.push(0,.84,.54);G.u.push(u+(side<0?.003:.247),1-v);G.c.push(lit,lit,lit);
@@ -5905,7 +5917,7 @@ function nordGround(g,O,box,house,r,snow){
 }
 
 function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),T=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
- const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?'#dfe5ea':'#466133');
+ const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?mixHex(szn().land,'#dfe5ea',.35+.6*clamp(M.sn||.62,0,1)):szn().land);
  /* the ground goes on. It leaves out the painted part, and gets paler with the distance */
  {const q=(x0,z0,x1,z1)=>{const nx=Math.ceil((x1-x0)/24),nz=Math.ceil((z1-z0)/24);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const o=O.p.length/3,X=[x0+(x1-x0)*i/nx,x0+(x1-x0)*(i+1)/nx],Z=[z0+(z1-z0)*j/nz,z0+(z1-z0)*(j+1)/nz];for(const[x,z]of[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]]){O.p.push(x,-.02,z);O.n.push(0,1,0);O.u.push(0,0);const v=.86+.28*((Math.sin(x*.11+z*.07)+Math.sin(z*.13-x*.05))*.25+.5);O.c.push(gc[0]*v,gc[1]*v,gc[2]*v)}O.i.push(o,o+2,o+1,o,o+3,o+2)}};q(-170,-190,238,-10);q(-170,-10,-10,115);q(78,-10,238,115);q(-170,115,238,230)}
  /* a road along the left with parked cars */
@@ -5921,7 +5933,7 @@ function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='s
  /* a church among the houses: every village knows its own */
  if(!g.pitch?.local&&(A.lv===2||sd%2)){const x=8+(sd%5)*13,z=back-26;house(x,z,Math.PI/2,8,17,6.5,'#eee9dd','#4a4d55');box(O,4.4,14,4.4,x+10.5,7,z,0,H('#eee9dd'));const m=g3M();g3T(m,x+10.5,14,z);const o=O.p.length/3,c=H('#3e5a4c');for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4,b=a+Math.PI/2,n=(a+b)/2;for(const p of[[Math.cos(a)*3.3,0,Math.sin(a)*3.3],[Math.cos(b)*3.3,0,Math.sin(b)*3.3],[0,11,0]]){const q=g3Pt(m,...p);O.p.push(q[0],q[1],q[2]);O.n.push(Math.cos(n)*.95,.3,Math.sin(n)*.95);O.u.push(0,0);O.c.push(...c)}O.i.push(o+k*3,o+k*3+2,o+k*3+1)}}
  /* trees: leafy ones as a few soft lumps on a trunk, firs as three skirts */
- const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':['#3f6a2f','#4c7a36','#5a7f38','#38602d'][Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
+ const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':szn().leaf[Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
   if(fir)for(let i=0;i<3;i++){const m=g3M(),w=h*(.30-.075*i);g3T(m,x,h*(.16+.24*i),z);g3S(m,w*2,h*.40,w*2);g3Add(T,cone,m,c.map(v=>v*(.85+.13*i)))}else for(let i=0;i<4;i++){const m=g3M(),w=h*(.24+r()*.10);g3T(m,x+(r()-.5)*h*.26,h*(.52+.11*i+r()*.05),z+(r()-.5)*h*.26);g3S(m,w,w*.9,w);g3Add(T,lump,m,c.map(v=>v*(.82+.1*i)))}};
  const nT=g.pitch?.local?0:A.lv===2?46:34;for(let i=0;i<nT;i++)tr(-40+148*(i+r()*.8)/nT,N-(A.lv===2?7:12)-r()*r()*26,.85+r()*.5);if(!g.pitch?.local)for(let i=0;i<22;i++){tr(R+7+r()*r()*40,-14+124*(i+r()*.8)/22,.85+r()*.5);tr(-L-16-r()*30,-14+124*(i+r()*.8)/22,.85+r()*.5)}
  /* hills behind everything, in the colour of the haze */
@@ -8803,12 +8815,12 @@ function g3New(cv,safe){
   dusksnow:{sun:[-.62,.62,-.40],sc:[1.95,1.62,1.45],sky:[.55,.55,.72],gnd:[.40,.38,.42],fog:'#b9a3a4',fd:.006,ex:.95,em:1.0,snow:1,clr:[.70,.60,.62]},
   nightrain:{sun:[.25,.9,.36],sc:[2.15,2.28,2.55],sky:[.11,.15,.28],gnd:[.04,.05,.06],fog:'#121a2c',fd:.0045,ex:1.02,lamps:1,em:2.1,wet:1,clr:[.04,.05,.09]},
   nightsnow:{sun:[.25,.9,.36],sc:[1.75,1.84,2.05],sky:[.15,.19,.32],gnd:[.12,.13,.17],fog:'#2a3348',fd:.0042,ex:.98,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
- const nt=(!M.hq||M.sce)&&wxNt(),bad=M.wx==='rain'||M.wx==='snow',key=nt?bad?'night'+M.wx:'night':M.tod==='dusk'&&(!M.hq||M.sce)?bad?'dusk'+M.wx:'dusk':M.wx,W=WS[key]||WS.day;W.key=key;
+ const nt=(!M.hq||M.sce)&&wxNt(),bad=M.wx==='rain'||M.wx==='snow',key=nt?bad?'night'+M.wx:'night':M.tod==='dusk'&&(!M.hq||M.sce)?bad?'dusk'+M.wx:'dusk':M.wx,W=WS[key]||WS.day;W.key=key;/* how much of the pitch is white */if(W.snow)W.snow=clamp(M.sn||.62,.2,.95);
  if(M.solo||M.wall)Object.assign(W,M.solo||M.wall.lt,{key:'solo'});const l=Math.hypot(...W.sun);W.sun=W.sun.map(v=>v/l);g.W=W;g.LVP=g3ArenaLight(W.sun);
  g3At('stadium');M.g3=g;
  // Preserve the kit designer and legacy matches without a stadium assignment.
  if(!M.hq&&!M.solo&&!M.wall&&M.st?.environment){
-  g.pitch=groundProfile(M.st,M.wx,M.groundConditions);
+  g.pitch=groundProfile(M.st,M.wx,M.groundConditions||{load:szn().load});
  }
  if(!M.solo&&!M.wall){drawStatic();g3Scene(g)}g3Parts(g);skInit(g);g3At('players');g.bR=g3M();g.lb=null;return g}
 /* The sun is fixed for the match. Fit the full stadium once so pans and
@@ -11245,7 +11257,7 @@ function radDraw(c,W,H){if(!RAD.v||!M.e2||!M.ctl||M.shot||M.intro||M.preIntro||M
  if(me&&!me.gone){const[x,y]=P(me.x,me.y);c.fillStyle='#ffd24a';c.strokeStyle='#0a1124';c.lineWidth=1.2;c.beginPath();c.arc(x,y,R*1.35,0,7);c.fill();c.stroke()}
  {const[x,y]=P(M.ball.x,M.ball.y);c.fillStyle='#fff';c.strokeStyle='#0a1124';c.lineWidth=1;c.beginPath();c.arc(x,y,R*.75,0,7);c.fill();c.stroke()}
  c.restore()}
-function wxDraw(c,W,H){if(M.wx!=='rain'&&M.wx!=='snow')return;const t=performance.now();c.save();
+function wxDraw(c,W,H){if(M.wx!=='rain'&&(M.wx!=='snow'||M.fall===0))return;const t=performance.now();c.save();
  /* three depths, one path each: far drops are short, faint and slow, near ones long and fast. A bigger window gets more of them */
  const k=clamp(W*H/3.3e5,.8,2.4),near=M.shot?1.5:1;
  if(M.wx==='rain')for(const[n,v,l,w,a]of[[90,.62,8,.8,.20],[60,1.0,16,1,.30],[16,1.7,34,1.5,.20]]){c.strokeStyle=`rgba(210,224,242,${a})`;c.lineWidth=w;c.beginPath();for(let i=0;i<n*k;i++){const q=H+l*2,y=(i*71.317+(i%7)*133.1+t*v)%q-l,x=(i*137.508+(i%5)*61.7-y*.2+t*.02)%W;c.moveTo(x<0?x+W:x,y);c.lineTo((x<0?x+W:x)-l*.2*near,y+l*near)}c.stroke()}
@@ -11375,6 +11387,7 @@ function softCut(x,X0,Y0,W,H,pattern){
  // to the fixed match light into the existing map, including the club's cut.
  const pitch=M.g3.pitch,light=M.g3.W,[sx,,sz]=light.sun,contrast=light.lamps?.32:light.wet?.44:1;
  const diagonal=pattern==='diagonal',round=pattern==='circles',check=pattern==='checks';
+ /* what the stripes fade into where nobody tends them, in the colour of the season */const dull=[55,150,78].map((v,i)=>{const q=szn().grass;return v+(Math.round(g3Hex(q[0])[i]*255)-v)*(M.szn?q[1]:0)});
  const along=diagonal?(sx+sz)*Math.SQRT1_2:check?(sx-sz)*.7:sx;
  const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
  let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41+(pitch?.seed||0)),L=new Float32Array(4096).map(()=>r()-.5);
@@ -11393,7 +11406,7 @@ function softCut(x,X0,Y0,W,H,pattern){
    const v=pitch.variation,level=1+(broad*.24+patch*.19+chop*.1)*v;
    const band=(.16+.84*pitch.maintenance),lightness=1+cut*band+.035*patch;
    for(let channel=0;channel<3;channel++){
-    const flat=(channel===0?55:channel===1?150:78);
+    const flat=dull[channel];
     const value=S.data[j+channel],base=value+(flat-value)*(1-band);
     D.data[i+channel]=base*level*lightness;
    }
@@ -11407,7 +11420,7 @@ function drawStatic(){/* big windows get a sharper painted pitch, so the lines s
  /* concrete apron and the grass around the pitch */
  x.fillStyle=ST.ar&&ST.ar.lv===2?'#56683f':'#565b63';x.fillRect(0,0,c.width,c.height);if(!(ST.ar&&ST.ar.lv===2)){x.fillStyle='#454d5b';x.fillRect(X(-9),Y(-9),86*KB,.6*KB)}
  x.fillStyle='#2e8a45';x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);
- let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=M.g3?.pitch?.pattern||ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
+ let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;if(M.szn){const q=szn().grass;ga=mixHex(ga,q[0],q[1]);gb=mixHex(gb,q[0],q[1])}const gr=M.g3?.pitch?.pattern||ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
  if(gr==='stripes'||gr==='wide'){const h=gr==='wide'?10.5:5.25;for(let i=-4;i<24;i++)if(i%2===0)x.fillRect(X(-6.5),Y(i*h),81*KB,h*KB+1)}
  else if(gr==='checks'){for(let i=-2;i<23;i++)for(let j=-1;j<9;j++)if((i+j)%2===0)x.fillRect(X(j*8.5),Y(i*5.25),8.5*KB+1,5.25*KB+1)}
  else if(gr==='diagonal'){x.translate(X(34),Y(52.5));x.rotate(Math.PI/4);for(let i=-16;i<16;i+=2)x.fillRect(-90*KB,i*5*KB,180*KB,5*KB)}
@@ -12692,6 +12705,22 @@ function fresh(){/* the other countries come into an older world */if(C.na.lengt
  if(!C.log){C.log=[];C.led=[];C.ms=[];C.int={};C.ijh=[];C.off=[];C.fit=100;C.lg0=C.hist.reduce((a,x)=>a+x.m,0)+(C.st?C.st.m:0);const t=TYP[m.p].find(t=>t[1]===m.ty)||TYP[m.p][0];C.plan={k:t[0]};C.sv=cl((C.trust-20)/75,.25,.85);C.ct={w:wage(),y:C.season+1,role:C.rl>1?3:C.trust>=50?2:1,sg:0,gb:'FWA'.includes(RG[m.p])?Math.round(wage()*.35/10)*10:0,cb:0};C.stt=statusOf();
   /* points that were never spent are not lost */if(m.sp>0)growBy(m.sp*.24);delete m.sp;delete m.xp;C.ag=null;if(C.deb)C.fs=1}
  if(!C.plan||!FOC[C.plan.f])C.plan=newFoc(FOT[C.plan&&C.plan.k]||FOT[TYP[m.p][0][0]]);C.wk=undefined;if(C.end&&!C.end.off2)C.end.off=[];if(C.riv==null&&!C.end)newSeason()}
+/* @file src/career/seasons.js */
+/* ---------- the seasons: what the weather and the light are on the day of a match ----------
+   It follows from the date in the calendar and from where the ground lies, and it is the same every time the match is opened. For every month from January:
+   how likely snow on the pitch, rain, and a match under the lights are. North: Sweden and its like. Middle: England, Germany. South: Spain, Italy */
+const CLIM={north:{s:[.96,.94,.55,.10,0,0,0,0,0,.05,.45,.90],r:[.02,.03,.15,.25,.18,.14,.16,.20,.26,.34,.28,.06]},
+ middle:{s:[.78,.70,.18,.02,0,0,0,0,0,0,.10,.66],r:[.14,.16,.30,.28,.20,.16,.14,.18,.24,.32,.38,.22]},
+ south:{s:[.34,.26,.03,0,0,0,0,0,0,0,.02,.26],r:[.24,.24,.24,.20,.10,.05,.03,.05,.12,.24,.30,.28]}},
+ CLNAT={Sweden:'north',Norway:'north',Finland:'north',Denmark:'north',Iceland:'north',Russia:'north',Estonia:'north',Latvia:'north',Lithuania:'north',Canada:'north',Spain:'south',Italy:'south',Portugal:'south',Greece:'south',Turkey:'south',Croatia:'south',Morocco:'south',Algeria:'south',Egypt:'south',Brazil:'south',Argentina:'south',Mexico:'south',Australia:'south'},
+ YEAR=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'];
+/* d: the date. nat: the country of the ground. k: a number of its own for this match */
+function seasonDay(d,nat,k){const m=d.getUTCMonth(),q=CLIM[CLNAT[nat]||'middle'],r=rnd(C.seed*7+k*131+d.getTime()/864e5),u=r(),v=r(),l=r(),a=r(),dark=[.52,.42,.30,.24,.20,.16,.16,.22,.28,.36,.46,.54][m],low=dark+[.20,.20,.18,.18,.18,.18,.18,.18,.20,.22,.22,.20][m];
+ const tod=l<dark?'night':l<low?'dusk':'day',w=q.s[m],snow=u<w,rain=!snow&&v<q.r[m]/(1-Math.min(.9,w)*.5);
+ /* deep in the winter it lies thick, at both ends of it there are only patches left */return{szn:YEAR[m],wx:snow?'snow':rain?'rain':tod==='night'?'night':'day',tod,...(snow?{sn:+(.34+.34*w+.28*(a-.5)).toFixed(2),fall:r()<.34?1:0}:{})}}
+/* the next match of the club, and one for the country. Big finals in the summer are played in the heat */
+const clubDay=(n,home)=>seasonDay(dOf(C.season,n.t),cntIn(cnOf(home)).nat,n.t),
+ landDay=(N,home)=>{const c=N.where!=='q',d=c?new Date(Date.UTC(2026+C.season,5,12+(N.i||0)*4)):dOf(C.season,C.t);return seasonDay(d,c?'Spain':NATIONS[home]&&NATIONS[home].n,900+(N.i||0))};
 /* @file src/career/match.js */
 /* ---------- into the match engine and out again ---------- */
 const clubObj=k=>{const c=ob(k);return{n:c.n,name:c.n,ab:c.ab,c1:c.c1,c2:c.c2,sh:c.sh,sym:c.sym,pat:c.pat,em:k>=NT0?'':c.em||emKey(c.n),bd:dxLogo(c.id)||c.bd,...(k>=NT0?null:dxKit(c.id))}};
@@ -12715,7 +12744,7 @@ const ntKeep=N=>`crn${C.seed}.${C.season}.${N.where==='q'?'q':'c'}${N.i}`;
 function ntKick(){const N=ntNext();if(busy2||M||!N)return;const m=meP(),ro=ntRole(),n=m.n,home=N.where==='q'?!!N.home:true,T0=ro.min;stOff();C.gl=goalsFor(60+N.i,ro.start);C.up=0;const A={...ntSide(n,ro),cr:1},B=ntSide(N.op);unload();plen=P.length;for(const[X,k]of[[A,n],[B,N.op]])for(const id of[...X.xi,...X.bench,...(X.out?[X.out]:[])]){P[id]=toP(id-PB,NT0+k);loaded.push(id)}
  let resume=null;if(!ro.start){const g0=ntG(n,N.op),g=g0.map(v=>Math.random()<T0/94?v:Math.floor(v/2));resume=late(T0,g,[ro.x,ntXI(N.op)],['433','433'],A,B,ro.j)}
  document.body.classList.remove('cron');if(root)root.hidden=true;
- startMatch(A,B,{cr:{id:PB+C.me,I:{nt:1,N,n:{h:NT0+(home?n:N.op),a:NT0+(home?N.op:n)},ro,home,big:ntWeight(N),mo:C.cap[0]?null:{h:'First cap',t:`${m.f} ${m.l} for ${NATIONS[n].n}`,m:1,sub:!ro.start,e:home?0:1},fg:C.cap[1]?'':`First goal for ${NATIONS[n].n}`}},away:!home,title:N.t,hard:hardC(N.ko?.9:.75),ko:N.ko,keep:ntKeep(N),resume,back:'home'},r=>ntEnd(N,r));
+ startMatch(A,B,{cr:{id:PB+C.me,I:{nt:1,N,n:{h:NT0+(home?n:N.op),a:NT0+(home?N.op:n)},ro,home,big:ntWeight(N),mo:C.cap[0]?null:{h:'First cap',t:`${m.f} ${m.l} for ${NATIONS[n].n}`,m:1,sub:!ro.start,e:home?0:1},fg:C.cap[1]?'':`First goal for ${NATIONS[n].n}`}},away:!home,...landDay(N,home?n:N.op),title:N.t,hard:hardC(N.ko?.9:.75),ko:N.ko,keep:ntKeep(N),resume,back:'home'},r=>ntEnd(N,r));
  const c=M.cr;c.p=m.p;if(c.on==null){c.on=T0;c.gb0=M.g[1]}if((!M.kept||!M.kept.id)&&M.sta&&M.sta[0])M.sta[0][ro.j]=cl(58+C.fit*.42,55,100)}
 function ntEnd(N,r){const id=PB+C.me,x=live(),D='BSD'.includes(RG[meP().p]);x.over=1;x.w=r.w===0?1:r.w===1?-1:0;x.rat=+rateOf(M.cr.p||meP().p,x).toFixed(2);M.rat['0-'+id]=x.rat;const mine=r.all.find(q=>q.s===0&&q.id===id);if(mine)mine.r=x.rat;const n0=(C.mo||[]).length;ntLog(N,{x:r.ga,y:r.gb,w:N.ko&&r.ga===r.gb?r.w===0:null,min:x.min,g:x.g,a:x.a,rat:x.rat});if(x.rat>=7.8)cheer(2);keep();const T=C.nt,c=T.c,G=N.where==='q'?qMine():N.i<3?ntW().f[c.k].g.find(q=>q.g.includes(meP().n)):null;
  const cells=D?[[x.int+x.tk,'Ball recoveries'],[x.key,'Key passes'],[`${x.ok}/${x.ps}`,'Passes'],[x.ga,'Conceded']]:[[x.g,'Goals'],[x.a,'Assists'],[`${x.ok}/${x.ps}`,'Passes'],[x.won,'Ball recoveries']];
@@ -12726,7 +12755,7 @@ function ntEnd(N,r){const id=PB+C.me,x=live(),D='BSD'.includes(RG[meP().p]);x.ov
 function kick(){if(busy2||M)return;if(ntNext()){render();return}const n=next();if(!n||n.wait)return;const ro=role();if(ro.susp||ro.ij)return;stOff();C.gl=goalsFor(n.t,ro.start);C.up=0;const home=n.h===C.my,op=home?n.a:n.h,T0=ro.min;load([C.my,op]);const A={...side(C.my,ro),cr:1},B=side(op);let resume=null;
  if(!ro.start){const g0=simGoals(n.h,n.a,Math.random,T0/94);resume=late(T0,home?g0:[g0[1],g0[0]],[ro.x,pickXI(op)],[myC().f,C.cl[op].f],A,B,ro.j)}
  const d=myDiv(),hard=hardC(hardD(d));document.body.classList.remove('cron');if(root)root.hidden=true;
- startMatch(A,B,{cr:{id:PB+C.me,I:{n,ro,home,big:{...weight(n),tf:home&&n.k==='L'&&n.r<2?1:0},mo:momOf(n,ro,home,op),fg:firstG(),hate:!home&&old(op)&&supV(op)<25?1:0,mute:old(op)&&supV(op)>=46?1:0}},away:!home,title:n.k==='L'?`${lgName(d)}, matchday ${n.r+1}`:`${cupNm()}, ${crn(n.r).toLowerCase()}`,hard,ko:n.k==='C'?1:0,keep:`cr${C.seed}.${C.season}.${n.t}`,resume,back:'home'},r=>done(n,ro,r,home));
+ startMatch(A,B,{cr:{id:PB+C.me,I:{n,ro,home,big:{...weight(n),tf:home&&n.k==='L'&&n.r<2?1:0},mo:momOf(n,ro,home,op),fg:firstG(),hate:!home&&old(op)&&supV(op)<25?1:0,mute:old(op)&&supV(op)>=46?1:0}},away:!home,...clubDay(n,home?C.my:op),title:n.k==='L'?`${lgName(d)}, matchday ${n.r+1}`:`${cupNm()}, ${crn(n.r).toLowerCase()}`,hard,ko:n.k==='C'?1:0,keep:`cr${C.seed}.${C.season}.${n.t}`,resume,back:'home'},r=>done(n,ro,r,home));
  const c=M.cr;c.p=meP().p;if(c.on==null){c.on=T0;c.gb0=M.g[1]}if(!M.kept||!M.kept.id){if(M.sta&&M.sta[0])M.sta[0][ro.j]=cl(58+C.fit*.42,55,100)}M.rat['0-'+c.id]=rateOf(c.p,live());}
 /* how hard they make it, counted from the top. Where there are fewer divisions the lowest is still the easiest */const hardD=d=>[.95,.8][tierN(d)+Math.max(0,2-tierN(lastD()))]||.65;
 const tone=v=>v>=8?'a':v>=7?'b':v>=6?'c':'d',sg=v=>v>0?'+'+v:v<0?'−'+-v:'0';
@@ -14125,4 +14154,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 0794465d589d43a2 -->
+<!-- built from src: ccfb011db79d9251 -->

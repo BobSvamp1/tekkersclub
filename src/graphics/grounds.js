@@ -1,4 +1,9 @@
 // Visual presets, independent of ARV geometry. No gameplay or save state.
+/* the time of the year (M.szn, only in a career): the leaves on the trees, the land around, how tired the grass is and how hard the pitch has been used by then */
+const SZN={summer:{leaf:['#3f6a2f','#4c7a36','#5a7f38','#38602d'],birch:[85,113,59],land:'#466133',grass:['#6f8a3a',0],load:0},
+ autumn:{leaf:['#b0752a','#c08a2e','#9a4f24','#7f7a30'],birch:[176,132,46],land:'#5f6336',grass:['#8a8b3c',.16],load:.10},
+ winter:{leaf:['#6b6252','#5d564a','#776c5a','#544f45'],birch:[112,102,88],land:'#5c6142',grass:['#7f8048',.34],load:.26},
+ spring:{leaf:['#6f9a3c','#7fa746','#5d8a35','#8aa84e'],birch:[118,150,66],land:'#54713a',grass:['#7d9a40',.06],load:.20}},szn=()=>SZN[M&&M.szn]||SZN.summer;
 const GROUND_PROFILES={
  grassroots:{quality:.52,maintenance:.46,density:.66,variation:.94,wear:.78,soil:.75,mud:.75,moisture:.22,drainage:.38,lineWear:.6,irregularity:.85,pattern:'wide',surface:'natural'},
  regional:{quality:.69,maintenance:.68,density:.8,variation:.55,wear:.48,soil:.44,mud:.46,moisture:.19,drainage:.61,lineWear:.34,irregularity:.5,pattern:'stripes',surface:'natural'},
