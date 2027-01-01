@@ -43,6 +43,14 @@ move.ballTopDri|Fart med boll, dribbling|×|0|0.6|0.01|Tillägg vid 100 i dribbl
 move.ballTopAI|Datorns fart med boll|×|0.5|1.2|0.01|Gäller bara när datorn för bollen.
 move.tire|Tunga ben med bollen|×|0|0.4|0.01|Så mycket fart du tappar när du har sprungit med bollen i fem sekunder.
 
+= anim Animation
+# Kroppen i start och broms
+anim.lean|Lutning i starten|×|0|0.8|0.02|Hur mycket han lutar sig in i de första stegen. 0 = så upprätt som förut.
+anim.brake|Lutning bakåt vid broms|×|0|0.6|0.02|Hur mycket han sätter sig bakåt när han bromsar.
+anim.sink|Tyngdpunkten sjunker|m|0|0.12|0.005|Hur mycket höften sjunker och flyttas när han startar eller bromsar. För mycket ger sittande löpning.
+# Vändningar
+anim.half|Helomvändning med hela kroppen|av/på|0|1|1|1 = han bromsar på ett utfall, roterar över foten och trycker ifrån när han vänder om i fart utan boll. 0 = som förut.
+
 = dribble Dribbling & Ball Control
 # Avstånd och touch
 dribble.front|Bollen framför foten|m|0.2|1|0.01|Hur långt framför kroppen bollen ligger i låg fart.

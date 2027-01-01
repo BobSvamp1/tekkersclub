@@ -18,7 +18,7 @@ function play(S,secs=6,seed=3,keys='a,b,c,c2,c3,l,t,s',every=40){duels='';B.load
 const named=n=>READY.find(s=>s.name===n),full=o=>({...READY.at(-1),...o});
 
 test('every number of the engine is in the studio with a name, a text and limits that hold what the game has, and nothing else is there',()=>{
- assert.deepEqual(PARAMS.map(p=>p.id).sort(),Object.keys(BASE).sort());assert.equal(CATS.length,9);
+ assert.deepEqual(PARAMS.map(p=>p.id).sort(),Object.keys(BASE).sort());assert.equal(CATS.length,10);
  for(const p of PARAMS){assert.ok(p.n&&p.t&&p.u&&p.g,p.id);assert.ok(p.min<p.max&&p.step>0&&BASE[p.id]>=p.min&&BASE[p.id]<=p.max,p.id);assert.equal(put({},BASE,p.id,BASE[p.id])[p.id],undefined)}
  for(const k in NOT)assert.ok(CATS.some(c=>c.id===k)&&NOT[k].length);
 });
@@ -121,7 +121,7 @@ const pick=id=>{const[g,k]=id.split('.'),S=SET;
 const WHOLE={'flow.half':'E2C.PLAY','flow.tire':'GP.flow.tire','flow.tireKeeper':'GP.flow.tireKeeper','shot.weak':'k.wk?Z.weak','body.impact':'B.impact',/* a foot and a leg at the same ball at the same moment: see match-engine, 'both had a foot in for the ball' */'tackle.fair':'GP.tackle.fair','tackle.contest':'GP.tackle.contest'};
 test('every control in the studio reaches the match',()=>{
  /* on the standard numbers, which the situations below were picked for */const mem=new Map(),run=x=>typeof x==='string'?special[x]():typeof x[0]==='string'?special[x[0]](x[1]):play(...x),still=[];
- for(const p of PARAMS){if(WHOLE[p.id]){assert.ok(html.includes(WHOLE[p.id]),p.id);continue}let hit=false;const b=STD[p.id];
+ for(const p of PARAMS){if(p.cat==='anim')continue;/* only how he looks: see half-turn.test.mjs */if(WHOLE[p.id]){assert.ok(html.includes(WHOLE[p.id]),p.id);continue}let hit=false;const b=STD[p.id];
   for(const x of pick(p.id)){const k=JSON.stringify(x);if(!mem.has(k)){use(STD);mem.set(k,run(x))}for(const v of[b-(b-p.min)*.6,b+(p.max-b)*.5]){if(v===b)continue;use({...STD,[p.id]:p.id==='ai.runs'?Math.round(v):v});if(run(x)!==mem.get(k)){hit=true;break}}if(hit)break}
   use(STD);if(!hit)still.push(p.id)}
  assert.deepEqual(still,[]);

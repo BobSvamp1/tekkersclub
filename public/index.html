@@ -6249,7 +6249,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle 6fa3d1612f78b3cb84d7d7ffffa1fb314e63bb6fa6f8a6b66ec3fb4f49d49593>
+// <match-bundle b6d461d6dd404482955ba4c233406fb3ba797e589cc4d3bf0e6600b03771656d>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -6265,6 +6265,7 @@ function gameplayDefaults(){return{
   brake:1.5,stop:8.4,turn:1.55,turnSpeed:.62,turnOff:.92,turnOffDri:.12,turnBall:.74,turnBallDri:.32,
   ballTop:.78,ballTopDri:.18,ballTopAI:.92,tire:.09,weight:.0015,passKeep:.57,passKeepFace:.32,space:2.2,spacePush:1.4
  },
+ anim:{lean:.34,brake:.24,sink:.05,half:1},
  body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5},
  dribble:{
   front:.46,frontRun:.15,touch:.09,touchStep:.17,touchTwo:.26,touchPoor:1.2,touchTech:.6,touchPress:.55,twoSpeed:4.6,
@@ -7163,6 +7164,32 @@ function recordGain(E,p,pv,c,me,hooks){
  if(hooks?.tell)hooks.tell();
 }
 // </match-bundle>
+/* @file src/animations/half.js */
+/* ---- the half turn at speed. One recorded movement for the whole body (rvA, rvB: he sinks, sets one boot out in front, turns over it and pushes off the other way), and it is his own speed
+   along the way he came from that says how far into it he is, not a clock: the match moves him exactly as before. Without the ball only. On the ball his boots have touches to make */
+const RVQ=new Float32Array(62),RVR=new Float32Array(62),RVL=[9,10,12,13];
+/* how unlike the legs of two pictures are */
+const rvFar=(a,b)=>{let d=0;for(const j of RVL){let x=0;for(let n=0;n<4;n++)x+=a[j*4+n]*b[j*4+n];d+=1-Math.abs(x)}return d};
+/* where he wants to go, when it is the other way: the angle of it, else null */
+function rvWish(p,ux,uz){const e=p.e;if(!e||e.tx==null||M.rep)return null;const x=e.tx-e.x,z=e.ty-e.y,d=hyp3(x,z);return d>1.6&&(x*ux+z*uz)/d<-.72?Math.atan2(x,z):null}
+function rvStep(p,st,sp,mx,mz,pose){const A=MVLIB&&MVLIB.clips,el=st.mvdt||0,on=A&&A.rvA&&GP.anim.half&&!pose&&!M.rep&&M.e2&&!M.e2.dead&&p.slot>0&&!p.ref&&p!==M.carrier&&!p.walk&&p.yw==null&&!st.fol;
+ if(!on){st.rv=null;return false}
+ const PS=G3C.PS,v=sp/PS;
+ if(!st.rv){if(v<2.2||(p.drive||0)>-.35||Math.abs(p.cut||0)>.75)return false;const ux=mx/sp,uz=mz/sp;if(Math.abs(mvWrap(Math.atan2(ux,uz)-st.yaw))>.5)return false;const w=rvWish(p,ux,uz);if(w==null)return false;
+  /* round by the shorter way. Straight back both are as long. The recording or the same in a mirror: the one where the legs are most like his own right now */
+  const y=Math.atan2(ux,uz),a=mvWrap(w-y);let best=null,d0=9;
+  /* mostly the quick one, every third time the deep one */const k=hsh(Math.round(p.k*11+(st.rvn=(st.rvn||0)+1)*7))%3?'rvA':'rvB';
+  for(const s of[-1,1]){if(Math.abs(a)<2.75&&s!==Math.sign(a))continue;mvAt(A[k],.5,RVR,A[k].dir!==s);const d=st.mq?rvFar(st.mq,RVR):1;if(d<d0){d0=d;best=s}}
+  const s=best;st.rv={k,ux,uz,y,s,m:A[k].dir!==s,v,t:0,o:0,a:a*s<0?a+s*2*Math.PI:a,y0:mvWrap(st.yaw-y)}}
+ const q=st.rv,C=A[q.k],V=(mx*q.ux+mz*q.uz)/PS;
+ /* he changed his mind, or was pushed another way */
+ if(V>0&&q.t>2&&rvWish(p,q.ux,q.uz)==null||hyp3(mx-V*PS*q.ux,mz-V*PS*q.uz)>3.6||(q.o+=el)>1.3){st.rv=null;return false}
+ if(V<-.5){const w=rvWish(p,q.ux,q.uz)??Math.atan2(mx,mz),a=mvWrap(w-q.y),b=a*q.s<0?a+q.s*2*Math.PI:a;q.a+=(b-q.a)*(1-Math.exp(-el/.08))}
+ const end=C.n-1.1,t=V>0?C.z*(1-Math.min(1,V/q.v)):C.z+(end-C.z)*Math.min(1,-V/RVOUT),f=el*C.n/C.T;q.t=Math.min(end,clamp(Math.max(q.t,t),q.t+.4*f,q.t+2.6*f));
+ if(q.t>=end-.3){/* and on into the run, on the foot he is on */mvAt(C,end,RVQ,q.m);let b=9,k=0;for(let i=0;i<32;i++){mvAt(A.run,i,RVR,false);const d=rvFar(RVQ,RVR);if(d<b){b=d;k=i}}st.ph=(k/32+.5)*2*Math.PI;st.yaw=q.y+q.a;st.yv=0;st.rv=null;return false}
+ const i=Math.floor(q.t),u=q.t-i,a=C.a[i]+(C.a[i+1]-C.a[i])*u,y=q.y+q.a*a+q.y0*(1-a);if(el>.001)st.yv=clamp(mvWrap(y-st.yaw)/el,-9,9);st.yaw=y;st.mode=0;return true}
+/* up to speed again, a second and a body */
+const RVOUT=4;
 /* @file src/animations/stride.js */
 /* Math.hypot guards against numbers no pitch has, and costs ten times as much */
 function hyp3(a,b,c){return c===undefined?Math.sqrt(a*a+b*b):Math.sqrt(a*a+b*b+c*c)}
@@ -7497,7 +7524,7 @@ function g3Vary(p,st,pose,sp){if(typeof window!=='undefined'&&window.__vr!=null)
   if(y==='shot'||y==='power'||y==='placed')return q&&d<1.9&&f>.2&&Math.abs(l)<f?'toe':q&&d<1.5?'fend':go('k',['hop',0])}
  return 0}
 /* @file src/animations/pose.js */
-function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0,/* all it will ever remember, see shapes.js */vp:undefined,vr:undefined,vpt:undefined,lk:undefined,lpt:undefined,ly:undefined,kickY:undefined,mvdt:undefined,yv:undefined,lph:undefined,rat:undefined,ph:undefined,kp:undefined,vs:undefined,ft:undefined,ikOn:undefined,fp:undefined,hy:undefined,hpp:undefined,pwl:undefined,ld:undefined,kneeLoad:undefined,supportPose:undefined,supportTime:undefined,supportSide:undefined,support:undefined,mok:undefined,rise:undefined,blendFrom:undefined,blendTime:undefined,lastPose:undefined,action:undefined,gait:undefined,replay:undefined,drawTime:undefined,drawX:undefined,drawY:undefined,kpt:undefined,mx:undefined,gpt:undefined,gs:undefined,tx:undefined,tr:undefined,fcx:undefined,ch:undefined,sk:undefined,dLayer:undefined,al:undefined,hh:undefined,ln:undefined,dr:undefined,hpT:undefined,stanceL:undefined,stanceR:undefined,fw:undefined,mq:undefined,mp:undefined,mvT:undefined,rq:undefined,rx:undefined,rz:undefined,mq0:undefined,mf:undefined,mkey:undefined,mI:undefined,mel:undefined,mraw:undefined,mhip:undefined,gw:undefined,hs:undefined,rk:undefined,mvS:undefined,twp:undefined,mvG:undefined,fo:undefined,mvL:undefined,fd:undefined,fr:undefined,fp0:undefined,ff:undefined,fot:undefined,fol:undefined,inF:undefined,inS:undefined,jk:undefined,mt:undefined,mode:undefined,sdt:undefined,sd:undefined,trn:undefined,target:undefined,kt:undefined,kd:undefined,kb:undefined,mvP:undefined,rw:undefined,tw:undefined,trpT:undefined,hr:undefined,hy0:undefined,hb0:undefined,chT:undefined,chz:undefined,dvl:undefined,fk:undefined,fpt:undefined,spn:undefined,airM:undefined,airT:undefined,airP:undefined,hpE:undefined,thT:undefined}),b=M.ball,gk=p.slot===0&&!p.ref,wob=p.pose==='wobble',pose=wob?null:p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=hyp3(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=hyp3((b.x-p.x)*68,(b.y-p.y)*105);
+function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll:0,spd:0,pyaw:null,ax:0,/* all it will ever remember, see shapes.js */vp:undefined,vr:undefined,vpt:undefined,lk:undefined,lpt:undefined,ly:undefined,kickY:undefined,mvdt:undefined,yv:undefined,lph:undefined,rat:undefined,ph:undefined,rv:undefined,rvn:undefined,rn:undefined,aD:undefined,aK:undefined,aS:undefined,kp:undefined,vs:undefined,ft:undefined,ikOn:undefined,fp:undefined,hy:undefined,hpp:undefined,pwl:undefined,ld:undefined,kneeLoad:undefined,supportPose:undefined,supportTime:undefined,supportSide:undefined,support:undefined,mok:undefined,rise:undefined,blendFrom:undefined,blendTime:undefined,lastPose:undefined,action:undefined,gait:undefined,replay:undefined,drawTime:undefined,drawX:undefined,drawY:undefined,kpt:undefined,mx:undefined,gpt:undefined,gs:undefined,tx:undefined,tr:undefined,fcx:undefined,ch:undefined,sk:undefined,dLayer:undefined,al:undefined,hh:undefined,ln:undefined,dr:undefined,hpT:undefined,stanceL:undefined,stanceR:undefined,fw:undefined,mq:undefined,mp:undefined,mvT:undefined,rq:undefined,rx:undefined,rz:undefined,mq0:undefined,mf:undefined,mkey:undefined,mI:undefined,mel:undefined,mraw:undefined,mhip:undefined,gw:undefined,hs:undefined,rk:undefined,mvS:undefined,twp:undefined,mvG:undefined,fo:undefined,mvL:undefined,fd:undefined,fr:undefined,fp0:undefined,ff:undefined,fot:undefined,fol:undefined,inF:undefined,inS:undefined,jk:undefined,mt:undefined,mode:undefined,sdt:undefined,sd:undefined,trn:undefined,target:undefined,kt:undefined,kd:undefined,kb:undefined,mvP:undefined,rw:undefined,tw:undefined,trpT:undefined,hr:undefined,hy0:undefined,hb0:undefined,chT:undefined,chz:undefined,dvl:undefined,fk:undefined,fpt:undefined,spn:undefined,airM:undefined,airT:undefined,airP:undefined,hpE:undefined,thT:undefined}),b=M.ball,gk=p.slot===0&&!p.ref,wob=p.pose==='wobble',pose=wob?null:p.pose,u=clamp((p.pt||0)/(p.pd||1),0,1),dd=p.dd||1,mx=(p.vx||0)*68000,mz=(p.vy||0)*105000;let sp=hyp3(mx,mz);const run=clamp(sp/((p.spd||.00016)*68000*.55),0,1.25),bd=hyp3((b.x-p.x)*68,(b.y-p.y)*105);
  /* heading */if(st.spn&&pose!=='spin'){/* stopped halfway round: go on from there */st.yaw+=st.spn;st.spn=0}
  if(pose&&(pose!==st.vp||(p.pt||0)<(st.vpt||0)-120)){st.vr=M.rep&&p.rvr!=null?p.rvr:g3Vary(p,st,pose,sp);if(st.vr==='heel')st.hy0=st.yaw}st.vp=pose||null;st.vpt=p.pt||0;const vr=pose?st.vr:0;
  let ty=st.yaw;const toBall=Math.atan2((b.x-p.x)*68,(b.y-p.y)*105);
@@ -7517,8 +7544,8 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  else if(gk&&sp<5.5&&!p._hb){ty=toBall;/* along his line he steps sideways, he does not cross his legs */let a=Math.atan2(mx,mz)-toBall;a=Math.atan2(Math.sin(a),Math.cos(a));const q=Math.abs(a),k=sp<.4?st.mode||0:q>2.4?2:q>.75?1:0;if(k!==(st.mode||0)&&now-(st.mt||0)>300){st.mode=k;st.mt=now}if(k===1&&(st.sd==null||now-(st.sdt||0)>350)){st.sd=a>0?1:-1;st.sdt=now}}
  else if(sp>.6){const mv=Math.atan2(mx,mz),df=Math.atan2(Math.sin(mv-toBall),Math.cos(mv-toBall)),ad=Math.abs(df),pm=st.mode||0;let mode=0;
   /* defending (or just repositioning) with the play in front: backpedal or shuffle sideways instead of turning away from the ball */
-  if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&(bd<30||sp<(pm?3.1:2.6))&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball *//* a defender with the ball in front of him goes on backing until he has to turn and run */const df1=p.slot&&M.e2&&p.side!==M.carSide&&bd<30,back=ad>(pm===2?1.9:2.15)&&sp<(df1?pm===2?4.9:4.5:pm===2?4.1:3.3),side=!back&&bd<(pm===1?19:16)&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
-  if(mode!==pm&&now-(st.mt||0)<(sp>3.6?120:420))mode=pm;if(mode!==pm)st.mt=now;st.mode=mode;if(st.sd==null||mode!==1||pm!==1||now-(st.sdt||0)>350){const q=df>0?1:-1;if(q!==st.sd)st.sdt=now;st.sd=q}ty=mode?toBall+(mode===1?st.sd*.25:/* half turned, one foot behind the other: he can go either way */st.sd*.30*clamp((12-bd)/6,0,1)):mv}
+  if(p!==M.carrier&&!p.ref&&!M.intro&&!p.walk&&!p.faceCam&&(bd<30||sp<(pm?3.1:2.6))&&!pose){/* nobody runs sideways: above a jog he turns and runs, and only his head follows the ball *//* a defender with the ball in front of him goes on backing until he has to turn and run */const df1=p.slot&&M.e2&&p.side!==M.carSide&&bd<30,/* nor does a man who just ran the other way: that is a turn, not steps backwards */back=ad>(pm===2?1.9:2.15)&&!(pm!==2&&now-(st.rn??-9e9)<800)&&sp<(df1?pm===2?4.9:4.5:pm===2?4.1:3.3),side=!back&&bd<(pm===1?19:16)&&ad>(pm===1?.8:1.0)&&sp<(pm===1?3.5:2.8);mode=back?2:side?1:0}
+  if(mode!==pm&&now-(st.mt||0)<(sp>3.6?120:420))mode=pm;if(mode!==pm)st.mt=now;st.mode=mode;if(!mode&&sp>3.6)st.rn=now;if(st.sd==null||mode!==1||pm!==1||now-(st.sdt||0)>350){const q=df>0?1:-1;if(q!==st.sd)st.sdt=now;st.sd=q}ty=mode?toBall+(mode===1?st.sd*.25:/* half turned, one foot behind the other: he can go either way */st.sd*.30*clamp((12-bd)/6,0,1)):mv}
  else{if(now-(st.mt||0)>500&&st.mode){st.mode=0;st.mt=now}if(!p.ref||bd<40)ty=toBall}
  /* on the ball his body goes by the plan of the next touch (e2Look) */
  if(M.e2&&!pose&&p.look!=null&&p===M.carrier&&!gk)ty=p.look;
@@ -7528,10 +7555,10 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  const rate=live?(M.rep?.rate??M.speed??1)*E2C.SPD:1;
  const elapsed=M.paused?0:dt*Math.min(3,rate);
  st.mvdt=elapsed/1000;
- let dyw=ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
+ const half=live?rvStep(p,st,sp,mx,mz,pose):false;let dyw=half?0:ty-st.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
  const yr=lock?0:1-Math.exp(-elapsed*(pose==='kick'?.026:sp>.6?.012:.0075));
  /* the body turns like something with weight: it gathers speed and slows down again, and no faster than a man can */
- if(live&&!pose&&p.look!=null&&p===M.carrier&&!gk){/* that turn has its weight in it already */const q=dyw*(1-Math.exp(-elapsed/28));st.yaw+=q;st.yv=elapsed>1?clamp(q/elapsed*1000,-9,9):0;dyw-=q}
+ if(half);else if(live&&!pose&&p.look!=null&&p===M.carrier&&!gk){/* that turn has its weight in it already */const q=dyw*(1-Math.exp(-elapsed/28));st.yaw+=q;st.yv=elapsed>1?clamp(q/elapsed*1000,-9,9):0;dyw-=q}
  else if(live&&!lock&&st.yv!=null){const kk=pose==='kick',ak=pose==='header'||pose==='nod'||pose==='chest'||pose==='thigh',k=kk?30:sp>.6||ak?17:10,/* he has to get his weight round: most of a turn takes a third of a second, and it takes a push to start it */vm=kk?13:ak?9.5:sp>.6?7.6:5.6,am=kk?1e9:ak?130:sp>.6?85:55,n=Math.min(4,Math.ceil(elapsed/14)),h=elapsed/1000/n;for(let i=0;i<n;i++){const br=Math.sqrt(2*am*Math.abs(dyw))*.9;let go=st.yv+(k*k*dyw-2*k*st.yv)*h/(1+2*k*h);go=clamp(go,-Math.min(vm,br),Math.min(vm,br));st.yv+=clamp(go-st.yv,-am*h,am*h);const q=st.yv*h;st.yaw+=q;dyw-=q}}
  else{st.yaw+=dyw*yr;st.yv=0}
  if(live){
@@ -7551,7 +7578,7 @@ function g3Pose(p,now,dt){const st=p.g3||(p.g3={yaw:p.side?0:Math.PI,lean:0,roll
  /* feet: planted on the grass, stepping when they fall behind (any direction, any speed); legs are solved to reach them */
  /* planted feet for walking, idling and small adjustments; the running cycle takes over as the player speeds up */
  const touch=pose==='kick'||pose==='trap';
- const ikw=(pose&&!touch&&pose!=='cheer')||p._ikOff?0:1-clamp((sp-1.9)/1.3,0,1);J.ikw=ikw;
+ const ikw=(pose&&!touch&&pose!=='cheer')||p._ikOff||half?0:1-clamp((sp-1.9)/1.3,0,1);J.ikw=ikw;
  if(ikw>0){g3Feet(p,st,J,M.paused?0:dt*(M.e2&&!p.scn?(M.rep?.rate??M.speed)*E2C.SPD:1),sp,mx,mz);const fw=[Math.sin(st.yaw),Math.cos(st.yaw)],cx=p.x*68,cz=p.y*105,fz=st.fp.map(f=>(f[0]-cx)*fw[0]+(f[2]-cz)*fw[1]),dz=fz[1]-fz[0],L=(a,b2)=>a+(b2-a)*ikw;
   J.al=L(J.al,clamp(-.75*dz,-.7,.7)+.04);J.ar=L(J.ar,clamp(.75*dz,-.7,.7)+.04);J.tw=L(J.tw,clamp(dz*.2,-.2,.2));
   let up=0;for(const f of st.ft)if(f.sw>=0)up=Math.max(up,Math.sin(Math.PI*f.sw));J.lift=L(J.lift,up*.014);
@@ -7750,7 +7777,7 @@ function g3LegA(H,sx,tg,sw){const B=G3B,PS=G3C.PS,d=[tg[0]-H[12],tg[1]-H[13],tg[
    The clips give the body its rhythm; the game still decides where, how fast and when. Loops start with the left foot
    under the hip and follow the stride the simulation already counts; feet are solved back onto the grass. */
 let MVLIB=null,MVP=null;
-const MOVES_URL='/models/moves07.bin';
+const MOVES_URL='/models/moves08.bin';
 const mvLoad=()=>MVP||(MVP=typeof fetch==='undefined'?Promise.resolve(null):fetch(MOVES_URL).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>mvParse(b)).catch(()=>{MVP=null;return null}));
 function mvParse(b){const n=new Uint32Array(b,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.d=new Int16Array(b,4+n);mvMend(h);{const c=h.clips.idle,X=new Float32Array(62);MVLIB=h;let y=0;for(let i=0;i<c.n;i+=4){mvAt(c,i,X,false);y=Math.max(y,X[60])}c.y0=y}return h}
 /* Two faults in the recordings, put right once when they are loaded. In the sprint the markers on the boots were lost behind the body and both
@@ -7857,6 +7884,7 @@ function mvRun(p,Q,o,v,phase,w,X){const T=RUNT||runTab();let i=0;while(i<T.lengt
  {const c=(phase-o.fc[0]+D/2)*2,h=c-Math.floor(c),d2=D*2,s=h<d2?h/d2*.5:.5+(h-d2)/(1-d2)*.5;Q[60]+=(rd('y',s)-Q[60])*w}
  o.fc[1]+=(D-o.fc[1])*w;o.fc[3]+=(D-o.fc[3])*w;o.k+=(1-o.k)*w}
 function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=sp/G3C.PS,X=st.mx||(st.mx={a:new Float32Array(62),b:new Float32Array(62),q:new Float32Array(62)}),Q=X.q,o=J.mv={q:Q,up:0,lg:0,k:1,ax:2,y:0,dl:0,st:.15,gait:0,key:(pose||'')+'|'+(st.mode||0)+(st.mode===1&&st.sd<0?'-':''),fc:undefined,phase:undefined,idle:undefined,arms:undefined,rise:undefined,kick:undefined,hitW:undefined,low:undefined,bow:undefined,steadyRun:undefined,thr:undefined,floor:undefined,soft:undefined,step:undefined,hand:undefined,raw:undefined,one:undefined,tr:undefined,fwd:undefined,tall:undefined,hop:undefined,cel:undefined},ease=mvE;
+ /* the half turn has the whole body, see half.js */if(st.rv){st.tr=null;mvAt(C[st.rv.k],st.rv.t,Q,st.rv.m);o.up=o.lg=1;o.tr=1;o.y=Q[60];o.key='half';J.roll=J.tw=J.drop=0;J.lean=J.jb?J.jb.lean:J.lean;return}
  // Even a backheel needs a tracked striking boot. Keep its facing and
  // follow-through, and route it through the same contact constraint.
  const vr=st.vr;if(pose==='kick'&&!(p.slot===0&&!p.ref&&p._hb)){const s=p.kickTo&&p.kickTo.style,n=s==='power'||s==='shot'||s==='clear'?'power':s==='loft'||s==='cross'?'loft':s==='short'||s==='placed'||s==='driven'?'pass':'drive',low=s==='short'||s==='driven',c=mvPick(C,n,p,vr),hit=clamp((p.kickTo?.hit??105)/(p.pd||300),.15,.62),f=c.n/c.T,dur=(p.pd||300)/1000;
@@ -8097,14 +8125,17 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
  if(!o.up&&!o.lg&&w>=1&&!st.fot&&!(o.hand>.02)){st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;st.mvS=null;st.fp0=st.ff;st.ff=[aL,aR];st.fr=[aL,aR];return}
  const FT=[];
  st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;
- if(p.e&&p.slot&&!p.pose){
+ st.aK=st.aS=0;if(p.e&&p.slot&&!p.pose&&!st.rv){
    // Soften the knees under the loaded hip as the torso changes heading.
    hip[1]-=(.028)*clamp(-(p.drive||0),0,1)+(.014)*Math.abs(p.cut||0);hip[0]+=.012*(p.cut||0);
-   mvTilt(Q,1,(.06)*(p.drive||0)+.068*clamp(-(p.drive||0),0,1));mvTilt(Q,2,-.048*(p.drive||0));
+   /* he leans into the first steps, from the hips up and with the hips in front of his feet, and sits back when he brakes */
+   const aL=GP.anim,aD=st.aD=(st.aD||0)+((p.drive||0)-(st.aD||0))*(1-Math.exp(-el/.11)),aF=p.ref?0:Math.max(0,aD),aB=p.ref?0:Math.max(0,-aD);
+   mvTilt(Q,1,(.06)*(p.drive||0)+.068*clamp(-(p.drive||0),0,1)+aL.lean*aF-aL.brake*aB);mvTilt(Q,2,-.048*(p.drive||0)-aL.lean*.35*aF);
+   mvTilt(Q,0,aL.lean*.45*aF-aL.brake*.3*aB);/* the hips move, the boots stay where they were: taken back below */st.aK=aL.sink*(aF+aB);st.aS=aL.sink*(aF-1.3*aB);hip[1]-=st.aK
    const swing=.095*(p.cut||0)+.05*clamp(-(p.drive||0),0,1)*Math.sin(p.ph);
    mvTilt(Q,3,swing);mvTilt(Q,6,-swing)
  }
- /* the lean from the boots up comes and goes with the stride, never from one picture to the next */const gw=o.gait?o.lg:0;st.gw=cut||st.gw==null||o.floor||o.kick?gw:st.gw+clamp(gw-st.gw,-el/.18,el/.18);const iF=(J.inF||0)*st.gw,iS=(J.inS||0)*st.gw;hip[0]+=iS;hip[2]+=iF;hip[1]-=.5*(iF*iF+iS*iS)+(iF<0?-.22*iF:0);
+ /* the lean from the boots up comes and goes with the stride, never from one picture to the next */const gw=o.gait?o.lg:0;st.gw=cut||st.gw==null||o.floor||o.kick?gw:st.gw+clamp(gw-st.gw,-el/.18,el/.18);const iF=(J.inF||0)*st.gw+st.aS,iS=(J.inS||0)*st.gw;hip[0]+=iS;hip[2]+=iF;hip[1]-=.5*(iF*iF+iS*iS)+(iF<0?-.22*iF:0);
  const g=j=>[Q[j*4],Q[j*4+1],Q[j*4+2],Q[j*4+3]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],N={},B=G3B,qp=g(0),qt=g(1),qh=g(2);
  const toBody=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  // Save the original hip sockets for the boot trajectories. Solve
@@ -8146,7 +8177,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
  const toW=v=>[ox+PS*(v[0]*c+v[2]*s),PS*v[1],oz+PS*(v[2]*c-v[0]*s)],toL=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  [['L',1,9,aL],['R',-1,12,aR]].forEach(([S,sx,j,pa],i)=>{const h=add(hip,mvRot(qp,sx*.095,0,0)),q1=g(j),q2=g(j+1),xa=mvRot(q1,1,0,0);const origin=sockets?add(hip,mvRot(sockets,sx*.095,0,0)):h;
   if(sockets){origin[0]+=drift;origin[1]+=compression}
-  let t=add(add(origin,mvRot(q1,0,-B.th,0)),mvRot(q2,0,-B.sh,0));const lg=o.lg,ga=o.gait*lg;t[0]-=iS;t[2]-=iF;if(o.rise)t[1]-=o.rise*ga;if(o.fwd)t[2]-=o.fwd*ga;if(o.tall)t[1]-=o.tall;
+  let t=add(add(origin,mvRot(q1,0,-B.th,0)),mvRot(q2,0,-B.sh,0));const lg=o.lg,ga=o.gait*lg;t[0]-=iS;t[2]-=iF;t[1]+=st.aK;if(o.rise)t[1]-=o.rise*ga;if(o.fwd)t[2]-=o.fwd*ga;if(o.tall)t[1]-=o.tall;
   if(ga>0&&o.k!==1){const a=o.ax,n=a?0:h[0]-iS+sx*.2;t[a]+=(( t[a]-(a?h[2]-iF:n))*(o.k-1))*ga}
   if(ga>0&&o.dl){/* the stride goes where he goes, also while the body is still turning */const a=o.dl*ga,n0=h[0]-iS+sx*(o.ax?.05:.2),hz=h[2]-iF,x=t[0]-n0,z=t[2]-hz,A=Math.sin(a),B1=Math.cos(a);t[0]=n0+x*B1+z*A;t[2]=hz+z*B1-x*A}
   /* slow and standing: the stepping feet of the simulation, planted in the world */
@@ -14155,4 +14186,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 2d0623b168b82580 -->
+<!-- built from src: 9b7b6cb8d7f74712 -->

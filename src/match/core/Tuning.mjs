@@ -8,6 +8,7 @@ export function gameplayDefaults(){return{
   brake:1.5,stop:8.4,turn:1.55,turnSpeed:.62,turnOff:.92,turnOffDri:.12,turnBall:.74,turnBallDri:.32,
   ballTop:.78,ballTopDri:.18,ballTopAI:.92,tire:.09,weight:.0015,passKeep:.57,passKeepFace:.32,space:2.2,spacePush:1.4
  },
+ anim:{lean:.34,brake:.24,sink:.05,half:1},
  body:{radius:.72,low:.46,balance:.65,balancePhy:.007,impact:.22,shoulder:1.15,lean:.28,drag:1.15,strength:38,bounceOff:.30,lose:.58,shove:1.1,shieldNear:2.4,shieldKeep:2.7,shieldTime:1.3,shieldStrong:1.5},
  dribble:{
   front:.46,frontRun:.15,touch:.09,touchStep:.17,touchTwo:.26,touchPoor:1.2,touchTech:.6,touchPress:.55,twoSpeed:4.6,

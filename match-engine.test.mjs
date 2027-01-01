@@ -516,7 +516,8 @@ if(!count){
 
  test('match motion asset stays within the NG14 uncompressed size budget',()=>{
   const bytes=readFileSync(movesPath).length;
-  assert.ok(bytes<=403*1024,movesPath.pathname+' '+bytes+' bytes');
+  /* 403 was the recordings of NG14; the two half turns (rvA, rvB) came to them: 51 pictures, 6 kB */
+  assert.ok(bytes<=410*1024,movesPath.pathname+' '+bytes+' bytes');
  });
  test('recorded movement: every frame is a valid turn, feet reach the grass and nothing jumps between frames',()=>{
   const f=readFileSync(movesPath);

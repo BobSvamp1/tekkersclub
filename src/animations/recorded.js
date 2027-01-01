@@ -2,7 +2,7 @@
    The clips give the body its rhythm; the game still decides where, how fast and when. Loops start with the left foot
    under the hip and follow the stride the simulation already counts; feet are solved back onto the grass. */
 let MVLIB=null,MVP=null;
-const MOVES_URL='/models/moves07.bin';
+const MOVES_URL='/models/moves08.bin';
 const mvLoad=()=>MVP||(MVP=typeof fetch==='undefined'?Promise.resolve(null):fetch(MOVES_URL).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>mvParse(b)).catch(()=>{MVP=null;return null}));
 function mvParse(b){const n=new Uint32Array(b,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.d=new Int16Array(b,4+n);mvMend(h);{const c=h.clips.idle,X=new Float32Array(62);MVLIB=h;let y=0;for(let i=0;i<c.n;i+=4){mvAt(c,i,X,false);y=Math.max(y,X[60])}c.y0=y}return h}
 /* Two faults in the recordings, put right once when they are loaded. In the sprint the markers on the boots were lost behind the body and both
@@ -109,6 +109,7 @@ function mvRun(p,Q,o,v,phase,w,X){const T=RUNT||runTab();let i=0;while(i<T.lengt
  {const c=(phase-o.fc[0]+D/2)*2,h=c-Math.floor(c),d2=D*2,s=h<d2?h/d2*.5:.5+(h-d2)/(1-d2)*.5;Q[60]+=(rd('y',s)-Q[60])*w}
  o.fc[1]+=(D-o.fc[1])*w;o.fc[3]+=(D-o.fc[3])*w;o.k+=(1-o.k)*w}
 function mvPlan(p,st,J,u,sp,pose,now,ph){if(!MVLIB)return;const C=MVLIB.clips,v=sp/G3C.PS,X=st.mx||(st.mx={a:new Float32Array(62),b:new Float32Array(62),q:new Float32Array(62)}),Q=X.q,o=J.mv={q:Q,up:0,lg:0,k:1,ax:2,y:0,dl:0,st:.15,gait:0,key:(pose||'')+'|'+(st.mode||0)+(st.mode===1&&st.sd<0?'-':''),fc:undefined,phase:undefined,idle:undefined,arms:undefined,rise:undefined,kick:undefined,hitW:undefined,low:undefined,bow:undefined,steadyRun:undefined,thr:undefined,floor:undefined,soft:undefined,step:undefined,hand:undefined,raw:undefined,one:undefined,tr:undefined,fwd:undefined,tall:undefined,hop:undefined,cel:undefined},ease=mvE;
+ /* the half turn has the whole body, see half.js */if(st.rv){st.tr=null;mvAt(C[st.rv.k],st.rv.t,Q,st.rv.m);o.up=o.lg=1;o.tr=1;o.y=Q[60];o.key='half';J.roll=J.tw=J.drop=0;J.lean=J.jb?J.jb.lean:J.lean;return}
  // Even a backheel needs a tracked striking boot. Keep its facing and
  // follow-through, and route it through the same contact constraint.
  const vr=st.vr;if(pose==='kick'&&!(p.slot===0&&!p.ref&&p._hb)){const s=p.kickTo&&p.kickTo.style,n=s==='power'||s==='shot'||s==='clear'?'power':s==='loft'||s==='cross'?'loft':s==='short'||s==='placed'||s==='driven'?'pass':'drive',low=s==='short'||s==='driven',c=mvPick(C,n,p,vr),hit=clamp((p.kickTo?.hit??105)/(p.pd||300),.15,.62),f=c.n/c.T,dur=(p.pd||300)/1000;
@@ -349,14 +350,17 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
  if(!o.up&&!o.lg&&w>=1&&!st.fot&&!(o.hand>.02)){st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;st.mvS=null;st.fp0=st.ff;st.ff=[aL,aR];st.fr=[aL,aR];return}
  const FT=[];
  st.mq0.set(cur);mv60(cur,Q);cur[60]=hip[0];cur[61]=hip[1];cur[62]=hip[2];st.mok=1;
- if(p.e&&p.slot&&!p.pose){
+ st.aK=st.aS=0;if(p.e&&p.slot&&!p.pose&&!st.rv){
    // Soften the knees under the loaded hip as the torso changes heading.
    hip[1]-=(.028)*clamp(-(p.drive||0),0,1)+(.014)*Math.abs(p.cut||0);hip[0]+=.012*(p.cut||0);
-   mvTilt(Q,1,(.06)*(p.drive||0)+.068*clamp(-(p.drive||0),0,1));mvTilt(Q,2,-.048*(p.drive||0));
+   /* he leans into the first steps, from the hips up and with the hips in front of his feet, and sits back when he brakes */
+   const aL=GP.anim,aD=st.aD=(st.aD||0)+((p.drive||0)-(st.aD||0))*(1-Math.exp(-el/.11)),aF=p.ref?0:Math.max(0,aD),aB=p.ref?0:Math.max(0,-aD);
+   mvTilt(Q,1,(.06)*(p.drive||0)+.068*clamp(-(p.drive||0),0,1)+aL.lean*aF-aL.brake*aB);mvTilt(Q,2,-.048*(p.drive||0)-aL.lean*.35*aF);
+   mvTilt(Q,0,aL.lean*.45*aF-aL.brake*.3*aB);/* the hips move, the boots stay where they were: taken back below */st.aK=aL.sink*(aF+aB);st.aS=aL.sink*(aF-1.3*aB);hip[1]-=st.aK
    const swing=.095*(p.cut||0)+.05*clamp(-(p.drive||0),0,1)*Math.sin(p.ph);
    mvTilt(Q,3,swing);mvTilt(Q,6,-swing)
  }
- /* the lean from the boots up comes and goes with the stride, never from one picture to the next */const gw=o.gait?o.lg:0;st.gw=cut||st.gw==null||o.floor||o.kick?gw:st.gw+clamp(gw-st.gw,-el/.18,el/.18);const iF=(J.inF||0)*st.gw,iS=(J.inS||0)*st.gw;hip[0]+=iS;hip[2]+=iF;hip[1]-=.5*(iF*iF+iS*iS)+(iF<0?-.22*iF:0);
+ /* the lean from the boots up comes and goes with the stride, never from one picture to the next */const gw=o.gait?o.lg:0;st.gw=cut||st.gw==null||o.floor||o.kick?gw:st.gw+clamp(gw-st.gw,-el/.18,el/.18);const iF=(J.inF||0)*st.gw+st.aS,iS=(J.inS||0)*st.gw;hip[0]+=iS;hip[2]+=iF;hip[1]-=.5*(iF*iF+iS*iS)+(iF<0?-.22*iF:0);
  const g=j=>[Q[j*4],Q[j*4+1],Q[j*4+2],Q[j*4+3]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],N={},B=G3B,qp=g(0),qt=g(1),qh=g(2);
  const toBody=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  // Save the original hip sockets for the boot trajectories. Solve
@@ -398,7 +402,7 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
  const toW=v=>[ox+PS*(v[0]*c+v[2]*s),PS*v[1],oz+PS*(v[2]*c-v[0]*s)],toL=(x,y,z)=>{x=(x-ox)/PS;z=(z-oz)/PS;return[x*c-z*s,y/PS,x*s+z*c]};
  [['L',1,9,aL],['R',-1,12,aR]].forEach(([S,sx,j,pa],i)=>{const h=add(hip,mvRot(qp,sx*.095,0,0)),q1=g(j),q2=g(j+1),xa=mvRot(q1,1,0,0);const origin=sockets?add(hip,mvRot(sockets,sx*.095,0,0)):h;
   if(sockets){origin[0]+=drift;origin[1]+=compression}
-  let t=add(add(origin,mvRot(q1,0,-B.th,0)),mvRot(q2,0,-B.sh,0));const lg=o.lg,ga=o.gait*lg;t[0]-=iS;t[2]-=iF;if(o.rise)t[1]-=o.rise*ga;if(o.fwd)t[2]-=o.fwd*ga;if(o.tall)t[1]-=o.tall;
+  let t=add(add(origin,mvRot(q1,0,-B.th,0)),mvRot(q2,0,-B.sh,0));const lg=o.lg,ga=o.gait*lg;t[0]-=iS;t[2]-=iF;t[1]+=st.aK;if(o.rise)t[1]-=o.rise*ga;if(o.fwd)t[2]-=o.fwd*ga;if(o.tall)t[1]-=o.tall;
   if(ga>0&&o.k!==1){const a=o.ax,n=a?0:h[0]-iS+sx*.2;t[a]+=(( t[a]-(a?h[2]-iF:n))*(o.k-1))*ga}
   if(ga>0&&o.dl){/* the stride goes where he goes, also while the body is still turning */const a=o.dl*ga,n0=h[0]-iS+sx*(o.ax?.05:.2),hz=h[2]-iF,x=t[0]-n0,z=t[2]-hz,A=Math.sin(a),B1=Math.cos(a);t[0]=n0+x*B1+z*A;t[2]=hz+z*B1-x*A}
   /* slow and standing: the stepping feet of the simulation, planted in the world */

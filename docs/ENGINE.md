@@ -140,3 +140,10 @@ The limits are in `public/studio/gameplay/anatomy.js`. `node tools/lab/legs.mjs 
 
 ## Performance
 How it is measured, what costs and what must not come back: docs/PERFORMANCE.md. On any computer: `?studio=prestanda`.
+
+## The half turn and the lean
+
+`src/animations/half.js`: a man without the ball who turns back at speed gets one recorded movement for the whole body (clips `rvA` and `rvB` in `moves08.bin`, two times out of three the quick one; mirrored when that is more like the way his legs are). How far into it he is follows his speed along the way he came from, so the match moves him exactly as before and the picture rate does not matter. On the ball his touches decide where the boots go, and the turn is not used.
+The lean when he sets off and brakes is in `recorded.js` (`st.aD`), its numbers in the group `anim` of `Tuning.mjs`, and in Gameplay Studio under Animation.
+
+The clips are Mixamo's Running Turn 180 and Change Direction, baked by `scripts/mixamo/turn.py`. The FBX files may not be handed on and never go into the repo.
