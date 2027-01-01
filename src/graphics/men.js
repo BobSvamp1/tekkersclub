@@ -48,11 +48,23 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
   hg=1.;fibres=vK.x-.5;nm=vec3(0.,0.,1.);
  }
  else if(vZ==6){b=pow(texture(uHA,vec3(vU,uLy.y)).rgb,vec3(2.2))*uSf;nm=vec3(0.,0.,1.);}
- else{vec4 t=texture(uHA,vec3(vU,uLy.x),-.6);vec4 n4=texture(uHN,vec3(vU,uLy.x));n4.b=clamp((1.-t.a)*2.008,0.,1.);if(uK==2){t=texture(uHT,vU,-.4);n4=vec4(.5,.5,1.,1.);al=clamp((t.a-.5)/max(fwidth(t.a),.08)+.5,0.,1.);}else if(uHi>.5)t=texture(uHT,vU,-.4);
+ else{
+  // Hair and face have separate charts. Shift only the swept hair's edge,
+  // leaving the actual ear and forehead in their original UV positions.
+  vec2 hairUV=vU;
+  if(uLy.w>.5&&vZ==7&&uK==1){
+   float side=abs(vU.x-.5);
+   float ear=smoothstep(.204,.238,side)*(1.-smoothstep(.279,.319,side));
+   float fringe=(1.-smoothstep(.066,.17,side))*(1.-smoothstep(.158,.207,vU.y));
+   float taper=smoothstep(.072,.124,vU.y)*(1.-smoothstep(.309,.346,vU.y));
+   float corner=1.-smoothstep(.0,.027,abs(vU.x-.418));
+   hairUV.y-=taper*(ear*.019+fringe*(.009-.006*corner));
+  }
+  vec4 t=texture(uHA,vec3(hairUV,uLy.x),-.6);vec4 n4=texture(uHN,vec3(hairUV,uLy.x));n4.b=clamp((1.-t.a)*2.008,0.,1.);if(uK==2){t=texture(uHT,vU,-.4);n4=vec4(.5,.5,1.,1.);al=clamp((t.a-.5)/max(fwidth(t.a),.08)+.5,0.,1.);}else if(uHi>.5)t=texture(uHT,hairUV,-.4);
 #ifdef CUT
   if(al<.5)discard;
 #endif
-  b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(vU,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
+  b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(hairUV,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
    // Two independent scalp projections avoid repetitive waves and grazing-angle streaks.
    if(uHi>.5&&hm>.01){
     vec3 scalp=vQ*vec3(440.,390.,460.);
@@ -68,7 +80,25 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
     if(hm<.995){vec4 fa=texture(uHA,vec3(vU,uLy.y),-.6);vec3 f=uHi>.5?texture(uHF,vU,-.4).rgb:fa.rgb,n2=texture(uHN,vec3(vU,uLy.y)).rgb;n2.b=clamp((1.-fa.a)*2.008,0.,1.);f=pow(f,vec3(2.2))*uSf;vec3 lm=vec3(.3,.59,.11),sk=pow(uSk,vec3(2.2));
      /* the charts are evened out beforehand: outside the face and the ears there is one plain skin a head, and the same skin goes where his own hair was. Fine grain, so that it is skin and not paint */
      vec3 pl=pow(texture(uHA,vec3(.75,.80,uLy.y),3.).rgb,vec3(2.2))*uSf;float n_=vn(vQ.xy*520.+vQ.zz*vec2(381.,-142.))*.6+vn(vQ.yz*860.+vQ.xx*vec2(217.,740.))*.4,l_=vn(vQ.xy*38.+vQ.zz*31.);pl*=1.+((n_-.5)*.10*uHi+(l_-.5)*.07);
+     if(uLy.w<-.5){
+      // Blend object-space grain across the dome without stretching at the temples.
+      vec3 axis=normalize(abs(vQ-vec3(0.,1.675,.008))+vec3(.0001));
+      vec3 weight=axis*axis;
+      float pore=dot(weight,vec3(vn(vQ.yz*580.),vn(vQ.xz*580.),vn(vQ.xy*580.)));
+      float amount=smoothstep(1.635,1.695,vQ.y);
+      pl*=mix(1.,(1.+(pore-.5)*.064*uHi)/(1.+(n_-.5)*.10*uHi+(l_-.5)*.07),amount);
+      n_=mix(n_,pore,amount);
+     }
      f=mix(f,pl,smoothstep(.0,.12,max(n2.b,clamp((1.-texture(uHA,vec3(vU,uLy.y),1.6).a)*2.008,0.,1.))));n2.xy=mix(n2.xy,vec2(.502),max(smoothstep(.0,.15,n2.b),smoothstep(.15,.22,q.x)*smoothstep(.40,.46,q.y)));if(vU.y>.583&&(vU.x>.26||vU.y<.62))f=pl;
+     // On shaved heads fade out the donor haircut before its temple
+     // and scalp edges. Keep the brows, ear and cheek texture intact.
+     if(uLy.w<-.5){
+      float crown=1.-smoothstep(.185,.224,q.y);
+      float temple=smoothstep(.125,.167,q.x)*(1.-smoothstep(.197,.232,q.x))*(1.-smoothstep(.315,.359,q.y));
+      float bare=max(max(crown,temple),smoothstep(1.694,1.734,vQ.y));
+      f=mix(f,pl,bare);
+      n2.xy=mix(n2.xy,vec2(.502),bare);
+     }
      if(uBr!=1.){float m=smoothstep(1.,.5,length((q-vec2(.066,.262))/vec2(.055,.022)));f=mix(f,sk*pow(max(f/sk,vec3(.02)),vec3(uBr)),m);}
      if(uHi>.5){
       // Soft orbital shade, warmer cheeks and lip colour in the shared face chart.
@@ -87,7 +117,10 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
      }
      n4.xy=mix(n2.xy,n4.xy,hm);
      /* a beard is hair by hair, from photographs: how dense it is, the shade under it, and every strand a little lighter or darker */
-     if(uBd.y>0.){vec2 bu=(vU-vec2(.25,.25976))/vec2(.5,.375);float rg=uBd.z>.5?smoothstep(.084,.066,q.x)*smoothstep(.420,.404,q.y):1.;bu=clamp(bu,.005,.995);vec2 b2=vec2(bu.x,.5+bu.y*.5);bu.y*=.5;vec4 w1=vec4(texture(uBe,bu,-.7).rgb,texture(uBe,b2,-.7).r),w3=vec4(texture(uBe,bu,3.).rgb,texture(uBe,b2,3.).r);float d=clamp(dot(w1,uBw)*uBd.y*rg,0.,1.),dl=clamp(dot(w3,uBw)*uBd.y*rg,0.,1.);
+     if(uBd.y>0.){vec2 bu=(vU-vec2(.25,.25976))/vec2(.5,.375);float rg=uBd.z>.5?smoothstep(.084,.066,q.x)*smoothstep(.420,.404,q.y):1.;// Do not stretch the top texels of either beard atlas over the scalp.
+      rg*=smoothstep(.0,.068,bu.y);
+      if(uLy.w<-.5)rg*=smoothstep(.09,.232,bu.y)*(1.-smoothstep(1.646,1.676,vQ.y));
+      bu=clamp(bu,.005,.995);vec2 b2=vec2(bu.x,.5+bu.y*.5);bu.y*=.5;vec4 w1=vec4(texture(uBe,bu,-.7).rgb,texture(uBe,b2,-.7).r),w3=vec4(texture(uBe,bu,3.).rgb,texture(uBe,b2,3.).r);float d=clamp(dot(w1,uBw)*uBd.y*rg,0.,1.),dl=clamp(dot(w3,uBw)*uBd.y*rg,0.,1.);
       f*=mix(vec3(1.),mix(vec3(.74,.70,.68),uBc/max(max(uBc.r,uBc.g),.02)*.62,.12),dl*.75);float st=vn(vec2(vU.x*820.+vn(vU*70.)*9.,vU.y*250.+vn(vU*50.)*5.)),s2=vn(vec2(vU.x*300.,vU.y*110.));d*=mix(1.,.68+.56*st,uHi*step(.001,d));vec3 hb=uBc*(.62+.75*clamp(d-dl+.5,0.,1.))*mix(1.,.50+.72*st+.30*s2,uHi*.85);hg=max(hg,d);f=mix(f,hb,min(.96,d*.96));}
      b=mix(f,b,hm);}}}
   else if(vZ==10){float d=length(vU-vec2(.263,.932)),g=dot(b,vec3(.3,.59,.11));if(d>.0175)b=mix(vec3(g),b,.6)*.92;b*=.34+.66*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)));if(uEy.w>.5)b=mix(b,uEy.rgb*g*3.1*(.52+.48*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)))),(1.-smoothstep(.0165,.0182,d)));
@@ -182,6 +215,13 @@ function rbForm(h,s,fc,hk,gk){const V=new Int16Array(h.v.slice(0).buffer),UV=new
  for(let i=0;i<n;i++){const o=i*14,zn=V[o+3];let x=V[o]/q,y=V[o+1]/q,z=V[o+2]/q;// Tuck neck lining under the front rib but keep its shared top edge fixed.
   if(zn===6&&y<1.4866&&z>.042)V[o+2]=q*(z-.004*sm(.042,.068,z)*(1-sm(1.482,1.4866,y))*(1-sm(.026,.06,Math.abs(x))));
   const up=clamp((y-1.52)/.05,0,1);if(!up)continue;
+  if(hk==='h'&&zn===7){
+   // Round the projecting front lip and tuck the raised strip into the hair above the ear.
+   const ax=Math.abs(x),front=sm(.074,.10,z)*(1-sm(.031,.062,ax));
+   z-=.007*front*sm(1.756,1.774,y)*(1-sm(1.775,1.795,y));
+   const rim=sm(.075,.085,ax)*(1-sm(.014,.036,Math.abs(z-.007)))*sm(1.675,1.686,y)*(1-sm(1.688,1.701,y));
+   x-=Math.sign(x)*.004*rim;
+  }
   // Shape the crown in bind space, moving loose cards with the underlying cap.
   if(y>1.718&&(zn===7||zn===12||cards[i])&&lift){
    const top=sm(1.718,1.795,y),front=sm(-.055,.084,z),wave=Math.sin(152*x+46*z)*Math.cos(94*z-21*x);
