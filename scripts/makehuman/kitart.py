@@ -46,8 +46,8 @@ def paint(k,p,nm,uv,T,C,D,ends,arm):
         if pt=='sash':t=(x*(np.where(back,-1,1))*.62+y-1.22);put(band(t,-.055,.055),K['t'])
         if pt=='pin':t=((np.abs(x)+.011)/.022)%1;put(band(t*.022,0,.0022)*(a<.02),K['t'])
         # side panels, and a seam where the sleeve is set in
-        put(band(d[...,i],-1,.017),K['b']);put(band(cuff,-1,.016),K['b']);
-        seam=band(np.abs(a-.02),-1,.005)*(y>1.15);col*=1-.28*seam[...,None]
+        
+        
         for q in(d[...,hemi],cuff+.0,d[...,i]+.0):col*=1-.16*band(np.abs(q-.0185),-1,.0009)[...,None]
         im=Image.fromarray((srgb(col)*255).round().astype('u1'));dr=ImageDraw.Draw(im);X=lambda x,b=0:(.25+.5*b+(x if not b else -x)/W0)*w;Y=lambda y:(.985-(y-.86)/W0)*h;mm=w/W0/1000
         # drawn larger than it is and made smaller: clean edges

@@ -44,12 +44,12 @@ def mateo(h,k,p,r):
     c,x,n,_,_=h.sow(9000,lambda c:sm(-.35,.2,o(c))*sm(4.5,2.,fade(c)),32);L=np.interp(fade(c),[-1,.5,3],[.15,.6,1.4])*r.uniform(.8,1.1,len(c));b=comb(h,x,n,c,lambda c:np.stack([0*c[:,0],-1+0*c[:,0],-.3+0*c[:,0]],1),L,(.6,.45),6,r,clumps(x,900,r,5),.5,.02,.4,0,.3,(.12,.8,.4))
     return [('curls',a),('sides',b)]
 def chin(h,k,p,r):
-    if k=='mateo':return []
+    if k!='kwame':return []  # stubble is in the skin: hairs that short are finer than a dot
     c=stubble_roots(k);_,i=cKDTree(h.mid).query(c)
-    c,x,n,_,_=h.sow(15000 if k=='elias' else 22000,(lambda c:beard(c,'s')**.7*(1-lipz(c))) if k=='elias' else (lambda c:sm(.20,.5,beard(c,'s'))*(1-sm(.05,.3,lipz(c)))),5)
+    c,x,n,_,_=h.sow(15000 if k=='elias' else 36000,(lambda c:beard(c,'s')**.7*(1-lipz(c))) if k=='elias' else (lambda c:beard(c,'s')**1.25*(1-sm(.05,.3,lipz(c)))),5)
     fl=lambda c:np.stack([.10*np.sign(c[:,0]),-1+0*c[:,0],.15+0*c[:,0]],1)
-    if k=='elias':return [('stubble',comb(h,x,n,c,fl,r.uniform(.04,.13,len(c)),(.75,.6),2,r,clumps(x,500,r,6),0,.005,.4,0,.3))]
-    L=(.22+.42*sm(-7,-10.5,c[:,1]))*r.uniform(.75,1.15,len(c));return [('beard',comb(h,x,n,c,fl,L,(.7,.5),6,r,clumps(x,1600,r,6),.3,.01,.4,0,.35,(.045,.30,1.)))]
+    if k=='elias':return [('stubble',comb(h,x,n,c,fl,r.uniform(.04,.11,len(c)),(.75,.6),2,r,clumps(x,500,r,6),0,.005,.4,0,.3))]
+    L=(.20+.34*sm(-7,-10.5,c[:,1]))*(.28+.72*sm(.15,.85,beard(c,'s')))*r.uniform(.65,1.2,len(c));return [('beard',comb(h,x,n,c,fl,L,(.7,.5),6,r,clumps(x,1600,r,6),.3,.01,.4,0,.35,(.055,.30,1.6)))]
 def brows(h,k,p,r):
     c,x,n,_,_=h.sow(1700,lambda c:brow(c,p),41);s=np.sign(c[:,0]);t=np.clip((np.abs(c[:,0])-1.2)/4.0,0,1);b=p.get('brow',{})
     def fl(c):up=(c[:,1]-(2.02+.25*t))*-.9;return np.stack([s*(.35+.9*sm(0,.35,t)),.55*sm(.45,.0,t)+.10+up*.8-.45*sm(.6,1,t),0*t],1)

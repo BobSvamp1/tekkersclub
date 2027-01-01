@@ -4,12 +4,13 @@ from common import *
 import men,subprocess
 SHS=np.array([3.6,1.6,1.6,1.6]+[1.05]*5+[.4]*7)
 def ao(V,T,P,N,rays,far):
-    open('/tmp/ao.bin','wb').write(struct.pack('i',len(T))+V[T].astype('<f4').tobytes()+struct.pack('i',len(P))+np.c_[P,N].astype('<f4').tobytes());subprocess.run([W_+'mh_ao','/tmp/ao.bin','/tmp/ao.f32',str(rays),str(far)],check=True);return np.fromfile('/tmp/ao.f32','<f4').reshape(-1,17)
+    open(TMP+'ao.bin','wb').write(struct.pack('i',len(T))+V[T].astype('<f4').tobytes()+struct.pack('i',len(P))+np.c_[P,N].astype('<f4').tobytes());subprocess.run([W_+'mh_ao',TMP+'ao.bin',TMP+'ao.f32',str(rays),str(far)],check=True);return np.fromfile(TMP+'ao.f32','<f4').reshape(-1,17)
 fb=FV[BODY];tb=FT[BODY];S1,F1=subdivide(fb,None,len(V0));uvf,T1=sub_uv(tb,len(VT));UV1=uvf(VT);NB,PAR,BN,WT=rig();WT=WT/np.maximum(WT.sum(1,keepdims=True),1e-9);W1=S1@WT
 # which piece of the chart a quad lies in
 uc=UV1[T1].mean(1);isl=np.where(uc[:,0]>.64,0,2);isl=np.where((uc[:,0]>.755)&(uc[:,1]<.14),1,isl);isl=np.where((uc[:,0]<.152)&(uc[:,1]>.546)&(uc[:,1]<.634),3,isl)
 from strands import *
 C1=S1@CH;CM=S1@CAN
+isl=np.where((isl==0)&(CM[F1].mean(1)[:,1]<1.45),2,isl)  # one of his arms lies on the same side of the chart as his face
 def tris(F):return np.r_[F[:,[0,1,2]],F[:,[0,2,3]]]
 def worn(X,d,f):
     """something made for MakeHuman, tied to the base mesh the way its .mhclo says"""
@@ -50,6 +51,12 @@ def corners(F,T_,*A):
 def write(k,o,S,strands,extra):
     P,N,U,z,W,bl=[np.concatenate([v[i] for v in o.v]) for i in range(6)];T=np.concatenate(o.i)
     op=ao(P,T[np.isin(z[T[:,0]],[0,1,3,4,5,6,7])],P,N,420,.30)[:,1:]
+    q5=z==5;op[q5]=ao(P,T[np.isin(z[T[:,0]],[0,5,6,7])],P[q5],N[q5],420,.30)[:,1:]  # the shorts are not black where the shirt lies over them
+    from scipy.spatial import cKDTree
+    for z_ in(4,5,6,10):  # on cloth the shade is broad and even
+        m=z==z_;q=np.c_[P[m]*100,N[m]*6];_,j=cKDTree(q).query(q,k=30,workers=-1);o2=op[m]
+        for _ in range(2):o2=o2[j].mean(1)
+        op[m]=o2
     B=np.zeros((len(P),56),'u1');B[:,0:6]=np.round((P-[0,1,0])/1.1*32767).astype('<i2').view('u1').reshape(-1,6);B[:,6]=z;B[:,8:11]=np.round(N*127).astype('i1').view('u1');B[:,12:16]=np.round(np.clip(U,0,1)*65535).astype('<u2').view('u1').reshape(-1,4)
     od=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,od,1);w/=w.sum(1,keepdims=True);wi=np.floor(w*255).astype(int);wi[:,0]+=255-wi.sum(1);B[:,16:20]=od;B[:,20:24]=wi;B[:,24:40]=np.round(np.clip(op/SHS,-1,1)*127).astype('i1').view('u1');B[:,40:46]=np.round(np.clip(bl/.05,-1,1)*32767).astype('<i2').view('u1').reshape(-1,6)
     raw=B.tobytes()+T.astype('<u4').tobytes();so=len(raw);st=[]
@@ -66,7 +73,9 @@ def make(k,what):
     m=isl==1;j1,a1,b1=corners(F1[m],T1[m]);o.add('mouth',P[a1],N[a1],UV1[b1],3,W1[a1],tris(j1));m=isl==3;j1,a1,b1=corners(F1[m],T1[m]);o.add('socket',P[a1],N[a1],UV1[b1],3,W1[a1],tris(j1),bl[a1])
     E,EU,EF=eyes(X)
     for c_,s_ in zip(EY(X),(1,-1)):  # he looks out through the middle of the opening between his lids
-        m=E[:,0]*s_>0;t=.125;q=E[m]-c_;E[m]=c_+np.stack([q[:,0],q[:,1]*np.cos(t)-q[:,2]*np.sin(t),q[:,1]*np.sin(t)+q[:,2]*np.cos(t)],1)
+        m=E[:,0]*s_>0;q=E[m]-c_
+        # where the iris of the picture sits on the ball: the ball is turned until exactly that point looks out
+        g=EF.reshape(-1,2);g=g[m[g[:,0]]];uv=EU[g[:,1]]*[1,-1]+[0,1];ce=min(((.2905,.7095),(.7055,.2965)),key=lambda c:np.linalg.norm(uv-c,axis=1).min());dd=np.linalg.norm(uv-ce,axis=1);ww=np.exp(-(dd/.03)**2);B_=np.c_[np.ones(len(uv)),uv-ce]*ww[:,None]**.5;a_=np.linalg.lstsq(B_,(E[g[:,0]]-c_)*ww[:,None]**.5,rcond=None)[0][0];a_/=np.linalg.norm(a_);b_=np.array([0,-.1247,.9922]);v_=np.cross(a_,b_);K_=np.array([[0,-v_[2],v_[1]],[v_[2],0,-v_[0]],[-v_[1],v_[0],0]]);R_=np.eye(3)+K_+K_@K_/(1+a_@b_);print('iris was off by',np.degrees(np.arccos(np.clip(a_@b_,-1,1))).round(1));E[m]=c_+q@R_.T
     en=normals(E,EF[:,:,0]);je,ae,be=corners(EF[:,:,0],EF[:,:,1]);we=np.zeros((len(ae),len(NB)));we[:,NB.index('mixamorig:Head')]=1;o.add('eyes',E[ae],en[ae],EU[be]*[1,-1]+[0,1],1,we,tris(je))
     import shutil
     from PIL import Image
@@ -75,13 +84,13 @@ def make(k,what):
         dd=f'{A}{d}/{f}/';Q,QU,QF=worn(X,dd,f);q0,qa,qb=corners(QF[:,:,0],QF[:,:,1]);dB=np.zeros((len(Q),3))
         if nm=='lashes':
             from scipy.spatial import cKDTree
-            dl,jl=cKDTree(X[:13380]).query(Q);dB=blink(X)[jl];up=np.array([Q[i,1]>EY(X)[0][1]-.0005 for i in range(len(Q))]);rt=X[:13380][jl];Q=rt+(Q-rt)*np.where(up,.62,.40)[:,None];low=QU[QF[:,:,1]][~up[QF[:,:,0]].all(1)]
+            dl,jl=cKDTree(X[:13380]).query(Q);dB=blink(X)[jl];up=np.array([Q[i,1]>EY(X)[0][1]-.0005 for i in range(len(Q))]);dk,jk=cKDTree(X[:13380]).query(Q,k=10);wk=1/(dk+.001)**2;wk/=wk.sum(1,keepdims=True);rt=(X[:13380][jk]*wk[...,None]).sum(1);Q=rt+(Q-rt)*np.where(up,.62,.40)[:,None];low=QU[QF[:,:,1]][~up[QF[:,:,0]].all(1)]
         wq=np.zeros((len(qa),len(NB)));wq[:,NB.index('mixamorig:Head')]=1;o.add(nm,Q[qa]+normals(Q,QF[:,:,0])[qa]*0,normals(Q,QF[:,:,0])[qa],QU[qb]*[1,-1]+[0,1],8,wq,tris(q0),dB[qa])
         im=Image.open(dd+f+'.png').convert('RGBA');a_=np.asarray(im).copy();a_[...,:3]=np.minimum(a_[...,:3],90)
         if nm=='lashes':
             from PIL import ImageDraw
             mk=Image.new('L',im.size,255);dr=ImageDraw.Draw(mk)
-            for q_ in low:dr.polygon([(float(u_)*im.size[0],(1-float(v_))*im.size[1]) for u_,v_ in q_],fill=70)
+            for q_ in low:dr.polygon([(float(u_)*im.size[0],(1-float(v_))*im.size[1]) for u_,v_ in q_],fill=45)
             a_[...,3]=a_[...,3]*(np.asarray(mk)/255.)
         Image.fromarray(a_).save(W_+f'mh_{k}_{nm}.webp',quality=92,method=5,exact=True)
     import packs;packs.wear(X,o,NB,worn,corners,tris,normals)
@@ -90,14 +99,14 @@ def make(k,what):
     if 'hair' in what or not os.path.exists(c):
         import hair;s=hair.grow(k,p,X);pickle.dump(s,open(c,'wb'))
     s=pickle.load(open(c,'rb'));e0,e1=EY(X)
-    write(k,o,None,s,dict(bones=NB,par=PAR,at=J.round(5).tolist(),eye=[e0.round(5).tolist(),e1.round(5).tolist()],cm=p['cm'],skin=p['skin'],hair=p['hair'],iris=p['eye'],name=k,ho=((e0+e1)/2).round(5).tolist(),hs=.30/32767,ir=p.get('ir',1),boot=p.get('boot',[1,1,1]),look=p.get('hlook',{})))
+    write(k,o,None,s,dict(bones=NB,par=PAR,at=J.round(5).tolist(),eye=[e0.round(5).tolist(),e1.round(5).tolist()],cm=p['cm'],skin=p['skin'],hair=p['hair'],iris=p['eye'],trim=men.KIT[k]['b'],name=k,ho=((e0+e1)/2).round(5).tolist(),hs=.30/32767,ir=p.get('ir',1),boot=p.get('boot',[1,1,1]),look=p.get('hlook',{})))
 def blink(X):
     """MakeHuman's own closing of the lids (expression units)"""
     d=np.zeros_like(X)
     for s in('left','right'):
         try:d+=target(f'expression/units/caucasian/eye-{s}-closure')
         except FileNotFoundError:print('no blink')
-    return d*(X[:13380,1].max()/1.7)
+    return d*(X[:13380,1].max()/1.7)*.88
 if __name__=='__main__':
     w=sys.argv[2:] or ['skin','hair','kit']
     for k in(men.MEN if sys.argv[1]=='all' else sys.argv[1].split(',')):make(k,w)

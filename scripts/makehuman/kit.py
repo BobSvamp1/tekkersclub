@@ -49,7 +49,7 @@ def hang(X,T,pin,body,grp,tg,steps,grav=2.4,gap=.0045,slack=(1.03,1.02),seed=1):
     for t in T:
         for a,b,c in((0,1,2),(1,2,0),(2,0,1)):op.setdefault((min(t[a],t[b]),max(t[a],t[b])),[]).append(t[c])
     F=np.array([v for v in op.values() if len(v)==2]);fl=np.linalg.norm(X[F[:,0]]-X[F[:,1]],axis=1)*1.02;ee=np.zeros(len(E)+len(F),[('a','<i4'),('b','<i4'),('r','<f4'),('s','<f4')]);ee['a']=np.r_[E[:,0],F[:,0]];ee['b']=np.r_[E[:,1],F[:,1]];ee['r']=np.r_[r,fl];ee['s']=np.r_[np.full(len(E),.9),np.full(len(F),.09)];ee=ee[np.random.default_rng(seed).permutation(len(ee))];Bv,Bt=body
-    open('/tmp/cl.bin','wb').write(struct.pack('4i4f',len(X),len(ee),len(Bt),steps,grav,.5,gap,.985)+np.c_[X,1-pin].astype('<f4').tobytes()+ee.tobytes()+Bv[Bt].astype('<f4').tobytes()+grp.astype('<i4').tobytes()+tg.astype('<i4').tobytes());subprocess.run([W_+'mh_cloth','/tmp/cl.bin','/tmp/cl.f32'],check=True);return np.fromfile('/tmp/cl.f32','<f4').reshape(-1,3).astype(float)
+    open(TMP+'cl.bin','wb').write(struct.pack('4i4f',len(X),len(ee),len(Bt),steps,grav,.5,gap,.985)+np.c_[X,1-pin].astype('<f4').tobytes()+ee.tobytes()+Bv[Bt].astype('<f4').tobytes()+grp.astype('<i4').tobytes()+tg.astype('<i4').tobytes());subprocess.run([W_+'mh_cloth',TMP+'cl.bin',TMP+'cl.f32'],check=True);return np.fromfile(TMP+'cl.f32','<f4').reshape(-1,3).astype(float)
 def lower(J,NB,PAR,deg=32):
     """his arms hang while the cloth finds its folds"""
     M=np.tile(np.eye(4),(len(NB),1,1))
@@ -65,6 +65,48 @@ def smooth(X,T,w,it):
     E,_=edges(T);n=len(X);A=coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr();d=np.asarray(A.sum(1));w=w[:,None]
     for _ in range(it):X=X+((A@X)/d-X)*w
     return X
+def band(P,N,T,W,C,wide=.0115,n=160):
+    """a ribbed band folded over the edge of the cloth, sewn all the way round. Returns place, normal, chart, weights"""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d as g1
+    E,c=edges(T);b=E[c==1];nb={}
+    for x,y in b:nb.setdefault(x,[]).append(y);nb.setdefault(y,[]).append(x)
+    out=[];left=set(nb)
+    while left:
+        s=left.pop();l=[s];p=None;q=s
+        while True:
+            z=[v for v in nb[q] if v!=p and v in left]
+            if not z:break
+            p,q=q,z[0];left.discard(q);l.append(q)
+        if len(l)>24:out.append(np.array(l))
+    R=[];tr=cKDTree(P)
+    for l in out:
+        ring=P[l];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[ring,ring[:1]],axis=0),axis=1))];t=np.linspace(0,d[-1],n,endpoint=False);f=lambda A:np.stack([np.interp(t,d,np.r_[A[:,i],A[:1,i]]) for i in range(A.shape[1])],1);sm_=lambda A,s:g1(A,s,axis=0,mode='wrap')
+        p=sm_(f(ring),2.5);nn=sm_(f(N[l]),5);nn/=np.linalg.norm(nn,axis=1,keepdims=True);w=f(W[l]);cc=f(C[l]);tn=np.roll(p,-1,0)-np.roll(p,1,0);tn/=np.linalg.norm(tn,axis=1,keepdims=True);into=np.zeros_like(p)
+        for i,h in enumerate(tr.query_ball_point(p,.016)):into[i]=P[h].mean(0)-p[i]
+        up=-sm_(into,4);up-=tn*(up*tn).sum(1,keepdims=True);up-=nn*(up*nn).sum(1,keepdims=True);up/=np.linalg.norm(up,axis=1,keepdims=True)
+        pr=np.array([[-wide,.0002],[-wide*.98,.0022],[-wide*.5,.0029],[0,.0030],[.0028,.0026],[.0044,.0010],[.0042,-.0008],[.0020,-.0022],[-.004,-.0020],[-wide-.003,-.0016]]);dp=np.gradient(pr,axis=0);pn=np.stack([-dp[:,1],dp[:,0]],1);pn/=np.linalg.norm(pn,axis=1,keepdims=True)
+        if pn[3,1]<0:pn=-pn
+        k=len(pr);Q=p[:,None]+up[:,None]*pr[None,:,:1]+nn[:,None]*pr[None,:,1:];M=up[:,None]*pn[None,:,:1]+nn[:,None]*pn[None,:,1:];Q=np.r_[Q,Q[:1]];M=np.r_[M,M[:1]];w=np.r_[w,w[:1]];cc=np.r_[cc,cc[:1]];uv=np.zeros((n+1,k,2));uv[...,0]=(np.linspace(0,d[-1],n+1)[:,None]);uv[...,1]=np.linspace(0,1,k)[None];i=np.arange(n)[:,None]*k+np.arange(k-1)[None];F=np.stack([i,i+1,i+k+1,i+k],-1).reshape(-1,4);F=np.r_[F[:,[0,1,2]],F[:,[0,2,3]]];V=Q.reshape(-1,3);M=M.reshape(-1,3);g=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])
+        if (g*M[F[:,0]]).sum()<0:F=F[:,[0,2,1]]
+        R.append((V,M,uv.reshape(-1,2),np.repeat(w,k,0),F,cc.mean(0)))
+    return R
+def settle(P,N,T,s=5,rad=.022):
+    """the edge is drawn into one even line, and the cloth next to it comes along"""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d as g1
+    E,c=edges(T);b=E[c==1];nb={}
+    for x,y in b:nb.setdefault(x,[]).append(y);nb.setdefault(y,[]).append(x)
+    left=set(nb);P=P.copy();R=[];D=[]
+    while left:
+        v=left.pop();l=[v];p=None;q=v
+        while True:
+            z=[u for u in nb[q] if u!=p and u in left]
+            if not z:break
+            p,q=q,z[0];left.discard(q);l.append(q)
+        if len(l)<24:continue
+        l=np.array(l);r=P[l];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[r,r[:1]],axis=0),axis=1))];t=np.linspace(0,d[-1],240,endpoint=False);f=np.stack([np.interp(t,d,np.r_[r[:,i],r[:1,i]]) for i in range(3)],1);k=240*s*.01/d[-1]*.5;f=g1(f,k,axis=0,mode='wrap');n=np.stack([np.interp(d[:-1],np.r_[t,d[-1]],np.r_[f[:,i],f[:1,i]]) for i in range(3)],1);R.append(l);D.append(n-r)
+    R=np.concatenate(R);D=np.concatenate(D);d,j=cKDTree(P[R]).query(P,k=6);w=np.exp(-(d/.006)**2)+1e-9;w/=w.sum(1,keepdims=True);return P+(D[j]*w[...,None]).sum(1)*sm(rad,0,d[:,0])[:,None],d[:,0]
 def rim(P,N,T,A,inn=.012,th=.0020):
     """a hem is turned in: the cloth gets a thickness where it ends"""
     E,c=edges(T);b=E[c==1];own={}
@@ -112,22 +154,50 @@ def dress(k,p,X,P,N,o,g,what):
         lim=.004+.010*leg;ins=(c[:,1]<.90);y[:,0]=np.where(ins,sg*np.maximum(sg*y[:,0],lim),y[:,0]);q=pose(y,w,M);tg=np.where(bP[bodyT].mean(1)[:,0]>0,1,2);tg[bP[bodyT].mean(1)[:,1]>.90]=-1;grp=np.where(q[:,0]>0,1,2)
         q=even(q,T);pin=(c[:,1]>1.035).astype(float);h=hang(q,T,pin,(bP,bodyT),grp,tg,420,slack=(1.0,1.012),seed=2);h=even(h,T,30);ed=np.min([d for _,d in to_edge(h,T)],0);h=smooth(h,T,.55*sm(.02,.0,ed),8);h=smooth(h,T,np.full(len(h),.5),5);sP,sT,sA=pose(h,w,M,1),T,(c,w)
         # ---- shirt
-        nk=cji('Neck');f1=(np.sqrt((C[:,0]/.096)**2+((C[:,2]-.026)/.089)**2+(np.maximum(nk[1]-.020-C[:,1]-.35*(C[:,2]-.026),0)/.045)**2)-1)*.08;f1=np.minimum(f1,nk[1]-.001-.42*np.maximum(C[:,2]-.03,0)-C[:,1]);A,T=clip([Y,C,W],TT,f1);A,T=clip(A,T,.66-arm(A[1]));A,T=clip(A,T,A[1][:,1]-.945);A,T=biggest(A,T);y,c,w=A;n=vn(y,T);a=arm(c);tor=sm(.05,-.15,a)*1.;y=even(y,T,20)
+        nk=cji('Neck');f1=(np.sqrt((C[:,0]/.075)**2+((C[:,2]-.026)/.078)**2+(np.maximum(nk[1]-.020-C[:,1]-.35*(C[:,2]-.026),0)/.045)**2)-1)*.08;f1=np.minimum(f1,nk[1]-.001-.42*np.maximum(C[:,2]-.03,0)-C[:,1]);A,T=clip([Y,C,W],TT,f1);A,T=clip(A,T,.66-arm(A[1]));A,T=clip(A,T,A[1][:,1]-.945);A,T=biggest(A,T);y,c,w=A;n=vn(y,T);a=arm(c);tor=sm(.05,-.15,a)*1.;y=even(y,T,20)
         # down from the chest it falls straight
         cy=cji('Spine2')[1]-.02;th=np.arctan2(y[:,0],y[:,2]-ji('Spine1')[2]-.02);rr=np.hypot(y[:,0],y[:,2]-ji('Spine1')[2]-.02);b=(np.abs(c[:,1]-cy)<.02)&(a<-.1)|((np.abs(c[:,1]-cy)<.02)&(np.abs(c[:,0])<.17));bi=np.linspace(-np.pi,np.pi,49);rc=np.array([np.max(np.r_[rr[b&(np.abs((th-t+np.pi)%(2*np.pi)-np.pi)<.10)],.10]) for t in bi]);R=np.interp(th,bi,rc);dn=sm(cy+.02,cy-.12,c[:,1])*(np.abs(c[:,0])<.26);R=np.minimum(R,.205);want=np.maximum(rr+.010,R*(.955+.02*sm(1.15,.95,c[:,1])));kx=1+(want/np.maximum(rr,1e-3)-1)*dn;y=np.stack([y[:,0]*kx,y[:,1],(y[:,2]-ji('Spine1')[2]-.02)*kx+ji('Spine1')[2]+.02],1)
         y[:,1]-=.085*sm(1.22,.945,c[:,1])*(np.abs(c[:,0])<.26)
         for s,sg_ in(('Left',1),('Right',-1)):
             e=ji(s+'ForeArm')-ji(s+'Arm');L=np.linalg.norm(e);e/=L;q=y-ji(s+'Arm');t=q@e;rad=q-t[:,None]*e;m=(c[:,0]*sg_>.12)*sm(.02,.30,a);y=y+rad*(m*(.20+.10*sm(.3,.66,a)))[:,None]
         y=y+n*(.006+.004*tor)[:,None];q=pose(y,w,M);bb=np.concatenate([bP,h+vn(h,sT)*.001]);bt=np.concatenate([bodyT,sT+len(bP)]);cb=CAN_tri(g,bodyT);ta=arm(cb);tg=np.where(ta>.12,np.where(cb[:,0]>0,2,3),1);tg=np.where((ta>-.25)&(ta<=.25),-1,tg);tg=np.r_[tg,np.full(len(sT),1)];grp=np.where(a>.10,np.where(c[:,0]>0,2,3),1)
-        q=even(q,T,24);dn=to_edge(q,T);col=min(dn,key=lambda z:-z[0][1])[1];pin=(col<.010).astype(float);h=hang(q,T,pin,(bb,bt),grp,tg,520,slack=(1.03,1.055),seed=1);h=even(h,T,30);ed=to_edge(h,T);al=np.min([d for _,d in ed],0);h=smooth(h,T,.55*sm(.022,.0,al)*(pin<.5),8);h=smooth(h,T,np.full(len(h),.5)*(pin<.5),4);tP,tT,tA=pose(h,w,M,1),T,(c,w)
+        q=even(q,T,24);dn=to_edge(q,T);col=min(dn,key=lambda z:-z[0][1])[1];pin=(col<.010).astype(float)
+        # the collar lies against him: a few millimetres from the skin, and from there the cloth goes out to its own width
+        from scipy.spatial import cKDTree
+        bn=vn(bP,bodyT);dt,jt=cKDTree(bP).query(q,k=4);wt=1/(dt+.002)**2;wt/=wt.sum(1,keepdims=True);nb_=(bn[jt]*wt[...,None]).sum(1);nb_/=np.linalg.norm(nb_,axis=1,keepdims=True);hh=((q-(bP[jt]*wt[...,None]).sum(1))*nb_).sum(1);kk=sm(.045,.004,col);q=q+nb_*((.0042-hh)*kk)[:,None];q=even(q,T,10)
+        h=hang(q,T,pin,(bb,bt),grp,tg,520,slack=(1.03,1.055),seed=1);h=even(h,T,30);ed=to_edge(h,T);al=np.min([d for _,d in ed],0);h=smooth(h,T,.55*sm(.022,.0,al)*(pin<.5),8);h=smooth(h,T,np.full(len(h),.5)*(pin<.5),2);tP,tT,tA=pose(h,w,M,1),T,(c,w)
         # ---- socks
         A,T=clip([Y,C,W],TT,(knee-.075)-C[:,1]);A,T=clip(A,T,A[1][:,1]-.078);y,c,w=A;n=vn(y,T);tp=knee-.075-c[:,1];kP=y-n*.0025+n*(.0016*sm(.045,.040,tp))[:,None]*1.;kT,kA=T,(c,w)
         pickle.dump((sP,sT,sA,tP,tT,tA,kP,kT,kA),open(cf,'wb'))
     sP,sT,sA,tP,tT,tA,kP,kT,kA=pickle.load(open(cf,'rb'))
     import kitart
-    for nm,(Pq,Tq,(cq,wq)),z in(('shirt',(tP,tT,tA),4),('shorts',(sP,sT,sA),5),('socks',(kP,kT,kA),6)):
+    for nm,(Pq,Tq,(cq,wq)),z in(('shorts',(sP,sT,sA),5),('shirt',(tP,tT,tA),4),('socks',(kP,kT,kA),6)):
+        P0_=Pq;Pq,de=settle(Pq,None,Tq,6 if nm=='shirt' else 3)
+        if nm=='shorts':Pq=np.where(cq[:,1:2]<.95,Pq,P0_);
+        if nm=='shorts':
+            E_,_c=edges(Tq);A_=coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(Pq),)*2).tocsr();dg=np.asarray(A_.sum(1));lw=sm(.84,.92,cq[:,1])[:,None]
+            for _ in range(60):wq=wq+((A_@wq)/dg-wq)*.6*lw
+            sh_=(Pq,vn(Pq,Tq),wq)
+        if nm=='shirt':
+            # and always outside the shorts
+            from scipy.spatial import cKDTree
+            ts=cKDTree(sh_[0]);lo_=(cq[:,1]<1.12)&(np.abs(cq[:,0])<.26)
+            for _ in range(8):
+                d_,j_=ts.query(Pq,k=6);w_=1/(d_+.003)**2;w_/=w_.sum(1,keepdims=True);n_=(sh_[1][j_]*w_[...,None]).sum(1);n_/=np.linalg.norm(n_,axis=1,keepdims=True)+1e-9;h_=((Pq-(sh_[0][j_]*w_[...,None]).sum(1))*n_).sum(1);ps=np.maximum(.0100-h_,0)*lo_*(d_[:,0]<.045);Pq=smooth(Pq+n_*ps[:,None],Tq,.30*lo_,2)
+            # its lower part goes with the shorts when he moves
+            d_,j_=ts.query(Pq,k=12);w_=1/(d_+.01)**2;w_/=w_.sum(1,keepdims=True);k_=(sm(1.07,.99,cq[:,1])*(np.abs(cq[:,0])<.26))[:,None];wq=wq*(1-k_)+(sh_[2][j_]*w_[...,None]).sum(1)*k_
+            E_,_c=edges(Tq);A_=coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(Pq),)*2).tocsr();dg=np.asarray(A_.sum(1));lw=sm(1.25,1.12,cq[:,1])[:,None]*(np.abs(cq[:,0])<.26)[:,None]
+            for _ in range(60):wq=wq+((A_@wq)/dg-wq)*.6*lw
+        if nm=='shirt':
+            # never into the skin, and a hair's breadth thinner where a band is sewn on
+            from scipy.spatial import cKDTree
+            Vb=P[g['ab']];Nb=N[g['ab']];hi_=Vb[:,1]>1.;Vb=Vb[hi_];Nb=Nb[hi_];tb=cKDTree(Vb);ng=(cq[:,1]>nk[1]-.16)&(np.abs(cq[:,0])<.16)
+            for _ in range(3):
+                d_,j_=tb.query(Pq,k=4);w_=1/(d_+.002)**2;w_/=w_.sum(1,keepdims=True);n_=(Nb[j_]*w_[...,None]).sum(1);n_/=np.linalg.norm(n_,axis=1,keepdims=True);h_=((Pq-(Vb[j_]*w_[...,None]).sum(1))*n_).sum(1);Pq=smooth(Pq+n_*(np.maximum(.0050-h_,0)*ng*(d_[:,0]<.03))[:,None],Tq,.35*ng*sm(.03,0,de),2)
+            Pq=Pq-vn(Pq,Tq)*(.0016*sm(.014,.004,de)*(cq[:,1]>1.1))[:,None]
         nn=smooth(vn(Pq,Tq),Tq,np.full(len(Pq),.5),5);nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9;ds=to_edge(Pq,Tq);DD=np.stack([x[1] for x in ds],1);DD=np.minimum(DD,.25);aq=arm(cq);zs=kitart.side(nm,cq,cji)
         rP,rN,rT,rA=rim(Pq,nn,Tq,[cq,wq,DD,aq]);full=[rP,rN,rA[0],rA[1],rA[2],rA[3]];pcs=[]
+        if nm=='shorts':rT=rT[rA[0][rT][:,:,1].max(1)<1.045]  # under the shirt nothing is needed
         fr=rA[0][:,2]-kitart.side(nm,rA[0],cji)
         if nm=='shirt':
             sl=np.clip(rA[3],-.5,2)-.02;B_,T_=clip(full+[fr],rT,-sl+1e-6);SL,ST=clip(full+[fr],rT,sl);pcs=[(0,clip(B_,T_,B_[6])),(1,clip(B_,T_,-B_[6])),(2,clip(SL,ST,SL[2][:,0])),(3,clip(SL,ST,-SL[2][:,0]))]
@@ -139,10 +209,13 @@ def dress(k,p,X,P,N,o,g,what):
         P_,N_,C_,W__,D_,a_,uv=[np.concatenate(r) for r in R];T_=np.concatenate(tt);N_/=np.linalg.norm(N_,axis=1,keepdims=True)+1e-9
         if 'kit' in what or not os.path.exists(W_+f'mh_{k}_{nm}.webp'):kitart.paint(k,p,nm,uv,T_,C_,D_,[x[0] for x in ds],a_)
         o.add(nm,P_,N_,uv,z,W__,T_)
+        if nm=='shirt':
+            for j,(V,M_,u_,w_,F_,c0) in enumerate(band(Pq,nn,Tq,wq,cq)):
+                if c0[1]>1.2:o.add(f'band{j}',V,M_,u_,10,w_,F_)
     boots(k,X,o,NB,ji)
     # the skin that can be seen: what is well inside the cloth is left out
-    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.20)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.16))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.045)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.13))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
-    hide|=(cc[:,1]<1.30)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
+    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.20)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.17))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
+    hide|=(cc[:,1]<1.24)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
     o.add('body',P[g['ab']],N[g['ab']],g['bu'],2,g['W1'][g['ab']],bodyT[~hide])
 def CAN_tri(g,T):
     from build import CM

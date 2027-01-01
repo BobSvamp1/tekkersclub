@@ -8,7 +8,7 @@ HY=[6.9,7.0,7.0,6.3,4.9,3.9,3.0,1.6,.2,-1.2,-1.6,.4,2.3,2.5,2.0,0,-2.2,-4.6,-5.9
 def azi(c):return np.degrees(np.arctan2(np.abs(c[...,0]),c[...,2]+8.0))
 def over(c,cut=None):
     """cm above the hairline, ragged as it is on people"""
-    a=azi(c);rec=dict(elias=.0,kwame=-.35,mateo=-.5).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.28*noise(c,2.2,71,2)
+    a=azi(c);rec=dict(elias=-1.0,kwame=-.95,mateo=-1.15).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.28*noise(c,2.2,71,2)
 def scalp(c,cut):
     """how dark the hair makes the skin"""
     o=over(c,cut);s=sm(-.15,1.0,o)
@@ -21,7 +21,7 @@ def fade(c):
 def beard(c,kind):
     x=np.abs(c[...,0]);y=c[...,1];z=c[...,2];n=noise(c,2.,81,2)
     top=np.where(x>3.0,np.interp(z,[-8.5,-6.9,-5.9,-4.8,-3.2,-1.6,0,1.2],[3.,2.6,-.8,-3.7,-5.2,-6.0,-6.5,-6.7]),-6.9)+.30*n  # upper edge: down in front of the ear, over the cheek, to the corner of the mouth
-    low=np.interp(x,[0,3,5.2,6.6,7.6],[-12.3,-12.0,-10.6,-8.6,-7.2]);w=(1.1 if kind=='shade' else .45);b=sm(w,-w,y-top)*sm(-8.6,-7.8,z)*sm(-.7,.7,y-low)
+    low=np.interp(x,[0,3,5.2,6.6,7.6],[-12.3,-12.0,-10.6,-8.6,-7.2]);w=(1.3 if kind=='shade' else .85);b=sm(w,-w,y-top+.25*noise(c,6.,83,2))*sm(-8.8,-7.2,z)*sm(-1.1,1.3,y-low)*(1-.75*sm(-2.6,1.6,y))
     mo=sm(3.9+.5*n,2.1,x)*sm(-4.95+.25*n,-5.95,y)*sm(-7.9,-7.1,y)*sm(0,1.2,z)*(1-.5*np.exp(-(x/.25)**2));sp=((x-2.0)/.75)**2+((y+8.5)/.42)**2
     full=np.maximum(mo,b*(1-.6*np.exp(-sp)))
     return np.clip(full,0,1)

@@ -3,8 +3,10 @@ import numpy as np,subprocess,struct,os
 from mh import *
 import men as _m
 W_='/home/claude/pv/'
+import tempfile
+TMP=tempfile.mkdtemp(prefix='mh')+'/'  # one of its own, so that several can be built at once
 def bake(uv,tri,attr,w,h):
-    nc=attr.shape[1];T=np.concatenate([uv[tri[:,:,0]],attr[tri[:,:,1]]],2).astype('<f4');open('/tmp/uvb.bin','wb').write(struct.pack('4i',len(tri),nc,w,h)+T.tobytes());subprocess.run([W_+'uvbake','/tmp/uvb.bin','/tmp/uvb.f32'],check=True);return np.fromfile('/tmp/uvb.f32','<f4').reshape(h,w,nc+1)
+    nc=attr.shape[1];T=np.concatenate([uv[tri[:,:,0]],attr[tri[:,:,1]]],2).astype('<f4');open(TMP+'uvb.bin','wb').write(struct.pack('4i',len(tri),nc,w,h)+T.tobytes());subprocess.run([W_+'uvbake',TMP+'uvb.bin',TMP+'uvb.f32'],check=True);return np.fromfile(TMP+'uvb.f32','<f4').reshape(h,w,nc+1)
 def size(p):
     """as tall as he is said to be, feet on the ground"""
     X=man(p);b=X[:13380];k=p['cm']/100/(b[:,1].max()-b[:,1].min());X=X*k;X[:,1]-=b[:,1].min()*k;return X

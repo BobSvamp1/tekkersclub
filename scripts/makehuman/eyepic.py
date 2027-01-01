@@ -2,7 +2,7 @@
 from common import *
 from PIL import Image
 from scipy.ndimage import map_coordinates
-IR=.285
+IR=.295
 def make():
     im=Image.open('/home/claude/makehumancommunity/makehuman/makehuman/data/eyes/materials/brown_eye.png').convert('RGB');a=np.asarray(im).astype(float);h,w=a.shape[:2];y,x=np.mgrid[0:h,0:w].astype(float);sx,sy=x.copy(),y.copy()
     for cx,cy in((.2905,.7095),(.7055,.2965)):
