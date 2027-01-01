@@ -77,13 +77,30 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
   if(al<.5)discard;
 #endif
   b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);// Feather isolated mask pixels where the scalp meets the skin.
+   if(uK==1&&vZ==7&&uP[25].w<0.&&vQ.z>.032&&vQ.y>1.69){
+    // Use a continuous, slightly asymmetric hairline across the split fringe UVs.
+    float x=vQ.x;
+    float temple=smoothstep(.029,.069,abs(x));
+    float edge=1.753-.029*temple-.008*smoothstep(-.018,.046,x);
+    float strand=vn(vQ.xy*420.+vQ.zz*91.);
+    float line=smoothstep(edge-.005,edge+.004,vQ.y+.005*(strand-.5)) * smoothstep(.032,.050,vQ.z);
+    float fill=smoothstep(.0,.42,line)*(1.-smoothstep(.72,1.,hm));
+    b=mix(b,vec3((.61+.56*strand)/max(.01,uHl)),fill);
+    hm=max(line,hm);
+   }
    if(uK==1&&vZ==7&&hm>.001){
     float side=smoothstep(.042,.073,abs(vQ.x));
     float back=1.-smoothstep(-.058,-.017,vQ.z);
     float taper=max(side,back);
     if(uHi>.5){
      float avg=clamp((1.-textureLod(uHA,vec3(hairUV,uLy.x),1.45).a)*2.008,0.,1.);
-     hm=mix(hm,avg,.35);
+     hm=mix(hm,avg,uP[25].w<0.?0.:.35);
+    }
+    // Round the nape in object space so the hair ends above the jagged texture edge.
+    if(uP[25].w>0.){
+     float line=1.601+.023*smoothstep(.018,.075,abs(vQ.x));
+     float soft=smoothstep(line-.013,line+.034,vQ.y);
+     hm*=mix(1.,soft,1.-smoothstep(-.022,.0,vQ.z));
     }
     if(uP[25].z>0.){
      float base=mix(1.604,1.688,side);
@@ -125,6 +142,16 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
       float bare=max(max(crown,temple),smoothstep(1.694,1.734,vQ.y));
       f=mix(f,pl,bare);
       n2.xy=mix(n2.xy,vec2(.502),bare);
+     }
+     if(uP[25].w>0.){
+      float nape=(1.-smoothstep(-.024,.0,vQ.z))*smoothstep(1.55,1.595,vQ.y);
+      f=mix(f,pl,nape);
+      n2.xy=mix(n2.xy,vec2(.502),nape);
+     }
+     if(uP[25].w<0.){
+      float top=smoothstep(1.709,1.738,vQ.y);
+      f=mix(f,pl,top);
+      n2.xy=mix(n2.xy,vec2(.502),top);
      }
      if(uBr!=1.){float m=smoothstep(1.,.5,length((q-vec2(.066,.262))/vec2(.055,.022)));f=mix(f,sk*pow(max(f/sk,vec3(.02)),vec3(uBr)),m);}
      if(uHi>.5){
@@ -215,7 +242,7 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
  col=mix(col,uFogC,1.-exp(-max(0.,length(uEye-vW)-uFog0)*uFogD));col=aces(col*uExp);{vec2 q=gl_FragCoord.xy/uRes-.5;col*=1.-.10*dot(q,q);float g=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(g),col,.96),0.);}
  o=vec4(pow(col,vec3(1./2.2))*.965+.022,al);}`;
 /* the heads there are: skin and hair as photographed, cut, beard, loose hair. x, y and z are older men, for the referee */
-/* the last figure: loose hair on top of the head. Five of them look better without: theirs showed as strips */const RBH={a:[[0.808,0.57,0.446],[0.22,0.149,0.094],'short',0,0],b:[[0.634,0.43,0.289],[0.067,0.051,0.035],'locs',0.3,1],c:[[0.829,0.621,0.506],[0.667,0.51,0.373],'short',0,0],d:[[0.39,0.259,0.183],[0.09,0.075,0.059],'buzz',0,0],e:[[0.78,0.559,0.443],[0.255,0.184,0.145],'short',0.2,0],f:[[0.795,0.562,0.374],[0.067,0.039,0.012],'mid',0,0],g:[[0.725,0.544,0.437],[0.153,0.098,0.063],'mid',0,1],h:[[0.757,0.583,0.469],[0.125,0.094,0.071],'mid',0,0],i:[[0.424,0.302,0.216],[0.133,0.102,0.082],'curl',1,1],j:[[0.761,0.557,0.433],[0.29,0.2,0.137],'long',0,1],k:[[0.716,0.501,0.356],[0.133,0.086,0.055],'fade',0.2,1],l:[[0.749,0.541,0.41],[0.165,0.106,0.071],'fade',0,1],m:[[0.841,0.59,0.473],[0.333,0.2,0.133],'buzz',0,0],n:[[0.718,0.519,0.431],[0.224,0.149,0.114],'short',0.3,0],o:[[0.716,0.519,0.39],[0.149,0.11,0.078],'mid',0.4,1],p:[[0.784,0.575,0.444],[0.298,0.212,0.145],'short',0.7,0],q:[[0.748,0.544,0.435],[0.176,0.125,0.098],'mid',0,0],r:[[0.793,0.604,0.471],[0.075,0.067,0.055],'short',0,0],s:[[0.79,0.573,0.463],[0.09,0.071,0.059],'short',0,0],t:[[0.652,0.437,0.339],[0.393,0.265,0.206],'bald',0,0],u:[[0.604,0.424,0.297],[0.165,0.114,0.082],'buzz',0.4,0],v:[[0.693,0.471,0.348],[0.129,0.106,0.082],'short',0.2,0],x:[[0.766,0.528,0.412],[0.286,0.169,0.11],'old',0,0],y:[[0.722,0.515,0.414],[0.129,0.094,0.071],'old',1,1],z:[[0.793,0.539,0.409],[0.784,0.576,0.455],'old',0,0]};
+/* the last figure: loose hair on top of the head. Five of them look better without: theirs showed as strips */const RBH={a:[[0.808,0.57,0.446],[0.22,0.149,0.094],'short',0,0],b:[[0.634,0.43,0.289],[0.067,0.051,0.035],'locs',0.3,1],c:[[0.829,0.621,0.506],[0.667,0.51,0.373],'short',0,0],d:[[0.39,0.259,0.183],[0.09,0.075,0.059],'buzz',0,0],e:[[0.78,0.559,0.443],[0.255,0.184,0.145],'short',0.2,0],f:[[0.795,0.562,0.374],[0.067,0.039,0.012],'mid',0,0],g:[[0.725,0.544,0.437],[0.153,0.098,0.063],'mid',0,1],h:[[0.757,0.583,0.469],[0.125,0.094,0.071],'mid',0,0],i:[[0.424,0.302,0.216],[0.133,0.102,0.082],'curl',1,1],j:[[0.761,0.557,0.433],[0.29,0.2,0.137],'long',0,0],k:[[0.716,0.501,0.356],[0.133,0.086,0.055],'fade',0.2,1],l:[[0.749,0.541,0.41],[0.165,0.106,0.071],'fade',0,1],m:[[0.841,0.59,0.473],[0.333,0.2,0.133],'buzz',0,0],n:[[0.718,0.519,0.431],[0.224,0.149,0.114],'short',0.3,0],o:[[0.716,0.519,0.39],[0.149,0.11,0.078],'mid',0.4,1],p:[[0.784,0.575,0.444],[0.298,0.212,0.145],'short',0.7,0],q:[[0.748,0.544,0.435],[0.176,0.125,0.098],'mid',0,0],r:[[0.793,0.604,0.471],[0.075,0.067,0.055],'short',0,0],s:[[0.79,0.573,0.463],[0.09,0.071,0.059],'short',0,0],t:[[0.652,0.437,0.339],[0.393,0.265,0.206],'bald',0,0],u:[[0.604,0.424,0.297],[0.165,0.114,0.082],'buzz',0.4,0],v:[[0.693,0.471,0.348],[0.129,0.106,0.082],'short',0.2,0],x:[[0.766,0.528,0.412],[0.286,0.169,0.11],'old',0,0],y:[[0.722,0.515,0.414],[0.129,0.094,0.071],'old',1,1],z:[[0.793,0.539,0.409],[0.784,0.576,0.455],'old',0,0]};
 const RBU={h:.13,q:.05,g:.03};/* the faces that would fit too many */
 const RBST={x:'bald',b:'buzz',f:'fade',a:'short',E:'short',e:'short',s:'short',q:'short',p:'fade',k:'mid',i:'mid',m:'mid',v:'mid',w:'mid',g:'long',c:'curl',C:'curl',l:'long',L:'curl',T:'mid',u:'mid',z:'fade',A:'buzz',o:'curl',h:'buzz',t:'locs',r:'buzz',d:'locs'};
 const rbRnd=(id,k)=>{let h=Math.imul((id|0)+17,374761393)^Math.imul(k+3,668265263);h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296};
@@ -251,9 +278,33 @@ function rbForm(h,s,fc,hk,gk){const V=new Int16Array(h.v.slice(0).buffer),UV=new
    const rim=sm(.075,.085,ax)*(1-sm(.014,.036,Math.abs(z-.007)))*sm(1.675,1.686,y)*(1-sm(1.688,1.701,y));
    x-=Math.sign(x)*.004*rim;
   }
-  // Keep the curl cards close to the head; tame the peak of the skin fade.
-  if(hk==='j'&&cards[i]){
-   x*=.976;z=.012+(z-.012)*.976;y=1.69+(y-1.69)*.98;
+  // Ease the low rear shelf into the neck and blend its hard normals.
+  if(zn===7&&z<-.015&&y<1.726&&(hk==='n'||hk==='j')){
+   const curl=hk==='j',back=sm(.015,.057,-z),low=1-sm(1.60,1.718,y);
+   const t=back*low;
+   if(curl)z+=t*.027*sm(.052,.09,-z);
+   else{
+    // Match the neck at its base and let the skull widen gradually.
+    const radius=.055+.044*sm(1.582,1.687,y);
+    const target=-Math.sqrt(Math.max(.00025,radius*radius-1.15*x*x));
+    z+=(target-z)*back*(1-sm(1.65,1.705,y))*sm(1.554,1.582,y);
+   }
+   x*=1-t*(curl?.10:.08);
+   if(!curl){
+    const w=back*sm(1.565,1.598,y)*(1-sm(1.625,1.683,y));
+    const ny=-.32*sm(1.58,1.607,y),len=Math.hypot(x,z-.01);
+    const normal=[x/len,ny,(z-.01)/len];
+    for(let d=0;d<3;d++)NB[i*28+8+d]=Math.round(NB[i*28+8+d]*(1-w)+120*normal[d]*w);
+   }
+  }
+  if(hk==='q'&&zn===7){
+   z+=.015*sm(.045,.100,-z)*(1-sm(1.68,1.77,y));
+   // Reduce the projecting fringe and redistribute the high side of the part.
+   const fringe=sm(.065,.112,z)*sm(1.703,1.739,y)*(1-sm(1.76,1.803,y));
+   z-=.012*fringe;
+   y+=.004*fringe;
+   x*=1-.055*sm(1.64,1.72,y);
+   y-=.009*sm(1.77,1.815,y)*sm(-.055,.052,x);
   }
   if(hk==='k'&&y>1.76)y-=.010*sm(1.76,1.825,y)*(1-sm(.01,.053,Math.abs(x)));
   // Shape the crown in bind space, moving loose cards with the underlying cap.
