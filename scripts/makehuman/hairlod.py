@@ -61,6 +61,8 @@ def make(k,cut):
         Q=along(np.stack([J[...,0],op,Ht,cov,fine,wide],-1).astype('f4'),a,20);st=Q[...,4]/Q[...,4].std()*.75+Q[...,5]/Q[...,5].std()*.3
         sl=np.clip(gf(Ht,6)*hm/.010,0,1);J[...,0]=np.clip(Q[...,0]*(1+.17*st),.25,2);om=gf(Q[...,1],9);op=np.clip((om+(Q[...,1]-om)*.85)*(1+(.09+.15*sl)*st),.03,1);Ht=np.clip(Q[...,2]*(1+.16*st),0,1);cov=np.clip(Q[...,3]*1.35,0,1)*(1 if hm<.02 else np.clip((gf(Ht,3)*hm/.010-.10)/.30,0,1));J[...,3]=np.cos(2*a);J[...,4]=np.sin(2*a)
     th=np.clip((gf(D.sum(2)/((2*RM*.5/.49/M)**2*4*(r0*100)**2)[...],.8)-.12)/.75,0,1);th=np.asarray(Image.fromarray((th*th*(3-2*th)).astype('f4')).resize((N//2,N//2),Image.BICUBIC));th=np.maximum(np.clip(th,0,1),np.clip((gf(Ht,2)*hm-.03)/.03,0,1));cov=cov*(.15+.85*th)*(1. if straight else .60+.40*sh_)  # thin hair lets the skin through
+    from scipy.ndimage import label as lab_
+    lb,n_=lab_(cov>.22);ar=np.bincount(lb.ravel());ar[0]=0;cov=np.where((lb>0)&(ar[lb]<ar.max()*.05),0,cov)  # no loose flakes on the skin
     out=np.zeros((N//2,N,3));out[:,:N//2]=np.stack([J[...,0]/2,op,Ht],-1);out[:,N//2:]=np.stack([J[...,3]*.5+.5,J[...,4]*.5+.5,cov],-1);Image.fromarray((np.clip(out,0,1)*255).round().astype('u1')).save(W_+f'mhh_{k}_{cut}.webp',quality=86,method=5)
     # how far in the eye gets
     px=uv_dir((np.stack(np.meshgrid(np.arange(M),np.arange(M)),-1)+.5)/M);cell=(2*RM*.5/.49/M)**2*4*(r0*100)**2;tau=np.cumsum(D[:,:,::-1],2)/cell[...,None];tot=tau[...,-1]
@@ -71,14 +73,16 @@ def make(k,cut):
     h2=np.minimum(h2,np.maximum(median_filter(h2,13 if straight else 9)*(3. if ln_>.12 else 1.18 if straight else 1.3),h1*(.9 if straight else 1.))+.02);h1=np.minimum(h1,h2)  # one tuft is not a roof
     if straight:
         # hair that stands: the shells stay lower and the tufts make the outline
-        P=np.concatenate([P[:,[-3,-1]] for (P,_,_),nm in zip(dat,nms) if nm=='top']);e=P[:,1]/np.linalg.norm(P[:,1],axis=1,keepdims=True);t=P[:,1]-P[:,0];t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;std=float(np.clip((np.median((t*e).sum(1))-.15)/.5,0,1))*(ln_<.12);h1=h1*(1-.20*std);h2=h2*(1-.16*std);print('stands',round(std,2),end=' ')
+        P=np.concatenate([P[:,[-3,-1]] for (P,_,_),nm in zip(dat,nms) if nm=='top']);e=P[:,1]/np.linalg.norm(P[:,1],axis=1,keepdims=True);t=P[:,1]-P[:,0];t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;std=float(np.clip((np.median((t*e).sum(1))-.15)/.5,0,1))*(ln_<.12);tall=std>.8;h1=h1*(1-(.34 if tall else .20*std));h2=h2*(1-(.40 if tall else .16*std));print('stands',round(std,2),end=' ')
     mask=den>.10;from scipy.ndimage import label;lb,_n=label(mask);mask=lb==np.bincount(lb[mask]).argmax()
     if hm<.008:
         from scipy.ndimage import binary_closing,binary_opening,binary_fill_holes
         mask=binary_opening(binary_fill_holes(binary_closing(np.pad(mask,6),iterations=4))[6:-6,6:-6],iterations=2);lb,_n=label(mask);mask=lb==np.bincount(lb[mask]).argmax()  # a shaved head: one whole piece, or the points between the holes cannot be taken away
+    long_=ln_>.18
+    if long_:mask=mask&~((c0+px*(r0+h1*hm)[...,None])[...,1]<ho[1]-.052)  # what hangs below is a sheet of its own
     gr=np.arange(M*M).reshape(M,M);q=np.stack([gr[:-1,:-1],gr[:-1,1:],gr[1:,1:],gr[1:,:-1]],-1)[mask[:-1,:-1]&mask[:-1,1:]&mask[1:,1:]&mask[1:,:-1]];T=np.r_[q[:,[0,1,2]],q[:,[0,2,3]]]
     V=[];NN=[];hs=[];IX=[[],[],[]];base=0
-    cards=straight and tu_>12;LV=((620,1478-620-2*CARDS),)+LEV[1:] if cards else LEV
+    nca=CARDS+(130 if straight and tall else 0);cards=straight and tu_>12 and ln_<.18;LV=((500 if straight and tall else 620,1478-(500 if straight and tall else 620)-2*nca),)+LEV[1:] if cards else LEV
     for ly,hh in enumerate((h1,h2)):
         for l,bud in enumerate(LV):
             if not bud[ly]:continue
@@ -87,18 +91,33 @@ def make(k,cut):
             n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;tt=T
             if (n*px.reshape(-1,3)).sum()<0:n=-n;tt=T[:,::-1]
             lod.P0=X;t=lod.simplify([X],tt,np.ones(len(X)),[bud[ly]])[0];u,t=np.unique(t,return_inverse=True);V.append(X[u]);NN.append(n[u]);hs.append(np.stack([y.ravel()[u],np.full(len(u),float(ly))],1));IX[l].append(t.ravel()+base);base+=len(u)
-    nsh=base
+    nsh=base;nsheet=0
+    if long_:
+        Q=[]
+        for (P,_,_),nm in zip(dat,nms):
+            if nm!='top':continue
+            for t in(0,.5):Q.append((P[:,1:]*(1-t)+P[:,:-1]*t).reshape(-1,3))
+        Q=np.concatenate(Q)+c0;ax=ho+[0,0,-.08];q=Q-ax;az=np.degrees(np.arctan2(q[:,0],-q[:,2]));rr=np.hypot(q[:,0],q[:,2]);y0=-.004;y1=float(np.percentile(q[:,1],.3));AZ=np.linspace(-110,110,45);YY=np.linspace(y0,y1,9);G=np.full((9,45),np.nan);C=np.zeros((9,45))
+        for i,yy in enumerate(YY):
+            m_=np.abs(q[:,1]-max(yy,y1+.006))<.008;a_,r_=az[m_],rr[m_]
+            for j,z_ in enumerate(AZ):
+                s_=np.abs(a_-z_)<4;C[i,j]=s_.sum()
+                if s_.sum()>25:G[i,j]=np.percentile(r_[s_],96)+.003
+        ok=(C[2:]>C[2:].max()*.02).mean(0)>.45;ja=np.nonzero(ok)[0];lo,hi=ja.min(),ja.max();i=edt(np.isnan(G),return_distances=False,return_indices=True);G=gf(G[i[0],i[1]],(1.,1.2));W_s=(c0+px*(r0+h2*hm*.97)[...,None])[mask]-ax;za=np.degrees(np.arctan2(W_s[:,0],-W_s[:,2]));zr=np.hypot(W_s[:,0],W_s[:,2]);Gs=np.array([[max([0.,*zr[(np.abs(W_s[:,1]-y)<.006)&(np.abs(za-z_)<5)]]) for z_ in AZ] for y in YY]);Gs=gf(np.maximum.accumulate(Gs,0),(0,1.));print('sheet',AZ[lo],AZ[hi],'down to',round(y1*100,1),end=' ')
+        for l,(nx,ny) in enumerate(((22,5),(10,3),(5,2))):
+            az_=np.linspace(AZ[lo],AZ[hi],nx+1);yy=np.linspace(y0,y1,ny+1);gy,ga=np.meshgrid(yy,np.linspace(-1,1,nx+1),indexing='ij');u_=(gy-y0)/(y1-y0);g0=ga.copy();ga=ga*(82-20*np.sqrt(u_));g_=np.maximum(map_coordinates(G,[u_*8,(ga-AZ[0])/(AZ[1]-AZ[0])],order=1),map_coordinates(Gs,[u_*8,(ga-AZ[0])/(AZ[1]-AZ[0])],order=1))+.002;a=np.radians(ga);dx=np.stack([np.sin(a),0*a,-np.cos(a)],-1);X=ax+dx*g_[...,None]+np.stack([0*a,gy,0*a],-1);V.append(X.reshape(-1,3));NN.append(dx.reshape(-1,3));hs.append(np.stack([g0*.5+.5,u_],-1).reshape(-1,2));e=np.arange((nx+1)*(ny+1)).reshape(ny+1,nx+1);qd=np.stack([e[:-1,:-1],e[:-1,1:],e[1:,1:],e[1:,:-1]],-1).reshape(-1,4)+base;IX[l].append(qd[:,[0,1,2,0,2,3]].ravel());base+=e.size
+        nsheet=base
     if cards:
         # a tuft is a slip along a hair near the top of the landscape: its tip a little longer than the hair, its width across it
         A=[];B=[]
         for (P,_,_),nm in zip(dat,nms):
             if nm=='line':continue
             L=np.linalg.norm(np.diff(P,axis=1),axis=2);c_=np.c_[np.zeros(len(P)),np.cumsum(L,1)];l=c_[:,-1];back=np.minimum(l*.75,.034);i=np.argmax(c_>=(l-back)[:,None],1);ok=l>.009;A.append(P[np.arange(len(P)),i][ok]);B.append(P[:,-1][ok])
-        A=np.concatenate(A);B=np.concatenate(B);R=np.linalg.norm(B,axis=1);u=hair_uv(B/R[:,None]);co=[u[:,1]*M-.5,u[:,0]*M-.5];hh=(R-map_coordinates(r0,co,order=1,mode='nearest'))/hm;top=(hh>map_coordinates(h1,co,order=1,mode='nearest')*.9)&(hh<map_coordinates(h2,co,order=1,mode='nearest')*1.35+.12);q=np.nonzero(top)[0];q=r.permutation(q)[:6000];X=B[q];sel=[0];d=np.linalg.norm(X-X[0],axis=1)
-        for _ in range(CARDS-1):j=int(d.argmax());sel.append(j);d=np.minimum(d,np.linalg.norm(X-X[j],axis=1))
-        q=q[sel];a=A[q];b_=B[q];t=b_-a;l=np.linalg.norm(t,axis=1,keepdims=True);t/=l+1e-9;e=(a+b_)/2;e/=np.linalg.norm(e,axis=1,keepdims=True);w=np.cross(t,e);rd=np.cross(t,r.normal(size=t.shape));w=w/(np.linalg.norm(w,axis=1,keepdims=True)+1e-9);rd/=np.linalg.norm(rd,axis=1,keepdims=True)+1e-9;up=np.abs((t*e).sum(1,keepdims=True));w=w*(1-up)+rd*up*1.2;w/=np.linalg.norm(w,axis=1,keepdims=True)+1e-9;wd_=np.clip(l*.42,.005,.011)
-        tip=b_+t*(l*.06+.003);c4=np.stack([a-w*wd_,a+w*wd_,tip+w*wd_,tip-w*wd_],1)+c0;nc=len(q);V.append(c4.reshape(-1,3));NN.append(np.repeat(t,4,0));sd=np.arange(nc)%250;hs.append(np.stack([(sd[:,None]+np.array([.02,.98,.98,.02])).ravel()/256,np.tile([0.,0.,1.,1.],nc)],1));i=base+np.arange(nc)[:,None]*4;IX[0].append(np.concatenate([i+[0,1,2],i+[0,2,3]]).ravel());base+=nc*4
-    V=np.concatenate(V);n=np.concatenate(NN);hs=np.concatenate(hs);o_=np.zeros((len(V),24),'u1');o_[:,:6]=np.round((V-[0,1,0])/1.1*32767).astype('<i2').view('u1').reshape(-1,6);o_[:,6]=12;o_[nsh:,6]=13;o_[:,8:11]=np.round(n*127).astype('i1').view('u1');o_[:,11]=127;o_[:,12:16]=np.round(np.clip(hs,0,1)*65535).astype('<u2').view('u1').reshape(-1,4);o_[:,16]=H['bones'].index('mixamorig:Head');o_[:,20]=255
+        A=np.concatenate(A);B=np.concatenate(B);R=np.linalg.norm(B,axis=1);u=hair_uv(B/R[:,None]);co=[u[:,1]*M-.5,u[:,0]*M-.5];hh=(R-map_coordinates(r0,co,order=1,mode='nearest'))/hm;top=(hh>map_coordinates(h1,co,order=1,mode='nearest')*.9)&(hh<map_coordinates(h2,co,order=1,mode='nearest')*1.35+.12);top&=map_coordinates(gf(tot,2.),co,order=1,mode='nearest')>.9;q=np.nonzero(top)[0];q=r.permutation(q)[:6000];X=B[q];sel=[0];d=np.linalg.norm(X-X[0],axis=1)
+        for _ in range(nca-1):j=int(d.argmax());sel.append(j);d=np.minimum(d,np.linalg.norm(X-X[j],axis=1))
+        q=q[sel];a=A[q];b_=B[q];t=b_-a;l=np.linalg.norm(t,axis=1,keepdims=True);t/=l+1e-9;e=(a+b_)/2;e/=np.linalg.norm(e,axis=1,keepdims=True);w=np.cross(t,e);rd=np.cross(t,r.normal(size=t.shape));w=w/(np.linalg.norm(w,axis=1,keepdims=True)+1e-9);rd/=np.linalg.norm(rd,axis=1,keepdims=True)+1e-9;up=np.abs((t*e).sum(1,keepdims=True));w=w*(1-up)+rd*up*1.2;w/=np.linalg.norm(w,axis=1,keepdims=True)+1e-9;wd_=np.clip(l*.42,.005,.016 if tall else .011)
+        tip=b_+t*(l*(.22 if tall else .06)+.003);c4=np.stack([a-w*wd_,a+w*wd_,tip+w*wd_,tip-w*wd_],1)+c0;nc=len(q);V.append(c4.reshape(-1,3));NN.append(np.repeat(t,4,0));sd=np.arange(nc)%250;hs.append(np.stack([(sd[:,None]+np.array([.02,.98,.98,.02])).ravel()/256,np.tile([0.,0.,1.,1.],nc)],1));i=base+np.arange(nc)[:,None]*4;IX[0].append(np.concatenate([i+[0,1,2],i+[0,2,3]]).ravel());base+=nc*4
+    V=np.concatenate(V);n=np.concatenate(NN);hs=np.concatenate(hs);o_=np.zeros((len(V),24),'u1');o_[:,:6]=np.round((V-[0,1,0])/1.1*32767).astype('<i2').view('u1').reshape(-1,6);o_[:,6]=12;o_[nsh:,6]=13;o_[nsh:nsheet,6]=14;o_[:,8:11]=np.round(n*127).astype('i1').view('u1');o_[:,11]=127;o_[:,12:16]=np.round(np.clip(hs,0,1)*65535).astype('<u2').view('u1').reshape(-1,4);o_[:,16]=H['bones'].index('mixamorig:Head');o_[:,20]=255
     ld=[];c=0
     for l in range(3):s=sum(len(a) for a in IX[l]);ld.append(dict(o=c,c=s));c+=s
     ix=np.concatenate([np.concatenate(a) for a in IX]);hd=dict(n=len(V),idx=len(ix),lod=ld,ho=c0.round(5).tolist(),hm=round(hm,5),cut=cut,name=k);j=json.dumps(hd,separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4);raw=struct.pack('<I',len(j))+j+o_.tobytes()+ix.astype('<u2').tobytes();open(W_+f'mhh_{k}_{cut}.bin','wb').write(raw)

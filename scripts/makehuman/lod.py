@@ -45,9 +45,9 @@ def eyepatch(D,w):
     im=Image.open(W_+'mh_eye.webp').convert('RGB').resize((w,w),3);b=(np.asarray(im)/255.)**2.2;y,x=np.mgrid[0:w,0:w]/w;r=np.min([np.hypot(x-cx,y-cy)/.285 for cx,cy in((.2905,.7095),(.7055,.2965))],0);ir=np.clip((.34-r)/.05,0,1);c=D['h']['iris'];ic=np.array([int(c[i:i+2],16)/255 for i in(1,3,5)])**2.2;l=np.minimum(b@[.5,.35,.15],.026)[...,None];ib=ic*(.16+l*46*D['h']['ir'])*(1.15-.73*np.clip((r-.17)/.13,0,1))[...,None];pu=np.clip((.135-r)/.02,0,1)[...,None];ib=ib*(1-pu)+.0015*pu;o=b*[1.1,.98,.89]*.43*(1-ir[...,None])+ib*ir[...,None];return np.clip(o,0,1)**(1/2.2)
 def colours(D,k,N_):
     """his whole picture, N_ dots wide"""
-    A=np.zeros((N_,N_,3),'f4');trim=D['h']['trim'];tr=np.array([int(trim[i:i+2],16)/255 for i in(1,3,5)]);px=lambda nm:tuple(int(round(v*N_)) for v in AT[nm])
+    A=np.ones((N_,N_,4),'f4');trim=D['h']['trim'];tr=np.array([int(trim[i:i+2],16)/255 for i in(1,3,5)]);px=lambda nm:tuple(int(round(v*N_)) for v in AT[nm])
     def put(nm,a):
-        x,y,w,h=px(nm);A[y:y+h,x:x+w]=np.asarray(Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).resize((w,h),Image.LANCZOS))/255.
+        x,y,w,h=px(nm);q=np.asarray(Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).resize((w,h),Image.LANCZOS))/255.;A[y:y+h,x:x+w,:q.shape[2]]=q
     im=lambda f:np.asarray(Image.open(IN+f).convert('RGB'))/255.
     put('head',paint_face(D,k,im(f'mh_{k}_h.webp')));put('body',im(f'mh_{k}_b.webp'))
     for c in('shirt','shorts','socks'):put(c,im(f'mh_{k}_{c}.webp'))
@@ -55,12 +55,13 @@ def colours(D,k,N_):
 def paint_face(D,k,img):
     """brows, lashes and short hair, which the light men do not have as hairs, are painted where they lie"""
     h,w=img.shape[:2];s=2;h//=s;w//=s;a=np.asarray(Image.fromarray((img*255).astype('u1')).resize((w,h),Image.LANCZOS))/255.;m=D['parts']['head'];t=D['I'][m[0]:m[1]];U=D['U'];B=bake(U,np.stack([t,t],2),D['P']*100,w,h);on=B[...,3]>0;q=B[...,:3][on];tr=cKDTree(q);ij=np.stack(np.nonzero(on),1);r=np.random.default_rng(1);col=np.array([int(D['h']['hair'][i:i+2],16)/255 for i in(1,3,5)])
+    M_=np.zeros((h,w))
     for nm,n,gain in(('brows',260000,1.),('lashes',160000,.9)):
-        e=D['parts'][nm];tt=D['I'][e[0]:e[1]];P=D['P']*100;ar=np.linalg.norm(np.cross(P[tt[:,1]]-P[tt[:,0]],P[tt[:,2]]-P[tt[:,0]]),axis=1);f=r.choice(len(tt),n,p=ar/ar.sum());b=r.dirichlet([1,1,1],n);p=(P[tt[f]]*b[...,None]).sum(1);u=(U[tt[f]]*b[...,None]).sum(1);im=np.asarray(Image.open(IN+f'mh_{k}_{nm}.webp').convert('RGBA'))/255.;al=im[np.clip((u[:,1]*im.shape[0]).astype(int),0,im.shape[0]-1),np.clip((u[:,0]*im.shape[1]).astype(int),0,im.shape[1]-1),3];d,j=tr.query(p,workers=-1);ok=d<(.6 if nm=='brows' else .35);S=np.zeros((h,w));C=np.zeros((h,w));x=tuple(ij[j[ok]].T);np.add.at(S,x,al[ok]);np.add.at(C,x,1);m_=gf(S,.7)/(gf(C,.7)+.15);m_=np.clip(m_*gain*1.15,0,1)[...,None];a=a*(1-m_)+col*.55*m_
+        e=D['parts'][nm];tt=D['I'][e[0]:e[1]];P=D['P']*100;ar=np.linalg.norm(np.cross(P[tt[:,1]]-P[tt[:,0]],P[tt[:,2]]-P[tt[:,0]]),axis=1);f=r.choice(len(tt),n,p=ar/ar.sum());b=r.dirichlet([1,1,1],n);p=(P[tt[f]]*b[...,None]).sum(1);u=(U[tt[f]]*b[...,None]).sum(1);im=np.asarray(Image.open(IN+f'mh_{k}_{nm}.webp').convert('RGBA'))/255.;al=im[np.clip((u[:,1]*im.shape[0]).astype(int),0,im.shape[0]-1),np.clip((u[:,0]*im.shape[1]).astype(int),0,im.shape[1]-1),3];d,j=tr.query(p,workers=-1);ok=d<(.6 if nm=='brows' else .35);S=np.zeros((h,w));C=np.zeros((h,w));x=tuple(ij[j[ok]].T);np.add.at(S,x,al[ok]);np.add.at(C,x,1);m_=gf(S,.7)/(gf(C,.7)+.15);m_=np.clip(m_*gain*1.15,0,1)[...,None];a,M_=(a,np.maximum(M_,m_[...,0])) if nm=='brows' else (a*(1-m_)+col*.55*m_,M_)
     p=strand_points(D,('beard',))*100
     if len(p):
-        d,j=tr.query(p,workers=-1);C=np.zeros((h,w));np.add.at(C,tuple(ij[j[d<.7]].T),1);m_=np.clip(1-np.exp(-gf(C,1.6)*.55),0,1)[...,None]*.80;gr=1+.35*gf(r.normal(size=(h,w)),.8)[...,None]*2;a=a*(1-m_)+np.clip(col*1.05*gr,0,1)*m_
-    return np.clip(a,0,1)
+        d,j=tr.query(p,workers=-1);C=np.zeros((h,w));np.add.at(C,tuple(ij[j[d<.7]].T),1);m_=np.clip(1-np.exp(-gf(C,1.6)*.55),0,1)[...,None]*.80;M_=np.maximum(M_,m_[...,0])
+    return np.dstack([np.clip(a,0,1),1-.96*M_])
 def fill(A,on):
     """nothing but his own colours round the edges of a piece"""
     i=edt(~on,return_distances=False,return_indices=True);return A[i[0],i[1]]
@@ -105,7 +106,7 @@ if __name__=='__main__':
         for nm in('band0','mouth'):x,y,w_,h_=[int(round(v*NS)) for v in AT[nm]];keep[y:y+h_,x:x+w_]=1
         C=fill(C,(B[...,4]>.75)|keep);full=lambda a,z:np.asarray(Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).resize((z,z),Image.BOX)) if z!=NS else (np.clip(a,0,1)*255).round().astype('u1')
         for z in(2048,1024,512):
-            Image.fromarray(full(C,z)).save(W_+f'mhl_{k}_c{z}.webp',quality=88,method=5);a=full(A[...,:3],z)/255.*2-1;a/=np.linalg.norm(a,axis=-1,keepdims=True)+1e-9;ao=full(np.repeat(A[...,3:],3,-1),z)[...,:1];Image.fromarray(np.concatenate([(a*127.5+127.5).round().astype('u1'),np.maximum(ao,3)],-1)).save(W_+f'mhl_{k}_n{z}.webp',quality=90,method=5,exact=True)
+            Image.fromarray(full(C,z)).save(W_+f'mhl_{k}_c{z}.webp',quality=88,method=5,exact=True);a=full(A[...,:3],z)/255.*2-1;a/=np.linalg.norm(a,axis=-1,keepdims=True)+1e-9;ao=full(np.repeat(A[...,3:],3,-1),z)[...,:1];Image.fromarray(np.concatenate([(a*127.5+127.5).round().astype('u1'),np.maximum(ao,3)],-1)).save(W_+f'mhl_{k}_n{z}.webp',quality=90,method=5,exact=True)
         # one list of points, the ones the far levels need first
         L=[[*(R[nm][l]+0 for nm in R)] for l in range(4)];nmz=[*R];lev=np.full(len(P0),9)
         for l in range(4):

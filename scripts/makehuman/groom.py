@@ -27,6 +27,13 @@ def L_of(c,x):return np.interp(crown(c),[2.0,4.0,6.5,9.],x)
 def combed(S,c):
     """how far the comb has led it: a parting ends before the crown, and there the whorl takes over"""
     f=S['flow'](c);n=S['n']+((1-S['n'])*sm(-7.5,-12.5,c[:,2]+.9*noise(c,1.6,41,2)) if 'part' in S and not S.get('tuck') else 0*c[:,0]);n=n[:,None];return f*(1-n)+natural(c)*n
+def canon(h,q):
+    """where on the common head a place in the air is, its height over the skin left out"""
+    d,j=h.tree.query(q,k=4,workers=-1);j=h.u[j];w=1/(d+.05)**2;w/=w.sum(-1,keepdims=True);return (h.c[j]*w[...,None]).sum(-2)
+def trim(h,c,P,line,r,jit=.2):
+    """the scissors: a hair that comes from above the line ends at it. line(azimuth) is a height on the head, or in the air when it is cut straight"""
+    N,s=P.shape[:2];O=(sum(EY(h.X/100))/2)*100;q=P.reshape(-1,3)-O;y=q[:,1].reshape(N,s)+(.9*noise(c,1.1,91,2)*front(c))[:,None]*(jit>.3);az=np.degrees(np.arctan2(np.abs(q[:,0]),q[:,2]+8.)).reshape(N,s);ov=y-line(az)+r.normal(0,jit,N)[:,None]-(r.beta(1.1,1.3,N)[:,None]*3.4*sm(56,80,az) if jit>.3 else 0)
+    ov[:,0]=np.where(c[:,1]>line(azi(c)),np.maximum(ov[:,0],.05),99.);ov=np.where(ov[:,:1]>98,99.,ov);b=ov<0;i=np.where(b.any(1),b.argmax(1),s-1);i=np.maximum(i,1);k=np.arange(N);f=np.where(b.any(1),ov[k,i-1]/(ov[k,i-1]-ov[k,i]+1e-9),1.);e=np.clip((i-1+np.clip(f,.05,1))/(s-1),.08,1);t=e[:,None]*np.linspace(0,1,s)*(s-1);a=np.minimum(t.astype(int),s-2);u=(t-a)[...,None];return P[k[:,None],a]*(1-u)+P[k[:,None],a+1]*u
 def front(c):return sm(-5.5,1.,c[:,2])
 # ---- the cuts. flow: the way it is combed on top, n: how far from the natural way, len: at the edge of the top, at the crown; fr: what the fringe has more
 CUT={
@@ -37,9 +44,10 @@ CUT={
  'snagg':dict(name='Buzz cut',side='buzz',top=[.38,.42,.45,.45],fr=0,flow=lambda c:natural(c),n=1.,lift=(.72,.60),lock=30000,pull=0,wild=.09,tn=.6,bend=.5,wave=0,seg=3),
  'waves':dict(shade=.55,name='Waves, low fade',side='skin',top=[.42,.42,.42,.42],fr=0,flow=lambda c:natural(c),n=1.,lift=(.42,.20),lock=6000,pull=.25,wild=.10,bend=.6,wave=0,coil=(.022,.22,.5),seg=5,rings=1.45,kin=1),
  'afro':dict(name='Short afro',side='low',top=[1.6,2.4,2.9,3.0],fr=-.3,flow=lambda c:c*0,n=.0,lift=(.97,.90),lock=2600,pull=.72,wild=.25,bend=.4,wave=0,coil=(.085,.30,.45),seg=11,kin=1),
- 'lockar':dict(name='Curly top, fade',side='skin',top=[2.6,4.0,5.2,5.6],fr=.4,flow=lambda c:np.stack([.10*c[:,0],.1+0*c[:,0],.6+0*c[:,0]],1),n=.45,lift=(.90,.42),lock=330,pull=.93,wild=.24,bend=.32,wave=0,coil=(.50,1.9,.14),seg=17,grav=.14,kin=1),
- 'lang':dict(name='Long and wavy',side='full',top=[11.,13.,15.,15.],fr=1.5,flow=lambda c:np.stack([np.where(c[:,0]>.9,1.,-1.)*(.50-.30*sm(-4,-12,c[:,2])),.45*front(c),-1.+0*c[:,0]],1),n=.02,lift=(.80,.05),lock=300,pull=.62,wild=.035,bend=.40,wave=.13,calm=.22,seg=20,grav=.62,part=.9,lay=(2.1,2.2),hang=1,tuck=1,stray=.03,mix=.08),
- 'mittbena':dict(name='Curtains, middle part',side='low',top=[5.5,7.2,7.6,5.6],fr=1.0,flow=lambda c:np.stack([np.where(c[:,0]>0,1.,-1.),.10*front(c),.12-.55*sm(-4,-12,c[:,2])],1),n=.06,lift=(.78,.05),lock=330,pull=.66,wild=.045,bend=.40,wave=.10,calm=.3,part=0.,lay=(2.3,1.5),seg=14,grav=.25,hang=1,stray=.03,mix=.08),
+ 'lockar':dict(name='Curly top, fade',side='skin',top=[2.6,4.0,5.2,5.6],fr=.4,flow=lambda c:np.stack([.10*c[:,0],.1+0*c[:,0],.6+0*c[:,0]],1),n=.45,lift=(.90,.42),lock=330,pull=.93,wild=.24,bend=.32,wave=0,coil=(.50,1.9,.14),seg=17,grav=.14,kin=1,jit=.25,cut=lambda a:np.where(a<62,np.interp(a,HA,HY)-.1,-30.)),
+ 'lang':dict(name='Long and wavy',side='full',top=[22.,26.,28.,28.],fr=1.5,flow=lambda c:np.stack([np.where(c[:,0]>.9,1.,-1.)*(.50-.30*sm(-4,-12,c[:,2])),.45*front(c),-1.+0*c[:,0]],1),n=.02,lift=(.80,.05),lock=300,pull=.38,wild=.035,bend=.40,wave=.13,calm=.22,seg=24,grav=.62,part=.9,lay=(2.1,2.2),hang=1,tuck=1,stray=.03,mix=.08,jit=.24,cut=lambda a:np.where(a>62,-14.9,-30.)),
+ 'mittbena':dict(name='Curtains, middle part',side='low',top=[7.5,9.5,9.5,6.5],fr=2.5,flow=lambda c:np.stack([np.where(c[:,0]>.3,1.,-1.)*(1-.25*front(c)),.10*front(c),.10+.62*front(c)*sm(.6,3.8,np.abs(c[:,0]-.3))-.60*sm(-3,-9,c[:,2])],1),n=.05,lift=(.93,.10),lock=130,pull=.86,wild=.07,bend=.34,wave=.11,calm=.25,part=.3,lay=(2.9,1.7),seg=18,grav=.42,hang=1,stray=.005,mix=.05,tn=1.25,jit=.35,
+  cut=lambda a:np.interp(a,[0,26,42,52,62,72,84,100,125,180],[1.8,.1,-2.0,-.6,1.9,3.2,3.4,2.4,-1.0,-2.8])),
  'mohawk':dict(name='Mohawk, fade',side='skin',top=[3.0,3.8,4.2,3.8],fr=.3,flow=lambda c:np.stack([-.10*c[:,0],.3+0*c[:,0],.35+0*c[:,0]],1),n=.10,lift=(.97,.80),lock=330,pull=.78,wild=.14,bend=.4,wave=.10,strip=3.0,seg=8),
  'rakat':dict(name='Shaved',side='rak',top=[.06,.06,.06,.06],fr=0,flow=lambda c:natural(c),n=1.,lift=(.55,.45),lock=5000,pull=0,wild=.14,bend=.5,wave=0,seg=2,shade=.34),
  'knut':dict(name='Bun',side='low',top=[3.,3.,3.,3.],fr=0,flow=lambda c:natural(c),n=0,lift=(.4,.2),lock=900,pull=.3,wild=.05,bend=.5,wave=0),
@@ -175,7 +183,11 @@ def groom(k,cut,X,p):
     # the top
     c,x,n,_,_=h.sow(dens,(lambda c:soft(c)*T(c)*wm(c)) if cut!='lang' else (lambda c:soft(c)),12);L=L_of(c,S['top'])*rings(c)+S['fr']*front(c);L=L*(.45+.55*sm(-.1,1.9,o(c)));L=L*(1-(.50*sm(7.5,1.5,crown(c))*sm(95,125,azi(c)) if S.get('lay') and cut!='lang' else 0))
     if cut=='lang':L=np.clip(c[:,1]+12.5,5.5,99)*.42+L*.62;L=L*(1+.10*front(c));L=np.where((azi(c)<82)&(c[:,1]<1.2),np.minimum(L,1.1),L)
-    f=U(combed(S,c)+1e-6);R.append(('top',*grow_lock(h,c,x,n,f,L,r,S)))
+    f=U(combed(S,c)+1e-6);L=np.where(c[:,1]<S['cut'](azi(c))+3.4*(S.get('jit',.2)>.3)*sm(56,80,azi(c)),np.minimum(L,1.3+.5*r.random(len(c))),L) if cut=='mittbena' else L;P,tn=grow_lock(h,c,x,n,f,L,r,S)
+    if S.get('cut'):P=trim(h,c,P,S['cut'],r,S.get('jit',.2))
+    if cut=='mittbena':  # nothing is left lying over the middle of the forehead
+        q=P[:,-1]-(sum(EY(h.X/100))/2)*100;q0=c[:,2]>-6;ok=~(q0&(np.abs(q[:,0])<3.6)&(q[:,1]<np.interp(0,HA,HY)-.9+.25*np.abs(q[:,0])));P,tn=P[ok],tn[ok]
+    R.append(('top',P,tn))
     # a hair here and there that lies as it likes
     if S['top'][2]>1.5 and not S.get('even') and cut not in('lang','mittbena'):
         c,x,n,_,_=h.sow(int(dens*.035),lambda c:soft(c)*T(c),14);L=L_of(c,S['top'])*r.uniform(.5,1.05,len(c));f=U(combed(S,c)+r.normal(0,.45,(len(c),3)));R.append(('fly',*grow_lock(h,c,x,n,f,L,r,dict(S,lock=len(c),pull=0,wave=.02,wild=.3,lift=(min(.95,S['lift'][0]+.08),S['lift'][1]+.16)))))
