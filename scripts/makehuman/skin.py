@@ -56,6 +56,9 @@ def head(k,p,sub,w=1536,h=2880):
     face=lambda q:(q[:,2]>-3)&(q[:,1]<7)&(q[:,1]>-10)
     g=spots(p.get('moles',9),lambda q:q[:,2]>-8,(.035,.08),.45,0);col*=1-g[...,None]*np.array([.45,.60,.66]);g=spots(150,lambda q:face(q),(.03,.08),.20,0);col*=1-gf(g,1.2)[...,None]*np.array([.10,.42,.44])
     ln=noise(np.stack([c[...,0]*9,c[...,1]*1.2,c[...,2]*1.2],-1),1.,21,2)
+    # the photographs have hair of their own: where hair grows there is plain skin under it, whatever was in the picture
+    from strands import over
+    hz=sm(-1.3,.6,over(c,p['cut']))*(1-np.clip(ears*1.4,0,1))*sm(-7.5,-5.,c[...,1]);fine_=fine_*(1-hz);zf=on&(c[...,1]>3.6)&(c[...,1]<5.6)&(ax<3.5)&(c[...,2]>-1);fc_=np.median(col[zf],0)*.90;col=col*(1-hz[...,None])+fc_*(1+.045*noise(c,2.1,151,2)[...,None]*np.array([.6,1.,1.1])+.02*noise(c,9.,152,2)[...,None])*hz[...,None]
     # a beard under the skin, and every hair's root
     from strands import beard,brow,scalp,stubble_roots
     hc=lin(p['hair'])*.8;bd=gf(beard(c,'shade'),6)**(1. if k=='elias' else 1.3)*(1-np.clip(lips*1.5,0,1));sh=p.get('shade',.3);col=col*(1-(bd*sh)[...,None]*(np.array([.50,.47,.43])*fair+(1-.7*hc/(hc.max()+.25))*dark))
@@ -76,7 +79,7 @@ def head(k,p,sub,w=1536,h=2880):
     H*=1-.8*sc
     H=H*(1-.92*thr)+.10*gf(r.normal(size=H.shape).astype('f4'),1.3)*thr
     gx=(np.roll(H,-1,1)-np.roll(H,1,1))/2;gy=(np.roll(H,-1,0)-np.roll(H,1,0))/2
-    ro=.68+.06*noise(c,1.7,51)-.07*blob(c,(0,-3.5,4),(1.6,3.,3))-.04*blob(c,(0,4,0),(3.5,2.5,0))*sm(0,1.5,c[...,2])-.10*lips+.05*blob(c,(5,-5,0),(2,3,0))+.10*(1-sm(-3,0,c[...,2]))+.10*sm(-10.5,-13,c[...,1])+.26*np.clip(bd*sh*1.1+sc*.9,0,1);ro=ro*(1-thr)+.72*thr;ro=ro*(1-sc)+1.*sc;cav=np.clip(1+np.minimum(H,0)*.35,0,1)
+    ro=.68+.06*noise(c,1.7,51)-.07*blob(c,(0,-3.5,4),(1.6,3.,3))-.04*blob(c,(0,4,0),(3.5,2.5,0))*sm(0,1.5,c[...,2])-.10*lips+.05*blob(c,(5,-5,0),(2,3,0))+.10*(1-sm(-3,0,c[...,2]))+.10*sm(-10.5,-13,c[...,1])+.26*np.clip(bd*sh*1.1+sc*.9,0,1);ro=ro*(1-thr)+.72*thr;ro=ro*(1-sc)+1.*sc;ro=ro*(1-hz)+.70*hz;cav=np.clip(1+np.minimum(H,0)*.35,0,1)
     ok=on[...,None];A=srgb(col)*ok+(1-ok)*srgb(sk);nm=np.stack([.5+gx*.5*on,.5+gy*.5*on,ro*on+.5*(1-on)],-1)
     Image.fromarray((np.clip(A,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_h.webp',quality=90,method=5);Image.fromarray((np.clip(nm,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_hn.webp',quality=88,method=5)
 def body(k,p,sub,w=1536,h=1536):

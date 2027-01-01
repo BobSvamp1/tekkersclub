@@ -123,7 +123,7 @@ def folds(nm,c,a,k,seed):
         f4=rg(N_(np.stack([x*9,(y-.5*ax*fr)*24,z*9],1),.60,4),1.0)*np.exp(-((y-1.17)/.07)**2)*.5*(a<-.1)
         # the sleeve: rings that close under the arm
         f5=rg(np.sin(a*19+1.6*N_(q,.22,5)+z*26),1.0)*sm(.02,.16,a)*sm(.60,.45,a)*(.45+.55*sm(.02,-.05,y-1.33+ax*.55))
-        return .0140*f1+.0165*f2+.0115*f3+.0085*f4+.0080*f5
+        return .0160*f1+.0195*f2+.0135*f3+.0085*f4+.0080*f5
     th=np.arctan2(ax-.095,z-.01);f=rg(N_(np.stack([np.sin(th)*6+sg*7,np.cos(th)*6,y*2.2],1),.9,6),1.1)*sm(.95,.80,y);g=rg(N_(np.stack([x*14,(y+.9*ax)*34,z*14],1),.5,7),1.0)*np.exp(-((y-.865)/.05)**2);return .0130*f+.0060*g
 def rim(P,N,T,A,inn=.012,th=.0020):
     """a hem is turned in: the cloth gets a thickness where it ends"""
@@ -146,7 +146,7 @@ def rim(P,N,T,A,inn=.012,th=.0020):
     for x,y in dr:
         i,j=mp[x],mp[y];r=[(x,y)]+[(n0+k*m+i,n0+k*m+j) for k in range(3)]
         for (a,b_),(c_,d) in zip(r[:-1],r[1:]):Q.append(np.array([[b_,a,c_],[b_,c_,d]]))
-    N2=np.concatenate(N2);return np.concatenate(P2),N2/(np.linalg.norm(N2,axis=1,keepdims=True)+1e-9),np.concatenate([q.reshape(-1,3) for q in Q]),[np.concatenate([a]+[a[ids]]*3) for a in A]
+    N2=np.concatenate(N2);return np.concatenate(P2),N2/(np.linalg.norm(N2,axis=1,keepdims=True)+1e-9),np.concatenate([q.reshape(-1,3) for q in Q]),[np.concatenate([a]+[a[ids]]*3) if i_!=1 else np.concatenate([a,a[ids],a[ids],a[tr.query(P2[3])[1]]]) for i_,a in enumerate(A)]  # the part turned in moves with the cloth it lies behind
 def even(X,T,it=14):
     """an edge runs in one line"""
     E,c=edges(T);b=E[c==1];n=len(X);A=coo_matrix((np.ones(len(b)*2),(np.r_[b[:,0],b[:,1]],np.r_[b[:,1],b[:,0]])),(n,n)).tocsr();d=np.asarray(A.sum(1)).ravel();i=np.where(d==2)[0];X=X.copy()
@@ -245,7 +245,8 @@ def dress(k,p,X,P,N,o,g,what):
     from build import CM
     cv=CM[g['ab']];av=arm(cv);ud=(cv[:,1]>hem+.03)&(av<.46)&(cv[:,1]<np.where(np.abs(cv[:,0])<.115,nk[1]-.125,nk[1]+.02));ud&=~((cv[:,1]<1.2)&(np.abs(cv[:,0])>.27))
     ud|=cv[:,1]<knee-.077  # and under the socks
-    o.add('body',P[g['ab']],N[g['ab']],g['bu'],np.where(ud,11,2),g['W1'][g['ab']],bodyT[~hide])
+    Pu=P[g['ab']]-N[g['ab']]*(np.where(ud&(cv[:,1]>1.0),.015,0))[:,None]  # he is a little slimmer where the shirt hides him: a shoulder never comes through it
+    o.add('body',Pu,N[g['ab']],g['bu'],np.where(ud,11,2),g['W1'][g['ab']],bodyT[~hide])
 def CAN_tri(g,T):
     from build import CM
     return CM[g['ab']][T].mean(1)

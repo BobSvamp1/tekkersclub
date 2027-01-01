@@ -59,7 +59,7 @@ def write(k,o,S,strands,extra):
         op[m]=o2
         if z_ in(4,5):  # the bottom of a fold is darker than its back
             for k_,g_ in((120,38.),):
-                _,j=cKDTree(P[m]).query(P[m],k=k_,workers=-1);g_=g_*(1. if z_==4 else .45);cc=((P[m][j].mean(1)-P[m])*N[m]).sum(1);op[m]*=np.clip(1-g_*cc,.78,1.06)[:,None]
+                _,j=cKDTree(P[m]).query(P[m],k=k_,workers=-1);g_=g_*(1. if z_==4 else .45);cc=((P[m][j].mean(1)-P[m])*N[m]).sum(1);op[m]*=np.clip(1-g_*cc,.86,1.05)[:,None]
     for z_,yy_ in((11,9.),(2,9.),(0,EY(CAN)[0][1]-.085)):  # below the jaw the skin is even: no specks of shade
         m=(z==z_)&(P[:,1]<yy_);q=np.c_[P[m]*100,N[m]*2.5];al_=(z==2)|(z==11);al_|=(z==0)&(P[:,1]<EY(CAN)[0][1]-.05);qa=np.c_[P[al_]*100,N[al_]*2.5];_,j=cKDTree(qa).query(q,k=60,workers=-1);oa=op[al_];op[m]=oa[j].mean(1)
     B=np.zeros((len(P),56),'u1');B[:,0:6]=np.round((P-[0,1,0])/1.1*32767).astype('<i2').view('u1').reshape(-1,6);B[:,6]=z;B[:,8:11]=np.round(N*127).astype('i1').view('u1');B[:,12:16]=np.round(np.clip(U,0,1)*65535).astype('<u2').view('u1').reshape(-1,4)
