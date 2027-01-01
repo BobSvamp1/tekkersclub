@@ -41,6 +41,9 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
    if(vZ==1){
     vec3 ring=(vQ-vec3(0.,1.52,0.))*vec3(1.,.84,1.);
     float edge=length(ring)-mix(.084,.088,smoothstep(-.075,.054,vQ.z));
+    // Follow the shallower curve across the shoulder blades.
+    float backEdge=1.534-.011*smoothstep(.0,.076,abs(vQ.x))-vQ.y;
+    edge=mix(edge,backEdge,(1.-smoothstep(-.062,-.037,vQ.z))*(1.-smoothstep(.050,.073,abs(vQ.x))));
     float aa=clamp(.79*fwidth(edge),.0011,.005);
     tr=1.-smoothstep(-aa,aa,edge);
    }

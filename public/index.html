@@ -8208,6 +8208,9 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
    if(vZ==1){
     vec3 ring=(vQ-vec3(0.,1.52,0.))*vec3(1.,.84,1.);
     float edge=length(ring)-mix(.084,.088,smoothstep(-.075,.054,vQ.z));
+    // Follow the shallower curve across the shoulder blades.
+    float backEdge=1.534-.011*smoothstep(.0,.076,abs(vQ.x))-vQ.y;
+    edge=mix(edge,backEdge,(1.-smoothstep(-.062,-.037,vQ.z))*(1.-smoothstep(.050,.073,abs(vQ.x))));
     float aa=clamp(.79*fwidth(edge),.0011,.005);
     tr=1.-smoothstep(-aa,aa,edge);
    }
@@ -8637,7 +8640,7 @@ function rbFace(q,p,now,dt){const sp=Math.hypot((p.vx||0)*68,(p.vy||0)*105)*1000
 /* his row of numbers for the shader: see RBOWN */
 function rbOwn(s,pal){const P=s.P;for(let i=0;i<16;i++){P[i*4]=pal[i*3];P[i*4+1]=pal[i*3+1];P[i*4+2]=pal[i*3+2]}for(let k=0;k<3;k++){P[64+k]=s.sk[k];P[68+k]=s.sr[k];P[72+k]=s.hx[k];P[76+k]=s.sf[k];P[80+k]=s.bc[k];P[96+k]=s.ly[k]}P[67]=s.fat;P[71]=s.br;P[75]=s.hl;for(let k=0;k<4;k++){P[84+k]=s.bd[k];P[88+k]=s.bw[k];P[92+k]=s.ey[k]}P[99]=s.hd==='h'?1:s.hd==='g'?2:s.hd==='t'?-1:0;
  // Strength of the close cut on the sides and nape.
- P[102]=s.hd==='u'?.95:s.hd==='k'?.78:s.hd==='d'?.55:s.hd==='n'?.65:'acvsre'.includes(s.hd)?.26:0;
+ P[102]=s.hd==='u'?.95:s.hd==='k'?.78:s.hd==='d'?.55:s.hd==='n'?.12:'acvsre'.includes(s.hd)?.26:0;
  P[100]=pal[39];P[101]=pal[40];return P}
 function rbDraw(g,q,men){const gl=g.gl,U=q.p.U,b=q.b,now=(M.solo||M.sce?g.last:performance.now())*.001,dt=clamp((now-(q.now||now))*1000,0,100);q.now=now;gl.useProgram(q.p.p);skCommon(g,U);if(!q.un){/* a program remembers which picture lies where */q.un=1;['uT','uM','uKit','uMap','uHA','uHN','uHT','uHF','uBe'].forEach((n,i)=>{if(U[n]!=null)gl.uniform1i(U[n],i)})}const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
  gl.disable(gl.CULL_FACE);const by=[M.ball.x*68,(M.ball.z||0)*3.2+.2,M.ball.y*105];
@@ -14179,4 +14182,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: b5d6c34bd45519c6 -->
+<!-- built from src: 788952108c1bcbff -->
