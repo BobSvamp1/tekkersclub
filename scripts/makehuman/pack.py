@@ -67,13 +67,17 @@ def q16(P):return np.round((P-[0,1,0])/1.1*32767).astype('<i2')
 def save(a,f,q,**k):Image.fromarray((np.clip(a,0,1)*255).round().astype('u1')).save(OUT+f+'.webp',quality=q,method=5,**k)
 def small(a,w,h):return np.stack([np.asarray(Image.fromarray(a[...,i].astype('f4')).resize((w,h),Image.BOX if a.shape[1]>=w else Image.BICUBIC)) for i in range(a.shape[2])],-1)
 def main(what):
+    if 'body' in what:what=list(what)+['faces','beards','strands']  # they count its points: never one without the others
     D=ready('base');fist(D,'base');pt=D['parts'];I=D['I'];tri=lambda nm:I[slice(*pt[nm])];headset=np.unique(np.concatenate([tri(n) for n in('head','mouth','socket','eyes')]))
+    # where the head is sewn to the neck it is the same for all: nothing moves there, whoever he is and whatever he does
+    hv=np.unique(tri('head'));bv=np.unique(tri('body'));dd,_=cKDTree(D['P'][bv]).query(D['P'][hv]);ring=hv[dd<2e-5];SEW=np.ones(len(D['P']));SEW[hv]=sm(0,.014,cKDTree(D['P'][ring]).query(D['P'][hv])[0]);print('sewn',len(ring))
     FD={}
     def face(k):
         if k not in FD:
             b=ready(k);P=D['P'].copy();N=D['N'].copy();ao=D['ao'].copy()
             for n in('head','mouth','socket','eyes'):
                 s=b['I'][slice(*b['parts'][n])];assert len(s)==len(tri(n)),n;P[tri(n)]=b['P'][s];N[tri(n)]=b['N'][s];ao[tri(n)]=np.minimum(b['ao'][s],D['ao'][tri(n)]+.25)
+            s_=SEW[:,None];P=D['P']+(P-D['P'])*s_;N=D['N']+(N-D['N'])*s_;N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;ao=D['ao']+(ao-D['ao'])*SEW
             FD[k]=dict(D=b,P=P,N=N,ao=ao)
         return FD[k]
     c=W_+'mh_pack.npz'
@@ -97,7 +101,7 @@ def main(what):
             for l in range(4):
                 for nm in parts:
                     if len(R[nm][l]):u=np.unique(R[nm][l]);lev[u]=np.minimum(lev[u],3-l)
-            use=np.where(lev<9)[0];use=use[np.argsort(lev[use],kind='stable')];mp=np.full(len(lev),-1);mp[use]=np.arange(len(use));o=np.zeros((len(use),24),'u1');o[:,:6]=q16(P0[use]).view('u1').reshape(-1,6);o[:,6]=D['z'][use];o[:,8:11]=np.round(D['N'][use]*127).astype('i1').view('u1');o[:,11]=np.round(D['ao'][use]*127);o[:,12:16]=np.round(np.clip(UV[use],0,1)*65535).astype('<u2').view('u1').reshape(-1,4);o[:,16:24]=D['V'][use,16:24];o[:,16:20]+=1;ey_=D['z'][use]==1;o[ey_,16]=np.where(P0[use][ey_,0]>0,len(hdr['bones'])-2,len(hdr['bones'])-1)
+            use=np.where(lev<9)[0];use=use[np.argsort(lev[use],kind='stable')];mp=np.full(len(lev),-1);mp[use]=np.arange(len(use));o=np.zeros((len(use),24),'u1');o[:,:6]=q16(P0[use]).view('u1').reshape(-1,6);o[:,6]=D['z'][use];o[:,7]=np.round(SEW[use]*127) if key=='H' else 0;o[:,8:11]=np.round(D['N'][use]*127).astype('i1').view('u1');o[:,11]=np.round(D['ao'][use]*127);o[:,12:16]=np.round(np.clip(UV[use],0,1)*65535).astype('<u2').view('u1').reshape(-1,4);o[:,16:24]=D['V'][use,16:24];o[:,16:20]+=1;ey_=D['z'][use]==1;o[ey_,16]=np.where(P0[use][ey_,0]>0,len(hdr['bones'])-2,len(hdr['bones'])-1)
             ix=[];L=[];n=0
             for l in range(4):
                 s=n
@@ -105,14 +109,14 @@ def main(what):
                     if len(R[nm][l]):ix.append(mp[R[nm][l]].ravel());n+=R[nm][l].size
                 L.append([s*2,n-s,int((lev<=3-l).sum())])
             ix=np.concatenate(ix);assert ix.max()<65536;hdr[key]=dict(n=len(use),idx=len(ix),lod=L);raw+=o.tobytes()
-            if key=='H':H_=use;raw+=np.round(np.clip(mo[use]/.02,-1,1)*127).astype('i1').tobytes();raw+=b'\0'*(-len(raw)%4)
+            if key=='H':H_=use;raw+=np.round(np.clip(mo[use]*SEW[use][:,None,None]/.02,-1,1)*127).astype('i1').tobytes();raw+=b'\0'*(-len(raw)%4)
             raw+=ix.astype('<u2').tobytes();raw+=b'\0'*(-len(raw)%4)
             print(key,'points',len(use),L)
         hdr['box']=CAR;j=json.dumps(hdr,separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4);open(OUT+'body.bin','wb').write(struct.pack('<I',len(j))+j+raw);np.savez(c,use=H_)
         # the fine shapes of the clothes, and skin for arms and legs
         cl=np.concatenate([tri(n) for n in('body','shirt','shorts','socks','boots')]);NS=2048;B=bake(UV,np.stack([cl,cl],2),np.c_[D['N'],D['ao']],NS,NS);on=B[...,4]>0;n=B[...,:3]/(np.linalg.norm(B[...,:3],axis=-1,keepdims=True)+1e-9);A=lod.fill(np.concatenate([n*.5+.5,np.clip(B[...,3:4],.12,1)],-1),on);a=small(A,1024,1024);a[...,:3]=a[...,:3]*2-1;a[...,:3]=a[...,:3]/(np.linalg.norm(a[...,:3],axis=-1,keepdims=True)+1e-9)*.5+.5;save(a,'bodyn',90,exact=True);a=small(A,2048,2048);save(a,'bodym',88,exact=True)
         C=np.ones((1024,1024,3))*.5;x,y,w_,h_=[int(round(v*1024)) for v in lod.AT['body']];C[y:y+h_,x:x+w_]=np.asarray(Image.open(W_+'mh_base_b.webp').convert('RGB').resize((w_,h_),Image.LANCZOS))/255.;x,y,w_,h_=[int(round(v*1024)) for v in lod.AT['boots']];C[y:y+h_,x:x+w_]=np.asarray(Image.open(W_+'mh_boot.webp').convert('RGB').resize((w_,h_),Image.LANCZOS))/255.;C=small(lod.fill(np.repeat(np.repeat(C,2,0),2,1),on),1024,1024);save(C,'body',88)
-        eye()
+        eye();Image.open(W_+'mh_boot.webp').convert('RGB').resize((512,512),Image.LANCZOS).save(OUT+'boots.webp',quality=88,method=5)
     H_=np.load(c)['use'];hb=face
     if 'faces' in what:
         info={}
@@ -156,10 +160,10 @@ def eye():
 def strands(D,H_):
     """thinned out and made wider by as much: what a picture close up can carry"""
     Hp=D['P'][H_];tr=cKDTree(Hp)
-    for q,keep in [(c,.11 if c!='cornrows' else .07) for c in CUTS if c not in('rakat','snagg','waves')]+[(f'b{n}',.34) for n in BN if n not in(1,6)]:
+    for q,keep in [(c,dict(cornrows=.07,lockar=.16,afro=.13,twists=.13).get(c,.11)) for c in CUTS if c not in('rakat','snagg','waves')]+[(f'b{n}',.34) for n in BN if n not in(1,6)]:
         b=open(W_+f'mhs_base_{q}.bin','rb').read();m=struct.unpack('<I',b[:4])[0];H=json.loads(b[4:4+m]);o=4+m;raw=b'';st=[];rt=b'';O=np.array(H['ho']);r=np.random.default_rng(5)
         for nm,of,pts,seg in H['strands']:
-            a=np.frombuffer(b,'u1',pts*12,o+of).reshape(-1,12)[:-1].reshape(-1,seg,12);a=a[r.permutation(len(a))[:max(1,int(len(a)*keep))]];s2=min(seg,8)
+            a=np.frombuffer(b,'u1',pts*12,o+of).reshape(-1,12)[:-1].reshape(-1,seg,12);a=a[r.permutation(len(a))[:max(1,int(len(a)*keep))]];s2=min(seg,dict(lockar=15,afro=11,twists=12).get(q,8))
             if s2<seg:a=a[:,np.round(np.linspace(0,seg-1,s2)).astype(int)]
             P=a[:,0,:6].copy().view('<i2')/32767*H['hs']*32767+O;_,j=tr.query(P);st.append([nm,len(raw),len(a)*s2+1,s2]);raw+=a.tobytes()+bytes(12);rt+=j.astype('<u2').tobytes() if q[0]=='b' and q[1].isdigit() else b''
         raw+=rt;j=json.dumps(dict(strands=st,ho=H['ho'],hs=H['hs'],wd=round(keep**-.62,3)),separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4);open(OUT+('s_' if q[0]!='b' or not q[1].isdigit() else 'd_')+(q if not(q[0]=='b' and q[1].isdigit()) else q[1:])+'.bin','wb').write(struct.pack('<I',len(j))+j+raw)
