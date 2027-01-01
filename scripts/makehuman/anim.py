@@ -15,6 +15,9 @@ def lay(d0,s0,d1,s1):
     """the turn that lays (d0,s0) on (d1,s1)"""
     return frame(d1,s1)@frame(d0,s0).T
 RIG=json.loads(re.search(r'const RIG=(\{.*?\]\})',open(R_+'src/graphics/setup.js').read()).group(1));RA={n:-np.array(RIG['inv'][i*16+12:i*16+15]) for i,n in enumerate(RIG['bones'])}
+# every limb of the recordings runs straight down in its own frame: read off the whole of the resting pose, its turn as well as its place
+_I={n:np.array(RIG['inv'][i*16:i*16+16]).reshape(4,4).T for i,n in enumerate(RIG['bones'])}
+def down(a,b):return U((_I[a]@np.r_[np.linalg.inv(_I[b])[:3,3],1])[:3])
 SEG=['shorts','torso','head','uaL','faL','hnL','uaR','faR','hnR','thL','shL','ftL','thR','shR','ftR'];Z=np.array([0,0,1.]);Y_=np.array([0,1.,0])
 def rot(a,t):K=np.array([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]);return np.eye(3)+np.sin(t)*K+(1-np.cos(t))*K@K
 def part(a,b,t):
@@ -35,17 +38,18 @@ class Man:
         """his fingers lie in a loose fist"""
         h=G[q+'Hand'];kn=U(s.at(q+'HandPinky1')-s.at(q+'HandIndex1'));fd=U(s.at(q+'HandMiddle1')-s.at(q+'Hand'));cu=s.at(q+'HandMiddle3')-s.at(q+'HandMiddle1');pl=np.cross(kn,fd);kn=kn if (np.cross(kn,fd)@(cu-fd*(cu@fd)))>0 else -kn
         for f,w in(('Index',.8),('Middle',.95),('Ring',1.05),('Pinky',1.1)):
-            c=np.eye(3)
+            d1=U(s.at(f'{q}Hand{f}2')-s.at(f'{q}Hand{f}1'));pn=np.cross(kn,fd);pn=U(pn-kn*(pn@kn));dp=U(d1-pn*(d1@pn));c=part(dp,U(fd-pn*(fd@pn)),.75)  # fingers together
             for j in(1,2,3):c=rot(kn,a*w*(1. if j<3 else .7))@c;G[f'{q}Hand{f}{j}']=h@c
-        for j in(1,2,3):G[f'{q}HandThumb{j}']=h@rot(kn,a*.22*j)
-def parts(s,c,fist=.50):
+        pd=U(np.cross(kn,fd));tb=U(s.at(q+'HandThumb3')-s.at(q+'HandThumb1'));c=part(tb,U(fd*.85+pd*.55+U(s.at(q+'HandPinky1')-s.at(q+'HandIndex1'))*.18),.62)  # the thumb lies along the first finger
+        for j in(1,2,3):G[f'{q}HandThumb{j}']=h@rot(kn,a*.30*(j-1))@c
+def parts(s,c,fist=.95):
     """from the fifteen parts"""
     h,D=lib('public/models/moves07.bin');C=h['clips'][c];F=D[C['o']*62:(C['o']+C['n'])*62].reshape(-1,62);Q=mat(F[:,:60].reshape(-1,15,4)/32767.);q={n:Q[:,i] for i,n in enumerate(SEG)};G={};a=s.at
     G['Hips']=q['shorts'];G['Spine']=mix(q['shorts'],q['torso'],.35);G['Spine1']=mix(q['shorts'],q['torso'],.72);G['Spine2']=q['torso'];G['Neck']=mix(q['torso'],q['head'],.45);G['Head']=q['head']
     for S,l,g in(('Left','L',1),('Right','R',-1)):
-        up,el,wr=a(S+'Arm'),a(S+'ForeArm'),a(S+'Hand');ku=RA['fa'+l]-RA['ua'+l];kf=RA['hn'+l]-RA['fa'+l];hg=np.cross(el-up,wr-el);A=lay(el-up,wr-el,ku,Z);B=lay(wr-el,hg,kf,np.cross(ku,Z));G[S+'Arm']=q['ua'+l]@A;G[S+'ForeArm']=q['fa'+l]@B;G[S+'Hand']=mix(q['fa'+l]@B,q['hn'+l]@B,.6)
+        up,el,wr=a(S+'Arm'),a(S+'ForeArm'),a(S+'Hand');ku=down('ua'+l,'fa'+l);kf=down('fa'+l,'hn'+l);hg=np.cross(el-up,wr-el);A=lay(el-up,wr-el,ku,Z);B=lay(wr-el,hg,kf,np.cross(ku,Z));G[S+'Arm']=q['ua'+l]@A;G[S+'ForeArm']=q['fa'+l]@B;G[S+'Hand']=mix(q['fa'+l]@B,q['hn'+l]@B,.6)
         r=np.einsum('nij,j->ni',G[S+'Arm'],U(el-up));t=np.einsum('nij,j->ni',q['torso'],U(el-up));G[S+'Shoulder']=np.array([part(t_,r_,.14)@T_ for t_,r_,T_ in zip(t,r,q['torso'])])
-        hp,kn,an,to=a(S+'UpLeg'),a(S+'Leg'),a(S+'Foot'),a(S+'ToeBase');G[S+'UpLeg']=q['th'+l]@lay(kn-hp,Z,RA['sh'+l]-RA['th'+l],Z);G[S+'Leg']=q['sh'+l]@lay(an-kn,Z,RA['ft'+l]-RA['sh'+l],Z);G[S+'Foot']=q['ft'+l]@lay((to-an)*[1,0,1],Y_,Z+np.array([g*.10,0,0]),Y_);G[S+'ToeBase']=G[S+'Foot'];s.fist(G,S,g,fist)
+        hp,kn,an,to=a(S+'UpLeg'),a(S+'Leg'),a(S+'Foot'),a(S+'ToeBase');G[S+'UpLeg']=q['th'+l]@lay(kn-hp,Z,down('th'+l,'sh'+l),Z);G[S+'Leg']=q['sh'+l]@lay(an-kn,Z,down('sh'+l,'ft'+l),Z);G[S+'Foot']=q['ft'+l]@lay((to-an)*[1,0,1],Y_,Z+np.array([g*.10,0,0]),Y_);G[S+'ToeBase']=G[S+'Foot'];s.fist(G,S,g,fist)
     R,T,lo=s.solve(G,F[:,60]/1e4*(s.at('Hips')[1]/.95));return s.out(R,T,np.percentile(lo,8)),C['T']
 def whole(s,c,step=1):
     """from every bone"""

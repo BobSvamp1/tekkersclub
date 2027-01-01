@@ -203,7 +203,7 @@ def dress(k,p,X,P,N,o,g,what):
             for _ in range(8):
                 d_,j_=ts.query(Pq,k=6);w_=1/(d_+.003)**2;w_/=w_.sum(1,keepdims=True);n_=(sh_[1][j_]*w_[...,None]).sum(1);n_/=np.linalg.norm(n_,axis=1,keepdims=True)+1e-9;h_=((Pq-(sh_[0][j_]*w_[...,None]).sum(1))*n_).sum(1);ps=np.maximum(.0100-h_,0)*lo_*(d_[:,0]<.045);Pq=smooth(Pq+n_*ps[:,None],Tq,.30*lo_,2)
             # its lower part goes with the shorts when he moves
-            d_,j_=ts.query(Pq,k=12);w_=1/(d_+.01)**2;w_/=w_.sum(1,keepdims=True);k_=(sm(1.07,.99,cq[:,1])*(np.abs(cq[:,0])<.26))[:,None];wq=wq*(1-k_)+(sh_[2][j_]*w_[...,None]).sum(1)*k_
+            d_,j_=ts.query(Pq,k=12);w_=1/(d_+.01)**2;w_/=w_.sum(1,keepdims=True);k_=(.55*sm(1.07,.99,cq[:,1])*(np.abs(cq[:,0])<.26))[:,None];wq=wq*(1-k_)+(sh_[2][j_]*w_[...,None]).sum(1)*k_
             E_,_c=edges(Tq);A_=coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(Pq),)*2).tocsr();dg=np.asarray(A_.sum(1));lw=sm(1.25,1.12,cq[:,1])[:,None]*(np.abs(cq[:,0])<.26)[:,None]
             for _ in range(60):wq=wq+((A_@wq)/dg-wq)*.6*lw
         if nm=='shirt':
@@ -237,7 +237,9 @@ def dress(k,p,X,P,N,o,g,what):
     # the skin that can be seen: what is well inside the cloth is left out
     cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.10)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.225))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
     hide|=(cc[:,1]<1.15)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
-    o.add('body',P[g['ab']],N[g['ab']],g['bu'],2,g['W1'][g['ab']],bodyT[~hide])
+    from build import CM
+    cv=CM[g['ab']];av=arm(cv);ud=(cv[:,1]>.70)&(av<.46)&(cv[:,1]<np.where(np.abs(cv[:,0])<.115,nk[1]-.125,nk[1]+.02));ud&=~((cv[:,1]<1.2)&(np.abs(cv[:,0])>.27))
+    o.add('body',P[g['ab']],N[g['ab']],g['bu'],np.where(ud,11,2),g['W1'][g['ab']],bodyT[~hide])
 def CAN_tri(g,T):
     from build import CM
     return CM[g['ab']][T].mean(1)
