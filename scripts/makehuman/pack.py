@@ -77,6 +77,7 @@ def main(what):
             b=ready(k);P=D['P'].copy();N=D['N'].copy();ao=D['ao'].copy()
             for n in('head','mouth','socket','eyes'):
                 s=b['I'][slice(*b['parts'][n])];assert len(s)==len(tri(n)),n;P[tri(n)]=b['P'][s];N[tri(n)]=b['N'][s];ao[tri(n)]=np.minimum(b['ao'][s],D['ao'][tri(n)]+.25)
+            lo_=D['P'][:,1]<1.4;P[lo_]=D['P'][lo_];N[lo_]=D['N'][lo_]  # a fingertip shares the chart of the mouth: it stays with the hand
             s_=SEW[:,None];P=D['P']+(P-D['P'])*s_;N=D['N']+(N-D['N'])*s_;N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;ao=D['ao']+(ao-D['ao'])*SEW
             FD[k]=dict(D=b,P=P,N=N,ao=ao)
         return FD[k]
@@ -114,7 +115,7 @@ def main(what):
             print(key,'points',len(use),L)
         hdr['box']=CAR;j=json.dumps(hdr,separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4);open(OUT+'body.bin','wb').write(struct.pack('<I',len(j))+j+raw);np.savez(c,use=H_)
         # the fine shapes of the clothes, and skin for arms and legs
-        cl=np.concatenate([tri(n) for n in('body','shirt','shorts','socks','boots')]);NS=2048;B=bake(UV,np.stack([cl,cl],2),np.c_[D['N'],D['ao']],NS,NS);on=B[...,4]>0;n=B[...,:3]/(np.linalg.norm(B[...,:3],axis=-1,keepdims=True)+1e-9);A=lod.fill(np.concatenate([n*.5+.5,np.clip(B[...,3:4],.12,1)],-1),on);a=small(A,1024,1024);a[...,:3]=a[...,:3]*2-1;a[...,:3]=a[...,:3]/(np.linalg.norm(a[...,:3],axis=-1,keepdims=True)+1e-9)*.5+.5;save(a,'bodyn',90,exact=True);a=small(A,2048,2048);save(a,'bodym',88,exact=True)
+        cl=np.concatenate([tri(n) for n in('body','shirt','shorts','socks','boots')]);NS=2048;B=bake(UV,np.stack([cl,cl],2),np.c_[D['N'],D['ao']],NS,NS);on=B[...,4]>0;n=B[...,:3]/(np.linalg.norm(B[...,:3],axis=-1,keepdims=True)+1e-9);A=lod.fill(np.concatenate([n*.5+.5,np.clip(B[...,3:4],.12,1)],-1),on);a=small(A,1024,1024);a[...,:3]=a[...,:3]*2-1;a[...,:3]=a[...,:3]/(np.linalg.norm(a[...,:3],axis=-1,keepdims=True)+1e-9)*.5+.5;save(a,'bodyn',90,exact=True)
         C=np.ones((1024,1024,3))*.5;x,y,w_,h_=[int(round(v*1024)) for v in lod.AT['body']];C[y:y+h_,x:x+w_]=np.asarray(Image.open(W_+'mh_base_b.webp').convert('RGB').resize((w_,h_),Image.LANCZOS))/255.;x,y,w_,h_=[int(round(v*1024)) for v in lod.AT['boots']];C[y:y+h_,x:x+w_]=np.asarray(Image.open(W_+'mh_boot.webp').convert('RGB').resize((w_,h_),Image.LANCZOS))/255.;C=small(lod.fill(np.repeat(np.repeat(C,2,0),2,1),on),1024,1024);save(C,'body',88)
         eye();Image.open(W_+'mh_boot.webp').convert('RGB').resize((512,512),Image.LANCZOS).save(OUT+'boots.webp',quality=88,method=5)
     H_=np.load(c)['use'];hb=face
