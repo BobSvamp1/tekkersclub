@@ -8209,8 +8209,8 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
     vec3 ring=(vQ-vec3(0.,1.52,0.))*vec3(1.,.84,1.);
     float edge=length(ring)-mix(.084,.088,smoothstep(-.075,.054,vQ.z));
     // Follow the shallower curve across the shoulder blades.
-    float backEdge=1.534-.011*smoothstep(.0,.076,abs(vQ.x))-vQ.y;
-    edge=mix(edge,backEdge,(1.-smoothstep(-.062,-.037,vQ.z))*(1.-smoothstep(.050,.073,abs(vQ.x))));
+    float backEdge=1.533-.005*smoothstep(.0,.080,abs(vQ.x))-vQ.y;
+    edge=mix(edge,backEdge,(1.-smoothstep(-.066,-.029,vQ.z))*(1.-smoothstep(.032,.075,abs(vQ.x))));
     float aa=clamp(.79*fwidth(edge),.0011,.005);
     tr=1.-smoothstep(-aa,aa,edge);
    }
@@ -8265,9 +8265,9 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
     }
     // Round the nape in object space so the hair ends above the jagged texture edge.
     if(uP[25].w>0.){
-     float line=1.601+.023*smoothstep(.018,.075,abs(vQ.x));
+     float line=1.593+.019*smoothstep(.018,.075,abs(vQ.x));
      float soft=smoothstep(line-.013,line+.034,vQ.y);
-     hm*=mix(1.,soft,1.-smoothstep(-.022,.0,vQ.z));
+     hm*=mix(1.,soft,1.-smoothstep(-.012,.018,vQ.z));
     }
     if(uP[25].z>0.){
      float base=mix(1.604,1.688,side);
@@ -8311,7 +8311,7 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
       n2.xy=mix(n2.xy,vec2(.502),bare);
      }
      if(uP[25].w>0.){
-      float nape=(1.-smoothstep(-.024,.0,vQ.z))*smoothstep(1.55,1.595,vQ.y);
+      float nape=(1.-smoothstep(-.012,.015,vQ.z))*smoothstep(1.537,1.575,vQ.y);
       f=mix(f,pl,nape);
       n2.xy=mix(n2.xy,vec2(.502),nape);
      }
@@ -8445,24 +8445,24 @@ function rbForm(h,s,fc,hk,gk){const V=new Int16Array(h.v.slice(0).buffer),UV=new
    const rim=sm(.075,.085,ax)*(1-sm(.014,.036,Math.abs(z-.007)))*sm(1.675,1.686,y)*(1-sm(1.688,1.701,y));
    x-=Math.sign(x)*.004*rim;
   }
-  // Ease the low rear shelf into the neck and blend its hard normals.
-  if(zn===7&&z<-.015&&y<1.726&&(hk==='n'||hk==='j')){
-   const curl=hk==='j',back=sm(.015,.057,-z),low=1-sm(1.60,1.718,y);
-   const t=back*low;
-   if(curl)z+=t*.027*sm(.052,.09,-z);
-   else{
-    // Match the neck at its base and let the skull widen gradually.
-    const radius=.055+.044*sm(1.582,1.687,y);
-    const target=-Math.sqrt(Math.max(.00025,radius*radius-1.15*x*x));
-    z+=(target-z)*back*(1-sm(1.65,1.705,y))*sm(1.554,1.582,y);
-   }
-   x*=1-t*(curl?.10:.08);
-   if(!curl){
-    const w=back*sm(1.565,1.598,y)*(1-sm(1.625,1.683,y));
-    const ny=-.32*sm(1.58,1.607,y),len=Math.hypot(x,z-.01);
-    const normal=[x/len,ny,(z-.01)/len];
-    for(let d=0;d<3;d++)NB[i*28+8+d]=Math.round(NB[i*28+8+d]*(1-w)+120*normal[d]*w);
-   }
+  if(zn===7&&z<-.015&&y<1.726&&hk==='j'){
+   const t=sm(.015,.057,-z)*(1-sm(1.60,1.718,y));
+   z+=t*.027*sm(.052,.09,-z);
+   x*=1-t*.10;
+  }
+  // The tousled mesh has a ledge at the base of the skull. Reshape the
+  // whole arc, including the side vertices, without moving the ears.
+  if(hk==='n'&&zn===7&&y>1.55&&y<1.685&&z<.012){
+   const w=sm(1.55,1.581,y)*(1-sm(1.624,1.681,y))*(1-sm(-.009,.012,z))
+    *(1-sm(.074,.083,Math.abs(x)));
+   const t=sm(1.574,1.676,y),rx=.061+.022*t,rz=.059+.042*t;
+   const a=Math.atan2(x/rx,-z/rz),sx=Math.sin(a),cz=Math.cos(a);
+   x+=w*(rx*sx-x);z+=w*(-rz*cz-z);
+   const nx=sx*rz/rx,ny=-.34*sm(1.565,1.645,y)+.12*(1-t);
+   const scale=127/Math.hypot(nx,ny,cz),o=i*28+8;
+   NB[o]=Math.round(NB[o]*(1-w)+nx*scale*w);
+   NB[o+1]=Math.round(NB[o+1]*(1-w)+ny*scale*w);
+   NB[o+2]=Math.round(NB[o+2]*(1-w)-cz*scale*w);
   }
   if(hk==='q'&&zn===7){
    z+=.015*sm(.045,.100,-z)*(1-sm(1.68,1.77,y));
@@ -14234,4 +14234,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 044a89cab30cf664 -->
+<!-- built from src: 0e6f1ff14ea24f12 -->
