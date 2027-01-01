@@ -1,6 +1,13 @@
 {
  "schema": "tekkers-gameplay",
  "v": 1,
- "name": "Standard",
- "values": {}
+ "name": "Min profil 1",
+ "values": {
+  "move.base": 3.7,
+  "move.push": 1.4,
+  "move.turnBall": 0.6,
+  "shot.chargeTime": 0.65,
+  "tackle.slideReach": 1.52,
+  "ai.room1": 4.9
+ }
 }

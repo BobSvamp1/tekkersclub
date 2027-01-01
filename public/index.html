@@ -6078,7 +6078,7 @@ function g3RunLeg(an,J,i,d,H,st){
 }
 // Acceleration in the player's direction of travel, sampled by the fixed 60 Hz
 // simulation. The renderer and replay only consume these two filtered signals.
-// <match-bundle 176bc8c716d0cf938902fb1be62da9d46f2f72b4ad39121dbeb4599fd158cd43>
+// <match-bundle 6fa3d1612f78b3cb84d7d7ffffa1fb314e63bb6fa6f8a6b66ec3fb4f49d49593>
 // src/match/core/Math.mjs
 function matchLength(x,y){return Math.sqrt(x*x+y*y)}
 function matchClamp(v,a,b){return v<a?a:v>b?b:v}
@@ -6283,7 +6283,7 @@ function movePlayers(E,dt,players,primary,secondary,speedScale,fast,api,tune=gam
    const k=1-Math.exp(-dt/(.55-.35*near));if(e.sx==null||matchLength(e.sx-e.x,e.sy-e.y)>25){e.sx=tx;e.sy=ty}e.sx+=(tx-e.sx)*k;e.sy+=(ty-e.sy)*k;tx=e.sx;ty=e.sy}else e.sx=null;
   const dx=tx-e.x,dy=ty-e.y,d=matchLength(dx,dy);
   const vmax=(T.base+a.pac/100*T.pace)*(e.slow?T.walk:e.run?1:e.jog?T.jog:T.cruise)*(primary&&primary.me===p||secondary&&secondary.me===p?e.sf??1:1)*(p.slot===0?tune.keeper.run:speedScale*(1+.05*api.difficulty(p.side)))*(p===E.own?(T.ballTop+a.dri/100*T.ballTopDri)*(api.human(p)?1-T.tire*matchClamp((E.t-(e.got||E.t)-2)/3,0,1):T.ballTopAI):1),acc=(T.accBase+a.pac/100*T.accPace+(e.run?T.accRun:0)+(api.human(p)?T.accYou+a.dri/100*T.accYouDri:0))*T.accScale;
-  let wv=0;if(!locked&&d>.25)wv=Math.min(vmax,Math.sqrt(2*T.stop*Math.max(0,d-.2)));/* he saves his legs: as fast as the distance asks for, no faster */if(e.eco&&!e.role2&&p!==E.own&&!E.dead&&!api.human(p))wv=Math.min(wv,6.1);else if(e.role2==='sup'&&!E.dead&&!api.human(p))wv=Math.min(wv,3.6+.8*d);
+  let wv=0;/* the man on the ball carrier goes all the way there: it may not hang on how far he happens to roll */const tight=e.role2==='press'&&!E.dead;if(!locked&&d>(tight?.06:.25))wv=tight&&d<.45?Math.min(vmax,Math.max(.5,Math.sqrt(2*T.stop*Math.max(0,d-.2)))):Math.min(vmax,Math.sqrt(2*T.stop*Math.max(0,d-.2)));/* he saves his legs: as fast as the distance asks for, no faster */if(e.eco&&!e.role2&&p!==E.own&&!E.dead&&!api.human(p))wv=Math.min(wv,6.1);else if(e.role2==='sup'&&!E.dead&&!api.human(p))wv=Math.min(wv,3.6+.8*d);
   /* backing off with his face to the ball: that has its own top speed */if(e.fb>E.t&&p!==E.own&&!api.human(p))wv=Math.min(wv,4.3);
   if(calm){/* sets off when it is worth it, and stops before he is quite there */if(d<.45)e.go=0;else if(d>1.15)e.go=1;const v=1+Math.max(0,d-1)*(.50+.55*near);wv=e.go?Math.min(wv,v,vmax):0}
   let wx=d>1e-6?dx/d*wv:0,wy=d>1e-6?dy/d*wv:0;
@@ -8059,7 +8059,9 @@ function mvRig(p,J,O,R0,build){const o=J.mv,st=p.g3;if(!o||!st)return;const PS=G
   else if(p.look!=null&&!p.pose&&!o.floor){/* the leg he stands on: when his body comes round over it he pivots, the boot does not stay behind on the wrong side of the other */
    const O2=J.touch?st.fd&&st.fd[1-i]||st.ff&&st.ff[1-i]:null,mid=h[0]-sx*.095,out=(t[0]-mid)*sx;if(out<-.05)t[0]=mid+sx*(-.05+(out+.05)*.4);
    if(O2){const dx=(t[0]-O2[0])*sx,dz=(t[2]-O2[2])*(dx<.05?.6:1),m=.17*(1-mvE((Math.abs(t[1]-O2[1])-.20)/.20));if(dx*dx+dz*dz<m*m)t[0]=O2[0]+sx*Math.sqrt(m*m-dz*dz)}}
-  (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0);if(p.look!=null&&!p.pose&&!o.floor){const x2=kneeLimit(N,S,h,st.fd[i],qp,sx);if(x2)mvLeg(h,st.fd[i],x2,foot,N,S);const up=ankleLimit(N,S,foot,sx);if(up>.002){const a=st.fd[i];st.fd[i]=mvLeg(h,[a[0],a[1]+up,a[2]],x2||xa,foot,N,S);ankleLimit(N,S,foot,sx)}}});
+  /* a boot that has let go of the ball, or never had it, is set down beside it and not in it */
+   if(M.carrier===p&&!p.pose&&!o.floor&&M.ball.z<.05){const g=toBody(M.ball.x*68,G3C.BR,M.ball.y*105),x=t[0]-g[0],m=.135/PS,l=clamp(g[2]-t[2],-.05,.16),z=t[2]+l-g[2],v=m*m-z*z,k=(1-(tb?mvE(tb.w/.75):0))*(1-mvE((t[1]-.11)/.16));if(v>0&&k>0){const d=Math.sqrt(v),sd=x*sx>-.06?sx:-sx,q=d-x*sd;if(q>0)t[0]+=sd*Math.min(q,/* a boot that stands is not dragged along, and one that hardly moves is where it is */.05*mvE((Math.hypot(p.vx*68,p.vy*105)*1000-1.8)/1.2))*k}}
+   (st.fd||(st.fd=[]))[i]=mvLeg(h,t,xa,foot,N,S,!p.pose ? .06*(o.steadyRun||0)*(tb?1-tb.w:1):0);if(p.look!=null&&!p.pose&&!o.floor){const x2=kneeLimit(N,S,h,st.fd[i],qp,sx);if(x2)mvLeg(h,st.fd[i],x2,foot,N,S);const up=ankleLimit(N,S,foot,sx);if(up>.002){const a=st.fd[i];st.fd[i]=mvLeg(h,[a[0],a[1]+up,a[2]],x2||xa,foot,N,S);ankleLimit(N,S,foot,sx)}}});
  st.fr=FT;st.fp0=st.ff;st.ff=st.fd;st.fd=null;st.fot=st.fo[0][3]||st.fo[1][3];
  for(const k in N){const n=N[k],X=n.x||mvRot(n.q,1,0,0),Y=n.y||mvRot(n.q,0,1,0),Z=n.z||mvRot(n.q,0,0,1),m=O[k],A=k==='shorts'?[1+(build.width-1)*.52,1,build.limb]:[1,1,1],W=toW(n.p);for(let a=0;a<3;a++){const v=a?a>1?Z:Y:X,e=PS*A[a];m[a*4]=(v[0]*c+v[2]*s)*e;m[a*4+1]=v[1]*e;m[a*4+2]=(v[2]*c-v[0]*s)*e}m[12]=W[0];m[13]=W[1];m[14]=W[2]}
  J.mvOn=1;st.fw=[[O.ftL[12],0,O.ftL[14]],[O.ftR[12],0,O.ftR[14]]]}
@@ -8922,8 +8924,15 @@ const GP_FILE=
 {
  "schema": "tekkers-gameplay",
  "v": 1,
- "name": "Standard",
- "values": {}
+ "name": "Min profil 1",
+ "values": {
+  "move.base": 3.7,
+  "move.push": 1.4,
+  "move.turnBall": 0.6,
+  "shot.chargeTime": 0.65,
+  "tackle.slideReach": 1.52,
+  "ai.room1": 4.9
+ }
 }
 ;
 /* @file src/gameplay/tuning.js */
@@ -8942,7 +8951,7 @@ const e2Top=a=>(GP.move.base+a.pac/100*GP.move.pace)*GP.move.scale;
 function shapeMan(o){o.e=o.e;o.yw=o.yw;o.tap=o.tap;o.look=o.look;o.dip=o.dip;o.drive=o.drive;o.cut=o.cut;o.bumpY=o.bumpY;o.bumpX=o.bumpX;o.g3=o.g3;o._hb=o._hb;o.row=o.row;o.rowK=o.rowK;
  o.build=o.build;o._rg=o._rg;o.gst=o.gst;o.ref=o.ref;o.kickTo=o.kickTo;o.trk=o.trk;o.tcx=o.tcx;o.tcy=o.tcy;o.tcs=o.tcs;o.tcn=o.tcn;o.surf=o.surf;o.air=o.air;o.ay=o.ay;
  o.hc=o.hc;o._c=o._c;o._k=o._k;o._ikOff=o._ikOff;o._mp=o._mp;o._mb=o._mb;o._mk=o._mk;o._sup=o._sup;o.rk0=o.rk0;o.turnT=o.turnT;o.gone=o.gone;o.faceCam=o.faceCam;o.faceX=o.faceX;o.mood=o.mood;
- o.rvr=o.rvr;return o}
+ o.rvr=o.rvr;o.arm2=o.arm2;return o}
 function shapeRun(o){o.slow=o.slow;o.o=o.o;o.tx=o.tx;o.ty=o.ty;o.jog=o.jog;o.run=o.run;o.skill=o.skill;o.resistance=o.resistance;o.loadX=o.loadX;o.loadY=o.loadY;o.sx=o.sx;o.hs=o.hs;
  o.eco=o.eco;o.role2=o.role2;o.sy=o.sy;o.laneOwner=o.laneOwner;o.laneAt=o.laneAt;o.laneX=o.laneX;o.laneY=o.laneY;o.supR=o.supR;o.pk=o.pk;o.go=o.go;o.dd=o.dd;o.want=o.want;
  o.lim=o.lim;o.jy=o.jy;o.meetX=o.meetX;o.meetY=o.meetY;o.meetT=o.meetT;o.rcv=o.rcv;o.rce=o.rce;o.rcT=o.rcT;o.tried=o.tried;o.rx=o.rx;o.tapAt=o.tapAt;o.got=o.got;o.oc=o.oc;
@@ -13932,4 +13941,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 97f1f984eb2b2f53 -->
+<!-- built from src: e69a0ff997165c73 -->

@@ -1719,14 +1719,14 @@ test('a defender in front of a dribbler gives ground with his face to the ball, 
 });
 
 test('a side waits in its block while the backs pass it about, and goes when there is something to go on; managers differ',()=>{
- const go=t=>run(`(()=>{let n=0,close=0,sum=0;for(let z=0;z<4;z++){window.setup(300+z*7,76,76);const E=M.e2;Object.assign(M.tc[1],${t});const C=M.ctl={jx:0,jy:0,me:null,press:null,mode:''};let prev=null,got=0;
+ const go=t=>run(`(()=>{let n=0,close=0,sum=0;for(let z=0;z<14;z++){window.setup(300+z*7,76,76);const E=M.e2;Object.assign(M.tc[1],${t});const C=M.ctl={jx:0,jy:0,me:null,press:null,mode:''};let prev=null,got=0;
   for(let i=0;i<4200;i++){const me=C.me,o=E.own;C.jx=C.jy=0;if(E.dead){if(i%40===0)C.press='a'}else if(o&&o===me){if(prev!==o)got=E.t;
     if(E.t-got>1.5&&!E.kick){let b=null,bv=-99;for(const q of e2Team(0)){if(q===o||!q.slot||q.gone)continue;const d=e2h(q.e.x-o.e.x,q.e.y-o.e.y);if(d<6||d>28)continue;let nd=99;for(const p of e2Team(1))if(!p.gone)nd=Math.min(nd,e2h(p.e.x-q.e.x,p.e.y-q.e.y));const v=Math.min(nd,9)+(q.e.role==='DEF'?3:0)-(q.e.y<45?6:0);if(v>bv){bv=v;b=q}}
      if(b){const l=e2h(b.e.x-o.e.x,b.e.y-o.e.y);C.jx=(b.e.x-o.e.x)/l;C.jy=(b.e.y-o.e.y)/l;C.press='a';got=E.t}}else C.jy=-.25}prev=o;
    e2Tick(1000/60,i*16.67);if(E.dead||!E.own||E.own.side||!E.own.slot||E.own.e.y<68)continue;const u=E.own.e;let d=99;for(const p of e2Team(1))if(p.slot&&!p.gone)d=Math.min(d,e2h(p.e.x-u.x,p.e.y-u.y));n++;sum+=d;if(d<4)close++}}
   M.ctl=null;return [n,close/n,sum/n]})()`);
  const deep=go("{m:'def',pr:-.5}"),plain=go('{}'),high=go("{m:'att',pr:.7}"),m=JSON.stringify({deep,plain,high});
- assert.ok(deep[1]<.15&&plain[1]<.4&&plain[1]>.02&&plain[2]>6,m);assert.ok(high[1]>plain[1]+.15,m);
+ /* .15 until the profile of 1 January 2027: slower men are longer on their way back */assert.ok(deep[1]<.23&&deep[1]<plain[1]&&plain[1]<.4&&plain[1]>.02&&plain[2]>6,m);assert.ok(high[1]>plain[1]+.15,m);
 });
 
 test('a throw-in is a throw: no higher than a house, no longer than his arms, and it still finds a team mate',()=>{
@@ -1750,5 +1750,5 @@ test('a man who keeps hurting them gets a shadow goal side of him before the bal
 test('midfielders the ball has gone past run home, they do not stroll',()=>{
  const r=run(`(()=>{window.setup(41,76,76,1);const E=M.e2,o=pl(0,10),q=e2Team(1).find(p=>p.e.role==='MID');M.ctl=null;E.dead=E.kick=E.pass=E.shot=null;e2Gain(E,o,0);E.possT=E.t-9;o.e.x=34;o.e.y=24;q.e.x=20;q.e.y=36;q.e.vx=q.e.vy=0;q.e.hs=null;let top=0;
   for(let i=0;i<60&&!E.dead;i++){o.e.x=34;o.e.y=24;E.own=o;E.kick=null;o.e.got=E.t;e2Tick(1000/60,1000+i*16.67);top=Math.max(top,-q.e.vy)}return[q.e.y,top]})()`);
- assert.ok(r[1]>4.8&&r[0]<33.5,JSON.stringify(r));
+ /* (4.8 before the profile of 1 January 2027, in which everybody runs 1.5 m/s slower) */assert.ok(r[1]>4.4&&r[0]<33.5,JSON.stringify(r));
 });
