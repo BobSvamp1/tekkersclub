@@ -194,7 +194,12 @@ def dress(k,p,X,P,N,o,g,what):
         if nm=='shorts':Pq=np.where(cq[:,1:2]<.95,Pq,P0_);
         if nm=='shorts':
             E_,_c=edges(Tq);A_=coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(Pq),)*2).tocsr();dg=np.asarray(A_.sum(1));lw=sm(.84,.92,cq[:,1])[:,None]
+            # the legs of the shorts go with the thighs alone, never with the knees, and evenly all the way round the hem
+            for sd_ in('Left','Right'):
+                i_,j_=NB.index(f'mixamorig:{sd_}UpLeg'),NB.index(f'mixamorig:{sd_}Leg');wq[:,i_]+=wq[:,j_];wq[:,j_]=0
             for _ in range(60):wq=wq+((A_@wq)/dg-wq)*.6*lw
+            low_=sm(.90,.84,cq[:,1])[:,None]
+            for _ in range(160):wq=wq+((A_@wq)/dg-wq)*.6*low_
             sh_=(Pq,vn(Pq,Tq),wq)
         if nm=='shirt':
             # and always outside the shorts
@@ -235,10 +240,11 @@ def dress(k,p,X,P,N,o,g,what):
                 if c0[1]>1.2:o.add(f'band{j}',V,M_,u_,10,w_,F_)
     boots(k,X,o,NB,ji)
     # the skin that can be seen: what is well inside the cloth is left out
-    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.10)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.225))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
-    hide|=(cc[:,1]<1.15)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
+    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.10)&(cc[:,1]>.935)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.225))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
+    hide|=(cc[:,1]<1.15)&(cc[:,1]>.935)&(np.abs(cc[:,0])<.20)
     from build import CM
-    cv=CM[g['ab']];av=arm(cv);ud=(cv[:,1]>.70)&(av<.46)&(cv[:,1]<np.where(np.abs(cv[:,0])<.115,nk[1]-.125,nk[1]+.02));ud&=~((cv[:,1]<1.2)&(np.abs(cv[:,0])>.27))
+    cv=CM[g['ab']];av=arm(cv);ud=(cv[:,1]>hem+.03)&(av<.46)&(cv[:,1]<np.where(np.abs(cv[:,0])<.115,nk[1]-.125,nk[1]+.02));ud&=~((cv[:,1]<1.2)&(np.abs(cv[:,0])>.27))
+    ud|=cv[:,1]<knee-.077  # and under the socks
     o.add('body',P[g['ab']],N[g['ab']],g['bu'],np.where(ud,11,2),g['W1'][g['ab']],bodyT[~hide])
 def CAN_tri(g,T):
     from build import CM

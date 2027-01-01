@@ -4,7 +4,7 @@ from common import *
 from scipy.spatial import cKDTree
 # how high the hairline lies, all the way round from the middle of the forehead (0) to the nape (180), cm over the eyes
 HA=[0,12,22,30,36,42,48,54,60,64,67,71,76,79,82,86,92,98,103,108,115,122,135,150,180]
-HY=[6.8,6.9,7.1,7.0,6.3,5.2,4.1,3.0,1.5,-.3,-2.0,-2.7,-2.8,-1.6,.3,.95,1.15,.9,-.2,-1.8,-3.6,-4.7,-5.6,-6.3,-6.6]
+HY=[6.8,6.9,7.1,7.0,6.3,5.2,4.1,3.0,1.4,-.5,-2.4,-3.3,-3.5,-2.8,-1.0,.0,.2,-.1,-1.3,-2.9,-4.3,-5.1,-5.8,-6.3,-6.6]
 def azi(c):return np.degrees(np.arctan2(np.abs(c[...,0]),c[...,2]+8.0))
 def over(c,cut=None):
     """cm above the hairline, ragged as it is on people"""
@@ -20,7 +20,7 @@ def crown(c):
     a=azi(c);y=np.interp(a,[0,40,62,80,100,130,180],[3.5,2.6,1.2,.6,.6,-2.2,-4.0]);return c[...,1]-y
 def fade(c):
     """how far up from where the fade starts, cm: low at the neck and round the ears"""
-    a=azi(c);y=np.interp(a,[0,40,52,62,70,80,92,100,112,130,180],[3.5,2.4,.4,-2.6,-4.0,-3.2,-1.6,-1.9,-4.4,-6.6,-7.6]);return c[...,1]-y
+    a=azi(c);y=np.interp(a,[0,40,52,62,70,80,92,100,112,130,180],[3.5,2.4,.3,-3.1,-5.0,-4.6,-2.9,-3.2,-5.4,-7.0,-7.8]);return c[...,1]-y
 def beard(c,kind):
     x=np.abs(c[...,0]);y=c[...,1];z=c[...,2];n=noise(c,2.,81,2)
     top=np.where(x>3.0,np.interp(z,[-8.5,-6.9,-5.9,-4.8,-3.2,-1.6,0,1.2],[3.,2.6,-.8,-3.7,-5.2,-6.0,-6.5,-6.7]),-6.9)+.30*n  # upper edge: down in front of the ear, over the cheek, to the corner of the mouth
