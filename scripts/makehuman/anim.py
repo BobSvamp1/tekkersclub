@@ -48,6 +48,8 @@ def parts(s,c,fist=.95):
     G['Hips']=q['shorts'];G['Spine']=mix(q['shorts'],q['torso'],.35);G['Spine1']=mix(q['shorts'],q['torso'],.72);G['Spine2']=q['torso'];G['Neck']=mix(q['torso'],q['head'],.45);G['Head']=q['head']
     for S,l,g in(('Left','L',1),('Right','R',-1)):
         up,el,wr=a(S+'Arm'),a(S+'ForeArm'),a(S+'Hand');ku=down('ua'+l,'fa'+l);kf=down('fa'+l,'hn'+l);hg=np.cross(el-up,wr-el);A=lay(el-up,wr-el,ku,Z);B=lay(wr-el,hg,kf,np.cross(ku,Z));G[S+'Arm']=q['ua'+l]@A;G[S+'ForeArm']=q['fa'+l]@B;G[S+'Hand']=mix(q['fa'+l]@B,q['hn'+l]@B,.6)
+        # he is broader than the one who was recorded, and wears a loose shirt: the arms are carried a little further out
+        tq=q['torso'];tt=np.swapaxes(tq,1,2);o1=tq@rot(Z,g*.17)@tt;o2=tq@rot(Y_,g*.20)@tt@o1;G[S+'Arm']=o1@G[S+'Arm'];G[S+'ForeArm']=o2@G[S+'ForeArm'];G[S+'Hand']=o2@G[S+'Hand']
         r=np.einsum('nij,j->ni',G[S+'Arm'],U(el-up));t=np.einsum('nij,j->ni',q['torso'],U(el-up));G[S+'Shoulder']=np.array([part(t_,r_,.14)@T_ for t_,r_,T_ in zip(t,r,q['torso'])])
         hp,kn,an,to=a(S+'UpLeg'),a(S+'Leg'),a(S+'Foot'),a(S+'ToeBase');G[S+'UpLeg']=q['th'+l]@lay(kn-hp,Z,down('th'+l,'sh'+l),Z);G[S+'Leg']=q['sh'+l]@lay(an-kn,Z,down('sh'+l,'ft'+l),Z);G[S+'Foot']=q['ft'+l]@lay((to-an)*[1,0,1],Y_,Z+np.array([g*.10,0,0]),Y_);G[S+'ToeBase']=G[S+'Foot'];s.fist(G,S,g,fist)
     R,T,lo=s.solve(G,F[:,60]/1e4*(s.at('Hips')[1]/.95));return s.out(R,T,np.percentile(lo,8)),C['T']
