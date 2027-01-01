@@ -4,6 +4,7 @@
  "name": "Min profil 1",
  "values": {
   "move.base": 3.7,
+  "move.scale": 1.1,
   "move.push": 1.4,
   "move.turnBall": 0.6,
   "shot.chargeTime": 0.65,

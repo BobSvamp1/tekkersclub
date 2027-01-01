@@ -51,7 +51,7 @@ test('the log says why he lost the ball',()=>{
  play(named('Glidtackling bakifrån'),2);const l=B.log.find(l=>l.k==='lost');assert.ok(l&&/träffade (benet|bollen)/.test(l.why),JSON.stringify(B.log));
 });
 test('profiles: only changes are kept, limits hold, undo and redo, and a file comes back as it went out',()=>{
- let v=put({},BASE,'move.scale',1.1);v=put(v,BASE,'ball.gravity',999);assert.deepEqual(v,{'move.scale':1.1,'ball.gravity':BY['ball.gravity'].max});assert.equal(put(v,BASE,'nope',1),v);assert.deepEqual(changed(v,BASE).sort(),['ball.gravity','move.scale']);
+ let v=put({},BASE,'move.scale',1.2);v=put(v,BASE,'ball.gravity',999);assert.deepEqual(v,{'move.scale':1.2,'ball.gravity':BY['ball.gravity'].max});assert.equal(put(v,BASE,'nope',1),v);assert.deepEqual(changed(v,BASE).sort(),['ball.gravity','move.scale']);
  const back=fromFile(toFile('Snabb & stark',v,BASE),BASE);assert.deepEqual(back.profile,{name:'Snabb & stark',values:v});assert.deepEqual(back.notes,[]);const all=JSON.parse(toFile('x',v,BASE,'full'));assert.equal(Object.keys(all.values).length,PARAMS.length);assert.deepEqual(fromFile(JSON.stringify(all),BASE).profile.values,v);
  assert.deepEqual(compare({},v,BASE).map(x=>x[0]).sort(),['ball.gravity','move.scale']);
  const H=history();H.mark({a:1});H.mark({a:2});assert.deepEqual(H.undo({a:3}),{a:2});assert.deepEqual(H.redo({a:2}),{a:3});assert.deepEqual(H.undo({a:3}),{a:2});assert.deepEqual(H.undo({a:2}),{a:1});assert.equal(H.undo({a:1}),null);
