@@ -62,7 +62,8 @@ def head(k,p,sub,w=1536,h=2880):
     root=np.zeros(c.shape[:2],'f4');rt_=stubble_roots(k);tr=cKDTree(rt_)
     d,_=tr.query(c[on],distance_upper_bound=.06);root[on]=sm(.026,.005,np.where(np.isfinite(d),d,9));col=col*(1-(root*.70*p.get('roots',1))[...,None])+hc*(root*.70*p.get('roots',1))[...,None]
     thr,tc=throat(c,sk);tw=(thr*(1-.75*np.clip(bd*sh*2,0,1)))[...,None];col=col*(1-tw)+tc*tw
-    sc=scalp(c,p['cut'])*(1-np.clip(ears*1.4,0,1));a=sc*p.get('scalp',.62);col=col*(1-a[...,None])+(hc*.8+sk*.03)*a[...,None]
+    sc=scalp(c,p['cut'])*(1-np.clip(ears*1.4,0,1))*0;  # the skin alone: what the hair does to it comes with the cut (groom.py)
+    a=sc*p.get('scalp',.62);col=col*(1-a[...,None])+(hc*.8+sk*.03)*a[...,None]
     br=brow(c,p)*0;a=br;col=col*(1-a[...,None])+(hc*.9+sk*.12)*a[...,None]
     # relief: pores, the net between them, the creases of the lips
     step=.52/10;q=P[r.choice(len(P),min(len(P),900000),replace=False)];

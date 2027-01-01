@@ -8,7 +8,7 @@ HY=[6.8,6.9,7.1,7.0,6.3,5.2,4.1,3.0,1.4,-.5,-2.4,-3.3,-3.5,-2.8,-1.0,.0,.2,-.1,-
 def azi(c):return np.degrees(np.arctan2(np.abs(c[...,0]),c[...,2]+8.0))
 def over(c,cut=None):
     """cm above the hairline, ragged as it is on people"""
-    a=azi(c);rec=dict(elias=-1.0,kwame=-.95,mateo=-1.15).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.16*noise(c,2.6,71,2)
+    a=azi(c);rec=dict(elias=-1.45,kwame=-.95,mateo=-1.15).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.16*noise(c,2.6,71,2)
 def scalp(c,cut):
     """how dark the hair makes the skin"""
     o=over(c,cut);s=.10*sm(-.7,.1,o)+.90*sm(-.1,1.7,o)

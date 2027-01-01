@@ -7,5 +7,6 @@
 (async()=>{const q=new URLSearchParams(location.search),m=q.get('m')||'elias';window.E=Engine(document.getElementById('c'));
 const g=async u=>(await fetch(u)).arrayBuffer(),im=async u=>createImageBitmap(await (await fetch(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 window.load=async m=>{const b='/w/mh_'+m;const M=E.man(m,await g(b+'.bin'),{h:await im(b+'_h.webp'),hn:await im(b+'_hn.webp'),b:await im(b+'_b.webp'),bn:await im(b+'_bn.webp'),shirt:await im(b+'_shirt.webp'),shorts:await im(b+'_shorts.webp'),socks:await im(b+'_socks.webp'),brows:await im(b+'_brows.webp'),lashes:await im(b+'_lashes.webp')});M.mv=E.moves(await g(b+'_mv.bin'));const L='/w/mhl_'+m,T={};for(const z of[2048,1024,512])for(const c of'cn')T[c+z]=await im(L+'_'+c+z+'.webp');E.light(M,await g(L+'.bin'),T);return M};
+window.wear=async(m,c)=>E.wear(E.men[m],await g('/w/mhs_'+m+'_'+c+'.bin'),await im('/w/mhs_'+m+'_'+c+'.webp'));
 window.shared=(async()=>{E.shared({eye:await im('/w/mh_eye.webp'),boot:await im('/w/mh_boot.webp').catch(()=>null),...Object.fromEntries(await Promise.all(['short01','short02','short03','short04','afro01','fullbeard','moustache','sigmund','viking'].map(async n=>['hp_'+n,await im('/w/mh_pk_'+n+'.webp').catch(()=>null)])))})})();await window.shared;window.ready=1})();
 </script></html>
