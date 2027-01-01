@@ -8233,13 +8233,15 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
   if(al<.5)discard;
 #endif
   b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(vU,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
-   // Break up the cap in close-ups. The grain follows the scalp, independent of camera and pose.
+   // Two independent scalp projections avoid repetitive waves and grazing-angle streaks.
    if(uHi>.5&&hm>.01){
-    vec2 flow=vec2(vQ.x*550.+vQ.z*174.,vQ.y*137.-vQ.z*82.);
-    flow.x+=4.*sin(flow.y*.82+flow.x*.13)+2.4*vn(flow*.38);
-    fibres=vn(flow)*.58+vn(flow*vec2(2.35,1.4))*.42-.5;
-    b*=1.+fibres*1.14;
-    n4.xy+=vec2(.105,-.043)*fibres*hm;
+    vec3 scalp=vQ*vec3(440.,390.,460.);
+    vec2 side=scalp.zy+scalp.xx*vec2(.31,-.23);
+    vec2 front=scalp.xy+scalp.zz*vec2(-.37,.19);
+    float grain=mix(vn(front),vn(side),smoothstep(.033,.077,abs(vQ.x)));
+    fibres=grain-.5;
+    b*=1.+fibres*.36;
+    n4.xy+=vec2(.036,-.018)*fibres*hm;
    }
    /* the face may be another man's than the hair: they share the chart. All skin comes from the one, all hair from the other, and where the first had hair and the second has not, there is plain skin */
    if(uK==1&&vZ==7){vec2 q=vec2(abs(vU.x-.5),vU.y);
@@ -14114,4 +14116,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: bc64bf5a5aa62fad -->
+<!-- built from src: 2629ed034901ca1d -->
