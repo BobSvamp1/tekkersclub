@@ -5,7 +5,7 @@ import men,pickle,sys
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gf,distance_transform_edt as edt
 from scipy.spatial import cKDTree
-K=list(men.MEN)
+K=['elias','kwame','mateo']
 # where every piece of cloth and skin lies on the one picture: x y w h, and what was its own picture
 AT=dict(head=(0,0,.375,.6875),body=(0,.6875,.3125,.3125),shirt=(.375,0,.5625,.5625),shorts=(.375,.5625,.28,.28),socks=(.655,.5625,.28,.28),boots=(.375,.8425,.155,.155),eyes=(.9375,0,.0625,.0625),band0=(.945,.08,.03,.03),mouth=(.945,.14,.03,.03))
 AT['band1']=AT['band2']=AT['band0'];AT['socket']=AT['mouth']

@@ -15,9 +15,22 @@ def slope(X,dy,dx):
         from scipy.spatial import cKDTree
         N,_,_,W=rig();a=[i for i,n in enumerate(N) if n.split(':')[1].startswith(('Left','Right')) and not any(q in n for q in('Leg','Foot','Toe'))];s=[i for i in a if n_(N[i])];w=W[:13380]/np.maximum(W[:13380].sum(1,keepdims=True),1e-9);w=w[:,[i for i in a if i not in s]].sum(1)+.45*w[:,s].sum(1);_,j=cKDTree(X[:13380]).query(X);_sw=w[j]
     X=X.copy();X[:,1]-=dy*_sw;X[:,0]-=np.sign(X[:,0])*dx*_sw;return X
+_base=None
+def one(p):
+    """the face of this man in front of the skull, the ears, the neck and the body that all in the game share"""
+    global _base
+    if _base is None:_base=size(_m._f.BASE)
+    X=size({a:b for a,b in p.items() if a!='face'});c=CH;y=c[:,1];x=np.abs(c[:,0]);a=np.degrees(np.arctan2(x,c[:,2]+8.0))
+    from strands import HA,HY
+    w=sm(.5,-2.6,y-np.interp(a,HA,HY)+1.45*np.exp(-(a/42)**2))*sm(0,1,(np.interp(y,[-11,-7,-3,0,4],[112,100,82,76,70])-a)/16+.0)*sm(-17.,-12.,y)
+    hd=(y>-14)&(a<105);keep=(y>-3)&(a>75);keep[13380:]=False
+    d=(_base-X)[keep].mean(0);d[0]=0;X=X+d  # skull on skull
+    e=(EY(_base)[0]-EY(X)[0]);X=X+np.array([0,e[1]*.6,e[2]*.5])
+    return _base+(X-_base)*w[:,None]
 def n_(n):return n.endswith('Shoulder')
 def size(p):
     """as tall as he is said to be, feet on the ground"""
+    if p.get('face'):return one(p)
     X=man(p);b=X[:13380];k=p['cm']/100/(b[:,1].max()-b[:,1].min());X=X*k;X[:,1]-=b[:,1].min()*k;return slope(X,p.get('slope',.026),.008) if p.get('more') else X
 # the head all measures are taken on: nobody in particular
 CAN=size(dict(age=.47,race=dict(caucasian=1,african=1,asian=1),muscle=.6,weight=.45,cm=181,more={}))

@@ -98,11 +98,12 @@ def make(k,what):
             for q_ in low:dr.polygon([(float(u_)*im.size[0],(1-float(v_))*im.size[1]) for u_,v_ in q_],fill=45)
             a_[...,3]=a_[...,3]*(np.asarray(mk)/255.)
         Image.fromarray(a_).save(W_+f'mh_{k}_{nm}.webp',quality=92,method=5,exact=True)
+    if p.get('face'):return write(k,o,None,[],dict(bones=NB,par=PAR,at=J.round(5).tolist(),eye=[q.round(5).tolist() for q in EY(X)],cm=p['cm'],skin=p['skin'],hair=p['hair'],iris=p['eye'],trim='#ffffff',name=k,ho=(sum(EY(X))/2).round(5).tolist(),hs=.30/32767,ir=p['ir'],boot=[1,1,1],look={}))
     import packs;packs.wear(X,o,NB,worn,corners,tris,normals)
     import kit;kit.dress(k,p,X,P,N,o,dict(jb=jb,ab=ab,bu=bu,W1=W1,WT=WT,J=J,NB=NB,PAR=PAR,Out=Out),what)
     c=W_+f'mh_{k}_s.pkl'
     if 'hair' in what or not os.path.exists(c):
-        import hair;s=hair.grow(k,p,X);pickle.dump(s,open(c,'wb'))
+        import hair;s=hair.grow(k,p,X) if k!='base' else [];pickle.dump(s,open(c,'wb'))
     s=pickle.load(open(c,'rb'));e0,e1=EY(X)
     write(k,o,None,s,dict(bones=NB,par=PAR,at=J.round(5).tolist(),eye=[e0.round(5).tolist(),e1.round(5).tolist()],cm=p['cm'],skin=p['skin'],hair=p['hair'],iris=p['eye'],trim=men.KIT[k]['b'],name=k,ho=((e0+e1)/2).round(5).tolist(),hs=.30/32767,ir=p.get('ir',1),boot=p.get('boot',[1,1,1]),look=p.get('hlook',{})))
 def blink(X):

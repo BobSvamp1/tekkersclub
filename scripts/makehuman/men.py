@@ -12,3 +12,7 @@ MEN={
 KIT={'elias':dict(a='#9e1b2c',b='#f2ede3',t='#5f0c1a',pat='tone',f='#f6f1e8',sh='#f2ede3',so='#9e1b2c',sn='#9e1b2c',s='TEKKERS',name='LINDQVIST',n=8),
 'kwame':dict(a='#14264f',b='#e9a722',t='#0c1838',pat='pin',f='#f0b431',sh='#14264f',so='#14264f',sn='#f0b431',s='TEKKERS',name='ASANTE',n=9),
 'mateo':dict(a='#f1f2ee',b='#12663f',t='#12663f',pat='sash',f='#10291d',sh='#12663f',so='#f1f2ee',sn='#f1f2ee',s='',name='ROLDÁN',n=10)}
+
+KIT['base']=dict(a='#d8d8d8',b='#ffffff',t='#d8d8d8',pat='plain',f='#d8d8d8',sh='#d8d8d8',so='#d8d8d8',sn='#d8d8d8',s='',name='A',n=1)
+import faces as _f  # the faces of the game, all on one body
+MEN.update(_f.ALL);MEN['base']=_f.BASE
