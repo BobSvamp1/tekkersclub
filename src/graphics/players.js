@@ -90,11 +90,19 @@ function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?
  /* crest on the left chest, sponsor bar across the front */
  if(p.ref&&sk){/* a round badge on the pocket */x.fillStyle=trim;x.beginPath();x.arc(213,33,6.5,0,7);x.fill();x.fillStyle=body;x.beginPath();x.arc(213,33,4.8,0,7);x.fill();x.fillStyle=trim;x.fillRect(210.2,30.4,5.6,5.2)}
  else if(em&&em.c1&&em.sh)crestCv(x,em,203,25,22);
- else{x.fillStyle=trim;x.beginPath();x.moveTo(205,29);x.lineTo(223,29);x.lineTo(222,41);x.lineTo(214,48);x.lineTo(206,41);x.fill();
+ else if(sk&&!own2){
+  // Woven club monogram on shirts without a supplied crest.
+  x.save();x.translate(213,34);x.scale(.81,.81);x.strokeStyle=trim;
+  for(const r of [9.4,7.9]){x.lineWidth=r>9?1.1:.48;x.beginPath();x.arc(0,0,r,0,Math.PI*2);x.stroke()}
+  x.transform(1,0,-.14,1,0,0);x.lineWidth=1.65;
+  x.beginPath();x.moveTo(-5.4,-2.8);x.lineTo(.1,-2.8);x.moveTo(-2.7,-2.8);x.lineTo(-2.7,3.7);
+  x.moveTo(5.2,-2.8);x.lineTo(1.5,-2.8);x.lineTo(1.5,2.8);x.lineTo(5.2,2.8);x.stroke();x.restore();
+ }
+ else if(!own2){x.fillStyle=trim;x.beginPath();x.moveTo(205,29);x.lineTo(223,29);x.lineTo(222,41);x.lineTo(214,48);x.lineTo(206,41);x.fill();
  x.fillStyle=body;x.fillRect(212,32,4,10)}
  x.fillStyle=trim;if(sk)for(const d of[0,1]){/* maker's mark */x.beginPath();x.moveTo(166+d*6,37);x.lineTo(170+d*6,30);x.lineTo(173.5+d*6,30);x.lineTo(169.5+d*6,37);x.fill()}else x.fillRect(165,33,12,4);
  const spo=!p.ref&&em&&em.kt,spi=!kit.ns&&spo&&em.kt.sp&&BDG.get(em.kt.sp);if(spi){const w=spi.im.naturalWidth||320,h=spi.im.naturalHeight||120,q=Math.min(58/w,22/h);x.drawImage(own2?spi.im:spoIm(spi,body),192-w*q/2,64-h*q/2,w*q,h*q)}else if(kit.ns||own2&&!(spo&&spo.tx)){/* the picture has everything on it, or it is a training top with nothing across the chest */}
- else if(!p.ref&&(sk||!gk)){x.fillStyle=lum(body)>.55?'#10141f':'#fff';x.font="800 17px 'Big Shoulders TC','Arial Narrow',sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText(spo&&spo.tx?spo.tx.slice(0,12):p.side?SPON[hsh((M.B&&M.B.name||'').length*7+3)%SPON.length].toUpperCase().slice(0,9):'TEKKERS',192,64,spo&&spo.tx?66:undefined)}
+ else if(!p.ref&&(sk||!gk)){x.fillStyle=lum(body)>.55?'#10141f':'#fff';x.font="800 17px 'Big Shoulders TC','Arial Narrow',sans-serif";x.textAlign='center';x.textBaseline='middle';x.fillText(spo&&spo.tx?spo.tx.slice(0,12):p.side?SPON[hsh((M.B&&M.B.name||'').length*7+3)%SPON.length].toUpperCase().slice(0,9):'TEKKERS',192,62,spo&&spo.tx?66:72)}
  else if(!sk){x.fillStyle='rgba(255,255,255,.3)';x.fillRect(164,61,56,6)}
  else{/* the referee: two chest pockets with flaps, no sponsor */x.strokeStyle=shd(body,lum(body)>.3?-.35:.22);x.lineWidth=1;for(const X of[160,202]){x.strokeRect(X,42,22,25);x.beginPath();x.moveTo(X,42);x.lineTo(X,47);x.lineTo(X+11,51);x.lineTo(X+22,47);x.lineTo(X+22,42);x.stroke()}}
  if(p.cv)return c;

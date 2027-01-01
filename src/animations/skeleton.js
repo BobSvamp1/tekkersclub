@@ -94,12 +94,20 @@ function rbOwn(s,pal){const P=s.P;for(let i=0;i<16;i++){P[i*4]=pal[i*3];P[i*4+1]
 function rbDraw(g,q,men){const gl=g.gl,U=q.p.U,b=q.b,now=(M.solo||M.sce?g.last:performance.now())*.001,dt=clamp((now-(q.now||now))*1000,0,100);q.now=now;gl.useProgram(q.p.p);skCommon(g,U);if(!q.un){/* a program remembers which picture lies where */q.un=1;['uT','uM','uKit','uMap','uHA','uHN','uHT','uHF','uBe'].forEach((n,i)=>{if(U[n]!=null)gl.uniform1i(U[n],i)})}const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
  gl.disable(gl.CULL_FACE);const by=[M.ball.x*68,(M.ball.z||0)*3.2+.2,M.ball.y*105];
  for(const r of men){const p=r.p,w=g3W(p.x*68,1.2,p.y*105);r.hpx=w.s*2.4*(g.dpr||1);r.lod=r.hpx>330?0:r.hpx>125?1:2}
- const big=men.filter(r=>r.hpx>430).sort((a,c)=>c.hpx-a.hpx).slice(0,3);for(const k of new Set(big.flatMap(r=>{const s=rbOf(q,r.p);return[s.fc,s.hd]}))){const e=q.hi.get(k);if(e){e.u=g.frame;continue}if(q.hw)break;q.hw=1;rbIm(k+'h').then(im=>{q.hw=0;if(gl.isContextLost())return;if(q.hi.size>=(M.solo?3:6)){let o=null;for(const[n,v]of q.hi)if(!o||v.u<o[1].u)o=[n,v];gl.deleteTexture(o[1].t);q.hi.delete(o[0])}gl.activeTexture(gl.TEXTURE6);q.hi.set(k,{t:g3Tex(gl,im,{aniso:4}),u:g.frame})}).catch(()=>{q.hw=2})}
+ // stIn restores M before the image promise resolves in the career studio.
+ const hiLimit=M.solo?3:6,big=men.filter(r=>r.hpx>430).sort((a,c)=>c.hpx-a.hpx).slice(0,3);for(const k of new Set(big.flatMap(r=>{const s=rbOf(q,r.p);return[s.fc,s.hd]}))){const e=q.hi.get(k);if(e){e.u=g.frame;continue}if(q.hw)break;q.hw=1;rbIm(k+'h').then(im=>{q.hw=0;if(gl.isContextLost())return;if(q.hi.size>=hiLimit){let o=null;for(const[n,v]of q.hi)if(!o||v.u<o[1].u)o=[n,v];gl.deleteTexture(o[1].t);q.hi.delete(o[0])}gl.activeTexture(gl.TEXTURE6);q.hi.set(k,{t:g3Tex(gl,im,{aniso:4}),u:g.frame})}).catch(()=>{q.hw=2})}
  const kits=men.map(r=>g3Shirt(g,r.p,r.lod===0));gl.useProgram(q.p.p);bind(0,q.t[0]);bind(1,q.t[1]);bind(3,q.t[2]);bind(8,q.t[3]);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,q.ha);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,q.hn);
  men.forEach((r,i)=>{const p=r.p,s=rbOf(q,p),near=r.hpx>200,pal=skPal(g,p).f;rbFace(s,p,now,dt);rbStep(q,s,p,dt);rbPose(g.sk,r,q.C,s,near,near?by:null,q.mv);s.B.set(s.mo,660);gl.uniform4fv(U.uB,s.B);gl.uniform4fv(U.uP,rbOwn(s,pal));
   gl.uniform1i(U.uK,0);bind(2,kits[i]);gl.bindVertexArray(q.bv);let l=b.lod[r.lod];gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0]);
   const h1=r.hpx>430&&q.hi.get(s.hd),h2=h1&&q.hi.get(s.fc),hi=h1&&h2;if(hi){bind(6,h1.t);bind(7,h2.t)}gl.uniform1i(U.uK,1);gl.uniform1f(U.uHi,hi?1:0);gl.bindVertexArray(s.vao);l=s.h.lod[r.lod];gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0]);
-  l=q.ot[s.hd]&&s.h.lod[3];if(l){bind(6,q.ot[s.hd]);gl.uniform1i(U.uK,2);if(M.solo){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ZERO,gl.ONE,gl.ONE)}gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0]);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);if(M.solo)gl.disable(gl.BLEND)}});
+  l=q.ot[s.hd]&&s.h.lod[3];if(l){bind(6,q.ot[s.hd]);gl.uniform1i(U.uK,2);if(M.solo){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ZERO,gl.ONE,gl.ONE)}gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawElements(gl.TRIANGLES,l[1],gl.UNSIGNED_SHORT,l[0]);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);if(M.solo)gl.disable(gl.BLEND)}
+  if(hi&&r.hpx>780&&big.includes(r)){
+   if(s.scalp)s.locks=rbLocks(gl,s);
+   if(s.locks){
+    gl.uniform1i(U.uK,1);gl.bindVertexArray(s.locks.vao);
+    gl.drawArrays(gl.TRIANGLES,0,s.locks.count);
+   }
+  }});
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D_ARRAY,null);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D_ARRAY,null);gl.activeTexture(gl.TEXTURE0)}
 /* the colours of one man, as the shaders want them */
 function skPal(g,p){const H=g3Hex,gk=p.slot===0&&!p.ref,kit=p.ref?refKit():M.kits[p.side],F=g3LookOf(p);

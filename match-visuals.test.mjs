@@ -61,3 +61,50 @@ test('the walk-out goes dark once, at its start: not in the middle of a picture 
     M.g3=g0;M.intro=i0;return add})()`);
   assert.deepEqual(JSON.parse(JSON.stringify(r)),[0]);
 });
+
+test('studio loads a high resolution portrait after the temporary match has been restored',async()=>{
+  const run=client();
+  // Exercise the real asynchronous image path with the studio already closed
+  // by the time the browser supplies the texture.
+  const source=run('rbDraw.toString()');
+  const removed=[],gl=new Proxy({isContextLost:()=>false,deleteTexture:t=>removed.push(t)},
+    {get:(target,key)=>target[key]??(()=>{})});
+  const hi=new Map(['a','d','k'].map((key,i)=>[key,{t:key,u:i}]));
+  const q={hi,ot:{},hw:0,p:{U:{}},un:true,t:[],b:{lod:[[0,3]]}};
+  const s={fc:'j',hd:'j',h:{lod:[[0,3]]},B:{set(){}}};
+  const noop=()=>{},mock={clamp:x=>x,M:{solo:true,ball:{}},rbIm:async key=>key,g3Tex:(_,im)=>im,
+    rbOf:()=>s,g3W:()=>({s:500}),skCommon:noop,g3Shirt:noop,skPal:()=>({f:[]}),
+    rbFace:noop,rbStep:noop,rbPose:noop,rbOwn:noop};
+  const draw=new Function(...Object.keys(mock),'return {draw:'+source+',restore(){M=null}}')(...Object.values(mock));
+  draw.draw({gl,frame:7,last:0},q,[{p:{}}]);
+  draw.restore();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(q.hw,0);
+  assert.equal(hi.get('j')?.t,'jh');
+  assert.deepEqual(removed,['a']);
+  assert.equal(hi.size,3);
+});
+
+test('shirt and sleeve share the displacement normal at the armhole for all builds',()=>{
+ const run=client(),bytes=readFileSync(new URL('public/models/men/body.bin',import.meta.url));
+ const end=4+bytes.readUInt32LE(0),{n}=JSON.parse(bytes.subarray(4,end).toString());
+ const v=new Uint8Array(bytes.subarray(end,end+n*28));
+ const join=run('rbShoulders');
+ join({n,v});
+ const p=new Int16Array(v.buffer),norm=new Int8Array(v.buffer),seen=new Map();
+ let pairs=0;
+ for(let i=0;i<n;i++){
+  const j=i*14,z=p[j+3];
+  if(z!==1&&z!==2)continue;
+  const key=p.slice(j,j+3).join(),a=i*28+8;
+  const prev=seen.get(key);
+  if(prev&&prev.z!==z){
+   pairs++;
+   for(const width of [.91,1,1.105]){
+    const offset=k=>Array.from(norm.slice(k,k+3),d=>d*(width-1)*.075/127);
+    assert.deepEqual(offset(a),offset(prev.a));
+   }
+  }else seen.set(key,{a,z});
+ }
+ assert.ok(pairs>=12);
+});
