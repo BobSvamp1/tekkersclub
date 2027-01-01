@@ -3,21 +3,24 @@ A stand-in until MakeHuman's own hair packs can be fetched"""
 from common import *
 from scipy.spatial import cKDTree
 # how high the hairline lies, all the way round from the middle of the forehead (0) to the nape (180), cm over the eyes
-HA=[0,12,24,33,41,48,55,62,68,73,78,83,88,95,103,112,122,135,150,180]
-HY=[6.9,7.0,7.0,6.3,4.9,3.9,3.0,1.6,.2,-1.2,-1.6,.4,2.3,2.5,2.0,0,-2.2,-4.6,-5.9,-6.3]
+HA=[0,12,22,30,36,42,48,54,60,64,67,71,76,79,82,86,92,98,103,108,115,122,135,150,180]
+HY=[6.8,6.9,7.1,7.0,6.3,5.2,4.1,3.0,1.5,-.3,-2.0,-2.7,-2.8,-1.6,.3,.95,1.15,.9,-.2,-1.8,-3.6,-4.7,-5.6,-6.3,-6.6]
 def azi(c):return np.degrees(np.arctan2(np.abs(c[...,0]),c[...,2]+8.0))
 def over(c,cut=None):
     """cm above the hairline, ragged as it is on people"""
-    a=azi(c);rec=dict(elias=-1.0,kwame=-.95,mateo=-1.15).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.28*noise(c,2.2,71,2)
+    a=azi(c);rec=dict(elias=-1.0,kwame=-.95,mateo=-1.15).get(cut,0);y=np.interp(a,HA,HY)+rec*np.exp(-(a/42)**2);return c[...,1]-y+.16*noise(c,2.6,71,2)
 def scalp(c,cut):
     """how dark the hair makes the skin"""
-    o=over(c,cut);s=sm(-.15,1.0,o)
-    if cut=='elias':s=s*(.10+.90*sm(.2,4.4,fade(c)))
-    if cut=='kwame':s=s*(.25+.75*sm(-.6,3.2,fade(c)))
+    o=over(c,cut);s=.10*sm(-.7,.1,o)+.90*sm(-.1,1.7,o)
+    if cut=='elias':s=s*(.22+.78*sm(.6,4.6,fade(c)))
+    if cut=='kwame':s=s*(.10+.80*sm(.6,6.4,fade(c)+3.*sm(52,36,azi(c))))
     return s
+def crown(c):
+    """how far up towards the long hair on top, cm"""
+    a=azi(c);y=np.interp(a,[0,40,62,80,100,130,180],[3.5,2.6,1.2,.6,.6,-2.2,-4.0]);return c[...,1]-y
 def fade(c):
     """how far up from where the fade starts, cm: low at the neck and round the ears"""
-    a=azi(c);y=np.interp(a,[0,40,62,80,100,130,180],[3.5,2.6,1.2,.6,.6,-2.2,-4.0]);return c[...,1]-y
+    a=azi(c);y=np.interp(a,[0,40,52,62,70,80,92,100,112,130,180],[3.5,2.4,.4,-2.6,-4.0,-3.2,-1.6,-1.9,-4.4,-6.6,-7.6]);return c[...,1]-y
 def beard(c,kind):
     x=np.abs(c[...,0]);y=c[...,1];z=c[...,2];n=noise(c,2.,81,2)
     top=np.where(x>3.0,np.interp(z,[-8.5,-6.9,-5.9,-4.8,-3.2,-1.6,0,1.2],[3.,2.6,-.8,-3.7,-5.2,-6.0,-6.5,-6.7]),-6.9)+.30*n  # upper edge: down in front of the ear, over the cheek, to the corner of the mouth
@@ -29,14 +32,19 @@ def brow(c,p):
     """their own shape"""
     b=p.get('brow',{});x=np.abs(c[...,0])-b.get('in',.0);t=np.clip((x-1.25)/4.1,0,1);mid=2.02+b.get('up',0)+b.get('arch',.45)*np.sin(np.clip(t*1.25,0,1)*np.pi*.62)-b.get('arch',.45)*.55*sm(.62,1.,t)*1.5
     w=b.get('w',.42)*np.interp(t,[0,.12,.45,.8,1],[.75,1.,.92,.55,.16]);d=(c[...,1]-mid)/w;return sm(1.15,.35,np.abs(d))*sm(1.0,1.5,x)*sm(5.55,4.9,x)*sm(-1.5,0,c[...,2])
+def _ears():
+    from PIL import Image
+    from skin import mask,look
+    f=FV[BODY].ravel();t=FT[BODY].ravel();v=np.zeros(len(CH));np.maximum.at(v,f,look(mask('ears'),VT[t]));return v
+EAR=_ears()
 class Head:
     """this man's head and the common one, point for point"""
     def __init__(s,X):
-        f=FV[BODY];k=CH[f].mean(1);f=f[(k[:,1]>-15)];s.T=np.r_[f[:,[0,1,2]],f[:,[0,2,3]]];s.X=X*100;s.N=normals(X,FV[BODY]);s.c=CH;s.cn=normals(CAN,FV[BODY]);A=CH[s.T];s.ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1)/2;s.mid=A.mean(1);u=np.unique(s.T);s.u=u;s.tree=cKDTree(s.X[u])
+        f=FV[BODY];k=CH[f].mean(1);f=f[(k[:,1]>-15)];s.T=np.r_[f[:,[0,1,2]],f[:,[0,2,3]]];s.X=X*100;s.N=normals(X,FV[BODY]);s.c=CH;s.cn=normals(CAN,FV[BODY]);A=CH[s.T];s.ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1)/2;s.mid=A.mean(1);u=np.unique(s.T);s.u=u;s.ear=EAR[s.T].max(1);s.tree=cKDTree(s.X[u])
     def sow(s,n,mask,seed,pre=None):
         """n hairs, thick where mask is high"""
         r=np.random.default_rng(seed);w=s.ar*np.maximum(mask(s.mid),.0);
-        w=s.ar*np.clip(np.maximum.reduce([mask(s.mid)]+[mask(s.c[s.T[:,i]]) for i in range(3)]),0,1);k=r.choice(len(s.T),n*3,p=w/w.sum());b=r.dirichlet([1,1,1],len(k));c=(s.c[s.T[k]]*b[...,None]).sum(1);ok=r.random(len(k))<mask(c);k,b,c=k[ok][:n],b[ok][:n],c[ok][:n]
+        w=s.ar*np.clip(np.maximum.reduce([mask(s.mid)]+[mask(s.c[s.T[:,i]]) for i in range(3)]),0,1);w=w*(s.ear<.3);k=r.choice(len(s.T),n*3,p=w/w.sum());b=r.dirichlet([1,1,1],len(k));c=(s.c[s.T[k]]*b[...,None]).sum(1);ok=r.random(len(k))<mask(c);k,b,c=k[ok][:n],b[ok][:n],c[ok][:n]
         x=(s.X[s.T[k]]*b[...,None]).sum(1);nn=(s.N[s.T[k]]*b[...,None]).sum(1);nn/=np.linalg.norm(nn,axis=1,keepdims=True);return c,x,nn,k,b
     def out(s,p,far):
         """not nearer the skin than this"""

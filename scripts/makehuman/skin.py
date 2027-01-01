@@ -31,6 +31,10 @@ def photo(p,U,c=None):
 def hairline(c,cut):
     """1 where hair grows. Measured on the common head, so it follows any head"""
     from strands import scalp;return scalp(c,cut)
+def throat(c,sk):
+    """the skin below the jaw, the same in both pictures: even, with the faintest change of tone. c in cm from the eyes"""
+    y=c[...,1]-.55*np.clip(-c[...,2]-4,0,9)*0;jaw=-5.5-.66*np.clip(c[...,2]+8.,0,10.5);w=sm(jaw+.2,jaw-2.2,y);n=noise(c,.55,141,2);f=noise(c,2.6,142,2)
+    return w,sk*(1+.030*n[...,None]*np.array([.5,1.1,1.2])+.012*f[...,None])
 def head(k,p,sub,w=1536,h=2880):
     """sub: (uv of the corners in the cut-out, triangles uv/point, canonical place, normal, real place)"""
     uv,tri,C,N,X=sub;B=bake(uv,tri,np.c_[C,N,X*100],w,h);c=B[...,:3];n=B[...,3:6];n=n/(np.linalg.norm(n,axis=-1,keepdims=True)+1e-9);x=B[...,6:9];on=B[...,9]>0
@@ -40,7 +44,7 @@ def head(k,p,sub,w=1536,h=2880):
     col=np.broadcast_to(sk,c.shape).copy().astype('f4')
     col,fine_=photo(p,U,c);P=c[on]
     # blood shows through in patches, and there are marks: a face that is out in all weathers
-    bl=noise(c,1.3,91)*.55+noise(c,3.7,92)*.45;ch=.35+.65*np.clip(blob(c,(4.3,-3.6,0),(2.6,2.6,0))+blob(c,(0,-4.,4),(1.6,1.4,2.))+.6*blob(c,(0,4.5,0),(5.,2.2,0)),0,1)*sm(-3,0,c[...,2]);col=col*(1+(np.clip(bl+.25,-.5,1)*ch*.30)[...,None]*np.array([.12,-.34,-.34])*(.35+.65*fair))*(1+.035*noise(c,9.,93)[...,None])
+    bl=noise(c,1.3,91)*.55+noise(c,3.7,92)*.45;ch=.35+.65*np.clip(blob(c,(4.3,-3.6,0),(2.6,2.6,0))+blob(c,(0,-4.,4),(1.6,1.4,2.))+.6*blob(c,(0,4.5,0),(5.,2.2,0)),0,1)*sm(-3,0,c[...,2]);col=col*(1+(np.clip(bl+.25,-.5,1)*ch*.20)[...,None]*np.array([.12,-.34,-.34])*(.35+.65*fair))*(1+.035*noise(c,9.,93)[...,None])
     # the photograph is red and sore round the eyes: calmer there
     ea=np.clip(1.25*np.exp(-((np.abs(c[...,0])-3.1)/2.3)**2-((c[...,1]+.1)/1.7)**2),0,1)*sm(-2,0,c[...,2]);lu=(col@np.array([.3,.59,.11]))[...,None];want=lu*(sk/L)*np.array([1.02,.99,1.0]);col=col*(1-.62*ea[...,None])+want*.62*ea[...,None]
     # and the net of fine dark lines under them is half as strong
@@ -57,7 +61,8 @@ def head(k,p,sub,w=1536,h=2880):
     hc=lin(p['hair'])*.8;bd=gf(beard(c,'shade'),6)**(1. if k=='elias' else 1.3)*(1-np.clip(lips*1.5,0,1));sh=p.get('shade',.3);col=col*(1-(bd*sh)[...,None]*(np.array([.50,.47,.43])*fair+(1-.7*hc/(hc.max()+.25))*dark))
     root=np.zeros(c.shape[:2],'f4');rt_=stubble_roots(k);tr=cKDTree(rt_)
     d,_=tr.query(c[on],distance_upper_bound=.06);root[on]=sm(.026,.005,np.where(np.isfinite(d),d,9));col=col*(1-(root*.70*p.get('roots',1))[...,None])+hc*(root*.70*p.get('roots',1))[...,None]
-    sc=scalp(c,p['cut']);a=sc*p.get('scalp',.62);col=col*(1-a[...,None])+(hc*.8+sk*.03)*a[...,None]
+    thr,tc=throat(c,sk);tw=(thr*(1-.75*np.clip(bd*sh*2,0,1)))[...,None];col=col*(1-tw)+tc*tw
+    sc=scalp(c,p['cut'])*(1-np.clip(ears*1.4,0,1));a=sc*p.get('scalp',.62);col=col*(1-a[...,None])+(hc*.8+sk*.03)*a[...,None]
     br=brow(c,p)*0;a=br;col=col*(1-a[...,None])+(hc*.9+sk*.12)*a[...,None]
     # relief: pores, the net between them, the creases of the lips
     step=.52/10;q=P[r.choice(len(P),min(len(P),900000),replace=False)];
@@ -68,8 +73,9 @@ def head(k,p,sub,w=1536,h=2880):
     H+=.25*noise(c,2.2,31,2)+np.clip(fine_*p.get('crease',2.4),-.9,.5)  # what is a dark line in the photograph is a crease
     fl=sm(2.0,4.0,c[...,1])*sm(7.0,5.5,c[...,1])*sm(5.5,3.0,ax)*sm(0,1,c[...,2]);H-=p.get('lines',.5)*fl*np.exp(-((((c[...,1]+.25*noise(c,.6,41))*.9)%1-.5)/.10)**2)*1.0
     H*=1-.8*sc
+    H=H*(1-.92*thr)+.10*gf(r.normal(size=H.shape).astype('f4'),1.3)*thr
     gx=(np.roll(H,-1,1)-np.roll(H,1,1))/2;gy=(np.roll(H,-1,0)-np.roll(H,1,0))/2
-    ro=.68+.06*noise(c,1.7,51)-.07*blob(c,(0,-3.5,4),(1.6,3.,3))-.04*blob(c,(0,4,0),(3.5,2.5,0))*sm(0,1.5,c[...,2])-.10*lips+.05*blob(c,(5,-5,0),(2,3,0))+.10*(1-sm(-3,0,c[...,2]))+.10*sm(-10.5,-13,c[...,1])+.26*np.clip(bd*sh*1.1+sc*.9,0,1);cav=np.clip(1+np.minimum(H,0)*.35,0,1)
+    ro=.68+.06*noise(c,1.7,51)-.07*blob(c,(0,-3.5,4),(1.6,3.,3))-.04*blob(c,(0,4,0),(3.5,2.5,0))*sm(0,1.5,c[...,2])-.10*lips+.05*blob(c,(5,-5,0),(2,3,0))+.10*(1-sm(-3,0,c[...,2]))+.10*sm(-10.5,-13,c[...,1])+.26*np.clip(bd*sh*1.1+sc*.9,0,1);ro=ro*(1-thr)+.72*thr;ro=ro*(1-sc)+1.*sc;cav=np.clip(1+np.minimum(H,0)*.35,0,1)
     ok=on[...,None];A=srgb(col)*ok+(1-ok)*srgb(sk);nm=np.stack([.5+gx*.5*on,.5+gy*.5*on,ro*on+.5*(1-on)],-1)
     Image.fromarray((np.clip(A,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_h.webp',quality=90,method=5);Image.fromarray((np.clip(nm,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_hn.webp',quality=88,method=5)
 def body(k,p,sub,w=1536,h=1536):
@@ -81,7 +87,9 @@ def body(k,p,sub,w=1536,h=1536):
     lo=(col@np.array([.3,.59,.11]))*on;lo=gf(lo,45)/(gf(on.astype('f4'),45)+1e-3);col=col*(1+.85*(np.clip((tg@np.array([.3,.59,.11]))/np.maximum(lo,1e-3),.4,2.5)-1))[...,None];lu_=(col@np.array([.3,.59,.11]))[...,None];col=col*.35+tg*lu_/(tg@np.array([.3,.59,.11]))*.65
     hand=sm(.50,.56,np.abs(c[...,0]));m=.03*noise(c,60.,12)+.03*noise(c,220.,13);col*=1+m[...,None]*np.array([.75,1.1,1.25])
     nl=gf(look(mask('fingernails'),U),.8)
+    from common import O_
+    tc=c*100-O_*100;thr,t_=throat(tc,sk);thr=thr*sm(.30,.18,np.abs(c[...,0]))*sm(1.20,1.28,c[...,1]);col=col*(1-thr[...,None])+t_*thr[...,None]
     # veins, faint
-    v=np.abs(noise(c*np.array([1,.45,1]),26.,61,2));v=sm(.07,.0,v)*sm(.30,.36,np.abs(c[...,0]))*fair;col*=1-gf(v,2)[...,None]*np.array([.11,.06,.02])
-    r=np.random.default_rng(7);H=gf(r.normal(size=c.shape[:2]).astype('f4'),1.1)*1.6+noise(c,420.,17,1)*.5-gf(v,2.5)*-1.5;gx=(np.roll(H,-1,1)-np.roll(H,1,1))/2;gy=(np.roll(H,-1,0)-np.roll(H,1,0))/2;ok=on[...,None];A=srgb(col)*ok+(1-ok)*srgb(sk);nm=np.stack([.5+gx*.35*on,.5+gy*.35*on,np.full_like(gx,.66)-.16*nl],-1)
+    v=np.abs(noise(c*np.array([1,.45,1]),26.,61,2));v=sm(.07,.0,v)*sm(.30,.36,np.abs(c[...,0]))*fair;col*=1-gf(v,2)[...,None]*np.array([.05,.03,.01])
+    r=np.random.default_rng(7);H=gf(r.normal(size=c.shape[:2]).astype('f4'),1.1)*1.6+noise(c,420.,17,1)*.5-gf(v,2.5)*-1.5;H=H*(1-.8*thr);gx=(np.roll(H,-1,1)-np.roll(H,1,1))/2;gy=(np.roll(H,-1,0)-np.roll(H,1,0))/2;ok=on[...,None];A=srgb(col)*ok+(1-ok)*srgb(sk);nm=np.stack([.5+gx*.35*on,.5+gy*.35*on,np.full_like(gx,.66)*(1-thr)+.72*thr-.16*nl],-1)
     Image.fromarray((np.clip(A,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_b.webp',quality=88,method=5);Image.fromarray((np.clip(nm,0,1)*255).round().astype('u1')).save(W_+f'mh_{k}_bn.webp',quality=85,method=5)

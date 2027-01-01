@@ -42,7 +42,7 @@ def paint(k,p,nm,uv,T,C,D,ends,arm):
         i=int(np.argmax(ey));hemi=int(np.argmin(ey));sl=[j for j in range(nd) if j not in(i,hemi)];cuff=np.min([d[...,j] for j in sl],0)
         pt=K.get('pat');y=c[...,1];x=c[...,0]
         if pt=='tone':# broad soft chevrons, tone in tone
-            t=((y-.55*np.abs(x))/.070)%1;put(band(t*.07,0,.035)*.30*(np.abs(a)>-99),K['t'])
+            t=((y-.55*np.abs(x))/.070)%1;put(band(t*.07,0,.035)*.30*sm(.176,.160,np.abs(x)),K['t'])
         if pt=='sash':t=(x*(np.where(back,-1,1))*.62+y-1.22);put(band(t,-.055,.055),K['t'])
         if pt=='pin':t=((np.abs(x)+.011)/.022)%1;put(band(t*.022,0,.0022)*(a<.02),K['t'])
         # side panels, and a seam where the sleeve is set in

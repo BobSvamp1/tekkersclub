@@ -21,28 +21,32 @@ def comb(h,x,n,c,flow,L,lift,seg,r,lock,pull,out=.03,bend=.45,grav=0.,wild=.12,c
         am,pi,rnd=coil;tn=U(np.gradient(P,axis=1));sd=U(np.cross(tn,n[:,None]+1e-3));up=np.cross(sd,tn);ph=r.uniform(0,6.283,m)[j]+r.normal(0,rnd,N);am=am*r.uniform(.65,1.3,m)[j]*r.uniform(.8,1.2,N);pi=pi*r.uniform(.75,1.35,m)[j];sg=np.where(r.random(m)[j]<.5,1,-1);a=t[None]*L[:,None]/pi[:,None]*6.283*sg[:,None]+ph[:,None];g=np.clip(t*3.2,0,1)[None];P=P+(sd*np.cos(a)[...,None]+up*np.sin(a)[...,None])*(am[:,None]*g)[...,None]
         for s in range(1,seg+1):P[:,s],_=h.out(P[:,s],out)
     return P
+def line(h,cut,r,n,L0,az0=70):
+    """along the edge the hair is fine, short and thin on the ground, and grows up and away from the face"""
+    o=lambda c:over(c,cut);c,x,nn,_,_=h.sow(n,lambda c:(sm(-.45,.25,o(c))*sm(1.7,.6,o(c)))**1.3*sm(az0+12,az0,azi(c)),61);s=sm(25,55,azi(c));sg=np.sign(c[:,0]);fl=lambda c:np.stack([.35*(1-s)+.1*sg*s,.8*(1-s)-.25*s,-.65-.25*s],1)
+    L=L0*(.30+.70*sm(-.4,1.2,o(c)))*r.uniform(.6,1.15,len(c));return ('line',comb(h,x,nn,c,fl,L,(.60,.30),4,r,clumps(x,900,r,9),.2,.01,.5,0,.28))
 def elias(h,k,p,r):
     o=lambda c:over(c,'elias');R=[]
-    Lf=lambda c:np.interp(fade(c),[0,.8,2.,3.2,4.6,6.],[.03,.08,.28,.70,1.5,2.4])
-    top=lambda c:sm(3.4,5.0,fade(c))*sm(-.05,.35,o(c))
-    c,x,n,_,_=h.sow(17000,lambda c:sm(-.25,.35,o(c))*sm(-.2,1.6,fade(c))*(1-top(c)*.98),11)
+    Lf=lambda c:np.interp(fade(c),[0,1.,2.2,3.6,5.2,7.],[.06,.14,.38,.80,1.5,2.3])
+    top=lambda c:sm(3.0,5.0,crown(c))*sm(.15,1.5,o(c))
+    c,x,n,_,_=h.sow(24000,lambda c:sm(-.05,1.1,o(c))*sm(-.2,1.2,fade(c))*(1-top(c)*.98),11)
     fl=lambda c:np.stack([0*c[:,0],-.9+0*c[:,0],-.25+0*c[:,0]],1);L=Lf(c)*r.uniform(.75,1.15,len(c));R.append(('sides',comb(h,x,n,c,fl,L,(.55,.35),3,r,clumps(x,700,r,1),.15,.02,.5,0,.18)))
     c,x,n,_,_=h.sow(19000,top,12)
     def fl(c):
         # over the top forwards, at the front up and a little to one side
-        z=c[:,2];x_=c[:,0];fr=sm(-4.,1.5,z);return np.stack([.55+.35*fr-.05*x_,0*z+.15*fr,.95-.55*fr],1)
-    fr=sm(-6,1.,c[:,2]);L=(2.5+1.9*fr)*np.interp(fade(c),[3.4,5.5,8],[.55,.85,1.])*r.uniform(.72,1.12,len(c));R.append(('top',comb(h,x,n,c,fl,L,(.95,.22),7,r,clumps(x,520,r,2),.62,.10,.38,.10,.20)))
-    return R
+        z=c[:,2];x_=c[:,0];fr=sm(-4.,1.5,z);return np.stack([.45+.30*fr-.05*x_,0*z+.75*fr,.55-.95*fr],1)
+    fr=sm(-6,1.,c[:,2]);L=(2.5+1.3*fr)*np.interp(crown(c),[3.0,5.5,8],[.60,.85,1.])*(.35+.65*sm(-.1,1.3,o(c)))*r.uniform(.72,1.12,len(c));R.append(('top',comb(h,x,n,c,fl,L,(.95,.22),7,r,clumps(x,520,r,2),.62,.10,.38,.10,.20)))
+    return R+[line(h,'elias',r,7000,1.1)]
 def kwame(h,k,p,r):
-    o=lambda c:over(c,'kwame');c,x,n,_,_=h.sow(30000,lambda c:sm(-.1,.25,o(c))*sm(-.9,1.,fade(c)),21)
-    L=np.interp(fade(c),[-.5,1.,2.5,5,8],[.03,.12,.45,1.0,1.35])*r.uniform(.8,1.1,len(c));fl=lambda c:r.normal(0,1,c.shape)
-    return [('coils',comb(h,x,n,c,fl,L,(.97,.9),9,r,clumps(x,1500,r,3),.55,.02,.5,0,.1,(.085,.34,.5)))]
+    o=lambda c:over(c,'kwame');c,x,n,_,_=h.sow(42000,lambda c:sm(-.10,.8,o(c))*(.25+.75*sm(0,4.5,fade(c))),21)
+    d_=np.linalg.norm(c-np.array([.6,9.5,-11.]),axis=1);L=np.interp(fade(c)+2.5*sm(52,36,azi(c)),[0,1.5,3.5,6,9],[.04,.07,.15,.30,.40])*(1+.14*np.sin(d_*6.283/1.25+.5*noise(c,.9,77,2)))*r.uniform(.8,1.1,len(c));fl=lambda c:r.normal(0,1,c.shape)
+    return [('coils',comb(h,x,n,c,fl,L,(.97,.9),9,r,clumps(x,2600,r,3),.45,.02,.5,0,.1,(.060,.28,.5)))]
 def mateo(h,k,p,r):
-    o=lambda c:over(c,'mateo');c,x,n,_,_=h.sow(14000,lambda c:sm(-.1,.45,o(c)),31);t=np.interp(fade(c),[-.5,1.5,4,7],[.9,2.0,3.9,4.9]);L=t*r.uniform(.75,1.1,len(c))
+    o=lambda c:over(c,'mateo');c,x,n,_,_=h.sow(14000,lambda c:sm(.1,1.5,o(c))*np.maximum(sm(1.6,4.5,fade(c)),sm(56,44,azi(c))),31);t=np.maximum(np.interp(fade(c),[1,2.5,4.5,7,9],[.7,1.2,2.4,3.9,4.9]),np.interp(crown(c),[-.5,1.5,4,7],[.9,2.0,3.9,4.9])*sm(60,42,azi(c)));L=t*r.uniform(.75,1.1,len(c))
     fl=lambda c:np.stack([.12*c[:,0]+.12,-.25+0*c[:,0]-.5*sm(6,1,c[:,1]),.55*sm(-9,0,c[:,2])+.0],1)
     a=comb(h,x,n,c,fl,L,(.95,.50),18,r,clumps(x,300,r,4),.97,.10,.30,.16,.35,(.52,1.9,.10))
-    c,x,n,_,_=h.sow(9000,lambda c:sm(-.35,.2,o(c))*sm(4.5,2.,fade(c)),32);L=np.interp(fade(c),[-1,.5,3],[.15,.6,1.4])*r.uniform(.8,1.1,len(c));b=comb(h,x,n,c,lambda c:np.stack([0*c[:,0],-1+0*c[:,0],-.3+0*c[:,0]],1),L,(.6,.45),6,r,clumps(x,900,r,5),.5,.02,.4,0,.3,(.12,.8,.4))
-    return [('curls',a),('sides',b)]
+    c,x,n,_,_=h.sow(16000,lambda c:sm(-.2,.6,o(c))*sm(6.,3.5,fade(c)),32);L=np.interp(fade(c),[0,1.5,4],[.18,.5,1.3])*r.uniform(.8,1.1,len(c));b=comb(h,x,n,c,lambda c:np.stack([0*c[:,0],-1+0*c[:,0],-.3+0*c[:,0]],1),L,(.6,.45),6,r,clumps(x,900,r,5),.5,.02,.4,0,.3,(.12,.8,.4))
+    return [('curls',a),('sides',b),line(h,'mateo',r,6000,1.0)]
 def chin(h,k,p,r):
     if k!='kwame':return []  # stubble is in the skin: hairs that short are finer than a dot
     c=stubble_roots(k);_,i=cKDTree(h.mid).query(c)
@@ -77,6 +81,7 @@ def light(strands,X):
         q=((P.reshape(-1,3)-lo)/st-.5).T;out.append(np.stack([map_coordinates(v,q,order=1,mode='nearest') for v in(*l1,a)],1))
     return out
 WD=dict(sides=.018,top=.030,coils=.024,curls=.030,stubble=.010,beard=.017,brows=.012,lashes=.012)
+WD['line']=.009
 def grow(k,p,X):
     h=Head(X);r=np.random.default_rng(100+p['seed']);S=globals()[k](h,k,p,r)+chin(h,k,p,r)+[];S=[(n,P,WD[n]) for n,P in S];a=light(S,X);O=(sum(EY(X))/2)*100;out=[]
     try:

@@ -55,8 +55,13 @@ def write(k,o,S,strands,extra):
     from scipy.spatial import cKDTree
     for z_ in(4,5,6,10):  # on cloth the shade is broad and even
         m=z==z_;q=np.c_[P[m]*100,N[m]*6];_,j=cKDTree(q).query(q,k=30,workers=-1);o2=op[m]
-        for _ in range(2):o2=o2[j].mean(1)
+        for _ in range(3):o2=o2[j].mean(1)
         op[m]=o2
+        if z_ in(4,5):  # the bottom of a fold is darker than its back
+            for k_,g_ in((120,38.),):
+                _,j=cKDTree(P[m]).query(P[m],k=k_,workers=-1);g_=g_*(1. if z_==4 else .45);cc=((P[m][j].mean(1)-P[m])*N[m]).sum(1);op[m]*=np.clip(1-g_*cc,.78,1.06)[:,None]
+    for z_,yy_ in((2,9.),(0,EY(CAN)[0][1]-.085)):  # below the jaw the skin is even: no specks of shade
+        m=(z==z_)&(P[:,1]<yy_);q=np.c_[P[m]*100,N[m]*2.5];al_=z==2;al_|=(z==0)&(P[:,1]<EY(CAN)[0][1]-.05);qa=np.c_[P[al_]*100,N[al_]*2.5];_,j=cKDTree(qa).query(q,k=60,workers=-1);oa=op[al_];op[m]=oa[j].mean(1)
     B=np.zeros((len(P),56),'u1');B[:,0:6]=np.round((P-[0,1,0])/1.1*32767).astype('<i2').view('u1').reshape(-1,6);B[:,6]=z;B[:,8:11]=np.round(N*127).astype('i1').view('u1');B[:,12:16]=np.round(np.clip(U,0,1)*65535).astype('<u2').view('u1').reshape(-1,4)
     od=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,od,1);w/=w.sum(1,keepdims=True);wi=np.floor(w*255).astype(int);wi[:,0]+=255-wi.sum(1);B[:,16:20]=od;B[:,20:24]=wi;B[:,24:40]=np.round(np.clip(op/SHS,-1,1)*127).astype('i1').view('u1');B[:,40:46]=np.round(np.clip(bl/.05,-1,1)*32767).astype('<i2').view('u1').reshape(-1,6)
     raw=B.tobytes()+T.astype('<u4').tobytes();so=len(raw);st=[]

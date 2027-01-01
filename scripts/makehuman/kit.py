@@ -65,7 +65,7 @@ def smooth(X,T,w,it):
     E,_=edges(T);n=len(X);A=coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr();d=np.asarray(A.sum(1));w=w[:,None]
     for _ in range(it):X=X+((A@X)/d-X)*w
     return X
-def band(P,N,T,W,C,wide=.0115,n=160):
+def band(P,N,T,W,C,wide=.0095,n=160):
     """a ribbed band folded over the edge of the cloth, sewn all the way round. Returns place, normal, chart, weights"""
     from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter1d as g1
@@ -107,6 +107,24 @@ def settle(P,N,T,s=5,rad=.022):
         if len(l)<24:continue
         l=np.array(l);r=P[l];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[r,r[:1]],axis=0),axis=1))];t=np.linspace(0,d[-1],240,endpoint=False);f=np.stack([np.interp(t,d,np.r_[r[:,i],r[:1,i]]) for i in range(3)],1);k=240*s*.01/d[-1]*.5;f=g1(f,k,axis=0,mode='wrap');n=np.stack([np.interp(d[:-1],np.r_[t,d[-1]],np.r_[f[:,i],f[:1,i]]) for i in range(3)],1);R.append(l);D.append(n-r)
     R=np.concatenate(R);D=np.concatenate(D);d,j=cKDTree(P[R]).query(P,k=6);w=np.exp(-(d/.006)**2)+1e-9;w/=w.sum(1,keepdims=True);return P+(D[j]*w[...,None]).sum(1)*sm(rad,0,d[:,0])[:,None],d[:,0]
+def folds(nm,c,a,k,seed):
+    """how far the cloth stands out in a fold, metres: pulled from the armpit over the chest, gathered at the waist, hanging at the sides, pushed together on the sleeve"""
+    x=c[:,0];y=c[:,1];z=c[:,2];ax=np.abs(x);sg=np.sign(x);fr=np.tanh((z-.02)/.03)
+    rg=lambda v,w=.55:np.clip(1-np.abs(v)/w,0,1)**1.35  # a ridge, soft on top
+    N_=lambda p,f,s,o=2:noise(p.astype('f4'),f,seed*17+s,o)
+    if nm=='shirt':
+        q=np.stack([x*30,y*30,z*30],1);wob=N_(q,.16,1)
+        # from each armpit, fanning down over the chest and the back
+        px=.150;py=1.285;dx=px-ax;dy=y-py;r=np.hypot(dx,dy);ph=np.arctan2(dy,dx);f1=rg(np.sin(ph*5.0+.8*wob+sg*.9+fr*.6),1.1)*np.exp(-((r-.115)/.075)**2)*sm(.5,-.15,ph)*sm(-.05,-.15,a)
+        # long ones hanging at the sides and over the belly
+        th=np.arctan2(x,z-.02);f2=rg(N_(np.stack([np.sin(th)*9,np.cos(th)*9,y*2.0],1),.85,2),1.15)*sm(1.26,1.02,y)*(ax<.27)
+        # gathered across where it rests on the hips
+        f3=rg(N_(np.stack([x*7,(y+.30*ax)*34,z*7],1),.62,3),1.0)*np.exp(-((y-1.045)/.060)**2)*(.35+.65*sm(.04,.13,ax))*(ax<.27)
+        f4=rg(N_(np.stack([x*9,(y-.5*ax*fr)*24,z*9],1),.60,4),1.0)*np.exp(-((y-1.17)/.07)**2)*.5*(a<-.1)
+        # the sleeve: rings that close under the arm
+        f5=rg(np.sin(a*19+1.6*N_(q,.22,5)+z*26),1.0)*sm(.02,.16,a)*sm(.60,.45,a)*(.45+.55*sm(.02,-.05,y-1.33+ax*.55))
+        return .0140*f1+.0165*f2+.0115*f3+.0085*f4+.0080*f5
+    th=np.arctan2(ax-.095,z-.01);f=rg(N_(np.stack([np.sin(th)*6+sg*7,np.cos(th)*6,y*2.2],1),.9,6),1.1)*sm(.95,.80,y);g=rg(N_(np.stack([x*14,(y+.9*ax)*34,z*14],1),.5,7),1.0)*np.exp(-((y-.865)/.05)**2);return .0130*f+.0060*g
 def rim(P,N,T,A,inn=.012,th=.0020):
     """a hem is turned in: the cloth gets a thickness where it ends"""
     E,c=edges(T);b=E[c==1];own={}
@@ -149,17 +167,17 @@ def dress(k,p,X,P,N,o,g,what):
     if 'sim' in what or not os.path.exists(cf):
         # ---- shorts
         knee=cji('LeftLeg')[1];hem=knee+.105;A,T=clip([Y,C,W],TT,1.055-C[:,1]);A,T=clip(A,T,A[1][:,1]-hem);y,c,w=A;n=vn(y,T);f=sm(1.00,hem,c[:,1]);sg=np.where(c[:,0]>0,1,-1);leg=sm(.93,.86,c[:,1])
-        lx=ji('LeftUpLeg')[0]+(ji('LeftLeg')[0]-ji('LeftUpLeg')[0])*np.clip((cji('LeftUpLeg')[1]-c[:,1])/(cji('LeftUpLeg')[1]-knee),0,1);ax=np.stack([sg*lx*leg,y[:,1],ji('LeftLeg')[2]*leg*.5+0*lx],1);r=y-ax;r[:,1]=0;y=y+r*(.10+.20*f*leg)[:,None]+n*(.006+.010*f)[:,None]
+        lx=ji('LeftUpLeg')[0]+(ji('LeftLeg')[0]-ji('LeftUpLeg')[0])*np.clip((cji('LeftUpLeg')[1]-c[:,1])/(cji('LeftUpLeg')[1]-knee),0,1);ax=np.stack([sg*lx*leg,y[:,1],ji('LeftLeg')[2]*leg*.5+0*lx],1);r=y-ax;r[:,1]=0;y=y+r*(.11+.30*f*leg)[:,None]+n*(.006+.010*f)[:,None]
         # the two legs must not go through one another
         lim=.004+.010*leg;ins=(c[:,1]<.90);y[:,0]=np.where(ins,sg*np.maximum(sg*y[:,0],lim),y[:,0]);q=pose(y,w,M);tg=np.where(bP[bodyT].mean(1)[:,0]>0,1,2);tg[bP[bodyT].mean(1)[:,1]>.90]=-1;grp=np.where(q[:,0]>0,1,2)
         q=even(q,T);pin=(c[:,1]>1.035).astype(float);h=hang(q,T,pin,(bP,bodyT),grp,tg,420,slack=(1.0,1.012),seed=2);h=even(h,T,30);ed=np.min([d for _,d in to_edge(h,T)],0);h=smooth(h,T,.55*sm(.02,.0,ed),8);h=smooth(h,T,np.full(len(h),.5),5);sP,sT,sA=pose(h,w,M,1),T,(c,w)
         # ---- shirt
-        nk=cji('Neck');f1=(np.sqrt((C[:,0]/.075)**2+((C[:,2]-.026)/.078)**2+(np.maximum(nk[1]-.020-C[:,1]-.35*(C[:,2]-.026),0)/.045)**2)-1)*.08;f1=np.minimum(f1,nk[1]-.001-.42*np.maximum(C[:,2]-.03,0)-C[:,1]);A,T=clip([Y,C,W],TT,f1);A,T=clip(A,T,.66-arm(A[1]));A,T=clip(A,T,A[1][:,1]-.945);A,T=biggest(A,T);y,c,w=A;n=vn(y,T);a=arm(c);tor=sm(.05,-.15,a)*1.;y=even(y,T,20)
+        nk=cji('Neck');f1=(np.sqrt((C[:,0]/.070)**2+((C[:,2]-.026)/.075)**2+(np.maximum(nk[1]-.010-C[:,1]-.35*(C[:,2]-.026),0)/.045)**2)-1)*.08;f1=np.minimum(f1,nk[1]-.001-.42*np.maximum(C[:,2]-.03,0)-C[:,1]);A,T=clip([Y,C,W],TT,f1);A,T=clip(A,T,.585-arm(A[1]));A,T=clip(A,T,A[1][:,1]-.945);A,T=biggest(A,T);y,c,w=A;n=vn(y,T);a=arm(c);tor=sm(.05,-.15,a)*1.;y=even(y,T,20)
         # down from the chest it falls straight
-        cy=cji('Spine2')[1]-.02;th=np.arctan2(y[:,0],y[:,2]-ji('Spine1')[2]-.02);rr=np.hypot(y[:,0],y[:,2]-ji('Spine1')[2]-.02);b=(np.abs(c[:,1]-cy)<.02)&(a<-.1)|((np.abs(c[:,1]-cy)<.02)&(np.abs(c[:,0])<.17));bi=np.linspace(-np.pi,np.pi,49);rc=np.array([np.max(np.r_[rr[b&(np.abs((th-t+np.pi)%(2*np.pi)-np.pi)<.10)],.10]) for t in bi]);R=np.interp(th,bi,rc);dn=sm(cy+.02,cy-.12,c[:,1])*(np.abs(c[:,0])<.26);R=np.minimum(R,.205);want=np.maximum(rr+.010,R*(.955+.02*sm(1.15,.95,c[:,1])));kx=1+(want/np.maximum(rr,1e-3)-1)*dn;y=np.stack([y[:,0]*kx,y[:,1],(y[:,2]-ji('Spine1')[2]-.02)*kx+ji('Spine1')[2]+.02],1)
-        y[:,1]-=.085*sm(1.22,.945,c[:,1])*(np.abs(c[:,0])<.26)
+        cy=cji('Spine2')[1]-.02;th=np.arctan2(y[:,0],y[:,2]-ji('Spine1')[2]-.02);rr=np.hypot(y[:,0],y[:,2]-ji('Spine1')[2]-.02);b=(np.abs(c[:,1]-cy)<.02)&(a<-.1)|((np.abs(c[:,1]-cy)<.02)&(np.abs(c[:,0])<.17));bi=np.linspace(-np.pi,np.pi,49);rc=np.array([np.max(np.r_[rr[b&(np.abs((th-t+np.pi)%(2*np.pi)-np.pi)<.10)],.10]) for t in bi]);R=np.interp(th,bi,rc);dn=sm(cy+.02,cy-.12,c[:,1])*(np.abs(c[:,0])<.26);R=np.minimum(R,.205);want=np.maximum(rr+.010,R*(.895+.05*sm(1.10,.95,c[:,1])));kx=1+(want/np.maximum(rr,1e-3)-1)*dn;y=np.stack([y[:,0]*kx,y[:,1],(y[:,2]-ji('Spine1')[2]-.02)*kx+ji('Spine1')[2]+.02],1)
+        y[:,1]-=.062*sm(1.22,.945,c[:,1])*(np.abs(c[:,0])<.26)
         for s,sg_ in(('Left',1),('Right',-1)):
-            e=ji(s+'ForeArm')-ji(s+'Arm');L=np.linalg.norm(e);e/=L;q=y-ji(s+'Arm');t=q@e;rad=q-t[:,None]*e;m=(c[:,0]*sg_>.12)*sm(.02,.30,a);y=y+rad*(m*(.20+.10*sm(.3,.66,a)))[:,None]
+            e=ji(s+'ForeArm')-ji(s+'Arm');L=np.linalg.norm(e);e/=L;q=y-ji(s+'Arm');t=q@e;rad=q-t[:,None]*e;m=(c[:,0]*sg_>.12)*sm(.02,.30,a);y=y+rad*(m*(.13+.11*sm(.3,.66,a)))[:,None]
         y=y+n*(.006+.004*tor)[:,None];q=pose(y,w,M);bb=np.concatenate([bP,h+vn(h,sT)*.001]);bt=np.concatenate([bodyT,sT+len(bP)]);cb=CAN_tri(g,bodyT);ta=arm(cb);tg=np.where(ta>.12,np.where(cb[:,0]>0,2,3),1);tg=np.where((ta>-.25)&(ta<=.25),-1,tg);tg=np.r_[tg,np.full(len(sT),1)];grp=np.where(a>.10,np.where(c[:,0]>0,2,3),1)
         q=even(q,T,24);dn=to_edge(q,T);col=min(dn,key=lambda z:-z[0][1])[1];pin=(col<.010).astype(float)
         # the collar lies against him: a few millimetres from the skin, and from there the cloth goes out to its own width
@@ -195,7 +213,10 @@ def dress(k,p,X,P,N,o,g,what):
             for _ in range(3):
                 d_,j_=tb.query(Pq,k=4);w_=1/(d_+.002)**2;w_/=w_.sum(1,keepdims=True);n_=(Nb[j_]*w_[...,None]).sum(1);n_/=np.linalg.norm(n_,axis=1,keepdims=True);h_=((Pq-(Vb[j_]*w_[...,None]).sum(1))*n_).sum(1);Pq=smooth(Pq+n_*(np.maximum(.0050-h_,0)*ng*(d_[:,0]<.03))[:,None],Tq,.35*ng*sm(.03,0,de),2)
             Pq=Pq-vn(Pq,Tq)*(.0016*sm(.014,.004,de)*(cq[:,1]>1.1))[:,None]
-        nn=smooth(vn(Pq,Tq),Tq,np.full(len(Pq),.5),5);nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9;ds=to_edge(Pq,Tq);DD=np.stack([x[1] for x in ds],1);DD=np.minimum(DD,.25);aq=arm(cq);zs=kitart.side(nm,cq,cji)
+        if nm!='socks':
+            hf=folds(nm,cq,arm(cq),k,p['seed'])*sm(.0,.05 if nm=='shirt' else .03,np.where(cq[:,1]>1.1,de,9. if nm=='shirt' else np.maximum(de,.012)));hf=smooth(hf[:,None],Tq,np.full(len(hf),.5),4)[:,0];bn_=smooth(vn(Pq,Tq),Tq,np.full(len(Pq),.5),12);Pq=Pq+bn_*hf[:,None]
+            if nm=='shorts':sh_=(Pq,vn(Pq,Tq),wq)
+        nn=smooth(vn(Pq,Tq),Tq,np.full(len(Pq),.5),3);nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9;ds=to_edge(Pq,Tq);DD=np.stack([x[1] for x in ds],1);DD=np.minimum(DD,.25);aq=arm(cq);zs=kitart.side(nm,cq,cji)
         rP,rN,rT,rA=rim(Pq,nn,Tq,[cq,wq,DD,aq]);full=[rP,rN,rA[0],rA[1],rA[2],rA[3]];pcs=[]
         if nm=='shorts':rT=rT[rA[0][rT][:,:,1].max(1)<1.045]  # under the shirt nothing is needed
         fr=rA[0][:,2]-kitart.side(nm,rA[0],cji)
@@ -214,8 +235,8 @@ def dress(k,p,X,P,N,o,g,what):
                 if c0[1]>1.2:o.add(f'band{j}',V,M_,u_,10,w_,F_)
     boots(k,X,o,NB,ji)
     # the skin that can be seen: what is well inside the cloth is left out
-    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.20)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.17))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
-    hide|=(cc[:,1]<1.24)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
+    cc=CAN_tri(g,bodyT);ta=arm(cc);hide=((cc[:,1]>.0)&(np.abs(cc[:,0])<.10)&(cc[:,1]>hem+.05)&(cc[:,1]<nk[1]-.22))|((ta>-9)&(ta<.48)&(cc[:,1]<nk[1]-.07)&(cc[:,1]>1.1)&(np.abs(cc[:,0])>.225))|(cc[:,1]<knee-.105);hide&=~((np.abs(cc[:,0])>.3)&(cc[:,1]>.7)&(ta>.48))
+    hide|=(cc[:,1]<1.15)&(cc[:,1]>hem+.05)&(np.abs(cc[:,0])<.20)
     o.add('body',P[g['ab']],N[g['ab']],g['bu'],2,g['W1'][g['ab']],bodyT[~hide])
 def CAN_tri(g,T):
     from build import CM
