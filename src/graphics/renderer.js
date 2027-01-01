@@ -23,7 +23,12 @@ function g3New(cv,safe){
   nightsnow:{sun:[.25,.9,.36],sc:[1.75,1.84,2.05],sky:[.15,.19,.32],gnd:[.12,.13,.17],fog:'#2a3348',fd:.0042,ex:.98,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
  const nt=(!M.hq||M.sce)&&wxNt(),bad=M.wx==='rain'||M.wx==='snow',key=nt?bad?'night'+M.wx:'night':M.tod==='dusk'&&(!M.hq||M.sce)?bad?'dusk'+M.wx:'dusk':M.wx,W=WS[key]||WS.day;W.key=key;
  if(M.solo||M.wall)Object.assign(W,M.solo||M.wall.lt,{key:'solo'});const l=Math.hypot(...W.sun);W.sun=W.sun.map(v=>v/l);g.W=W;g.LVP=g3ArenaLight(W.sun);
- g3At('stadium');M.g3=g;if(!M.solo&&!M.wall){drawStatic();g3Scene(g)}g3Parts(g);skInit(g);g3At('players');g.bR=g3M();g.lb=null;return g}
+ g3At('stadium');M.g3=g;
+ // Preserve the kit designer and legacy matches without a stadium assignment.
+ if(!M.hq&&!M.solo&&!M.wall&&M.st?.environment){
+  g.pitch=groundProfile(M.st,M.wx,M.groundConditions);
+ }
+ if(!M.solo&&!M.wall){drawStatic();g3Scene(g)}g3Parts(g);skInit(g);g3At('players');g.bR=g3M();g.lb=null;return g}
 /* The sun is fixed for the match. Fit the full stadium once so pans and
    changes in zoom never move the shadow texels across the pitch. */
 function g3ArenaLight(sun){

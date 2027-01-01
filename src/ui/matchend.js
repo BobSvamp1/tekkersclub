@@ -3,7 +3,7 @@ function drawStatic(){/* big windows get a sharper painted pitch, so the lines s
  /* concrete apron and the grass around the pitch */
  x.fillStyle=ST.ar&&ST.ar.lv===2?'#56683f':'#565b63';x.fillRect(0,0,c.width,c.height);if(!(ST.ar&&ST.ar.lv===2)){x.fillStyle='#454d5b';x.fillRect(X(-9),Y(-9),86*KB,.6*KB)}
  x.fillStyle='#2e8a45';x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);
- let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
+ let [ga,gb]=ST_GT[ST.gt]||ST_GT.classic;const gr=M.g3?.pitch?.pattern||ST.gr;gb=shd(gb,-.03);x.fillStyle=gb;x.fillRect(X(-6.5),Y(-6.5),81*KB,118*KB);x.save();x.beginPath();x.rect(X(-6.5),Y(-6.5),81*KB,118*KB);x.clip();x.fillStyle=ga;
  if(gr==='stripes'||gr==='wide'){const h=gr==='wide'?10.5:5.25;for(let i=-4;i<24;i++)if(i%2===0)x.fillRect(X(-6.5),Y(i*h),81*KB,h*KB+1)}
  else if(gr==='checks'){for(let i=-2;i<23;i++)for(let j=-1;j<9;j++)if((i+j)%2===0)x.fillRect(X(j*8.5),Y(i*5.25),8.5*KB+1,5.25*KB+1)}
  else if(gr==='diagonal'){x.translate(X(34),Y(52.5));x.rotate(Math.PI/4);for(let i=-16;i<16;i+=2)x.fillRect(-90*KB,i*5*KB,180*KB,5*KB)}
@@ -12,7 +12,7 @@ function drawStatic(){/* big windows get a sharper painted pitch, so the lines s
  /* 3D: grass bends over gradually and no mower drives perfectly straight, so the cut has soft, slightly wandering edges */
  softCut(x,X(-6.5),Y(-6.5),81*KB,118*KB,gr);
  /* worn goalmouths and centre spot */
- for(const [gx,gy,rr] of[[34,3,7],[34,102,7],[34,52.5,5]]){const g=x.createRadialGradient(X(gx),Y(gy),0,X(gx),Y(gy),rr*KB);g.addColorStop(0,'rgba(128,112,70,.28)');g.addColorStop(1,'rgba(128,112,70,0)');x.fillStyle=g;x.fillRect(X(gx-rr),Y(gy-rr),rr*2*KB,rr*2*KB)}
+ if(!M.g3?.pitch)for(const [gx,gy,rr] of[[34,3,7],[34,102,7],[34,52.5,5]]){const g=x.createRadialGradient(X(gx),Y(gy),0,X(gx),Y(gy),rr*KB);g.addColorStop(0,'rgba(128,112,70,.28)');g.addColorStop(1,'rgba(128,112,70,0)');x.fillStyle=g;x.fillRect(X(gx-rr),Y(gy-rr),rr*2*KB,rr*2*KB)}
  /* markings */
  x.strokeStyle='rgba(236,240,232,.86)';x.lineWidth=.12*KB;x.lineJoin='round';
  const R2=(x0,y0,w,h)=>x.strokeRect(X(x0),Y(y0),w*KB,h*KB),EL=(cx,cy,r,a0=0,a1=Math.PI*2)=>{x.beginPath();x.ellipse(X(cx),Y(cy),r*KB,r*KB,0,a0,a1);x.stroke()},DOT=(cx,cy)=>{x.fillStyle='#fff';x.beginPath();x.arc(X(cx),Y(cy),.2*KB,0,7);x.fill()};

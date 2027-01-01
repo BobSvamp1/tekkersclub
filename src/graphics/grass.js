@@ -45,15 +45,30 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
   /* where they turn and jump: the edge of the area and the way out to the corners of the six-yard box */
   m+=.26*exp(-dot(g*vec2(.10,.34)-vec2(0.,5.6),g*vec2(.10,.34)-vec2(0.,5.6)))+.22*exp(-pow(abs(g.x)*.42-3.8,2.)-pow(g.y*.30-1.5,2.));
   // Broken wear around the restart arc, softened toward the edges.
-  m+=.32*(1.-smoothstep(.15,1.65,abs(length(c)-9.15)))*smoothstep(.28,.65,pv);
+  m+=.17*(1.-smoothstep(.15,1.65,abs(length(c)-9.15)))*smoothstep(.28,.65,pv);
   /* far from all of those no soil shows: nothing to work out */if(m>.003&&uSnow<1.){float k=vn(wp*2.3+5.)*.5+vn(wp*5.9)*.3+vn(wp*.8)*.2;worn=smoothstep(.40,.72,k*(.55+.45*uWorn)+m*.34*uWorn-.06)*min(m,1.)*uWorn*(1.-uSnow);
   /* it goes in flecks: bare spots with green left between them */float fl=1.-smoothstep(.02,.09,footprint),q2=.62;if(fl>0.&&worn>0.)q2=mix(.62,smoothstep(.30,.66,vn(wp*7.7+3.)*.6+vf(wp*17.)*.4),fl);worn*=q2;}}
+ if(uCare.w>.5){
+   // All noise samples are already filtered by the original turf shader.
+   float dry=smoothstep(.35,.76,.53*pw+.32*pv+.15*n2);
+   float stress=(.42+uCare.y)*uField.x*(1.-uWet*.8)*(1.-uSnow);
+   tint*=mix(vec3(1.),vec3(1.63,.93,.78),stress*dry);
+   tint*=mix(vec3(1.),vec3(.76,.97,1.08),.86-.48*uField.x);
+   float thin=uCare.x*dry*(.36+.64*n1);
+   worn=clamp(worn*(1.+.69*uField.y)+thin*.17,0.,1.);
+   float chalk=uField.w*smoothstep(.31,.77,n2*.39+n1*.37+pv*.24);
+   base*=1.-ln*chalk*.68*(1.-uSnow);
+ }
  /* the paint sits on the blades, not on the soil: the gaps between them stay green and dark, the edge follows the tufts, and it is thinner where they have run */
  {float edge=4.*ln*(1.-ln),gap=smoothstep(.12,-.22,bl*.6+b3*.8)*closeDetail;ln=clamp(ln+edge*((bl*.9+b3*1.1)*closeDetail+(n4-.5)*.35-.06),0.,1.);
   base=mix(base,mix(base,vec3(.085,.17,.055),.62),(1.-uSnow)*ln*clamp(gap*.95+.10+.28*worn+.05*(1.-closeDetail),0.,.85));}
  // Reuse filtered blade detail so paint stays continuous in wide shots.
  base*=1.-ln*(1.-uSnow)*(.045+.20*closeDetail*smoothstep(.43,.87,n1*.6+n4*.4)+.13*worn);
- base=mix(base,base*det*tint*vec3(.94,.97,.94)*(.975+.05*n2),grass);base=mix(base,vec3(.108,.098,.036)*(.7+.5*tuft),worn*.62*grass);
+ base=mix(base,base*det*tint*vec3(.94,.97,.94)*(.975+.05*n2),grass);base=mix(base,vec3(.108,.098,.036)*(.7+.5*tuft),worn*.62*grass*(uCare.w>.5?min(1.,uField.y*3.):1.));
+ if(uCare.w>.5){
+  vec3 soil=mix(vec3(.185,.118,.053),vec3(.045,.032,.018),uField.z);
+  base=mix(base,soil*(.56+.44*tuft),grass*worn*uField.y*(1.-uSnow));
+ }
  /* the lines are grass too, only painted */float turf=max(grass,ln*.7)*(1.-uSnow*.7);N=normalize(N+vec3(lean.x,0.,lean.y)*1.2*turf*(1.-uWet*.35)+vec3(n4-.5,0.,n1-.5)*.03*turf*closeDetail);
  /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
  float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);

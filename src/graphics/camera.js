@@ -103,18 +103,31 @@ let CAMX0=13,CAMX1=44;
 function softCut(x,X0,Y0,W,H,pattern){
  // Opposite passes lay the grass in opposite directions. Bake the response
  // to the fixed match light into the existing map, including the club's cut.
- const light=M.g3.W,[sx,,sz]=light.sun,contrast=light.lamps?.32:light.wet?.44:1;
+ const pitch=M.g3.pitch,light=M.g3.W,[sx,,sz]=light.sun,contrast=light.lamps?.32:light.wet?.44:1;
  const diagonal=pattern==='diagonal',round=pattern==='circles',check=pattern==='checks';
  const along=diagonal?(sx+sz)*Math.SQRT1_2:check?(sx-sz)*.7:sx;
  const k=6,w=81*k,h=118*k,a=document.createElement('canvas');a.width=w;a.height=h;const c=a.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=true;c.drawImage(x.canvas,X0,Y0,W,H,0,0,w,h);
- let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41),L=new Float32Array(4096).map(()=>r()-.5);
+ let S;try{S=c.getImageData(0,0,w,h)}catch(e){return}if(!S||!S.data)return;const D=c.createImageData(w,h),r=mulberry(41+(pitch?.seed||0)),L=new Float32Array(4096).map(()=>r()-.5);
  const n=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,p=f*f*(3-2*f),q=g*g*(3-2*g),t=(a,b)=>L[(a&63)+(b&63)*64];return(t(i,j)*(1-p)+t(i+1,j)*p)*(1-q)+(t(i,j+1)*(1-p)+t(i+1,j+1)*p)*q};
  for(let y=0;y<h;y++)for(let X=0;X<w;X++){const dx=(n(X*.035,y*.09)*.5+n(X*.21,y*.33)*.5+(r()-.5)*.5),dy=(n(X*.03+20,y*.05)*.5+n(X*.19+9,y*.27)*.5+(r()-.5)*.5),sx=Math.max(0,Math.min(w-1,Math.round(X+dx))),sy=Math.max(0,Math.min(h-1,Math.round(y+dy))),i=(y*w+X)*4,j=(sy*w+sx)*4;const px=sx/k-6.5,pz=sy/k-6.5,cx=px-34,cz=pz-52.5;
-  let pass=Math.floor(pz/(pattern==='wide'?10.5:5.25)),dir=along;
+  const bend=pitch?pitch.irregularity*(1.3*n(px*.105,pz*.08)+.4*n(px*.44,pz*.27)):0;
+  let pass=Math.floor((pz+bend)/(pattern==='wide'?10.5:5.25)),dir=along;
   if(check)pass+=Math.floor(px/8.5);
   if(diagonal)pass=Math.floor((cz-cx)*Math.SQRT1_2/5);
   if(round){const radius=Math.hypot(cx,cz);pass=Math.ceil((radius-70)/6);dir=(light.sun[0]*cz-light.sun[2]*cx)/Math.max(3,radius)}
   const cut=pattern==='plain'?0:(pass&1?1:-1)*dir*contrast*.055;
   const patch=n(px*.18+11,pz*.23+5),tone=1+cut+.075*patch+.045*n(px*.76,pz*.82);
+  if(pitch){
+   // Blend broad drainage contours and smaller tufts into the existing diffuse map.
+   const broad=n(px*.051+17,pz*.067+9),chop=n(px*.76,pz*.82);
+   const v=pitch.variation,level=1+(broad*.24+patch*.19+chop*.1)*v;
+   const band=(.16+.84*pitch.maintenance),lightness=1+cut*band+.035*patch;
+   for(let channel=0;channel<3;channel++){
+    const flat=(channel===0?55:channel===1?150:78);
+    const value=S.data[j+channel],base=value+(flat-value)*(1-band);
+    D.data[i+channel]=base*level*lightness;
+   }
+   D.data[i+3]=255;continue;
+  }
   D.data[i]=S.data[j]*(tone+.11*patch);D.data[i+1]=S.data[j+1]*tone;D.data[i+2]=S.data[j+2]*(tone-.10*patch);D.data[i+3]=255}
  c.putImageData(D,0,0);x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='blur('+(KB*.07)+'px)';x.beginPath();x.rect(X0,Y0,W,H);x.clip();x.drawImage(a,X0,Y0,W,H);x.restore()}

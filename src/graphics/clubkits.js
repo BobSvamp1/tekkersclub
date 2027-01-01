@@ -7,6 +7,7 @@ const ST_DEF={gr:'stripes',gt:'classic',seat:'#161c30',fans:'mix',tifo:'name',tx
 function stGet(c){const d={...ST_DEF},x=c&&c.st;if(!x||typeof x!=='object')return d;
  if(ST_GR.includes(x.gr))d.gr=x.gr;if(ST_GT[x.gt])d.gt=x.gt;['seat','fl','net'].forEach(k=>{if(HEX.test(x[k]))d[k]=x[k]});
  if(['mix','club'].includes(x.fans))d.fans=x.fans;if(['off','name','text'].includes(x.tifo))d.tifo=x.tifo;if(['spons','club','mix'].includes(x.ad))d.ad=x.ad;
+ if(x.environment&&typeof x.environment==='object')d.environment=x.environment;
  if(x.ar&&ARV[x.ar.lv]&&x.ar.sd>=0)d.ar={lv:x.ar.lv,sd:x.ar.sd|0};if(typeof x.tx==='string')d.tx=x.tx.slice(0,18);if(d.tifo==='text'&&(!d.tx.trim()||badName(d.tx)))d.tifo='name';return d}
 /* ---------- club kits: stored on S.club.kits.h / .a, filled in from the badge colours when missing ---------- */
 const KIT_COLS=['#ffffff','#e5e7eb','#9ca3af','#4b5563','#111827','#0b1a3a','#1d4ed8','#38bdf8','#0e7490','#14532d','#0c9b5f','#84cc16','#facc15','#f5c542','#f97316','#c8102e','#7f1d1d','#ec4899','#7c3aed','#8b5e34'];

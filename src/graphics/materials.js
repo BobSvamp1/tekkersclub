@@ -32,7 +32,7 @@ uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uExp,uFog0,uWrap;unif
 uniform vec4 uUVT;uniform sampler2D uTex;
 
 #ifdef GROUND
-uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
+uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uField,uCare;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
 #endif
 out vec4 o;
 /* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
@@ -44,7 +44,14 @@ float vf(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),ha
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return dot(texture(uNz,(i+f*f*(3.-2.*f)+.5)/1024.).rg,vec2(1.,.00390625));}
 ${LIGHT_SHADE}
 void main(){vec3 base=(vU.y<uSplit?uCol2:uCol)*vC;float a=uA;
- if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;}
+ if(uTexOn>.5){vec4 t=texture(uTex,vU*uUVT.xy+uUVT.zw);base*=t.rgb;a*=t.a;
+#ifdef FOREST
+ /* the edge of a tree the way the crowd has it: as much of the dot as it covers, and only without smoothing all or nothing */a=clamp((t.a-.36)/max(fwidth(t.a),.02)+.5,0.,1.);
+#ifdef CUT
+ if(a<.5)discard;
+#endif
+#endif
+ }
 #ifdef BALL
  {vec3 q=normalize(vO);float g=1.618034;vec3 D[6]=vec3[6](vec3(0,1,g),vec3(0,-1,g),vec3(1,g,0),vec3(-1,g,0),vec3(g,0,1),vec3(g,0,-1));
   // The closest three icosahedron vertices define the current face.
