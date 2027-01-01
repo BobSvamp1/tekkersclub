@@ -36,7 +36,15 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
   /* the glove and the sleeve meet at the wrist, not along the edges of triangles */float wr=dot(vec3(abs(vQ.x),vQ.yz)-vec3(.584,1.049,.079),vec3(.632,-.679,.368));bool ha=(vZ==4||vZ==8)&&wr>0.;float g=ha?uGl.x:0.,sl=vZ==4||vZ==8?(ha?0.:uGl.y):0.;
   if(vZ==5){b=pow(t*uP[8].xyz,vec3(2.2))*.80;skin=0.;}
   else if(vZ==4||vZ==8||vZ==9){b=pow(t*uSk/.62,vec3(2.2));if(g+sl>.5){b=pow(ha?uP[11].xyz:uP[12].xyz,vec3(2.2))*(ha?.86:.9);skin=0.;cl_=1.;nm.xy*=.35;}}
-  else{vec3 c=vZ==1?kt:vZ==0?uP[5].xyz:vZ==2?uP[3].xyz:uP[6].xyz;float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);c=mix(c,vZ==3?uP[7].xyz:uP[4].xyz,tr);if(vZ==0)c=mix(c,uP[14].xyz,uP[13].xyz.z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.77;
+  else{vec3 c=vZ==1?kt:vZ==0?uP[5].xyz:vZ==2?uP[3].xyz:uP[6].xyz;float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);// Replace the painted neckline with a continuous trim around the neck.
+   // The supplied V and polo inserts are still part of the kit print.
+   if(vZ==1){
+    vec3 ring=(vQ-vec3(0.,1.52,0.))*vec3(1.,.84,1.);
+    float edge=length(ring)-mix(.084,.088,smoothstep(-.075,.054,vQ.z));
+    float aa=clamp(.79*fwidth(edge),.0011,.005);
+    tr=1.-smoothstep(-aa,aa,edge);
+   }
+   c=mix(c,vZ==3?uP[7].xyz:uP[4].xyz,tr);if(vZ==0)c=mix(c,uP[14].xyz,uP[13].xyz.z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.77;
    // g3Fold stores directional crease lighting in alpha, with .84 as neutral.
    trimMask=tr;
    if(vZ==1)b*=1.+(printTex.a-.84)*1.62;
@@ -58,13 +66,29 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
    float fringe=(1.-smoothstep(.066,.17,side))*(1.-smoothstep(.158,.207,vU.y));
    float taper=smoothstep(.072,.124,vU.y)*(1.-smoothstep(.309,.346,vU.y));
    float corner=1.-smoothstep(.0,.027,abs(vU.x-.418));
-   hairUV.y-=taper*(ear*.019+fringe*(.009-.006*corner));
+   float shift=uLy.w>1.5?ear*.022:ear*.019+fringe*(.009-.006*corner);
+   hairUV.y-=taper*shift;
   }
   vec4 t=texture(uHA,vec3(hairUV,uLy.x),-.6);vec4 n4=texture(uHN,vec3(hairUV,uLy.x));n4.b=clamp((1.-t.a)*2.008,0.,1.);if(uK==2){t=texture(uHT,vU,-.4);n4=vec4(.5,.5,1.,1.);al=clamp((t.a-.5)/max(fwidth(t.a),.08)+.5,0.,1.);}else if(uHi>.5)t=texture(uHT,hairUV,-.4);
 #ifdef CUT
   if(al<.5)discard;
 #endif
-  b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(hairUV,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
+  b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);// Feather isolated mask pixels where the scalp meets the skin.
+   if(uK==1&&vZ==7&&hm>.001){
+    float side=smoothstep(.042,.073,abs(vQ.x));
+    float back=1.-smoothstep(-.058,-.017,vQ.z);
+    float taper=max(side,back);
+    if(uHi>.5){
+     float avg=clamp((1.-textureLod(uHA,vec3(hairUV,uLy.x),1.45).a)*2.008,0.,1.);
+     hm=mix(hm,avg,.35);
+    }
+    if(uP[25].z>0.){
+     float base=mix(1.604,1.688,side);
+     float fade=smoothstep(base-.019,base+.041,vQ.y);
+     hm*=mix(1.,fade,taper*uP[25].z);
+    }
+   }
+   hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(hairUV,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(uK==2)r_=clamp(r_,.56,1.55);if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
    // Two independent scalp projections avoid repetitive waves and grazing-angle streaks.
    if(uHi>.5&&hm>.01){
     vec3 scalp=vQ*vec3(440.,390.,460.);
@@ -119,6 +143,8 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
      /* a beard is hair by hair, from photographs: how dense it is, the shade under it, and every strand a little lighter or darker */
      if(uBd.y>0.){vec2 bu=(vU-vec2(.25,.25976))/vec2(.5,.375);float rg=uBd.z>.5?smoothstep(.084,.066,q.x)*smoothstep(.420,.404,q.y):1.;// Do not stretch the top texels of either beard atlas over the scalp.
       rg*=smoothstep(.0,.068,bu.y);
+      // Stubble should disappear below the hairline, without a vertical stripe.
+      rg*=1.-smoothstep(1.654,1.69,vQ.y);
       if(uLy.w<-.5)rg*=smoothstep(.09,.232,bu.y)*(1.-smoothstep(1.646,1.676,vQ.y));
       bu=clamp(bu,.005,.995);vec2 b2=vec2(bu.x,.5+bu.y*.5);bu.y*=.5;vec4 w1=vec4(texture(uBe,bu,-.7).rgb,texture(uBe,b2,-.7).r),w3=vec4(texture(uBe,bu,3.).rgb,texture(uBe,b2,3.).r);float d=clamp(dot(w1,uBw)*uBd.y*rg,0.,1.),dl=clamp(dot(w3,uBw)*uBd.y*rg,0.,1.);
       f*=mix(vec3(1.),mix(vec3(.74,.70,.68),uBc/max(max(uBc.r,uBc.g),.02)*.62,.12),dl*.75);float st=vn(vec2(vU.x*820.+vn(vU*70.)*9.,vU.y*250.+vn(vU*50.)*5.)),s2=vn(vec2(vU.x*300.,vU.y*110.));d*=mix(1.,.68+.56*st,uHi*step(.001,d));vec3 hb=uBc*(.62+.75*clamp(d-dl+.5,0.,1.))*mix(1.,.50+.72*st+.30*s2,uHi*.85);hg=max(hg,d);f=mix(f,hb,min(.96,d*.96));}
@@ -147,7 +173,7 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float trimMask=0.,al=
   if(vZ==1){
    float collar=smoothstep(1.42,1.48,vQ.y)*(1.-smoothstep(.09,.136,abs(vQ.x)));
    float rib=sin(1170.*vQ.x+810.*abs(vQ.z));
-   b*=1.+collar*(trimMask*detail*.12*rib-.24*(1.-abs(2.*trimMask-1.)));
+   b*=1.+collar*trimMask*detail*.055*rib;
   }
   if(vZ==2){
    float cuff=dot(vec2(abs(vQ.x),1.37-vQ.y),vec2(.79,.613));
@@ -208,25 +234,32 @@ function rbShape(p){const cu=!p.ref&&custOf(p.id),k=cu&&cu.s;if(k){const v=(n,f=
  const o={};RBF.forEach((n,i)=>o[n]=(rbRnd(p.ref?7:p.id,i*7+1)+rbRnd(p.ref?7:p.id,i*7+2)-1)*1.1);return o}
 /* first the face of his own model is laid on the head that has his hair, point by point over the chart they share. Then his own features */
 function rbForm(h,s,fc,hk,gk){const V=new Int16Array(h.v.slice(0).buffer),UV=new Uint16Array(V.buffer),NB=new Int8Array(V.buffer),q=32767/2,n=h.n,move=fc&&gk!==hk,L=fc?fc.lm[gk]:h.lm,G=(x,y,z,c,r,dy=0)=>{const a=x-c[0],b=y-c[1]-dy,d=z-c[2];return Math.exp(-(a*a+b*b+d*d)/(r*r))},no=L.nose,mo=[0,(L.lip[1]+L.low[1])/2,L.lip[2]],ch=L.chin,U=L.eL[1];
- const lift=({a:.012,c:.014,k:.008,v:.013,s:.009,n:.012,r:.013,e:.009,g:.006,q:.009,f:.006,h:.008,j:.008})[hk]||0;
+ const lift=({a:.012,c:.008,k:.004,v:.013,s:.009,n:.012,r:.009,e:.009,g:.006,q:.009,f:.003,h:.008,j:.008})[hk]||0;
  const S=s,Z0=v=>S[v]||0,N=fc?fc.n:0,W=fc&&fc.w,A=[0,0,0,0,0,0],B=[0,0,0,0,0,0],at=(k,u,v,o)=>{const a=clamp((u-W[0])/(W[1]-W[0]),0,1)*(N-1),b=clamp((v-W[2])/(W[3]-W[2]),0,1)*(N-1),i=Math.min(N-2,a|0),j=Math.min(N-2,b|0),f=a-i,g=b-j,P=fc.P[k],M=fc.N[k];for(let c=0;c<3;c++){const e=(j*N+i)*3+c,d=e+N*3,w0=(1-f)*(1-g),w1=f*(1-g),w2=(1-f)*g,w3=f*g;o[c]=(P[e]*w0+P[e+3]*w1+P[d]*w2+P[d+3]*w3)/q;o[c+3]=M[e]*w0+M[e+3]*w1+M[d]*w2+M[d+3]*w3}},sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
  const df=(u,v)=>{at(gk,u,v,A);at(hk,u,v,B);return[A[0]-B[0],A[1]-B[1],A[2]-B[2]]},dE=move?[df(.57,.28),df(.43,.28)]:0,dM=move?df(.5,.40):0,cards=new Uint8Array(n);if(h.lod[3]){const[o0,c0]=h.lod[3];for(let i=0;i<c0;i++)cards[h.i[o0/2+i]]=1}
  const npc=[0,no[1]-.004,no[2]-.004],brg=[0,(no[1]+L.bM[1])/2,(no[2]+L.bM[2])/2],eyes=[L.eL,L.eR],wL=[no[0]+.016,no[1]-.006,no[2]-.014],wR=[-wL[0],wL[1],wL[2]];
  for(let i=0;i<n;i++){const o=i*14,zn=V[o+3];let x=V[o]/q,y=V[o+1]/q,z=V[o+2]/q;// Tuck neck lining under the front rib but keep its shared top edge fixed.
   if(zn===6&&y<1.4866&&z>.042)V[o+2]=q*(z-.004*sm(.042,.068,z)*(1-sm(1.482,1.4866,y))*(1-sm(.026,.06,Math.abs(x))));
   const up=clamp((y-1.52)/.05,0,1);if(!up)continue;
-  if(hk==='h'&&zn===7){
+  if((hk==='h'||hk==='g')&&zn===7){
    // Round the projecting front lip and tuck the raised strip into the hair above the ear.
    const ax=Math.abs(x),front=sm(.074,.10,z)*(1-sm(.031,.062,ax));
-   z-=.007*front*sm(1.756,1.774,y)*(1-sm(1.775,1.795,y));
+   if(hk==='h')z-=.007*front*sm(1.756,1.774,y)*(1-sm(1.775,1.795,y));
    const rim=sm(.075,.085,ax)*(1-sm(.014,.036,Math.abs(z-.007)))*sm(1.675,1.686,y)*(1-sm(1.688,1.701,y));
    x-=Math.sign(x)*.004*rim;
   }
+  // Keep the curl cards close to the head; tame the peak of the skin fade.
+  if(hk==='j'&&cards[i]){
+   x*=.976;z=.012+(z-.012)*.976;y=1.69+(y-1.69)*.98;
+  }
+  if(hk==='k'&&y>1.76)y-=.010*sm(1.76,1.825,y)*(1-sm(.01,.053,Math.abs(x)));
   // Shape the crown in bind space, moving loose cards with the underlying cap.
   if(y>1.718&&(zn===7||zn===12||cards[i])&&lift){
    const top=sm(1.718,1.795,y),front=sm(-.055,.084,z),wave=Math.sin(152*x+46*z)*Math.cos(94*z-21*x);
    y+=lift*top*(.43+.75*front+.12*wave);
-   z+=lift*top*front*.38;
+   z+=lift*top*front*(hk==='c'?.95:.38);
+   if(hk==='c')y-=.0035*top*front;
+   if(hk==='r')y+=.003*top*wave;
   }
   if(move&&!cards[i]){const u=UV[o+6]/65535,v=UV[o+7]/65535;if(zn===10){const d=dE[x>0?0:1];x+=d[0];y+=d[1];z+=d[2]}else if(zn===11){x+=dM[0];y+=dM[1];z+=dM[2]-.0035;x*=.93}else if(zn===7){const a=Math.abs(u-.5),w=v>.6?0:(1-sm(.135,.235,a))*sm(.165,.245,v)*(1-sm(.50,.585,v));if(w>.003){at(gk,u,v,A);at(hk,u,v,B);for(let c=0;c<3;c++){const e=(A[c]-B[c])*w;c?c>1?z+=e:y+=e:x+=e}let a0=NB[i*28+8],a1=NB[i*28+9],a2=NB[i*28+10];const lb=1/(Math.hypot(B[3],B[4],B[5])||1),la=1/(Math.hypot(A[3],A[4],A[5])||1);a0+=(A[3]*la-B[3]*lb)*127*w;a1+=(A[4]*la-B[4]*lb)*127*w;a2+=(A[5]*la-B[5]*lb)*127*w;const l=127/(Math.hypot(a0,a1,a2)||1);NB[i*28+8]=a0*l;NB[i*28+9]=a1*l;NB[i*28+10]=a2*l}}}
   if(s.bv&&zn===7&&!cards[i]){/* a full beard has some body */const a=Math.abs(UV[o+6]/65535-.5),v=UV[o+7]/65535,w=s.bv*sm(.40,.45,v)*(1-sm(.52,.565,v))*(1-sm(.15,.19,a));if(w>.00004&&v<.6){x+=NB[i*28+8]/127*w;y+=NB[i*28+9]/127*w;z+=NB[i*28+10]/127*w}}
