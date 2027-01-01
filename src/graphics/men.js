@@ -30,18 +30,30 @@ uniform vec3 uSun,uSunC,uSky,uGnd,uEye,uFogC;uniform float uFogD,uExp,uFog0,uWet
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-RFV;s*=smoothstep(-1.45,1.45,h.x)*smoothstep(-1.45,1.45,h.y);return s;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float al=1.,skin=1.,cl_=0.,hg=0.;bool in_=!gl_FrontFacing;if(in_)N=-N;
- if(uK==0){vec3 t=texture(uT,vU,-.5).rgb,mp=texture(uMap,vU).rgb,kt=texture(uKit,vK,-.8).rgb;nm=texture(uM,vU).xyz*2.-1.;
+void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float al=1.,skin=1.,cl_=0.,hg=0.,fibres=0.;bool in_=!gl_FrontFacing;if(in_)N=-N;
+ if(uK==0){vec4 printTex=texture(uKit,vK,-.55);
+  vec3 t=texture(uT,vU,-.5).rgb,mp=texture(uMap,vU).rgb,kt=printTex.rgb;nm=texture(uM,vU).xyz*2.-1.;
   /* the glove and the sleeve meet at the wrist, not along the edges of triangles */float wr=dot(vec3(abs(vQ.x),vQ.yz)-vec3(.584,1.049,.079),vec3(.632,-.679,.368));bool ha=(vZ==4||vZ==8)&&wr>0.;float g=ha?uGl.x:0.,sl=vZ==4||vZ==8?(ha?0.:uGl.y):0.;
   if(vZ==5){b=pow(t*uP[8].xyz,vec3(2.2))*.80;skin=0.;}
   else if(vZ==4||vZ==8||vZ==9){b=pow(t*uSk/.62,vec3(2.2));if(g+sl>.5){b=pow(ha?uP[11].xyz:uP[12].xyz,vec3(2.2))*(ha?.86:.9);skin=0.;cl_=1.;nm.xy*=.35;}}
-  else{vec3 c=vZ==1?kt:vZ==0?uP[5].xyz:vZ==2?uP[3].xyz:uP[6].xyz;float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);c=mix(c,vZ==3?uP[7].xyz:uP[4].xyz,tr);if(vZ==0)c=mix(c,uP[14].xyz,uP[13].xyz.z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.70;}}
+  else{vec3 c=vZ==1?kt:vZ==0?uP[5].xyz:vZ==2?uP[3].xyz:uP[6].xyz;float tr=vZ==2&&uGl.y>.5?0.:mp.g*(vZ==0?0.:1.);c=mix(c,vZ==3?uP[7].xyz:uP[4].xyz,tr);if(vZ==0)c=mix(c,uP[14].xyz,uP[13].xyz.z*smoothstep(.024,.021,abs(vQ.z-.004))*smoothstep(.115,.125,abs(vQ.x)));b=c*(mp.r*1.2);if(in_)b*=.4;b=pow(max(b,0.),vec3(2.2))*.92;if(in_&&vZ<2&&vQ.y>1.2&&abs(vQ.x)<.19)b=pow(uSk,vec3(2.2))*.42;skin=0.;cl_=1.;nm.xy*=.77;
+   // g3Fold stores directional crease lighting in alpha, with .84 as neutral.
+   if(vZ==1)b*=1.+(printTex.a-.84)*1.32;
+  }}
  else if(vZ==6){b=pow(texture(uHA,vec3(vU,uLy.y)).rgb,vec3(2.2))*uSf;nm=vec3(0.,0.,1.);}
  else{vec4 t=texture(uHA,vec3(vU,uLy.x),-.6);vec4 n4=texture(uHN,vec3(vU,uLy.x));n4.b=clamp((1.-t.a)*2.008,0.,1.);if(uK==2){t=texture(uHT,vU,-.4);n4=vec4(.5,.5,1.,1.);al=clamp((t.a-.5)/max(fwidth(t.a),.08)+.5,0.,1.);}else if(uHi>.5)t=texture(uHT,vU,-.4);
 #ifdef CUT
   if(al<.5)discard;
 #endif
   b=pow(t.rgb,vec3(2.2));if(vZ==7||vZ==12){float hm=uK==2||vZ==12?1.:n4.b*smoothstep(.555,.525,vU.y);hg=hm;{/* hair: light and shade from the picture, the colour is his own */float r_=dot(b,vec3(.3,.59,.11))*uHl;r_=r_<1.?pow(max(r_,.0),.75):min(1.+(r_-1.)*.5,mix(1.,mix(2.1,1.12,smoothstep(.06,.42,dot(uHr,vec3(.3,.59,.11)))),smoothstep(.70,1.,hm)));/* light hair on darker skin: the hairline is thin and the skin shows through, no bright rim */float dk=smoothstep(.015,.12,dot(uHr-pow(uSk,vec3(2.2)),vec3(.3,.59,.11))),ed=uK==2||vZ==12?1.:smoothstep(.50,.97,clamp((1.-texture(uHA,vec3(vU,uLy.x),4.).a)*2.008,0.,1.));r_=mix(r_,r_/(1.+.32*r_)*1.08*mix(.36,1.,ed),dk);{float lh=dot(uHr,vec3(.3,.59,.11));/* fair hair has no dirty patches, black hair no grey rim */if(r_<1.)r_=mix(r_,1.,.50*smoothstep(.06,.32,lh));r_=min(r_,mix(mix(.80,1.35,ed),9.,smoothstep(.012,.07,lh)));}if(hm>.001)b=uHr*max(r_,.16)*mix(vec3(1.),vec3(1.05,.92,.78),clamp(1.-r_,0.,1.)*.8);}
+   // Break up the cap in close-ups. The grain follows the scalp, independent of camera and pose.
+   if(uHi>.5&&hm>.01){
+    vec2 flow=vec2(vQ.x*390.+vQ.z*107.,vQ.y*97.-vQ.z*56.);
+    flow.x+=4.*sin(flow.y*.82+flow.x*.13)+2.4*vn(flow*.38);
+    fibres=vn(flow)*.58+vn(flow*vec2(2.35,1.4))*.42-.5;
+    b*=1.+fibres*1.14;
+    n4.xy+=vec2(.105,-.043)*fibres*hm;
+   }
    /* the face may be another man's than the hair: they share the chart. All skin comes from the one, all hair from the other, and where the first had hair and the second has not, there is plain skin */
    if(uK==1&&vZ==7){vec2 q=vec2(abs(vU.x-.5),vU.y);
     if(hm<.995){vec4 fa=texture(uHA,vec3(vU,uLy.y),-.6);vec3 f=uHi>.5?texture(uHF,vU,-.4).rgb:fa.rgb,n2=texture(uHN,vec3(vU,uLy.y)).rgb;n2.b=clamp((1.-fa.a)*2.008,0.,1.);f=pow(f,vec3(2.2))*uSf;vec3 lm=vec3(.3,.59,.11),sk=pow(uSk,vec3(2.2));
@@ -49,27 +61,50 @@ void main(){vec3 V=normalize(uEye-vW),N=normalize(vN),b,nm;float al=1.,skin=1.,c
      vec3 pl=pow(texture(uHA,vec3(.75,.80,uLy.y),3.).rgb,vec3(2.2))*uSf;float n_=vn(vQ.xy*520.+vQ.zx*470.)*.6+vn(vQ.yz*1150.+vQ.xx*990.)*.4,l_=vn(vQ.xy*38.+vQ.zz*31.);pl*=1.+((n_-.5)*.10*uHi+(l_-.5)*.07);
      f=mix(f,pl,smoothstep(.0,.12,max(n2.b,clamp((1.-texture(uHA,vec3(vU,uLy.y),1.6).a)*2.008,0.,1.))));n2.xy=mix(n2.xy,vec2(.502),max(smoothstep(.0,.15,n2.b),smoothstep(.15,.22,q.x)*smoothstep(.40,.46,q.y)));if(vU.y>.583&&(vU.x>.26||vU.y<.62))f=pl;
      if(uBr!=1.){float m=smoothstep(1.,.5,length((q-vec2(.066,.262))/vec2(.055,.022)));f=mix(f,sk*pow(max(f/sk,vec3(.02)),vec3(uBr)),m);}
+     if(uHi>.5){
+      // Soft orbital shade, warmer cheeks and lip colour in the shared face chart.
+      float socket=1.-smoothstep(.0,1.,length((q-vec2(.071,.277))/vec2(.066,.029)));
+      float cheek=1.-smoothstep(.0,1.,length((q-vec2(.095,.344))/vec2(.07,.052)));
+      float lip=1.-smoothstep(.35,1.,length((q-vec2(0.,.404))/vec2(.056,.023)));
+      f*=vec3(1.)+cheek*vec3(.055,-.032,-.022)+lip*vec3(.055,-.105,-.061)-socket*.22;
+      float brow=1.-smoothstep(.42,1.,length((q-vec2(.073,.251))/vec2(.058,.019)));
+      f*=1.+(n_-.5)*.18-brow*clamp(.24*uBr,0.,.44);
+      f=max(vec3(0.),f+.15*(f-pow(texture(uHA,vec3(vU,uLy.y),1.3).rgb,vec3(2.2))*uSf)*(1.-smoothstep(.117,.16,q.x))*smoothstep(.20,.24,q.y)*(1.-smoothstep(.43,.48,q.y)));
+      n2.xy=(n2.xy-.5)*1.12+.5;
+     }
      n4.xy=mix(n2.xy,n4.xy,hm);
      /* a beard is hair by hair, from photographs: how dense it is, the shade under it, and every strand a little lighter or darker */
      if(uBd.y>0.){vec2 bu=(vU-vec2(.25,.25976))/vec2(.5,.375);float rg=uBd.z>.5?smoothstep(.084,.066,q.x)*smoothstep(.420,.404,q.y):1.;bu=clamp(bu,.005,.995);vec2 b2=vec2(bu.x,.5+bu.y*.5);bu.y*=.5;vec4 w1=vec4(texture(uBe,bu,-.7).rgb,texture(uBe,b2,-.7).r),w3=vec4(texture(uBe,bu,3.).rgb,texture(uBe,b2,3.).r);float d=clamp(dot(w1,uBw)*uBd.y*rg,0.,1.),dl=clamp(dot(w3,uBw)*uBd.y*rg,0.,1.);
-      f*=mix(vec3(1.),mix(vec3(.74,.70,.68),uBc/max(max(uBc.r,uBc.g),.02)*.62,.12),dl*.75);float st=vn(vec2(vU.x*820.+vn(vU*70.)*9.,vU.y*250.+vn(vU*50.)*5.)),s2=vn(vec2(vU.x*300.,vU.y*110.));d*=mix(1.,.72+.42*st,uHi*step(.001,d));vec3 hb=uBc*(.62+.75*clamp(d-dl+.5,0.,1.))*mix(1.,.50+.72*st+.30*s2,uHi*.85);hg=max(hg,d);f=mix(f,hb,d*.94);}
+      f*=mix(vec3(1.),mix(vec3(.74,.70,.68),uBc/max(max(uBc.r,uBc.g),.02)*.62,.12),dl*.75);float st=vn(vec2(vU.x*820.+vn(vU*70.)*9.,vU.y*250.+vn(vU*50.)*5.)),s2=vn(vec2(vU.x*300.,vU.y*110.));d*=mix(1.,.68+.56*st,uHi*step(.001,d));vec3 hb=uBc*(.62+.75*clamp(d-dl+.5,0.,1.))*mix(1.,.50+.72*st+.30*s2,uHi*.85);hg=max(hg,d);f=mix(f,hb,min(.96,d*.96));}
      b=mix(f,b,hm);}}}
-  else if(vZ==10){float d=length(vU-vec2(.263,.932)),g=dot(b,vec3(.3,.59,.11));if(d>.0175)b=mix(vec3(g),b,.6)*.92;b*=.34+.66*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)));if(uEy.w>.5)b=mix(b,uEy.rgb*g*3.1*(.52+.48*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)))),smoothstep(.0182,.0165,d));}
+  else if(vZ==10){float d=length(vU-vec2(.263,.932)),g=dot(b,vec3(.3,.59,.11));if(d>.0175)b=mix(vec3(g),b,.6)*.92;b*=.34+.66*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)));if(uEy.w>.5)b=mix(b,uEy.rgb*g*3.1*(.52+.48*smoothstep(.02,.34,dot(pow(uSk,vec3(2.2)),vec3(.3,.59,.11)))),(1.-smoothstep(.0165,.0182,d)));
+   // Keep the pupil dark when tinting the iris. Shade the upper lid.
+   float rim=1.-smoothstep(.0008,.0038,abs(d-.0157));
+   b*=mix(.26,1.,smoothstep(.005,.007,d))*(1.-.44*rim)*(.68+.32*smoothstep(.916,.938,vU.y));
+  }
   nm=vec3(n4.xy*2.-1.,1.);nm.z=sqrt(max(.05,1.-dot(nm.xy,nm.xy)));if(uK==2)nm=vec3(0.,0.,1.);}
  float l=dot(b,vec3(.3,.59,.11));b=mix(vec3(l),b,.86);/* fair skin keeps its colour in strong light */if(skin>.5&&vZ!=10)b*=mix(vec3(1.),vec3(.86,.77,.73),smoothstep(.10,.50,l)*(1.-hg));
  {vec3 dx=dFdx(vW),dy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 r1=cross(dy,N),r2=cross(N,dx),T=r1*ux.x+r2*uy.x,B=r1*ux.y+r2*uy.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));N=normalize(T*im*nm.x-B*im*nm.y+N*nm.z);}
  // Knit in bind space. Fade both axes before the threads alias.
  vec2 knit=vQ.xy*vec2(740.,1020.)+vQ.zz*vec2(530.,0.);
  vec2 width=fwidth(knit);
- if(cl_>.5 && vZ==1){
+ if(cl_>.5 && (vZ==1||vZ==2||vZ==0)){
   float detail=1.-smoothstep(.9,2.9,max(width.x,width.y));
-  b*=1.+.045*detail*sin(knit.x)*sin(knit.y);
+  b*=1.+.072*detail*sin(knit.x)*sin(knit.y);
+  if(vZ==2){
+   float cuff=dot(vec2(abs(vQ.x),1.37-vQ.y),vec2(.79,.613));
+   b*=1.-.24*(1.-smoothstep(.001,.004,abs(cuff-.325)))*detail;
+  }
   vec2 pit=(vec2(abs(vQ.x),vQ.y)-vec2(.182,1.34))/vec2(.068,.105);
   vec2 neck=(vQ.xy-vec2(0.,1.49))/vec2(.116,.083);
   b*=1.-.19*(1.-smoothstep(.08,1.,dot(pit,pit)))-.15*(1.-smoothstep(.05,1.,dot(neck,neck)));
  }
  float nl=dot(N,uSun),nv=clamp(dot(N,V),0.,1.),s=stand(vW);vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*.86,sunC=uSunC*1.30,k=skin>.5?mix(vec3(.42,.32,.28),vec3(.68,.62,.59),uNt):vec3(mix(.22,.70,uNt)),w=clamp((vec3(nl)+k)/(1.+k),0.,1.);w=mix(w*w,w,.55);
- float lo=smoothstep(.0,.9,vQ.y);vec3 col=b*(amb*mix(.72,1.,lo)*mix(.62,1.,N.y*.5+.5)+sunC*w*s*(skin>.5?.80:.88)*mix(1.,.86,uNt));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);col+=sunC*s*max(nl,0.)*(skin>.5?mix(.024*pow(nh,25.),.009*pow(nh,9.),hg)*(1.+uWet*2.4):vZ==5?(.035*pow(nh,14.)+(.115+.06*uWet)*pow(nh,54.)):.003*pow(nh,6.)*(1.+uWet*2.));if(vZ==10)col+=sunC*pow(nh,160.)*.9+b*(uSky*.26+.05);col+=uSky*pow(1.-nv,3.)*(.010+b*.22);
+ float lo=smoothstep(.0,.9,vQ.y);vec3 col=b*(amb*mix(.72,1.,lo)*mix(.62,1.,N.y*.5+.5)+sunC*w*s*(skin>.5?.80:.88)*mix(1.,.86,uNt));vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);col+=sunC*s*max(nl,0.)*(skin>.5?mix(.018*pow(nh,32.),.006*pow(nh,12.),hg)*(1.+uWet*2.4):vZ==5?(.035*pow(nh,14.)+(.115+.06*uWet)*pow(nh,54.)):.003*pow(nh,6.)*(1.+uWet*2.));if(vZ==10)col+=sunC*pow(nh,176.)*.66+b*(uSky*.17+.035);
+ if(uK!=0&&uHi>.5&&hg>.01){
+  float band=1.-abs(dot(N,H)-.83);
+  col+=hg*(.9+fibres)*(.009+uHr*.115)*(sunC*s*max(nl,0.)+uSky*.45)*pow(max(0.,band),9.);
+ }col+=uSky*pow(1.-nv,3.)*(.010+b*.22);
  // Directional fabric sheen. The underside gets a faint pitch bounce.
  if(cl_>.5){
   float grazing=1.-nv;
@@ -105,12 +140,21 @@ function rbShape(p){const cu=!p.ref&&custOf(p.id),k=cu&&cu.s;if(k){const v=(n,f=
  const o={};RBF.forEach((n,i)=>o[n]=(rbRnd(p.ref?7:p.id,i*7+1)+rbRnd(p.ref?7:p.id,i*7+2)-1)*1.1);return o}
 /* first the face of his own model is laid on the head that has his hair, point by point over the chart they share. Then his own features */
 function rbForm(h,s,fc,hk,gk){const V=new Int16Array(h.v.slice(0).buffer),UV=new Uint16Array(V.buffer),NB=new Int8Array(V.buffer),q=32767/2,n=h.n,move=fc&&gk!==hk,L=fc?fc.lm[gk]:h.lm,G=(x,y,z,c,r,dy=0)=>{const a=x-c[0],b=y-c[1]-dy,d=z-c[2];return Math.exp(-(a*a+b*b+d*d)/(r*r))},no=L.nose,mo=[0,(L.lip[1]+L.low[1])/2,L.lip[2]],ch=L.chin,U=L.eL[1];
+ const lift=({a:.012,c:.014,k:.008,v:.013,s:.009,n:.012,r:.013,e:.009,g:.006,q:.009,f:.006,h:.008,j:.008})[hk]||0;
  const S=s,Z0=v=>S[v]||0,N=fc?fc.n:0,W=fc&&fc.w,A=[0,0,0,0,0,0],B=[0,0,0,0,0,0],at=(k,u,v,o)=>{const a=clamp((u-W[0])/(W[1]-W[0]),0,1)*(N-1),b=clamp((v-W[2])/(W[3]-W[2]),0,1)*(N-1),i=Math.min(N-2,a|0),j=Math.min(N-2,b|0),f=a-i,g=b-j,P=fc.P[k],M=fc.N[k];for(let c=0;c<3;c++){const e=(j*N+i)*3+c,d=e+N*3,w0=(1-f)*(1-g),w1=f*(1-g),w2=(1-f)*g,w3=f*g;o[c]=(P[e]*w0+P[e+3]*w1+P[d]*w2+P[d+3]*w3)/q;o[c+3]=M[e]*w0+M[e+3]*w1+M[d]*w2+M[d+3]*w3}},sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
  const df=(u,v)=>{at(gk,u,v,A);at(hk,u,v,B);return[A[0]-B[0],A[1]-B[1],A[2]-B[2]]},dE=move?[df(.57,.28),df(.43,.28)]:0,dM=move?df(.5,.40):0,cards=new Uint8Array(n);if(h.lod[3]){const[o0,c0]=h.lod[3];for(let i=0;i<c0;i++)cards[h.i[o0/2+i]]=1}
  const npc=[0,no[1]-.004,no[2]-.004],brg=[0,(no[1]+L.bM[1])/2,(no[2]+L.bM[2])/2],eyes=[L.eL,L.eR],wL=[no[0]+.016,no[1]-.006,no[2]-.014],wR=[-wL[0],wL[1],wL[2]];
- for(let i=0;i<n;i++){const o=i*14,zn=V[o+3];let x=V[o]/q,y=V[o+1]/q,z=V[o+2]/q;const up=clamp((y-1.52)/.05,0,1);if(!up)continue;
+ for(let i=0;i<n;i++){const o=i*14,zn=V[o+3];let x=V[o]/q,y=V[o+1]/q,z=V[o+2]/q;// Tuck neck lining under the front rib but keep its shared top edge fixed.
+  if(zn===6&&y<1.4866&&z>.042)V[o+2]=q*(z-.004*sm(.042,.068,z)*(1-sm(1.482,1.4866,y))*(1-sm(.026,.06,Math.abs(x))));
+  const up=clamp((y-1.52)/.05,0,1);if(!up)continue;
+  // Shape the crown in bind space, moving loose cards with the underlying cap.
+  if(y>1.718&&(zn===7||zn===12||cards[i])&&lift){
+   const top=sm(1.718,1.795,y),front=sm(-.055,.084,z),wave=Math.sin(152*x+46*z)*Math.cos(94*z-21*x);
+   y+=lift*top*(.43+.75*front+.12*wave);
+   z+=lift*top*front*.38;
+  }
   if(move&&!cards[i]){const u=UV[o+6]/65535,v=UV[o+7]/65535;if(zn===10){const d=dE[x>0?0:1];x+=d[0];y+=d[1];z+=d[2]}else if(zn===11){x+=dM[0];y+=dM[1];z+=dM[2]-.0035;x*=.93}else if(zn===7){const a=Math.abs(u-.5),w=v>.6?0:(1-sm(.135,.235,a))*sm(.165,.245,v)*(1-sm(.50,.585,v));if(w>.003){at(gk,u,v,A);at(hk,u,v,B);for(let c=0;c<3;c++){const e=(A[c]-B[c])*w;c?c>1?z+=e:y+=e:x+=e}let a0=NB[i*28+8],a1=NB[i*28+9],a2=NB[i*28+10];const lb=1/(Math.hypot(B[3],B[4],B[5])||1),la=1/(Math.hypot(A[3],A[4],A[5])||1);a0+=(A[3]*la-B[3]*lb)*127*w;a1+=(A[4]*la-B[4]*lb)*127*w;a2+=(A[5]*la-B[5]*lb)*127*w;const l=127/(Math.hypot(a0,a1,a2)||1);NB[i*28+8]=a0*l;NB[i*28+9]=a1*l;NB[i*28+10]=a2*l}}}
-  if(s.bv&&zn===7&&!cards[i]){/* a full beard has some body */const a=Math.abs(UV[o+6]/65535-.5),v=UV[o+7]/65535,w=s.bv*sm(.40,.45,v)*(1-sm(.52,.565,v))*(1-sm(.15,.19,a));if(w>.01&&v<.6){x+=NB[i*28+8]/127*w;y+=NB[i*28+9]/127*w;z+=NB[i*28+10]/127*w}}
+  if(s.bv&&zn===7&&!cards[i]){/* a full beard has some body */const a=Math.abs(UV[o+6]/65535-.5),v=UV[o+7]/65535,w=s.bv*sm(.40,.45,v)*(1-sm(.52,.565,v))*(1-sm(.15,.19,a));if(w>.00004&&v<.6){x+=NB[i*28+8]/127*w;y+=NB[i*28+9]/127*w;z+=NB[i*28+10]/127*w}}
   const X=x,Y=y,Z=z;
   if(zn===7||zn===6||zn===11){const g1=G(X,Y,Z,no,.020,-.006);x+=s.nw*.26*X*g1;const g2=G(X,Y,Z,no,.017);z+=s.nl*.0065*g2;y-=s.nl*.0022*g2;
    const jl=G(X,Y,Z,L.jL,.042,-.018),jr=G(X,Y,Z,L.jR,.042,-.018);x+=s.jw*.0072*(jl-jr);const c1=G(X,Y,Z,ch,.036);y-=s.ch*.0075*c1;z+=s.cp*.0065*G(X,Y,Z,ch,.030);x+=(s.jw*.10+Z0('cw')*.17)*X*c1;

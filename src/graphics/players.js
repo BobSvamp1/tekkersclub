@@ -58,6 +58,19 @@ function g3Shirt(g,p,near){const sk=!!g.sk,big=M.hq||near,em=M.hq?M.crest:p.ref?
  const own2=!gk&&!p.ref&&kit.tx&&BDG.get(kit.tx);if(own2)x.drawImage(own2.im,0,0,256,128);
  // Shoulder piping and side panels follow the existing kit colours.
  if(!own2){
+ // Tonal raglan seams and double topstitching, baked once alongside the print.
+ if(sk){
+  x.save();
+  for(const mid of [64,192])for(const side of [-1,1]){
+   x.save();x.translate(mid,0);x.scale(side,1);
+   x.beginPath();x.moveTo(20,5);x.bezierCurveTo(27,22,44,31,49,58);x.quadraticCurveTo(46,91,49,126);
+   x.globalAlpha=.58;x.lineWidth=1.25;x.strokeStyle='rgba(0,0,0,.24)';x.stroke();
+   x.lineWidth=.55;x.strokeStyle='rgba(255,255,255,.25)';x.stroke();
+   x.setLineDash([.86,.64]);x.lineWidth=.32;x.strokeStyle='rgba(0,0,0,.56)';x.stroke();
+   x.restore();
+  }
+  x.restore();
+ }
  x.fillStyle=trim;
  for(const ox of [0,128]){
   x.save();x.globalAlpha=.78;
