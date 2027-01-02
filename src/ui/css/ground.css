@@ -25,3 +25,12 @@
 @media (orientation:landscape){.grd .gr-do{bottom:calc(28px + env(safe-area-inset-bottom));right:calc(24px + env(safe-area-inset-right))}.grd .gr-say{left:calc(24px + env(safe-area-inset-left));right:auto;bottom:24px;width:min(46%,520px);border-radius:10px;padding:18px 20px}.grd .gr-say p{min-height:0}}
 @media (orientation:landscape) and (max-height:480px){.grd .gr-say{bottom:10px;max-height:calc(100% - 20px);overflow:auto;padding:12px 16px}.grd .gr-say p{margin:6px 0 10px;font-size:15px}.grd .gr-say button{min-height:44px;padding:7px 14px}.grd .gr-say button small{display:none}}
 @media (prefers-reduced-motion:reduce){.grd .gr-w,.grd .gr-tags span{transition:none}}
+/* what they say to each other, heard in passing */
+.grd .gr-tags span{margin:0;text-align:center;width:max-content;max-width:184px}.grd .gr-tags span::before{content:none}
+.grd .gr-tags b{font-weight:600;display:block}.grd .gr-tags i{display:none;font:500 14px/1.35 Inter,sans-serif;font-style:normal;white-space:normal;margin-top:4px;padding:6px 10px;border-radius:8px;background:rgba(14,16,20,.72);text-shadow:none}
+.grd .gr-tags .sp i{display:block}
+/* the hours in between */
+.grd .gr-f{position:absolute;inset:0;z-index:3;background:#121419;display:flex;flex-direction:column;justify-content:center;padding:0 28px;opacity:0;transition:opacity .7s}
+.grd .gr-f.on{opacity:1}.grd .gr-f h3{margin:0 0 12px;font:800 44px/1 'Big Shoulders TC','Arial Narrow',sans-serif}.grd .gr-f p{margin:0;max-width:44ch;font:500 18px/1.5 Inter,sans-serif;color:#d4d8df}
+@media (orientation:landscape){.grd .gr-f{padding:0 12vw}}
+@media (prefers-reduced-motion:reduce){.grd .gr-f{transition:none}}

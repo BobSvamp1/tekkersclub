@@ -3,7 +3,7 @@
 import numpy as np,json,struct,os,sys
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gf,median_filter as mf
-J=json.load(open('/tmp/gr/s.bin.json'));A=np.fromfile('/tmp/gr/o2.f32','<f4');S,H=J['S'],J['H'];H=(H+3)//4*4;im=np.zeros((H,S),'f4');o=0;OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/rooms/')
+J=json.load(open('/tmp/gr/s.bin.json'));A=np.fromfile(sys.argv[1] if len(sys.argv)>1 else '/tmp/gr/o2.f32','<f4');S,H=J['S'],J['H'];H=(H+3)//4*4;im=np.zeros((H,S),'f4');o=0;OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/rooms/')
 for x,y,w,h in J['lit']:
     a=A[o:o+w*h].reshape(h,w);o+=w*h;l=np.cbrt(np.minimum(a,6)/6)
     if min(w,h)>=5:
