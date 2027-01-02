@@ -2,7 +2,8 @@
    other man's chest was in the last picture. p.tc = {q: the other man, k: what, w: how much of it, 0 to 1, l: how far he leans in} ----
    Every goal: [which of his arms, x, y, z seen from the other man's chest (+x his left, +z out of it), which way the fingers point, which way the palm] */
 const CTC={
- /* chest to chest: left arm over the shoulder, right arm round the waist */emb:[[0,-.10,.10,-.15,[.75,-.45,-.1],[0,.1,1]],[1,.09,-.16,-.16,[-.95,.1,0],[0,0,1]]],
+ /* chest to chest: left arm over the shoulder and down his back, right arm round him under his arm */emb:[[0,-.06,.03,-.17,[.50,-.80,0],[0,0,1]],[1,.05,-.13,-.16,[-.88,.35,0],[0,0,1]]],
+ /* he comes from the side to two who hold each other: a hand on the back of each */pair:[[0,0,.06,-.17,[0,0,0],[0,0,1]]],
  /* beside him, the near arm over both his shoulders */sideL:[[1,.17,.13,-.05,[.55,-.75,.3],[-.5,-.5,.6]]],sideR:[[0,-.17,.13,-.05,[-.55,-.75,.3],[.5,-.5,.6]]],
  /* the same, but round his waist: for the one whose neighbour has an arm round his shoulders */waistL:[[1,.06,-.20,-.13,[.95,.05,.15],[0,0,1]]],waistR:[[0,-.06,-.20,-.13,[-.95,.05,.15],[0,0,1]]],
  /* behind him, a hand on each shoulder */back:[[0,.16,.155,.02,[-.1,-.35,.95],[0,-1,-.2]],[1,-.16,.155,.02,[.1,-.35,.95],[0,-1,-.2]]],
@@ -10,7 +11,7 @@ const CTC={
 const RK=new Float64Array(27),RK9=new Float64Array(9);
 const rbSub=(C,i0)=>{const L=[];for(let i=0;i<C.n;i++){let q=i;while(q>=0&&q!==i0)q=C.par[q];if(q===i0)L.push(i)}return L};
 /* the upper body tipped over from the hips: forward, and to the side */
-function rbTip(C,yw,f,s){if(Math.abs(f)+Math.abs(s)<.004)return;const T=RT,D=RD,L=C.upL||(C.upL=rbSub(C,C.s0)),b=C.s0*3,sy=Math.sin(yw),cy=Math.cos(yw),a=Math.hypot(f,s),x=(cy*f+sy*s)/a,z=(-sy*f+cy*s)/a,c=Math.cos(a),q=Math.sin(a),u=1-c,K=RK9;
+function rbTip(C,yw,f,s,hd){if(Math.abs(f)+Math.abs(s)<.004)return;const T=RT,D=RD,L=hd?C.hdL||(C.hdL=rbSub(C,C.nk)):C.upL||(C.upL=rbSub(C,C.s0)),b=(hd?C.nk:C.s0)*3,sy=Math.sin(yw),cy=Math.cos(yw),a=Math.hypot(f,s),x=(cy*f+sy*s)/a,z=(-sy*f+cy*s)/a,c=Math.cos(a),q=Math.sin(a),u=1-c,K=RK9;
  K[0]=c+x*x*u;K[1]=z*q;K[2]=x*z*u;K[3]=-z*q;K[4]=c;K[5]=x*q;K[6]=x*z*u;K[7]=-x*q;K[8]=c+z*z*u;const X=T[b],Y=T[b+1],Z=T[b+2];
  for(const i of L){const j=i*3,dx=T[j]-X,dy=T[j+1]-Y,dz=T[j+2]-Z;T[j]=X+K[0]*dx+K[3]*dy+K[6]*dz;T[j+1]=Y+K[1]*dx+K[4]*dy+K[7]*dz;T[j+2]=Z+K[2]*dx+K[5]*dy+K[8]*dz;rMul(K,0,D,i*9,RQ,0);for(let n=0;n<9;n++)D[i*9+n]=RQ[n]}}
 /* upper arm, forearm and hand, each with the bones that go with it */
@@ -29,8 +30,12 @@ function rbTouch(C,p,S0){const yw=p.g3?p.g3.yaw:0;if(p.tip)rbTip(C,yw,0,p.tip);c
  /* the hands lie still on him. He breathes, sways and hops, and hands that followed every bit of that would shake: they go with where he has been, a little behind */
  let o=p._to||(p._to=new Float64Array(12));const k=p._tq===c.q?1-Math.exp(-((p.g3&&p.g3.mvdt)||.016)/.16):1;p._tq=c.q;for(let i=0;i<12;i++)o[i]+=(n[i]-o[i])*k;
  /* and only when he is near enough to be reached */const X=C.s2*3,d=Math.hypot(o[0]-RT[X],o[2]-RT[X+2]),u=Math.min(c.w,clamp((1.05*S0-d)/.35,0,1)),w=u*u*(3-2*u);if(w<.002)return;
- const dir=v=>[0,1,2].map(r=>o[3+r]*v[0]+o[6+r]*v[1]+o[9+r]*v[2]);rbTip(C,yw,(c.l??.1)*w,(c.r||0)*w);
- for(const[n,x,y,z,F,P]of CTC[c.k]||[]){const v=dir([x*S0,y*S0,z*S0]);rbArm(C,n,[o[0]+v[0],o[1]+v[1],o[2]+v[2]],dir(F),dir(P),w,S0,yw,.22)}}
+ rbTip(C,yw,(c.l??.1)*w,(c.r||0)*w);
+ if(c.k==='emb')/* his head goes down beside the other's, on the side of the arm that lies over the shoulder */rbTip(C,yw,.30*w,(c.m?-1:1)*.20*w,1);
+ const on=(o,n,[,x,y,z,F,P])=>{const dir=v=>[0,1,2].map(r=>o[3+r]*v[0]+o[6+r]*v[1]+o[9+r]*v[2]),v=dir([x*S0,y*S0,z*S0]);rbArm(C,n,[o[0]+v[0],o[1]+v[1],o[2]+v[2]],dir(F),dir(P),w,S0,yw,.30)};
+ if(c.k==='pair'){const e=c.q2&&c.q2._ch;if(!e)return;const t=p._t2||(p._t2=new Float64Array(12).fill(1e9)),k2=Math.abs(t[0]-e[0])>1?1:k;for(let i=0;i<12;i++)t[i]+=(e[i]-t[i])*k2;rbTip(C,yw,.22*w,0,1);
+  const side=q=>Math.cos(yw)*(q[0]-RT[X])-Math.sin(yw)*(q[2]-RT[X+2]);for(const q of[o,t]){const n=side(q)>0?0:1,f=[0,1,2].map(i=>q[i]-RT[X+i]),l=Math.hypot(f[0],f[2])||1;/* in over his back from where he stands */const b=[-q[9],0,-q[11]],g=[q[0]+b[0]*.17*S0-f[0]/l*.05,q[1]+.07*S0,q[2]+b[2]*.17*S0-f[2]/l*.05];rbArm(C,n,g,[f[0]/l,-.25,f[2]/l],[-b[0],-.1,-b[2]],w,S0,yw,.30)}return}
+ const M=c.m&&c.k==='emb';for(const a of CTC[c.k]||[])on(o,M?1-a[0]:a[0],M?[0,-a[1],a[2],a[3],[-a[4][0],a[4][1],a[4][2]],a[5]]:a)}
 /* where his chest is now, for the one who holds on to him in the next picture */
 function rbChest(C,p){const o=p._ch||(p._ch=new Float64Array(12)),i=C.s2;for(let k=0;k<3;k++)o[k]=RT[i*3+k];for(let k=0;k<9;k++)o[3+k]=RD[i*9+k]}
 /* the shadow on the grass is laid from fifteen joints. While a recording moves him they are taken from his own skeleton, from the last picture */
