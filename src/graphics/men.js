@@ -101,7 +101,7 @@ const RBCUT=[['t', 'x', 'Shaved'], ['d', 'b', 'Buzz cut'], ['u', 'z', 'Buzz fade
 const RBHK=RBCUT.map(q=>q[0]);/* hair that holds from every side; the others lend their faces */
 const RBOLD={o:'j',p:'k',k:'q',s:'a',A:'d',c:'j',l:'h',L:'j',t:'b',r:'d',u:'f',d:'j'},rbCutOf=k=>RBHK.includes(k.rh)?k.rh:(RBCUT.find(x=>x[1]===k.st)||[])[0]||RBOLD[k.st]||'a';
 /* gain, only the upper lip, and how much of each picture: stubble, short, goatee, full, and of the one that is drawn (strands.webp) */const RBBD={0:0,1:[.80,0,1,0,0,0],6:[.62,0,.35,.8,0,0],2:[1.25,0,0,0,1,0],5:[1.06,1,0,0,0,0,1],3:[.66,0,0,0,0,0,1],4:[1.02,0,0,0,0,0,1]},rbClean=s=>rbBest('acdghjklmqrstv'.split(''),k=>rbSd(k,s));
-function rbMan(p,F){if(p.ref){const h='xyz'[hsh((M.B&&M.B.name||'').length+'r')%3];return{h,f:h,g:h,b:0}}const s=g3Hex(F.sk),c=custOf(p.id);
+function rbMan(p,F){if(p.ref||p.old){const h='xyz'[p.old?p.lk&&p.lk.id%3||0:hsh((M.B&&M.B.name||'').length+'r')%3];return{h,f:h,g:h,b:0}}const s=g3Hex(F.sk),c=custOf(p.id);
  if(c)return{h:rbCutOf(c),f:rbClean(s),g:c.rg||'e',b:RBBD[bdOk(c.bd||0)]||0,k:(c.bk??50)/50,e:c.ey,br:.5+(c.br??50)/100};
  const h=g3Hex(F.hr),st=RBST[F.st]||'short',q=F.id>=0?hdCfg(F.id):null,bd=q?Math.max(...q.bd):0,f=rbBest(RBFK,k=>rbSd(k,s)*1.2+rbFar(k,s)+Math.abs((RBH[k][3]>.5)-(bd>.5))*.16+rbRnd(p.id,k.charCodeAt(0)+40)*.42);
  return{h:rbBest(RBHK,k=>{const[,H,t]=RBH[k];return rbSd(k,s)*.45+rbFar(k,s)+(t==='bald'||st==='bald'?0:Math.hypot(H[0]-h[0],H[1]-h[1],H[2]-h[2])*.22)+rbCut(t,st)+rbRnd(p.id,k.charCodeAt(0))*.62+(RBU[k]||0)}),f,g:RBK[Math.floor(rbRnd(p.id,201)*RBK.length)],b:bd>.5&&RBH[f][3]<.5?RBBD[[1,6,3,3,2,4][Math.floor(rbRnd(p.id,202)*6)]]:0}}

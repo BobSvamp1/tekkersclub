@@ -1,0 +1,27 @@
+/* the training ground: the picture fills the screen, and what is written lies on it */
+.grd{position:fixed;inset:0;z-index:60;background:#121419;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.grd .gr-v,.grd .gr-v canvas,.grd .gr-pad,.grd .gr-tags{position:absolute;inset:0;width:100%;height:100%}
+.grd .gr-tags{pointer-events:none}
+.grd .gr-tags span{position:absolute;left:0;top:0;font:600 14px/1 Inter,sans-serif;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .25s;margin:-16px 0 0 0}
+.grd .gr-tags span::before{content:'';position:absolute;left:0;top:20px;width:0;height:0}
+.grd .gr-tags span.on{opacity:.72}.grd .gr-tags span.on.new{opacity:1}
+.grd .gr-w{position:absolute;inset:0;background:#121419;display:grid;place-items:center;transition:opacity .6s;font:600 17px Inter,sans-serif}
+.grd.on .gr-w{opacity:0;pointer-events:none}
+.grd .gr-z{position:absolute;left:20px;top:calc(18px + env(safe-area-inset-top));margin:0;font:800 30px/1 'Big Shoulders TC','Arial Narrow',sans-serif;text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none}
+.grd .gr-z.on{animation:grz 3.4s both}@keyframes grz{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.grd .gr-x{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 16px;border:0;border-radius:8px;background:rgba(14,16,20,.62);color:#fff;font:600 15px Inter,sans-serif}
+.grd .gr-do{position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));min-height:52px;max-width:60%;padding:0 20px;border:0;border-radius:8px;background:#fff;color:#14171d;font:700 16px Inter,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.grd .gr-j{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(14,16,20,.22);opacity:0;pointer-events:none}
+.grd .gr-j.on{opacity:1}.grd .gr-j i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85)}
+.grd .gr-say{position:absolute;left:0;right:0;bottom:0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));background:#14171d}
+.grd .gr-say h3{margin:0;font:800 26px/1 'Big Shoulders TC','Arial Narrow',sans-serif;display:flex;gap:10px;align-items:baseline}
+.grd .gr-say h3 small{font:500 14px Inter,sans-serif;color:#aab1bd}
+.grd .gr-say p{margin:10px 0 16px;font:500 17px/1.45 Inter,sans-serif;max-width:60ch;min-height:2.9em}
+.grd .gr-say div{display:grid;gap:8px;max-width:640px}
+.grd .gr-say button{min-height:48px;padding:10px 16px;border:1px solid #3a404c;border-radius:8px;background:#1f242d;color:#fff;text-align:left;font:500 15px Inter,sans-serif}
+.grd .gr-say button b{display:block;font-weight:650}.grd .gr-say button small{display:block;margin-top:3px;color:#b3bac6;font-size:13px;line-height:1.35}
+.grd .gr-say button:focus-visible,.grd .gr-x:focus-visible,.grd .gr-do:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
+.grd.talk .gr-tags,.grd.talk .gr-x,.grd.talk .gr-z{visibility:hidden}
+@media (orientation:landscape){.grd .gr-do{bottom:calc(28px + env(safe-area-inset-bottom));right:calc(24px + env(safe-area-inset-right))}.grd .gr-say{left:calc(24px + env(safe-area-inset-left));right:auto;bottom:24px;width:min(46%,520px);border-radius:10px;padding:18px 20px}.grd .gr-say p{min-height:0}}
+@media (orientation:landscape) and (max-height:480px){.grd .gr-say{bottom:10px;max-height:calc(100% - 20px);overflow:auto;padding:12px 16px}.grd .gr-say p{margin:6px 0 10px;font-size:15px}.grd .gr-say button{min-height:44px;padding:7px 14px}.grd .gr-say button small{display:none}}
+@media (prefers-reduced-motion:reduce){.grd .gr-w,.grd .gr-tags span{transition:none}}
