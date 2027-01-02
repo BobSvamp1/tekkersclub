@@ -47,7 +47,7 @@ function shBody(gl,p,O,D,str,soft){SHN=0;SHO[0]=SHO[1]=1e9;SHO[2]=SHO[3]=-1e9;co
 const shStand=(x,z,L)=>{/* in the shade of a stand the sun throws nothing */const kx=L[1]/Math.max(Math.abs(L[0]),.001),kz=L[1]/Math.max(Math.abs(L[2]),.001),a=(L[0]<0?x+7.3:75.3-x)*kx-RF[0],b=(L[2]<0?z+7.3:99)*kz-RF[1];return clamp((Math.min(a,b)+.9)/1.8,0,1)};
 function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],SHFS,SHVS),s:g3Prog(gl,[],SBFS,SBVS),b:new Float32Array(384),L:[]}})()),U=K.p.U,L=K.L;L.length=0;
  const Q=SHP,add=(a,b,r,k)=>{L.push(a[0],Math.max(a[1],0),a[2],r*PS,b[0],Math.max(b[1],0),b[2],k)};
- for(const r of rigs){if(!r.on||L.length>8*12*26)continue;const O=r.O,hd=shPt(Q[0],O.head,0,.10,.02),nk=shJ(Q[1],O.neck),hl=O.thL,hr=O.thR,hp=Q[2],k=W.lamps?1:.35+.65*shStand(r.p.x*68,r.p.y*105,W.sun);hp[0]=(hl[12]+hr[12])/2;hp[1]=(hl[13]+hr[13])/2;hp[2]=(hl[14]+hr[14])/2;r.shk=k;
+ for(const r of rigs){if(!r.on||L.length>8*12*26)continue;const O=r.SO=r.p._sh||r.O,hd=shPt(Q[0],O.head,0,.10,.02),nk=shJ(Q[1],O.neck),hl=O.thL,hr=O.thR,hp=Q[2],k=W.lamps?1:.35+.65*shStand(r.p.x*68,r.p.y*105,W.sun);hp[0]=(hl[12]+hr[12])/2;hp[1]=(hl[13]+hr[13])/2;hp[2]=(hl[14]+hr[14])/2;r.shk=k;
   add(hd,hd,.12,k);add(nk,hp,.19,k);for(let n=0;n<2;n++){const sh=shJ(Q[3],n?O.uaR:O.uaL),el=shJ(Q[4],n?O.faR:O.faL),ha=shJ(Q[5],n?O.hnR:O.hnL),hi=shJ(Q[6],n?hr:hl),kn=shJ(Q[7],n?O.shR:O.shL),ft=n?O.ftR:O.ftL,an=shJ(Q[8],ft),to=shPt(Q[9],ft,0,-.03,.17);add(sh,el,.062,k);add(el,ha,.050,k);add(hi,kn,.092,k);add(kn,an,.062,k);add(an,to,.055,k)}}
  // A rolling ball must meet its shadow even when the camera enlarges it.
  if(ball)add(ball,ball,(ball[3]||G3C.BR)/PS,1);
@@ -58,7 +58,7 @@ function shDraw(g,rigs,ball){const gl=g.gl,W=g.W,PS=G3C.PS,K=g.sh||(g.sh=(()=>{c
  /* the strongest light throws a whole, filled shadow; the weak lamps keep the simple one */const key=P.length&&!W.wet?P.shift():null;
  P.unshift([0,0,0,-1,W.lamps?.46:W.wet?.44:snow?.34:.60,.40]);
  for(let i=0;i<n;i+=48){const c=Math.min(48,n-i);for(let j=0;j<c*8;j++)K.b[j]=L[i*8+j];gl.uniform4fv(U.uS,K.b);for(const q of P){gl.uniform4f(U.uD,q[0],q[1],q[2],q[3]);gl.uniform4f(U.uK,q[4],q[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,c)}}
- if(key){gl.useProgram(K.s.p);gl.uniformMatrix4fv(K.s.U.uVP,false,g.VP);for(const r of rigs)if(r.on&&r.shk>.02)shBody(gl,K.s,r.O,key,(key[3]?.24:snow?.20:.56)*r.shk,key[3]?.05:.016);gl.useProgram(K.p.p)
+ if(key){gl.useProgram(K.s.p);gl.uniformMatrix4fv(K.s.U.uVP,false,g.VP);for(const r of rigs)if(r.on&&r.shk>.02)shBody(gl,K.s,r.SO||r.O,key,(key[3]?.24:snow?.20:.56)*r.shk,key[3]?.05:.016);gl.useProgram(K.p.p)
   if(ball){K.b.set(L.slice(-8));gl.uniform4fv(U.uS,K.b);gl.uniform4f(U.uD,...key.slice(0,4));gl.uniform4f(U.uK,key[4],key[5],0,0);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,1)}}
  /* the rings */
  gl.uniform4f(U.uK,0,0,0,0);{const mk=M.ctl&&!M.rep&&!M.pcam&&!M.intro&&!M.over&&!M.shot&&!M.celOn,you=mk?M.ctl.me:null,ca=M.shot||M.hq?null:mk?you:M.carrier&&!M.rep&&!M.intro?M.carrier:null;let c=0;const B=K.b,put=(q,R,w)=>{if(c<48){const j=c++*8;B[j]=q.x*68;B[j+1]=q.y*105;B[j+2]=R*PS;B[j+3]=w}};

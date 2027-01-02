@@ -39,7 +39,8 @@ def load(f,hz=60):
     par={};cu={};ch={}
     for c in top['Connections'][2]:
         a=c[1]
-        if a[0]==b'OO' and a[1] in M:par[a[1]]=a[2]
+        if a[0]==b'OO' and a[1] in M:
+            if a[2] in M:par[a[1]]=a[2]                    # not the layer it is shown on
         elif a[0]==b'OP' and a[1] in CN and a[2] in M:ch.setdefault(a[2],{})[a[3].decode()]=a[1]
         elif a[0]==b'OP' and a[1] in CV:cu.setdefault(a[2],{})[a[3].decode()[-1]]=a[1]
     t1=max(c[0][-1] for c in CV.values());t=np.arange(0,t1+1e-6,1/hz);n=len(t);vec=lambda m,k,d:np.array([float(x) for x in M[m]['pr'].get(k,d)[:3]])

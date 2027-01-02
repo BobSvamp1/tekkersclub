@@ -14,7 +14,7 @@ function g3Shot(now){if(M.intro&&!M.hq&&g3Intro(now))return;if(M.shot==='fl'||M.
  if(cut){M.shot=k;M.cutT=now;M.el.classList.toggle('cine',!!k);for(const p of M.pl)p.sd2=0;if(!k){C.eye=null;return}C.sm=null}
  if(!k)return;
  let e,a,f,sm=.006;
-if(k==='scn'){const c=SCN.cam(D);C.eye=c.e;C.at=c.a;C.fov=c.v;return}
+if(k==='scn'){const c=SCN.cam(D);C.eye=c.e;C.at=c.a;C.fov=c.v;C.dof=c.b?{d:c.f,k:c.b}:null;return}
 if(k==='mom'){/* from the grass, with the stand behind him */const T=D.t,X=D.X,u=clamp(T/D.d,0,1),o=D.p;C.eye=D.q.sub?[X(14.5-1.2*u),2.0,56.5-2.2*u]:[X(15.5-2.6*u),2.3,D.Y+5.2-1.6*u];C.at=D.q.sub?[clamp(o.x*68,-2,70)*.6+X(1)*.4,1.75,o.y*105*.6+20.4]:[X(4),tall?1.75:2.1,D.Y];C.fov=tall?46:32;return}
 if(k==='foul'){/* a man with a camera, down on the grass and square to the two of them */const F=R0.foul,A=M.pl[F.q],B=M.pl[F.o],u=clamp((R0.tt-R0.fr[0].t)/Math.max(300,R0.end-R0.fr[0].t),0,1),d=tall?7.2:6.4,x=(A.x+B.x)*34,z=(A.y+B.y)*52.5,ex=F.m[0]+F.n[0]*d,ez=F.m[1]+F.n[1]*d;C.eye=[clamp(ex,-3.5,71.5),1.35-.2*u,clamp(ez,-4,109)];C.at=[F.m[0]*.4+x*.6,.72,F.m[1]*.4+z*.6];C.fov=(tall?40:27)-3*u;return}
 const gz=R0.gs>0?0:105,back=R0.gs>0?-1:1,ar=M.geo.W/M.geo.H;
