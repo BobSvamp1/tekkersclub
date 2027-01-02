@@ -14,13 +14,13 @@ function g3New(cv,safe){
  const WS={day:{sun:[-.55,.76,-.4],sc:[1.53,1.38,1.18],sky:[.73,.84,1.01],gnd:[.42,.45,.38],fog:'#aebccb',fd:.0014,ex:1.02,em:.12,clr:[.62,.72,.84]},
   night:{sun:[.25,.9,.36],sc:[2.28,2.38,2.54],sky:[.14,.18,.29],gnd:[.04,.05,.06],fog:'#0a1430',fd:.0016,ex:1.0,lamps:1,em:2.1,clr:[.02,.03,.07]},
   rain:{sun:[-.35,.88,-.3],sc:[1.10,1.15,1.23],sky:[.60,.67,.78],gnd:[.17,.19,.17],fog:'#59636f',fd:.007,ex:1.2,em:.5,wet:1,clr:[.34,.38,.43]},
-  snow:{sun:[-.45,.82,-.35],sc:[1.7,1.72,1.85],sky:[.62,.67,.76],gnd:[.42,.44,.48],fog:'#c4ccd7',fd:.0038,ex:.95,em:.35,snow:1,clr:[.75,.79,.85]},
+  snow:{sun:[-.45,.82,-.35],sc:[1.7,1.72,1.85],sky:[.62,.67,.76],gnd:[.42,.44,.48],fog:'#c4ccd7',fd:.0019,ex:.95,em:.35,snow:1,clr:[.75,.79,.85]},
   /* the sun is low behind the stand: long shadows, warm light, a blue sky above to fill in, and the floodlights just switched on */
   dusk:{sun:[-.72,.50,-.46],sc:[2.24,1.58,1.04],sky:[.55,.63,.88],gnd:[.36,.32,.30],fog:'#c79a80',fd:.0019,ex:1.02,em:1.1,clr:[.72,.50,.42]},
   duskrain:{sun:[-.55,.72,-.42],sc:[1.42,1.18,1.02],sky:[.46,.45,.55],gnd:[.17,.17,.17],fog:'#6b5f64',fd:.007,ex:1.18,em:1.1,wet:1,clr:[.42,.37,.39]},
-  dusksnow:{sun:[-.62,.62,-.40],sc:[1.95,1.62,1.45],sky:[.55,.55,.72],gnd:[.40,.38,.42],fog:'#b9a3a4',fd:.006,ex:.95,em:1.0,snow:1,clr:[.70,.60,.62]},
+  dusksnow:{sun:[-.62,.62,-.40],sc:[1.95,1.62,1.45],sky:[.55,.55,.72],gnd:[.40,.38,.42],fog:'#b9a3a4',fd:.0032,ex:.95,em:1.0,snow:1,clr:[.70,.60,.62]},
   nightrain:{sun:[.25,.9,.36],sc:[2.15,2.28,2.55],sky:[.11,.15,.28],gnd:[.04,.05,.06],fog:'#121a2c',fd:.0045,ex:1.02,lamps:1,em:2.1,wet:1,clr:[.04,.05,.09]},
-  nightsnow:{sun:[.25,.9,.36],sc:[1.75,1.84,2.05],sky:[.15,.19,.32],gnd:[.12,.13,.17],fog:'#2a3348',fd:.0042,ex:.98,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
+  nightsnow:{sun:[.25,.9,.36],sc:[2.14,2.20,2.34],sky:[.16,.19,.29],gnd:[.12,.13,.17],fog:'#1c2436',fd:.0024,ex:1.0,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
  const nt=(!M.hq||M.sce)&&wxNt(),bad=M.wx==='rain'||M.wx==='snow',key=nt?bad?'night'+M.wx:'night':M.tod==='dusk'&&(!M.hq||M.sce)?bad?'dusk'+M.wx:'dusk':M.wx,W=WS[key]||WS.day;W.key=key;/* how much of the pitch is white */if(W.snow)W.snow=clamp(M.sn||.55,.2,.68);
  if(M.solo||M.wall)Object.assign(W,M.solo||M.wall.lt,{key:'solo'});const l=Math.hypot(...W.sun);W.sun=W.sun.map(v=>v/l);g.W=W;g.LVP=g3ArenaLight(W.sun);
  g3At('stadium');M.g3=g;

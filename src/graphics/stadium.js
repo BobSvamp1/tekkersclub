@@ -39,70 +39,26 @@ function nordGround(g,O,box,house,r,snow){
   for(const d of [-1.52,1.52])box(O,.09,.83,.09,bx+d,.42,-10.68,0,steel);
  }
  // A single, seeded cutout atlas. No billboard updates during the match.
- /* in the winter the birches are only twigs */const bare=snow||M.szn==='winter';
- const G=g3G(),c=g3Cv(1024,512),ctx=c.getContext('2d');
- for(let i=0;i<4;i++){
-  const cx=i*256+128;
-  ctx.fillStyle='#584838';ctx.fillRect(cx-3,60,6,452);
-  if(i===2){
-   // Birch clumps, lighter along the upper edge and open at the base.
-   ctx.fillStyle='#b9b8a6';ctx.fillRect(cx-3,136,6,376);
-   for(let j=0;j<85;j++){
-    const a=6.28*r(),rho=Math.sqrt(r()),bx=cx+Math.cos(a)*rho*87,by=219+Math.sin(a)*rho*165;
-    const sun=.7+.3*r()-.25*(by/400);
-    for(let k=0;k<(bare?60:70);k++){
-     const v=r()*.38+sun;
-     const B=szn().birch;ctx.fillStyle=snow&&r()<.5?'#b8c5c6':'rgb('+Math.floor(B[0]*v)+','+Math.floor(B[1]*v)+','+Math.floor(B[2]*v)+')';
-     const t=r()*6.28,d=Math.sqrt(r());
-     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),bare?.6+r()*1.5:2+r()*6,0,6.29);ctx.fill();
-    }
-   }
-   continue;
-  }
-  for(let j=0;j<115;j++){
-   const h=(115-j)/115,y=8+h*(i===1?334:435),axis=cx+Math.sin(j*.06+i)*3;
-   const shade=Math.round(42+36*(1-h)+r()*23);
-   for(const s of [-1,1]){
-    const len=(3+100*h**.76)*(.45+.44*r()+.11*Math.sin(j*.68)),dip=len*(.14+.43*r());
-    /* snow on the upper side of some of the branches, dark needles between them */ctx.fillStyle=snow&&r()<.40?['#c3ced2','#aebcc0','#d3dbde'][Math.floor(r()*3)]:'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
-    ctx.beginPath();ctx.moveTo(axis,y-13);
-    for(let k=1;k<=25;k++){
-     const v=k/25;
-     ctx.lineTo(axis+s*len*v,y+dip*v**.72-(1-v)*r()*22-r()*7);
-    }
-    for(let k=25;k>=0;k--){
-     const v=k/25;
-     ctx.lineTo(axis+s*len*v,y+dip*v**.72+(1-v)*r()*25+r()*9);
-    }
-    ctx.fill();
-   }
-  }
- }
+ const G=g3G(),c=woodAtlas(r,snow);
  const row=(x,z,dx,dz,count)=>{
   for(let i=0;i<count;i++){
    const t=(i+r())/count,h=7+10*r()+2.1*Math.sin(t*23),w=h*(.152+r()*.148);
    const X=x+dx*t+r()*9,Z=z+dz*t+r()*9;
    const a=Math.atan2(34-X,52-Z)+.42*(r()-.5),u=Math.floor(4*r())*.25;
-   const b=G.p.length/3,lit=(snow?.58:.66)+(snow?.34:.54)*r();
-   for(const [side,v] of [[-1,0],[1,0],[1,1],[-1,1]]){
-    G.p.push(X+side*w*Math.cos(a),v*h-.08,Z-side*w*Math.sin(a));
-    G.n.push(0,.84,.54);G.u.push(u+(side<0?.003:.247),1-v);G.c.push(lit,lit,lit);
-   }
-   G.i.push(b,b+1,b+2,b,b+2,b+3);
+   woodTree(G,X,Z,h,w,u,a,(snow?.58:.66)+(snow?.34:.54)*r());
   }
  };
  row(-48,-40,159,0,120);row(-47,-38,0,183,145);
  row(102,-38,0,183,110);row(-48,131,159,0,116);
- g.pr.forest=g3Prog(g.gl,['FOREST']);
- g.forest={mesh:g3Mesh(g.gl,G),tex:g3Tex(g.gl,c)};
+ woodMesh(g,G,c);
 }
 
-function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),T=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
+function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
  const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?mixHex(szn().land,'#dfe5ea',.35+.6*clamp(M.sn||.62,0,1)):szn().land);
  /* the ground goes on. It leaves out the painted part, and gets paler with the distance */
  {const q=(x0,z0,x1,z1)=>{const nx=Math.ceil((x1-x0)/24),nz=Math.ceil((z1-z0)/24);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const o=O.p.length/3,X=[x0+(x1-x0)*i/nx,x0+(x1-x0)*(i+1)/nx],Z=[z0+(z1-z0)*j/nz,z0+(z1-z0)*(j+1)/nz];for(const[x,z]of[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]]){O.p.push(x,-.02,z);O.n.push(0,1,0);O.u.push(0,0);const v=.86+.28*((Math.sin(x*.11+z*.07)+Math.sin(z*.13-x*.05))*.25+.5);O.c.push(gc[0]*v,gc[1]*v,gc[2]*v)}O.i.push(o,o+2,o+1,o,o+3,o+2)}};q(-170,-190,238,-10);q(-170,-10,-10,115);q(78,-10,238,115);q(-170,115,238,230)}
  /* a road along the left with parked cars */
- {const rx=L-(-9)>0?-L-9:-L-9;box(O,7,.03,260,rx,0,40,0,H(sn?'#aab1b9':'#4a4d52'));for(let i=0;i<16;i++){if(r()<.25)continue;const z=-24+i*9+r()*2,c=H(['#8d9299','#23262b','#a3282b','#dfe2e6','#27466f','#5d6a5a'][Math.floor(r()*6)]);box(O,1.8,.62,4.2,rx+4.8,.62,z,0,c);box(O,1.6,.55,2.2,rx+4.8,1.18,z-.1,0,H('#1b1f25'))}}
+ {const rx=L-(-9)>0?-L-9:-L-9;box(O,7,.03,260,rx,0,40,0,H(sn?'#aab1b9':'#4a4d52'));for(let i=0;i<16;i++){if(r()<.25)continue;const z=-24+i*9+r()*2,c=['#8d9299','#23262b','#a3282b','#dfe2e6','#27466f','#5d6a5a'][Math.floor(r()*6)];carAdd(O,rx+4.8,z,(r()<.5?Math.PI:0)+(r()-.5)*.05,r()<.2?2:r()<.5?1:0,c,sn)}}
  /* houses: walls, a pitched roof, windows that are lit in the evening */
  const house=(x,z,a,w,d,h,wc,rc,plain=false)=>{box(O,w,h,d,x,h/2,z,a,H(wc));const m=g3M();g3T(m,x,h,z);g3RY(m,a);const o=O.p.length/3,hw=w/2+.35,hd=d/2+.35,rh=w*.36,c=H(sn?'#eef2f6':rc),V=[[-hw,0,-hd],[0,rh,-hd],[0,rh,hd],[-hw,0,hd],[hw,0,-hd],[0,rh,-hd],[0,rh,hd],[hw,0,hd]],e=H(wc);V.forEach((v,i)=>{const p=g3Pt(m,...v),n=i<4?[-.58,.81,0]:[.58,.81,0],ca=Math.cos(a),sa=Math.sin(a);O.p.push(p[0],p[1],p[2]);O.n.push(n[0]*ca,n[1],-n[0]*sa);O.u.push(0,0);O.c.push(...c)});O.i.push(o,o+3,o+2,o,o+2,o+1,o+4,o+5,o+6,o+4,o+6,o+7);
   for(const s of[-1,1]){const k=O.p.length/3;for(const v of[[-w/2,0,s*d/2],[w/2,0,s*d/2],[0,rh*.93,s*d/2]]){const p=g3Pt(m,...v);O.p.push(p[0],p[1],p[2]);O.n.push(Math.sin(a)*s,0,Math.cos(a)*s);O.u.push(0,0);O.c.push(...e)}O.i.push(...(s>0?[k,k+1,k+2]:[k,k+2,k+1]))}
@@ -113,18 +69,17 @@ function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='s
  const back=N-(A.lv?20:34),nH=A.lv===2?7:11;for(let i=0;i<nH;i++)put(-34+i*(136/nH)+r()*6,back-r()*(A.lv===2?16:26)-6,(r()-.5)*.5+(r()<.5?Math.PI/2:0),A.lv===2?1:1.35);for(let i=0;i<(A.lv===2?4:6);i++){put(R+20+r()*20,-6+i*22+r()*6,(r()-.5)*.4,A.lv===2?1:1.3);put(-L-24-r()*18,-2+i*24+r()*6,(r()-.5)*.4,A.lv===2?1:1.3)}
  /* a church among the houses: every village knows its own */
  if(!g.pitch?.local&&(A.lv===2||sd%2)){const x=8+(sd%5)*13,z=back-26;house(x,z,Math.PI/2,8,17,6.5,'#eee9dd','#4a4d55');box(O,4.4,14,4.4,x+10.5,7,z,0,H('#eee9dd'));const m=g3M();g3T(m,x+10.5,14,z);const o=O.p.length/3,c=H('#3e5a4c');for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4,b=a+Math.PI/2,n=(a+b)/2;for(const p of[[Math.cos(a)*3.3,0,Math.sin(a)*3.3],[Math.cos(b)*3.3,0,Math.sin(b)*3.3],[0,11,0]]){const q=g3Pt(m,...p);O.p.push(q[0],q[1],q[2]);O.n.push(Math.cos(n)*.95,.3,Math.sin(n)*.95);O.u.push(0,0);O.c.push(...c)}O.i.push(o+k*3,o+k*3+2,o+k*3+1)}}
- /* trees: leafy ones as a few soft lumps on a trunk, firs as three skirts */
- const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':szn().leaf[Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
-  if(fir)for(let i=0;i<3;i++){const m=g3M(),w=h*(.30-.075*i);g3T(m,x,h*(.16+.24*i),z);g3S(m,w*2,h*.40,w*2);g3Add(T,cone,m,c.map(v=>v*(.85+.13*i)))}else for(let i=0;i<4;i++){const m=g3M(),w=h*(.24+r()*.10);g3T(m,x+(r()-.5)*h*.26,h*(.52+.11*i+r()*.05),z+(r()-.5)*h*.26);g3S(m,w,w*.9,w);g3Add(T,lump,m,c.map(v=>v*(.82+.1*i)))}};
- const nT=g.pitch?.local?0:A.lv===2?46:34;for(let i=0;i<nT;i++)tr(-40+148*(i+r()*.8)/nT,N-(A.lv===2?7:12)-r()*r()*26,.85+r()*.5);if(!g.pitch?.local)for(let i=0;i<22;i++){tr(R+7+r()*r()*40,-14+124*(i+r()*.8)/22,.85+r()*.5);tr(-L-16-r()*30,-14+124*(i+r()*.8)/22,.85+r()*.5)}
+ /* trees: a wood behind the ends and along the road, taller and closer together further out */
+ if(!g.pitch?.local){const W=g3G(),pic=woodAtlas(mulberry(33+sd),sn),T=(x,z)=>{const fir=r()<(sn?.72:.5),h=(fir?8+8*r():6.5+4.5*r()),w=h*(fir?.17+r()*.10:.27+r()*.08);woodTree(W,x,z,h,w,fir?Math.floor(r()*3)*.25:.75,Math.atan2(34-x,52-z)+.42*(r()-.5),(sn?.56:.66)+(sn?.32:.5)*r())},near=A.lv===2?7:12;
+  for(let i=0;i<90;i++)T(-46+160*(i+r())/90,N-near-r()*r()*30);for(let i=0;i<70;i++){T(R+7+r()*r()*40,-20+136*(i+r())/70);T(-L-15.5-r()*r()*34,-26+150*(i+r())/70)}woodMesh(g,W,pic)}
  /* hills behind everything, in the colour of the haze */
- {const o0=O.p.length/3,n=44,hc=H(sn?'#c3ccd6':'#5f7480').map(v=>v*(wxNt()?.22:1));for(let i=0;i<=n;i++){const a=Math.PI*(1.08+.84*i/n)-.0,x=34+Math.cos(a)*205,z=40+Math.sin(a)*200,h=13+11*Math.sin(i*.55+sd)+7*Math.sin(i*1.31+sd*2);O.p.push(x,-1,z,x,Math.max(5,h),z);for(let k=0;k<2;k++){O.n.push(-Math.cos(a),.2,-Math.sin(a));O.u.push(0,0);O.c.push(...hc.map(v=>v*(k?1:.9)))}if(i<n){const q=o0+i*2;O.i.push(q,q+1,q+2,q+1,q+3,q+2,q,q+2,q+1,q+1,q+2,q+3)}}}
+ {const o0=O.p.length/3,n=44,hc=H(sn?'#c3ccd6':'#5f7480').map(v=>v*(wxNt()?.22:1));for(let i=0;i<=n;i++){const a=Math.PI*(1.08+.84*i/n)-.0,x=34+Math.cos(a)*205,z=40+Math.sin(a)*200,h=13+11*Math.sin(i*.55+sd)+7*Math.sin(i*1.31+sd*2);O.p.push(x,-1,z,x,Math.max(5,h)*Math.min(1,i/7,(n-i)/7),z);for(let k=0;k<2;k++){O.n.push(-Math.cos(a),.2,-Math.sin(a));O.u.push(0,0);O.c.push(...hc.map(v=>v*(k?1:.9)))}if(i<n){const q=o0+i*2;O.i.push(q,q+1,q+2,q+1,q+3,q+2,q,q+2,q+1,q+1,q+2,q+3)}}}
  /* a rail with posts where there is no stand */
  for(const[q,ax,az,bx,bz]of[[A.N,-9,-9,77,-9],[A.S,-9,114,77,114],[A.W,-9,-9,-9,114],[A.E,77,-9,77,114]]){if(q.r&&!(q.a>0))continue;const Ln=Math.hypot(bx-ax,bz-az),an=Math.atan2(bx-ax,bz-az),c=H('#d9dde2');for(const[u,v]of q.r?[[0,q.a],[q.b,1]]:[[0,1]]){const l=(v-u)*Ln,m=(u+v)/2,cx=ax+(bx-ax)*m,cz=az+(bz-az)*m;for(const y of[.55,1.08])box(O,.06,.06,l,cx,y,cz,an,c);for(let i=0;i<=l/2.6;i++){const k=u+(i*2.6)/Ln;box(O,.07,1.1,.07,ax+(bx-ax)*k,.55,az+(bz-az)*k,an,c)}}}
  /* the floodlights */
  const mh=A.lv===2?17:A.lv?27:36;for(const[x,z]of A.lv===2?[[-L-1.5,8],[-L-1.5,97],[R+1.5,8],[R+1.5,97]]:[[-L+1,N+3],[R-1,N+3],[-L+1,S-3],[R-1,S-3]]){box(O,.42,mh,.42,x,mh/2,z,0,H('#7d858f'));const a=Math.atan2(34-x,52-z);box(O,A.lv===2?2.6:4.6,A.lv===2?1.3:3,.3,x,mh+.4,z,a,H('#3c424b'));g.lights.push({x:x+Math.sin(a)*.3,z:z+Math.cos(a)*.3,y:mh+.4,ang:a+Math.PI/2,L:A.lv===2?2.3:4.2,h:A.lv===2?1:2.6,n:1})}
  /* the board that somebody changes by hand is electric now, but small */
- g3Add(O,T,g3M());g.mO=g3Mesh(gl,O);g.mOW=g3Mesh(gl,Wn)}
+ g.mO=g3Mesh(gl,O);g.mOW=g3Mesh(gl,Wn)}
 // Bake approximate ambient occlusion into vertex and spectator colours.
 // Use the actual depth and roof of each stand, also in asymmetric grounds.
 function standAO(A,x,z){
@@ -173,7 +128,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   add(.15,2.1,7,-8.7,1.05,z0+3.5,H('#20252f'));add(3.2,.12,7.2,-7.3,2.15,z0+3.5,H('#9fb3c8'));add(3.2,2.1,.12,-7.3,1.05,z0,H('#20252f'));add(3.2,2.1,.12,-7.3,1.05,z0+7,H('#20252f'));
   for(let i=0;i<9;i++){add(.5,.45,.62,-8.15,.225,z0+.5+i*.68,H(kc.body));add(.12,.55,.62,-8.45,.7,z0+.5+i*.68,H(kc.body))}}
  /* what lies along the wall at every ground: flight cases, speakers, folding chairs, crates of bottles, cables under a mat */
- if(!local){const q=mulberry(57),C=['#1d2026','#262a31','#31353d','#1a1c21','#3c434d','#24406e','#8f959c','#c9cdd1','#7b3b2a'],add=(w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(S,g3Box(w,h,d,c,c),m)},put=(x,z)=>{const k=q(),a=(q()-.5)*.5;if(k<.42)add(.8+q()*.7,.45+q()*.45,.5+q()*.2,x,.35,z,a,H(C[Math.floor(q()*5)]));else if(k<.62){add(.46,.05,.44,x,.45,z,a,H(C[5+Math.floor(q()*3)]));add(.46,.5,.05,x,.72,z-.2,a,H(C[5]));add(.40,.42,.36,x,.21,z,a,H('#2a2d33'))}else if(k<.8){add(.5,.95,.42,x,.48,z,a,H('#17191d'));add(.36,.36,.02,x,.62,z+.22,a,H('#33373e'))}else add(.55,.3,.38,x,.15,z,a,H(C[5+Math.floor(q()*4)]))};
+ if(!local&&A.lv<2){const q=mulberry(57),C=['#1d2026','#262a31','#31353d','#1a1c21','#3c434d','#24406e','#8f959c','#c9cdd1','#7b3b2a'],add=(w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(S,g3Box(w,h,d,c,c),m)},put=(x,z)=>{const k=q(),a=(q()-.5)*.5;if(k<.42)add(.8+q()*.7,.45+q()*.45,.5+q()*.2,x,.35,z,a,H(C[Math.floor(q()*5)]));else if(k<.62){add(.46,.05,.44,x,.45,z,a,H(C[5+Math.floor(q()*3)]));add(.46,.5,.05,x,.72,z-.2,a,H(C[5]));add(.40,.42,.36,x,.21,z,a,H('#2a2d33'))}else if(k<.8){add(.5,.95,.42,x,.48,z,a,H('#17191d'));add(.36,.36,.02,x,.62,z+.22,a,H('#33373e'))}else add(.55,.3,.38,x,.15,z,a,H(C[5+Math.floor(q()*4)]))};
   for(let x=-3;x<72;x+=1.7+q()*2.4)if(x<28||x>40)put(x,-7.9+q()*.3);for(let x=-3;x<72;x+=2.5+q()*3)put(x,112.9);for(let z=-2;z<108;z+=2+q()*3){if(z<36||z>68)put(-7.9,z);put(75.9,z+1)}}
  /* cameras on one-legged stands, the big lenses white */
  if(!local)PHOTO.forEach(([x,z],i)=>{const d=z<0?1:-1,add=(w,h,l,y,o,c)=>{const m=g3M();g3T(m,x+.05,y,z+d*o);g3Add(S,g3Box(w,h,l,c,c),m)},k=i%3;add(.17,.15,.14,1.02,.30,H('#15171b'));add(.12,.12,k?.42:.24,1.02,k?.56:.46,k===1?H('#dfe2e4'):H('#1d2025'));add(.15,.15,.08,1.02,k?.80:.60,H('#0e1013'));add(.03,1,.03,.5,.42,H('#2b2f36'))});
@@ -197,7 +152,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   for(let i=0;i<30000;i++){const px=r()*N,py=r()*N,a=r()*Math.PI*2,l=3+r()*9,c=cols[Math.floor(r()*cols.length)];x.strokeStyle=c;x.lineWidth=1+r()*1.8;x.globalAlpha=.5+r()*.5;
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
   x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;TURF={cv,nm:g3Normal(d,N),m:[R/n/255,Gs/n/255,B/n/255]}}
- g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});
+ g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});if(M.wx==='snow')g.tSno=g3Tex(gl,snowTile(),{rep:1,aniso:8});
  /* ground: the painted pitch canvas */
  {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */

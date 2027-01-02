@@ -5528,9 +5528,109 @@ const g3Limb=(r0,r1,L,seg,sx)=>{sx=sx||1;const P=[[r0*.55,0,0],[r0*.35,r0*.82,r0
 /* @file src/graphics/lighting.js */
 /* ---------- light, for every shader: the shade of the stands and the tone of the picture. Put into G3FS (materials) by name ---------- */
 const LIGHT_SHADE=`/* no shadow map: is this point behind the edge of a stand roof, seen from the sun? */
-float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-RFV;s*=smoothstep(-1.45,1.45,h.x)*smoothstep(-1.45,1.45,h.y);return s;}
+float stand(vec3 p){float s=1.;vec2 k=uSun.y/max(abs(uSun.xz),vec2(.001)),e=vec2(uSun.x<0.?p.x+7.3:75.3-p.x,uSun.z<0.?p.z+7.3:99.);vec2 h=p.y+e*k-RFV;/* only as long as the stands are: on the land outside an open ground the sun shines again */vec2 f=RFO*max(smoothstep(9.,14.,-p.zx),smoothstep(vec2(114.,77.),vec2(119.,82.),p.zx));s*=max(smoothstep(-1.45,1.45,h.x),f.x)*max(smoothstep(-1.45,1.45,h.y),f.y);return max(s,RFO*smoothstep(17.,26.,-min(e.x,e.y)));}
 float shad(){return stand(vW);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}`;
+/* @file src/graphics/snow.js */
+/* ---------- snow on the pitch: painted once for the first match that needs it. The tile is 11 m wide and holds how much of every spot that is white, so its smaller sizes (mipmaps) keep
+   the right amount of snow at every distance and nothing flickers when the camera moves.
+   Red: a few scraps caught between the blades. Green: many of them, close together. Blue: the lumpy surface of snow that lies undisturbed ---------- */
+let SNOWT=null;
+function snowTile(){if(SNOWT)return SNOWT;const N=1024,r=mulberry(77),scraps=(n,big)=>{const c=g3Cv(N,N),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,N,N);x.lineCap='round';x.strokeStyle=x.fillStyle='#fff';
+  for(let i=0;i<n;i++){const px=r()*N,py=r()*N,s=2.5+big*Math.pow(r(),2.6),an=(r()-.5)*1.1,ca=Math.cos(an),sa=Math.sin(an),k=Math.round(5+s*2.4),st=[];
+   for(let j=0;j<k;j++){const a=r()*6.283,d=Math.sqrt(-Math.log(1-r()*.97))*.62,u=Math.cos(a)*d*s*1.75,v=Math.sin(a)*d*s*.72,b=(r()-.5)*2.2+an,l=1.5+r()*(3+s*.34);st.push([u*ca-v*sa,u*sa+v*ca,Math.cos(b)*l,Math.sin(b)*l,.8+r()*1.7,(.4+.6*r())*(1.1-.35*d)])}
+   const R=s*4+12;for(const ox of[-N,0,N])for(const oy of[-N,0,N]){const X=px+ox,Y=py+oy;if(X<-R||X>N+R||Y<-R||Y>N+R)continue;for(const[a,b,c2,d,w,al]of st){x.globalAlpha=Math.min(1,al);x.lineWidth=w;x.beginPath();x.moveTo(X+a,Y+b);x.lineTo(X+a+c2,Y+b+d);x.stroke()}}}
+  return x.getImageData(0,0,N,N).data};
+ const A=scraps(950,15),B=scraps(3000,17),H=new Float32Array(N*N);
+ /* the lumps: noise that meets itself at the edges, from a metre down to a couple of centimetres */
+ for(const[f,w]of[[9,.30],[21,.26],[47,.20],[103,.14],[211,.10]]){const q=new Float32Array(f*f).map(()=>r());for(let y=0;y<N;y++){const v=y*f/N,j=Math.floor(v),t=v-j,ty=t*t*(3-2*t),a=j*f,b=(j+1)%f*f;for(let x=0;x<N;x++){const u=x*f/N,i=Math.floor(u),s=u-i,tx=s*s*(3-2*s),i2=(i+1)%f;H[y*N+x]+=w*((q[a+i]*(1-tx)+q[a+i2]*tx)*(1-ty)+(q[b+i]*(1-tx)+q[b+i2]*tx)*ty)}}}
+ const c=g3Cv(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),o=im.data;for(let i=0;i<N*N;i++){o[i*4]=A[i*4];o[i*4+1]=Math.max(A[i*4],B[i*4]);o[i*4+2]=clamp((H[i]-.5)*1.9+.5,0,1)*255;o[i*4+3]=255}
+ x.putImageData(im,0,0);return SNOWT=c}
+/* the part of the shader that lays it out. Three things: green grass with scraps in wide, loose drifts; a breath of frost; and the real snow, which was cleared off and lies outside the lines */
+const SNOW_SURFACE=` if(uSnow>0.){vec2 q=mat2(.985,-.174,.174,.985)*wp,q2=mat2(.62,.785,-.785,.62)*wp;
+  float near=1.-smoothstep(.008,.045,footprint);
+  vec3 s1=texture(uSno,q/11.).rgb,s2=texture(uSno,q2/7.9+.37).rgb;
+  float wide=vn(q*vec2(.05,.10)+9.)*.40+vn(q2*vec2(.19,.13)+3.)*.32+vn(q*vec2(.42,.75)+21.)*.28,zone=smoothstep(.64-.24*uSnow,1.06-.24*uSnow,wide);
+  vec2 od=max(-wp,wp-vec2(68.,105.));float out1=max(od.x,od.y),crust=s1.b*.6+s2.b*.4;
+  /* grass in the cold: a touch duller, still green */float l=dot(base,vec3(.3,.59,.11));base=mix(base,vec3(l)*vec3(.95,1.04,.55),.08)*vec3(.93,.99,.80);
+  float scrap=s1.r*smoothstep(.03,.45,zone)+s2.r*smoothstep(.15,.6,zone)*.8+s1.g*smoothstep(.45,1.,zone)*.35;scrap=min(scrap,1.)*(1.-ln);
+  float frost=(.01+.03*uSnow+zone*.10)*(.55+.9*crust)*(1.-ln);
+  base=mix(base,vec3(.40,.455,.44)*(.7+.3*tuft),grass*frost);
+  base=mix(base,vec3(.66,.70,.74),grass*scrap*mix(.26,.80,near)*(.74+.36*uSnow)*(1.-.20*uNight));
+  /* outside: first slush that the grass shows through, then snow with a surface of its own, lit from the side */
+  float o1=out1+(vn(q*vec2(.38,.55)+31.)-.5)*3.2+(crust-.5)*3.4-.55,lay=max(grass,step(.3,out1))*(1.-ln);
+  float thin=smoothstep(-.5,1.1,o1)*(.35+.25*uSnow),thick=smoothstep(.55,1.5,o1);vec3 lit=vec3(mix(1.,.56,uNight));
+  float rel=(texture(uSno,(q+vec2(.05,.035))/11.).b-s1.b)*.9+(texture(uSno,(q2+vec2(.04,-.04))/7.9+.37).b-s2.b)*.7;
+  base=mix(base,lit*vec3(.50,.55,.57)*(.8+.3*crust),lay*thin);base=mix(base,lit*vec3(.60,.64,.70)*clamp(.90+.20*(crust-.5)+rel*mix(.9,1.9,near),.55,1.15),lay*thick*.94);
+  N=normalize(mix(N,vec3(0.,1.,0.),lay*thick));spec*=1.-.8*lay*thick;grass*=1.-lay*thick;
+  base=mix(base,vec3(.74,.77,.79),clamp(ln*1.2,0.,1.)*.72);}`;
+/* @file src/graphics/landscape.js */
+/* ---------- what stands around a small ground: woods and parked cars ---------- */
+/* four trees on one picture, seen from the side: three firs and a birch. Painted for the season once a match, and cut out by the shader */
+function woodAtlas(r,snow){
+ /* in the winter the birches are only twigs */const bare=snow||M.szn==='winter',c=g3Cv(1024,512),ctx=c.getContext('2d');
+ for(let i=0;i<4;i++){
+  const cx=i*256+128;
+  ctx.fillStyle='#584838';ctx.fillRect(cx-3,60,6,452);
+  if(i===2){
+   if(bare){/* only the branches: each one parts into thinner ones, and the finest hang */
+    const twig=(x,y,a,l,w,n)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;ctx.lineWidth=w;ctx.strokeStyle=w>2.4?'#b9b4a4':snow&&r()<.45?'#b4bfc4':r()<.5?'#5b4a40':'#6e5d50';ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+X)/2+(r()-.5)*l*.2,(y+Y)/2-l*.05,X,Y);ctx.stroke();
+     if(n)for(let k=n>2?3:2;k--;)twig(X-(X-x)*r()*.35,Y-(Y-y)*r()*.35,a+(r()-.5)*1.25+(n<2?.35*Math.sign(Math.cos(a)):0),l*(.58+r()*.22),w*.62,n-1)};
+    ctx.lineCap='round';ctx.fillStyle='#c3bfb0';ctx.fillRect(cx-4,150,8,362);ctx.fillStyle='#4a423a';for(let k=0;k<26;k++)ctx.fillRect(cx-4+r()*3,165+r()*340,2+r()*4,1.5+r()*3);
+    twig(cx,152,-1.57,52,6,4);for(let k=0;k<15;k++){const y=160+k*14,s=k%2?1:-1;twig(cx,y,-1.57+s*(.55+r()*.5),38+r()*16+k*.9,4,4)}
+    continue}
+   // Birch clumps, lighter along the upper edge and open at the base.
+   ctx.fillStyle='#b9b8a6';ctx.fillRect(cx-3,136,6,376);
+   for(let j=0;j<85;j++){
+    const a=6.28*r(),rho=Math.sqrt(r()),bx=cx+Math.cos(a)*rho*87,by=219+Math.sin(a)*rho*165;
+    const sun=.7+.3*r()-.25*(by/400);
+    for(let k=0;k<70;k++){
+     const v=r()*.38+sun;
+     const B=szn().birch;ctx.fillStyle=snow&&r()<.5?'#b8c5c6':'rgb('+Math.floor(B[0]*v)+','+Math.floor(B[1]*v)+','+Math.floor(B[2]*v)+')';
+     const t=r()*6.28,d=Math.sqrt(r());
+     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),2+r()*6,0,6.29);ctx.fill();
+    }
+   }
+   continue;
+  }
+  for(let j=0;j<115;j++){
+   const h=(115-j)/115,y=8+h*(i===1?334:435),axis=cx+Math.sin(j*.06+i)*3;
+   const shade=Math.round(42+36*(1-h)+r()*23);
+   for(const s of [-1,1]){
+    const len=(3+100*h**.76)*(.45+.44*r()+.11*Math.sin(j*.68)),dip=len*(.14+.43*r());
+    /* snow on the upper side of some of the branches, dark needles between them */ctx.fillStyle=snow&&r()<.40?['#c3ced2','#aebcc0','#d3dbde'][Math.floor(r()*3)]:'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
+    ctx.beginPath();ctx.moveTo(axis,y-13);
+    for(let k=1;k<=25;k++){
+     const v=k/25;
+     ctx.lineTo(axis+s*len*v,y+dip*v**.72-(1-v)*r()*22-r()*7);
+    }
+    for(let k=25;k>=0;k--){
+     const v=k/25;
+     ctx.lineTo(axis+s*len*v,y+dip*v**.72+(1-v)*r()*25+r()*9);
+    }
+    ctx.fill();
+   }
+  }
+ }
+ return c}
+/* one tree: a picture on a board that is turned towards the pitch. u: which of the four */
+function woodTree(G,X,Z,h,w,u,a,lit){const b=G.p.length/3;for(const[side,v]of[[-1,0],[1,0],[1,1],[-1,1]]){G.p.push(X+side*w*Math.cos(a),v*h-.08,Z-side*w*Math.sin(a));G.n.push(0,.84,.54);G.u.push(u+(side<0?.003:.247),1-v);G.c.push(lit,lit,lit)}G.i.push(b,b+1,b+2,b,b+2,b+3)}
+function woodMesh(g,G,c){g.pr.forest=g3Prog(g.gl,['FOREST']);g.forest={mesh:g3Mesh(g.gl,G),tex:g3Tex(g.gl,c)}}
+/* a car: its outline from the side drawn out to its width, narrower over the windows, with wheels, lights and, in the winter, snow on the bonnet and the roof */
+const CARS=[/* hatchback, estate, van: [along, up] from the back bumper over the roof to the front */
+ {b:[[-2,.28],[-2.04,.72],[-1.92,1.0],[1.0,1.0],[1.85,.84],[2.03,.62],[2.02,.28]],w:[[-1.86,1.0],[-1.42,1.44],[.10,1.47],[1.02,.99]]},
+ {b:[[-2.3,.28],[-2.34,.74],[-2.25,1.0],[1.05,1.0],[2.0,.85],[2.25,.62],[2.22,.28]],w:[[-2.2,1.0],[-1.95,1.46],[.15,1.49],[1.1,.99]]},
+ {b:[[-2.4,.30],[-2.44,1.1],[-2.42,1.28],[1.6,1.24],[2.25,1.0],[2.42,.7],[2.4,.30]],w:[[-2.40,1.28],[-2.3,2.0],[.95,2.0],[1.66,1.23]]}];
+function carAdd(G,x,z,a,k,col,snow){const S=CARS[k],m=g3M();g3T(m,x,0,z);g3RY(m,a);const H=g3Hex,ca=Math.cos(a),sa=Math.sin(a),
+  face=(P,n,c)=>{const o=G.p.length/3;for(const p of P){const q=g3Pt(m,...p);G.p.push(q[0],q[1],q[2]);G.n.push(n[0]*ca+n[2]*sa,n[1],-n[0]*sa+n[2]*ca);G.u.push(0,0);G.c.push(...c)}
+   const[A,B,C]=P,u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],f=(u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2];for(let i=1;i<P.length-1;i++)G.i.push(...(f>0?[o,o+i,o+i+1]:[o,o+i+1,o+i]))},
+  hull=(L,w0,w1,skin,side)=>{for(let i=0;i<L.length-1;i++){const[p,q]=[L[i],L[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[0,(q[0]-p[0])/l,-(q[1]-p[1])/l],W=y=>w0+(w1-w0)*clamp((y-L[0][1])/(Math.max(...L.map(v=>v[1]))-L[0][1]),0,1);face([[-W(p[1]),p[1],p[0]],[W(p[1]),p[1],p[0]],[W(q[1]),q[1],q[0]],[-W(q[1]),q[1],q[0]]],n,skin(i,n))}
+   const W=y=>w0+(w1-w0)*clamp((y-L[0][1])/(Math.max(...L.map(v=>v[1]))-L[0][1]),0,1);for(const s of[-1,1])face(L.map(([t,y])=>[s*W(y),y,t]),[s*.97,.24,0],side)},
+  c=H(col),gl=H('#1a2129'),wh=H('#e9eef3');
+ hull(S.b,.86,.84,(i,n)=>snow&&n[1]>.75?wh:c,c);hull(S.w,.80,.62,(i,n)=>n[1]>.9?snow?wh:c:gl,gl);
+ /* the posts between the windows */const top=S.w[1][1],lo=S.w[0][1];for(const s of[-1,1])for(const t of k===1?[-1.25,-.35]:k===2?[-1.1,.35]:[-.55])face([[s*.815,lo,t-.05],[s*.815,lo,t+.05],[s*.635,top,t+.05],[s*.635,top,t-.05]],[s*.97,.24,0],c);
+ const rub=H('#111317'),rim=H('#8b929a');for(const s of[-1,1])for(const t of[S.b[0][0]+.72,S.b.at(-1)[0]-.74]){const ring=(R,x0)=>Array.from({length:12},(_,i)=>[s*x0,.33+R*Math.sin(i*Math.PI/6),t+R*Math.cos(i*Math.PI/6)]);face(ring(.33,.875),[s,0,0],rub);face(ring(.19,.885),[s,0,0],rim)}
+ const f=S.b.at(-2),bk=S.b[1];for(const s of[-1,1]){face([[s*.50,f[1]-.02,f[0]+.015],[s*.80,f[1]-.02,f[0]+.015],[s*.80,f[1]+.14,f[0]-.08],[s*.50,f[1]+.14,f[0]-.08]],[0,.3,1],H('#dfe6ea'));face([[s*.56,bk[1]-.04,bk[0]-.015],[s*.80,bk[1]-.04,bk[0]-.015],[s*.80,bk[1]+.16,bk[0]+.02],[s*.56,bk[1]+.16,bk[0]+.02]],[0,.1,-1],H('#8f1b1e'))}}
 /* @file src/graphics/grass.js */
 /* ---------- the pitch: how the turf looks, the shade on it and what the light does. Three parts of G3FS, in this order ---------- */
 const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
@@ -5570,8 +5670,8 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  {float far=1.-smoothstep(.05,.22,footprint);float run=0.;if(far>0.)run=((vn(vec2(wp.x*5.1,wp.y*.42))-.5)*.075+(vn(vec2(wp.x*2.3+9.,wp.y*.21))-.5)*.06+(vn(vec2(wp.x*.55,wp.y*5.3))-.5)*.04)*far;tint*=1.+run+(vn(vec2(wp.x*.10,wp.y*1.9+7.))-.5)*.04+(vn(wp*1.35+13.)-.5)*.045;
   /* an older cut the other way still shows through */tint*=1.+.022*sin(wp.x*1.142+.6)*smoothstep(.3,.6,pw);
   /* studs and slides: small dark nicks and a few pale ones, thinly spread */
-  if(footprint<.12&&uSnow<1.){float s=vn(mat2(.8,-.6,.6,.8)*wp*vec2(3.1,5.2)+40.)*.62+vn(mat2(.6,.8,-.8,.6)*wp*vec2(6.7,4.1)+11.)*.38;s=mix(s,.5,smoothstep(.03,.12,footprint));float busy=.55+.9*smoothstep(.45,.7,vn(wp*.19+23.));
-  tint*=1.-.15*busy*(.5+.5*uWorn)*smoothstep(.70,.86,s)*(1.-uSnow);tint*=1.+vec3(.09,.06,.05)*busy*smoothstep(.30,.17,s)*(1.-uSnow);}}
+  if(footprint<.12){float s=vn(mat2(.8,-.6,.6,.8)*wp*vec2(3.1,5.2)+40.)*.62+vn(mat2(.6,.8,-.8,.6)*wp*vec2(6.7,4.1)+11.)*.38;s=mix(s,.5,smoothstep(.03,.12,footprint));float busy=.55+.9*smoothstep(.45,.7,vn(wp*.19+23.));
+  tint*=1.-.15*busy*(.5+.5*uWorn)*smoothstep(.70,.86,s);tint*=1.+vec3(.09,.06,.05)*busy*smoothstep(.30,.17,s)*(1.-uSnow);}}
  /* tired turf: drier and thinner where most of the running is done */
  {vec2 q=(wp-vec2(34.,52.5))*vec2(.045,.02);float w=exp(-dot(q,q))*smoothstep(.42,.78,vn(wp*.55+31.)*.6+vn(wp*1.9)*.4);tint*=mix(vec3(1),vec3(1.06,1.,.93),w*.5);
   /* most of all in the goalmouths, on the spots and in the middle, and more of it the longer the match goes on */
@@ -5607,19 +5707,7 @@ const GRASS_SURFACE=` vec2 wp=vW.xz,wx=dFdx(wp),wy=dFdy(wp);
  /* how shiny: dewy and soft in places, dry and dull in others, dull where it is worn. It goes over metres and is broken up by the tufts */
  float rough=clamp(.52+(pw-.5)*.9-(pv-.5)*.55+(n2-.5)*.25+.4*worn-(tuft-1.)*.35*closeDetail,.12,1.);
  spec*=mix(1.,mix(1.9,.25,rough),grass);gl=mix(gl,mix(20.,5.,rough),grass);
- /* snow on a pitch in use: the grass is green, with a thin veil over it in a few wide, soft patches, and small scraps in them that only are seen from near. Nothing in between: patches of
-    a metre or two with hard edges look like camouflage, and swim when the camera moves. What was cleared away lies outside the lines. uSnow: how much of it there is */
- if(uSnow>0.){vec2 q=mat2(.985,-.174,.174,.985)*wp,q2=mat2(.97,.24,-.24,.97)*wp;
-  float near=1.-smoothstep(.006,.030,footprint),wide=vn(q*vec2(.040,.062)+9.)*.62+vn(q2*vec2(.10,.15)+3.)*.38,zone=smoothstep(.62-.22*uSnow,.92-.22*uSnow,wide),
-   drawn=vn(q*vec2(.22,1.30)+21.)*.6+vn(q2*vec2(.50,2.70)+6.)*.4,grain=vn(q*vec2(5.1,7.3)+13.)*.55+vn(q2*vec2(13.,17.)+2.)*.45;
-  float g0=mix(grain,.5,smoothstep(.03,.11,footprint));vec2 od=max(-wp,wp-vec2(68.,105.));float outer=smoothstep(.25,3.2,max(od.x,od.y)+(vn(q*vec2(.55,.8)+31.)-.5)*2.2+(vn(q2*vec2(2.1,2.9)+8.)-.5)*1.5+(g0-.5)*1.1);
-  /* the grass underneath sleeps: a little duller, still green */float l=dot(base,vec3(.3,.59,.11));base=mix(base,vec3(l)*vec3(.98,.98,.50),.26)*(.80-.10*uSnow);
-  /* the patches are drawn out and grainy, never a cloud */float veil=.015+.075*uSnow+zone*(.09+.13*uSnow)*(1.-.42*uNight)*(.45+smoothstep(.30,.72,drawn*.62+g0*.38)*.95)+(drawn-.5)*.10*uSnow;veil*=1.-ln;
-  base=mix(base,vec3(.43,.465,.455)*(.78+.26*tuft),grass*clamp(veil,0.,.42));
-  /* scraps between the blades */float scrap=near*smoothstep(.60,.74,grain*.72+zone*.22+(drawn-.5)*.20-(tuft-1.)*.10)*(.25+.75*zone);
-  base=mix(base,vec3(.60,.64,.66),grass*scrap*(.24+.26*uSnow)*(1.-ln));
-  base=mix(base,vec3(.56,.60,.64)*(.93+.07*tuft),grass*outer*(.52+.34*uSnow)*(1.-.30*near*smoothstep(.58,.40,grain)));
-  base=mix(base,vec3(.70,.73,.75),clamp(ln*1.2,0.,1.)*.72);}
+${SNOW_SURFACE}
  /* wet grass is darker and deeper green; only the tips of the tufts catch the light, never a white sheet */
  base*=mix(vec3(1),vec3(.54,.65,.64),uWet*grass);spec+=uWet*grass*.10*smoothstep(1.05,1.5,tuft);gl=mix(gl,18.,uWet*grass);
  float ao=1.;{vec2 e=min(wp-vec2(-4.4,-4.5),vec2(72.4,109.5)-wp);float m=min(e.x,e.y);ao*=1.-.42*exp(-max(m,0.)*max(m,0.)*.55);ao*=1.-.1*exp(-max(m,0.)*.28);}`;
@@ -5643,7 +5731,7 @@ const GRASS_LIGHT=` /* a wet pitch mirrors the grey sky and, further out, the la
  col+=nap*(.018+.020*uWet)*uSky;
  col*=ao;
  /* the lit boards throw their colour on the grass in front of them, and a wet or dewy pitch shows them as long streaks */
- if(uBd.a>0.){vec4 d=vec4(wp.x+4.2,72.2-wp.x,wp.y+4.2,109.2-wp.y);vec4 g=(exp(-d*.62)+.28*exp(-d*.17))*step(0.,min(min(d.x,d.y),min(d.z,d.w)));float up=max(V.y,.05),lo=pow(1.-up,3.);col+=uBd.rgb*uBd.a*((base+.012)*(g.x+g.y+g.z+g.w)*2.7+(.028+.06*uWet)*lo*(g.x+g.y+g.z)*smoothstep(.7,1.35,tuft));}`;
+ if(uBd.a>0.){vec4 d=vec4(wp.x+4.2,72.2-wp.x,wp.y+4.2,109.2-wp.y);vec4 g=(exp(-d*.62)+.28*exp(-d*.17))*step(0.,min(min(d.x,d.y),min(d.z,d.w)));float up=max(V.y,.05),lo=pow(1.-up,3.);col+=uBd.rgb*uBd.a*(1.-.78*step(.001,uSnow))*((base+.012)*(g.x+g.y+g.z+g.w)*2.7+(.028+.06*uWet)*lo*(g.x+g.y+g.z)*smoothstep(.7,1.35,tuft));}`;
 /* @file src/graphics/materials.js */
 /* 1024 by 1024 corners. Whole numbers all the way: with sin() some graphics cards gave neighbouring squares different values, and hard edges ran across the pitch.
    The pitch lies between -200 and 823 for everything that is read from it, so no spot comes back twice */
@@ -5679,7 +5767,7 @@ uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uExp,uFog0,uWrap;unif
 uniform vec4 uUVT;uniform sampler2D uTex;
 
 #ifdef GROUND
-uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uField,uCare;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
+uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uField,uCare;uniform vec4 uBd;uniform sampler2D uDet,uNrm,uSno;uniform vec3 uDetM;uniform vec2 uCut;
 #endif
 out vec4 o;
 /* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
@@ -5748,7 +5836,7 @@ ${GRASS_LIGHT}
    It began as the only way that holds on a Pixel 10 (PowerVR) and is now the one way, so what is tested on one phone holds for all */
 /* see-through edges: with smoothing on, the share of the pixel that is covered decides, and nothing has to be thrown away in the shader, which phone
    graphics are slow at. Only the plain picture without smoothing (the safe start) still cuts them out */
-function g3Prog(gl,defs,fs,vs,ask){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const head=s0=>s0.replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
+function g3Prog(gl,defs,fs,vs,ask){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const head=s0=>s0.replaceAll('RFO',arOf().out?'1.':'0.').replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
  /* asked for in good time (g3Ask) it is ready now, or nearly: the driver works on several at once as long as nobody waits for the answer to one of them */
  const v=head(vs||G3VS),f=head(fs||G3FS),K=gl._ask||(gl._ask=new Map()),key=v+f;let q=K.get(key);if(!q){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh},p=gl.createProgram();q={p,s:[mk(gl.VERTEX_SHADER,v),mk(gl.FRAGMENT_SHADER,f)]};for(const s of q.s)gl.attachShader(p,s);gl.linkProgram(p);if(ask){K.set(key,q);return null}}K.delete(key);
  const p=q.p;if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(q.s.map(s=>gl.getShaderInfoLog(s)).join('')||gl.getProgramInfoLog(p));for(const s of q.s)gl.deleteShader(s);
@@ -5859,70 +5947,26 @@ function nordGround(g,O,box,house,r,snow){
   for(const d of [-1.52,1.52])box(O,.09,.83,.09,bx+d,.42,-10.68,0,steel);
  }
  // A single, seeded cutout atlas. No billboard updates during the match.
- /* in the winter the birches are only twigs */const bare=snow||M.szn==='winter';
- const G=g3G(),c=g3Cv(1024,512),ctx=c.getContext('2d');
- for(let i=0;i<4;i++){
-  const cx=i*256+128;
-  ctx.fillStyle='#584838';ctx.fillRect(cx-3,60,6,452);
-  if(i===2){
-   // Birch clumps, lighter along the upper edge and open at the base.
-   ctx.fillStyle='#b9b8a6';ctx.fillRect(cx-3,136,6,376);
-   for(let j=0;j<85;j++){
-    const a=6.28*r(),rho=Math.sqrt(r()),bx=cx+Math.cos(a)*rho*87,by=219+Math.sin(a)*rho*165;
-    const sun=.7+.3*r()-.25*(by/400);
-    for(let k=0;k<(bare?60:70);k++){
-     const v=r()*.38+sun;
-     const B=szn().birch;ctx.fillStyle=snow&&r()<.5?'#b8c5c6':'rgb('+Math.floor(B[0]*v)+','+Math.floor(B[1]*v)+','+Math.floor(B[2]*v)+')';
-     const t=r()*6.28,d=Math.sqrt(r());
-     ctx.beginPath();ctx.arc(bx+29*d*Math.cos(t),by+41*d*Math.sin(t),bare?.6+r()*1.5:2+r()*6,0,6.29);ctx.fill();
-    }
-   }
-   continue;
-  }
-  for(let j=0;j<115;j++){
-   const h=(115-j)/115,y=8+h*(i===1?334:435),axis=cx+Math.sin(j*.06+i)*3;
-   const shade=Math.round(42+36*(1-h)+r()*23);
-   for(const s of [-1,1]){
-    const len=(3+100*h**.76)*(.45+.44*r()+.11*Math.sin(j*.68)),dip=len*(.14+.43*r());
-    /* snow on the upper side of some of the branches, dark needles between them */ctx.fillStyle=snow&&r()<.40?['#c3ced2','#aebcc0','#d3dbde'][Math.floor(r()*3)]:'rgb('+Math.floor(shade*.66)+','+shade+','+Math.floor(shade*.76)+')';
-    ctx.beginPath();ctx.moveTo(axis,y-13);
-    for(let k=1;k<=25;k++){
-     const v=k/25;
-     ctx.lineTo(axis+s*len*v,y+dip*v**.72-(1-v)*r()*22-r()*7);
-    }
-    for(let k=25;k>=0;k--){
-     const v=k/25;
-     ctx.lineTo(axis+s*len*v,y+dip*v**.72+(1-v)*r()*25+r()*9);
-    }
-    ctx.fill();
-   }
-  }
- }
+ const G=g3G(),c=woodAtlas(r,snow);
  const row=(x,z,dx,dz,count)=>{
   for(let i=0;i<count;i++){
    const t=(i+r())/count,h=7+10*r()+2.1*Math.sin(t*23),w=h*(.152+r()*.148);
    const X=x+dx*t+r()*9,Z=z+dz*t+r()*9;
    const a=Math.atan2(34-X,52-Z)+.42*(r()-.5),u=Math.floor(4*r())*.25;
-   const b=G.p.length/3,lit=(snow?.58:.66)+(snow?.34:.54)*r();
-   for(const [side,v] of [[-1,0],[1,0],[1,1],[-1,1]]){
-    G.p.push(X+side*w*Math.cos(a),v*h-.08,Z-side*w*Math.sin(a));
-    G.n.push(0,.84,.54);G.u.push(u+(side<0?.003:.247),1-v);G.c.push(lit,lit,lit);
-   }
-   G.i.push(b,b+1,b+2,b,b+2,b+3);
+   woodTree(G,X,Z,h,w,u,a,(snow?.58:.66)+(snow?.34:.54)*r());
   }
  };
  row(-48,-40,159,0,120);row(-47,-38,0,183,145);
  row(102,-38,0,183,110);row(-48,131,159,0,116);
- g.pr.forest=g3Prog(g.gl,['FOREST']);
- g.forest={mesh:g3Mesh(g.gl,G),tex:g3Tex(g.gl,c)};
+ woodMesh(g,G,c);
 }
 
-function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),T=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
+function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='snow',O=g3G(),Wn=g3G(),box=(G,w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(G,g3Box(w,h,d,c,c),m)};
  const dep=q=>q.r?9+.5+q.r*.82+1.6:10.5,L=dep(A.W),R=68+dep(A.E),N=-dep(A.N),S=105+dep(A.S),gc=H(sn?mixHex(szn().land,'#dfe5ea',.35+.6*clamp(M.sn||.62,0,1)):szn().land);
  /* the ground goes on. It leaves out the painted part, and gets paler with the distance */
  {const q=(x0,z0,x1,z1)=>{const nx=Math.ceil((x1-x0)/24),nz=Math.ceil((z1-z0)/24);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const o=O.p.length/3,X=[x0+(x1-x0)*i/nx,x0+(x1-x0)*(i+1)/nx],Z=[z0+(z1-z0)*j/nz,z0+(z1-z0)*(j+1)/nz];for(const[x,z]of[[X[0],Z[0]],[X[1],Z[0]],[X[1],Z[1]],[X[0],Z[1]]]){O.p.push(x,-.02,z);O.n.push(0,1,0);O.u.push(0,0);const v=.86+.28*((Math.sin(x*.11+z*.07)+Math.sin(z*.13-x*.05))*.25+.5);O.c.push(gc[0]*v,gc[1]*v,gc[2]*v)}O.i.push(o,o+2,o+1,o,o+3,o+2)}};q(-170,-190,238,-10);q(-170,-10,-10,115);q(78,-10,238,115);q(-170,115,238,230)}
  /* a road along the left with parked cars */
- {const rx=L-(-9)>0?-L-9:-L-9;box(O,7,.03,260,rx,0,40,0,H(sn?'#aab1b9':'#4a4d52'));for(let i=0;i<16;i++){if(r()<.25)continue;const z=-24+i*9+r()*2,c=H(['#8d9299','#23262b','#a3282b','#dfe2e6','#27466f','#5d6a5a'][Math.floor(r()*6)]);box(O,1.8,.62,4.2,rx+4.8,.62,z,0,c);box(O,1.6,.55,2.2,rx+4.8,1.18,z-.1,0,H('#1b1f25'))}}
+ {const rx=L-(-9)>0?-L-9:-L-9;box(O,7,.03,260,rx,0,40,0,H(sn?'#aab1b9':'#4a4d52'));for(let i=0;i<16;i++){if(r()<.25)continue;const z=-24+i*9+r()*2,c=['#8d9299','#23262b','#a3282b','#dfe2e6','#27466f','#5d6a5a'][Math.floor(r()*6)];carAdd(O,rx+4.8,z,(r()<.5?Math.PI:0)+(r()-.5)*.05,r()<.2?2:r()<.5?1:0,c,sn)}}
  /* houses: walls, a pitched roof, windows that are lit in the evening */
  const house=(x,z,a,w,d,h,wc,rc,plain=false)=>{box(O,w,h,d,x,h/2,z,a,H(wc));const m=g3M();g3T(m,x,h,z);g3RY(m,a);const o=O.p.length/3,hw=w/2+.35,hd=d/2+.35,rh=w*.36,c=H(sn?'#eef2f6':rc),V=[[-hw,0,-hd],[0,rh,-hd],[0,rh,hd],[-hw,0,hd],[hw,0,-hd],[0,rh,-hd],[0,rh,hd],[hw,0,hd]],e=H(wc);V.forEach((v,i)=>{const p=g3Pt(m,...v),n=i<4?[-.58,.81,0]:[.58,.81,0],ca=Math.cos(a),sa=Math.sin(a);O.p.push(p[0],p[1],p[2]);O.n.push(n[0]*ca,n[1],-n[0]*sa);O.u.push(0,0);O.c.push(...c)});O.i.push(o,o+3,o+2,o,o+2,o+1,o+4,o+5,o+6,o+4,o+6,o+7);
   for(const s of[-1,1]){const k=O.p.length/3;for(const v of[[-w/2,0,s*d/2],[w/2,0,s*d/2],[0,rh*.93,s*d/2]]){const p=g3Pt(m,...v);O.p.push(p[0],p[1],p[2]);O.n.push(Math.sin(a)*s,0,Math.cos(a)*s);O.u.push(0,0);O.c.push(...e)}O.i.push(...(s>0?[k,k+1,k+2]:[k,k+2,k+1]))}
@@ -5933,18 +5977,17 @@ function outside(g,A,sd){const gl=g.gl,H=g3Hex,r=mulberry(401+sd*7),sn=M.wx==='s
  const back=N-(A.lv?20:34),nH=A.lv===2?7:11;for(let i=0;i<nH;i++)put(-34+i*(136/nH)+r()*6,back-r()*(A.lv===2?16:26)-6,(r()-.5)*.5+(r()<.5?Math.PI/2:0),A.lv===2?1:1.35);for(let i=0;i<(A.lv===2?4:6);i++){put(R+20+r()*20,-6+i*22+r()*6,(r()-.5)*.4,A.lv===2?1:1.3);put(-L-24-r()*18,-2+i*24+r()*6,(r()-.5)*.4,A.lv===2?1:1.3)}
  /* a church among the houses: every village knows its own */
  if(!g.pitch?.local&&(A.lv===2||sd%2)){const x=8+(sd%5)*13,z=back-26;house(x,z,Math.PI/2,8,17,6.5,'#eee9dd','#4a4d55');box(O,4.4,14,4.4,x+10.5,7,z,0,H('#eee9dd'));const m=g3M();g3T(m,x+10.5,14,z);const o=O.p.length/3,c=H('#3e5a4c');for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4,b=a+Math.PI/2,n=(a+b)/2;for(const p of[[Math.cos(a)*3.3,0,Math.sin(a)*3.3],[Math.cos(b)*3.3,0,Math.sin(b)*3.3],[0,11,0]]){const q=g3Pt(m,...p);O.p.push(q[0],q[1],q[2]);O.n.push(Math.cos(n)*.95,.3,Math.sin(n)*.95);O.u.push(0,0);O.c.push(...c)}O.i.push(o+k*3,o+k*3+2,o+k*3+1)}}
- /* trees: leafy ones as a few soft lumps on a trunk, firs as three skirts */
- const lump=g3Sph(1,7),cone=g3Lathe([[1,0,0],[0,.5,.5],[-.02,0,0]],8),tr=(x,z,k)=>{const fir=r()<(sn?.75:.42),h=(fir?8.5:6.2)*(.7+r()*.6)*k,g0=.50+r()*.32,c=(fir?H(sn?'#8fa39c':'#27452c'):H(sn?'#a9b2b4':szn().leaf[Math.floor(r()*4)])).map(v=>v*g0);box(O,.34*k,h*.35,.34*k,x,h*.175,z,0,H('#4a3828'));
-  if(fir)for(let i=0;i<3;i++){const m=g3M(),w=h*(.30-.075*i);g3T(m,x,h*(.16+.24*i),z);g3S(m,w*2,h*.40,w*2);g3Add(T,cone,m,c.map(v=>v*(.85+.13*i)))}else for(let i=0;i<4;i++){const m=g3M(),w=h*(.24+r()*.10);g3T(m,x+(r()-.5)*h*.26,h*(.52+.11*i+r()*.05),z+(r()-.5)*h*.26);g3S(m,w,w*.9,w);g3Add(T,lump,m,c.map(v=>v*(.82+.1*i)))}};
- const nT=g.pitch?.local?0:A.lv===2?46:34;for(let i=0;i<nT;i++)tr(-40+148*(i+r()*.8)/nT,N-(A.lv===2?7:12)-r()*r()*26,.85+r()*.5);if(!g.pitch?.local)for(let i=0;i<22;i++){tr(R+7+r()*r()*40,-14+124*(i+r()*.8)/22,.85+r()*.5);tr(-L-16-r()*30,-14+124*(i+r()*.8)/22,.85+r()*.5)}
+ /* trees: a wood behind the ends and along the road, taller and closer together further out */
+ if(!g.pitch?.local){const W=g3G(),pic=woodAtlas(mulberry(33+sd),sn),T=(x,z)=>{const fir=r()<(sn?.72:.5),h=(fir?8+8*r():6.5+4.5*r()),w=h*(fir?.17+r()*.10:.27+r()*.08);woodTree(W,x,z,h,w,fir?Math.floor(r()*3)*.25:.75,Math.atan2(34-x,52-z)+.42*(r()-.5),(sn?.56:.66)+(sn?.32:.5)*r())},near=A.lv===2?7:12;
+  for(let i=0;i<90;i++)T(-46+160*(i+r())/90,N-near-r()*r()*30);for(let i=0;i<70;i++){T(R+7+r()*r()*40,-20+136*(i+r())/70);T(-L-15.5-r()*r()*34,-26+150*(i+r())/70)}woodMesh(g,W,pic)}
  /* hills behind everything, in the colour of the haze */
- {const o0=O.p.length/3,n=44,hc=H(sn?'#c3ccd6':'#5f7480').map(v=>v*(wxNt()?.22:1));for(let i=0;i<=n;i++){const a=Math.PI*(1.08+.84*i/n)-.0,x=34+Math.cos(a)*205,z=40+Math.sin(a)*200,h=13+11*Math.sin(i*.55+sd)+7*Math.sin(i*1.31+sd*2);O.p.push(x,-1,z,x,Math.max(5,h),z);for(let k=0;k<2;k++){O.n.push(-Math.cos(a),.2,-Math.sin(a));O.u.push(0,0);O.c.push(...hc.map(v=>v*(k?1:.9)))}if(i<n){const q=o0+i*2;O.i.push(q,q+1,q+2,q+1,q+3,q+2,q,q+2,q+1,q+1,q+2,q+3)}}}
+ {const o0=O.p.length/3,n=44,hc=H(sn?'#c3ccd6':'#5f7480').map(v=>v*(wxNt()?.22:1));for(let i=0;i<=n;i++){const a=Math.PI*(1.08+.84*i/n)-.0,x=34+Math.cos(a)*205,z=40+Math.sin(a)*200,h=13+11*Math.sin(i*.55+sd)+7*Math.sin(i*1.31+sd*2);O.p.push(x,-1,z,x,Math.max(5,h)*Math.min(1,i/7,(n-i)/7),z);for(let k=0;k<2;k++){O.n.push(-Math.cos(a),.2,-Math.sin(a));O.u.push(0,0);O.c.push(...hc.map(v=>v*(k?1:.9)))}if(i<n){const q=o0+i*2;O.i.push(q,q+1,q+2,q+1,q+3,q+2,q,q+2,q+1,q+1,q+2,q+3)}}}
  /* a rail with posts where there is no stand */
  for(const[q,ax,az,bx,bz]of[[A.N,-9,-9,77,-9],[A.S,-9,114,77,114],[A.W,-9,-9,-9,114],[A.E,77,-9,77,114]]){if(q.r&&!(q.a>0))continue;const Ln=Math.hypot(bx-ax,bz-az),an=Math.atan2(bx-ax,bz-az),c=H('#d9dde2');for(const[u,v]of q.r?[[0,q.a],[q.b,1]]:[[0,1]]){const l=(v-u)*Ln,m=(u+v)/2,cx=ax+(bx-ax)*m,cz=az+(bz-az)*m;for(const y of[.55,1.08])box(O,.06,.06,l,cx,y,cz,an,c);for(let i=0;i<=l/2.6;i++){const k=u+(i*2.6)/Ln;box(O,.07,1.1,.07,ax+(bx-ax)*k,.55,az+(bz-az)*k,an,c)}}}
  /* the floodlights */
  const mh=A.lv===2?17:A.lv?27:36;for(const[x,z]of A.lv===2?[[-L-1.5,8],[-L-1.5,97],[R+1.5,8],[R+1.5,97]]:[[-L+1,N+3],[R-1,N+3],[-L+1,S-3],[R-1,S-3]]){box(O,.42,mh,.42,x,mh/2,z,0,H('#7d858f'));const a=Math.atan2(34-x,52-z);box(O,A.lv===2?2.6:4.6,A.lv===2?1.3:3,.3,x,mh+.4,z,a,H('#3c424b'));g.lights.push({x:x+Math.sin(a)*.3,z:z+Math.cos(a)*.3,y:mh+.4,ang:a+Math.PI/2,L:A.lv===2?2.3:4.2,h:A.lv===2?1:2.6,n:1})}
  /* the board that somebody changes by hand is electric now, but small */
- g3Add(O,T,g3M());g.mO=g3Mesh(gl,O);g.mOW=g3Mesh(gl,Wn)}
+ g.mO=g3Mesh(gl,O);g.mOW=g3Mesh(gl,Wn)}
 // Bake approximate ambient occlusion into vertex and spectator colours.
 // Use the actual depth and roof of each stand, also in asymmetric grounds.
 function standAO(A,x,z){
@@ -5993,7 +6036,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   add(.15,2.1,7,-8.7,1.05,z0+3.5,H('#20252f'));add(3.2,.12,7.2,-7.3,2.15,z0+3.5,H('#9fb3c8'));add(3.2,2.1,.12,-7.3,1.05,z0,H('#20252f'));add(3.2,2.1,.12,-7.3,1.05,z0+7,H('#20252f'));
   for(let i=0;i<9;i++){add(.5,.45,.62,-8.15,.225,z0+.5+i*.68,H(kc.body));add(.12,.55,.62,-8.45,.7,z0+.5+i*.68,H(kc.body))}}
  /* what lies along the wall at every ground: flight cases, speakers, folding chairs, crates of bottles, cables under a mat */
- if(!local){const q=mulberry(57),C=['#1d2026','#262a31','#31353d','#1a1c21','#3c434d','#24406e','#8f959c','#c9cdd1','#7b3b2a'],add=(w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(S,g3Box(w,h,d,c,c),m)},put=(x,z)=>{const k=q(),a=(q()-.5)*.5;if(k<.42)add(.8+q()*.7,.45+q()*.45,.5+q()*.2,x,.35,z,a,H(C[Math.floor(q()*5)]));else if(k<.62){add(.46,.05,.44,x,.45,z,a,H(C[5+Math.floor(q()*3)]));add(.46,.5,.05,x,.72,z-.2,a,H(C[5]));add(.40,.42,.36,x,.21,z,a,H('#2a2d33'))}else if(k<.8){add(.5,.95,.42,x,.48,z,a,H('#17191d'));add(.36,.36,.02,x,.62,z+.22,a,H('#33373e'))}else add(.55,.3,.38,x,.15,z,a,H(C[5+Math.floor(q()*4)]))};
+ if(!local&&A.lv<2){const q=mulberry(57),C=['#1d2026','#262a31','#31353d','#1a1c21','#3c434d','#24406e','#8f959c','#c9cdd1','#7b3b2a'],add=(w,h,d,x,y,z,a,c)=>{const m=g3M();g3T(m,x,y,z);g3RY(m,a);g3Add(S,g3Box(w,h,d,c,c),m)},put=(x,z)=>{const k=q(),a=(q()-.5)*.5;if(k<.42)add(.8+q()*.7,.45+q()*.45,.5+q()*.2,x,.35,z,a,H(C[Math.floor(q()*5)]));else if(k<.62){add(.46,.05,.44,x,.45,z,a,H(C[5+Math.floor(q()*3)]));add(.46,.5,.05,x,.72,z-.2,a,H(C[5]));add(.40,.42,.36,x,.21,z,a,H('#2a2d33'))}else if(k<.8){add(.5,.95,.42,x,.48,z,a,H('#17191d'));add(.36,.36,.02,x,.62,z+.22,a,H('#33373e'))}else add(.55,.3,.38,x,.15,z,a,H(C[5+Math.floor(q()*4)]))};
   for(let x=-3;x<72;x+=1.7+q()*2.4)if(x<28||x>40)put(x,-7.9+q()*.3);for(let x=-3;x<72;x+=2.5+q()*3)put(x,112.9);for(let z=-2;z<108;z+=2+q()*3){if(z<36||z>68)put(-7.9,z);put(75.9,z+1)}}
  /* cameras on one-legged stands, the big lenses white */
  if(!local)PHOTO.forEach(([x,z],i)=>{const d=z<0?1:-1,add=(w,h,l,y,o,c)=>{const m=g3M();g3T(m,x+.05,y,z+d*o);g3Add(S,g3Box(w,h,l,c,c),m)},k=i%3;add(.17,.15,.14,1.02,.30,H('#15171b'));add(.12,.12,k?.42:.24,1.02,k?.56:.46,k===1?H('#dfe2e4'):H('#1d2025'));add(.15,.15,.08,1.02,k?.80:.60,H('#0e1013'));add(.03,1,.03,.5,.42,H('#2b2f36'))});
@@ -6017,7 +6060,7 @@ function g3Scene(g){const gl=g.gl,ST=M.st||ST_DEF,rnd=mulberry(91),H=g3Hex,K0=M.
   for(let i=0;i<30000;i++){const px=r()*N,py=r()*N,a=r()*Math.PI*2,l=3+r()*9,c=cols[Math.floor(r()*cols.length)];x.strokeStyle=c;x.lineWidth=1+r()*1.8;x.globalAlpha=.5+r()*.5;
    wrap(px,py,(X,Y)=>{if(X<-14||X>N+14||Y<-14||Y>N+14)return;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a+.4)*l*.5,Y+Math.sin(a+.4)*l*.5,X+Math.cos(a)*l,Y+Math.sin(a)*l);x.stroke()})}
   x.globalAlpha=1;const d=x.getImageData(0,0,N,N).data;let R=0,Gs=0,B=0;for(let i=0;i<d.length;i+=4){R+=d[i];Gs+=d[i+1];B+=d[i+2]}const n=d.length/4;TURF={cv,nm:g3Normal(d,N),m:[R/n/255,Gs/n/255,B/n/255]}}
- g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});
+ g.detM=TURF.m;g.tDet=g3Tex(gl,TURF.cv,{rep:1,aniso:4});g.tNrm=g3Tex(gl,TURF.nm,{rep:1,aniso:4});if(M.wx==='snow')g.tSno=g3Tex(gl,snowTile(),{rep:1,aniso:8});
  /* ground: the painted pitch canvas */
  {const G=g3G(),x0=-GMG,z0=-GMG,x1=68+GMG,z1=105+GMG;G.p.push(x0,0,z0,x1,0,z0,x1,0,z1,x0,0,z1);G.n.push(0,1,0,0,1,0,0,1,0,0,1,0);G.u.push(0,0,1,0,1,1,0,1);G.c.push(1,1,1,1,1,1,1,1,1,1,1,1);G.i.push(0,2,1,0,3,2);g.mGround=g3Mesh(gl,G);g.tGround=g3Tex(gl,M.bg,{aniso:16});etcGround(g,M.bg);M.bg=null}
  /* boards: one textured face per board plus a dark body */
@@ -8840,13 +8883,13 @@ function g3New(cv,safe){
  const WS={day:{sun:[-.55,.76,-.4],sc:[1.53,1.38,1.18],sky:[.73,.84,1.01],gnd:[.42,.45,.38],fog:'#aebccb',fd:.0014,ex:1.02,em:.12,clr:[.62,.72,.84]},
   night:{sun:[.25,.9,.36],sc:[2.28,2.38,2.54],sky:[.14,.18,.29],gnd:[.04,.05,.06],fog:'#0a1430',fd:.0016,ex:1.0,lamps:1,em:2.1,clr:[.02,.03,.07]},
   rain:{sun:[-.35,.88,-.3],sc:[1.10,1.15,1.23],sky:[.60,.67,.78],gnd:[.17,.19,.17],fog:'#59636f',fd:.007,ex:1.2,em:.5,wet:1,clr:[.34,.38,.43]},
-  snow:{sun:[-.45,.82,-.35],sc:[1.7,1.72,1.85],sky:[.62,.67,.76],gnd:[.42,.44,.48],fog:'#c4ccd7',fd:.0038,ex:.95,em:.35,snow:1,clr:[.75,.79,.85]},
+  snow:{sun:[-.45,.82,-.35],sc:[1.7,1.72,1.85],sky:[.62,.67,.76],gnd:[.42,.44,.48],fog:'#c4ccd7',fd:.0019,ex:.95,em:.35,snow:1,clr:[.75,.79,.85]},
   /* the sun is low behind the stand: long shadows, warm light, a blue sky above to fill in, and the floodlights just switched on */
   dusk:{sun:[-.72,.50,-.46],sc:[2.24,1.58,1.04],sky:[.55,.63,.88],gnd:[.36,.32,.30],fog:'#c79a80',fd:.0019,ex:1.02,em:1.1,clr:[.72,.50,.42]},
   duskrain:{sun:[-.55,.72,-.42],sc:[1.42,1.18,1.02],sky:[.46,.45,.55],gnd:[.17,.17,.17],fog:'#6b5f64',fd:.007,ex:1.18,em:1.1,wet:1,clr:[.42,.37,.39]},
-  dusksnow:{sun:[-.62,.62,-.40],sc:[1.95,1.62,1.45],sky:[.55,.55,.72],gnd:[.40,.38,.42],fog:'#b9a3a4',fd:.006,ex:.95,em:1.0,snow:1,clr:[.70,.60,.62]},
+  dusksnow:{sun:[-.62,.62,-.40],sc:[1.95,1.62,1.45],sky:[.55,.55,.72],gnd:[.40,.38,.42],fog:'#b9a3a4',fd:.0032,ex:.95,em:1.0,snow:1,clr:[.70,.60,.62]},
   nightrain:{sun:[.25,.9,.36],sc:[2.15,2.28,2.55],sky:[.11,.15,.28],gnd:[.04,.05,.06],fog:'#121a2c',fd:.0045,ex:1.02,lamps:1,em:2.1,wet:1,clr:[.04,.05,.09]},
-  nightsnow:{sun:[.25,.9,.36],sc:[1.75,1.84,2.05],sky:[.15,.19,.32],gnd:[.12,.13,.17],fog:'#2a3348',fd:.0042,ex:.98,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
+  nightsnow:{sun:[.25,.9,.36],sc:[2.14,2.20,2.34],sky:[.16,.19,.29],gnd:[.12,.13,.17],fog:'#1c2436',fd:.0024,ex:1.0,lamps:1,em:2.0,snow:1,clr:[.09,.11,.17]}};
  const nt=(!M.hq||M.sce)&&wxNt(),bad=M.wx==='rain'||M.wx==='snow',key=nt?bad?'night'+M.wx:'night':M.tod==='dusk'&&(!M.hq||M.sce)?bad?'dusk'+M.wx:'dusk':M.wx,W=WS[key]||WS.day;W.key=key;/* how much of the pitch is white */if(W.snow)W.snow=clamp(M.sn||.55,.2,.68);
  if(M.solo||M.wall)Object.assign(W,M.solo||M.wall.lt,{key:'solo'});const l=Math.hypot(...W.sun);W.sun=W.sun.map(v=>v/l);g.W=W;g.LVP=g3ArenaLight(W.sun);
  g3At('stadium');M.g3=g;
@@ -9023,7 +9066,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
   gl.uniform4f(U.uField,p.variation,p.exposed,p.slurry,p.lineWear);
   gl.uniform4f(U.uCare,1.-p.density,p.loss,p.traffic,1);
  }
- gl.uniform1f(U.uWet,p&&!W.snow?Math.max(W.wet||0,p.water*.52):W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,p?p.traffic*(.84+.16*Math.min(1,(M.min||0)/90)):M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.tNrm);gl.uniform1i(U.uNrm,3);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,g.tNz);gl.uniform1i(U.uNz,4);gl.uniform1f(U.uFine,g3Fine(g));gl.uniform3fv(U.uDetM,g.detM);/* how light the two passes of the cut are painted */{const l=c=>{const q=g3Hex(c).map(v=>v**2.2);return q[0]*.3+q[1]*.55+q[2]*.15},[a,b]=ST_GT[(M.st||ST_DEF).gt]||ST_GT.classic;gl.uniform2f(U.uCut,l(b),l(a))}}
+ gl.uniform1f(U.uWet,p&&!W.snow?Math.max(W.wet||0,p.water*.52):W.wet||0);gl.uniform1f(U.uNight,W.lamps?1:0);gl.uniform1f(U.uSnow,W.snow||0);gl.uniform1f(U.uWorn,p?p.traffic*(.84+.16*Math.min(1,(M.min||0)/90)):M.hq?.15:M.e2&&!M.intro?.45+.55*Math.min(1,(M.min||0)/90):.45);{const c=g.bdC||[.2,.3,.6];gl.uniform4f(U.uBd,c[0],c[1],c[2],W.lamps?1:W.wet?.6:0)}gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,g.tDet);gl.uniform1i(U.uDet,2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,g.tNrm);gl.uniform1i(U.uNrm,3);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,g.tNz);gl.uniform1i(U.uNz,4);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tSno||g.white);gl.uniform1i(U.uSno,5);gl.uniform1f(U.uFine,g3Fine(g));gl.uniform3fv(U.uDetM,g.detM);/* how light the two passes of the cut are painted */{const l=c=>{const q=g3Hex(c).map(v=>v**2.2);return q[0]*.3+q[1]*.55+q[2]*.15},[a,b]=ST_GT[(M.st||ST_DEF).gt]||ST_GT.classic;gl.uniform2f(U.uCut,l(b),l(a))}}
  dr(g.mGround,null,{tex:g.tGround,spec:.025,gloss:6});
  shDraw(g,rigs,showBall?[bx,bm[13],bz,shadowRadius]:null);
  /* what is solid is drawn from the lens outwards, so that nothing is worked out that somebody stands in front of: the men, the ball, the boards, the crowd, the stands and the sky last.
@@ -15277,4 +15320,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 39fa8c9187447e07 -->
+<!-- built from src: d76951a7197c7a7d -->

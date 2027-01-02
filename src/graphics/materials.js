@@ -32,7 +32,7 @@ uniform float uSplit,uSpec,uGloss,uRim,uEm,uFogD,uA,uTexOn,uExp,uFog0,uWrap;unif
 uniform vec4 uUVT;uniform sampler2D uTex;
 
 #ifdef GROUND
-uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uField,uCare;uniform vec4 uBd;uniform sampler2D uDet,uNrm;uniform vec3 uDetM;uniform vec2 uCut;
+uniform float uWet,uSnow,uNight,uWorn;uniform vec4 uField,uCare;uniform vec4 uBd;uniform sampler2D uDet,uNrm,uSno;uniform vec3 uDetM;uniform vec2 uCut;
 #endif
 out vec4 o;
 /* soft noise. The numbers in its corners are worked out once, in noiseTex, and read here: the pitch asks for them more than thirty times in every pixel.
@@ -101,7 +101,7 @@ ${GRASS_LIGHT}
    It began as the only way that holds on a Pixel 10 (PowerVR) and is now the one way, so what is tested on one phone holds for all */
 /* see-through edges: with smoothing on, the share of the pixel that is covered decides, and nothing has to be thrown away in the shader, which phone
    graphics are slow at. Only the plain picture without smoothing (the safe start) still cuts them out */
-function g3Prog(gl,defs,fs,vs,ask){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const head=s0=>s0.replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
+function g3Prog(gl,defs,fs,vs,ask){if(gl._cut===undefined){const a=gl.getContextAttributes();gl._cut=!(a&&a.antialias)}if(gl._cut)defs=[...defs,'CUT'];const head=s0=>s0.replaceAll('RFO',arOf().out?'1.':'0.').replaceAll('RFV',`vec2(${RF[0].toFixed(2)},${RF[1].toFixed(2)})`).replace('#version 300 es','#version 300 es\n'+defs.map(d=>'#define '+d).join('\n'));
  /* asked for in good time (g3Ask) it is ready now, or nearly: the driver works on several at once as long as nobody waits for the answer to one of them */
  const v=head(vs||G3VS),f=head(fs||G3FS),K=gl._ask||(gl._ask=new Map()),key=v+f;let q=K.get(key);if(!q){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh},p=gl.createProgram();q={p,s:[mk(gl.VERTEX_SHADER,v),mk(gl.FRAGMENT_SHADER,f)]};for(const s of q.s)gl.attachShader(p,s);gl.linkProgram(p);if(ask){K.set(key,q);return null}}K.delete(key);
  const p=q.p;if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(q.s.map(s=>gl.getShaderInfoLog(s)).join('')||gl.getProgramInfoLog(p));for(const s of q.s)gl.deleteShader(s);
