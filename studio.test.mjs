@@ -60,3 +60,8 @@ test('he takes as many strides in the match as in the studio: the same run, the 
    return JSON.stringify({a,b,v:v/w})})()`)),m=JSON.stringify(r);
   assert.ok(r.b>15&&Math.abs(r.a/r.b-1)<.03,m);assert.ok(r.v>.94&&r.v<1.03,m);
 });
+/* the measuring page was called the same as the big letters behind a match poster in the game: it could not be touched, and ran out of the screen */
+test('no tool has a name that the game already has a look for',async()=>{
+ const fs=await import('node:fs'),css=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8').match(/<style[^>]*>[\s\S]*?<\/style>/g).join('');
+ for(const f of['perf.js','scenes.js','gameplay/main.js']){const s=fs.readFileSync(new URL('./public/studio/'+f,import.meta.url),'utf8');for(const m of s.matchAll(/(?:el|s|d|root)\.className='([^']+)'/g))for(const c of m[1].split(' '))assert.ok(!new RegExp('\\.'+c+'(?![\\w-])').test(css),f+': '+c)}
+});
