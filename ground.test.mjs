@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {webcrypto} from 'node:crypto';
+import {webcrypto,createHash} from 'node:crypto';
 const file=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 const script=file('public/index.html').split('<script>')[1].split('</script>')[0];
 function client(){
@@ -42,3 +42,6 @@ test('what is between them lasts: it grows with matches and talks, cools without
 test('a long line is said in parts that fit under the picture, and nothing of it is lost',()=>{
  const r=J(`const out=[];for(const t of ['One. Two! “Three?” Four','A minute, please','I have thought about it for a long time and I do not know. But I have to tell you something, and I want you to hear it from me and not from the papers. We go on. Yes.'])out.push([t,K.grPages(t)]);return out`);
  for(const[t,P]of r){assert.equal(P.join(' '),t);assert.ok(P.every(p=>p.length<=125),P.join('|'))}});
+test('the address of the light and the movements changes when the files do, and everything the people do is among the movements',()=>{
+ const f=p=>readFileSync(new URL('./public/rooms/'+p,import.meta.url)),v=createHash('sha256').update(Buffer.concat([f('ground.bin'),f('ground.webp')])).digest('hex').slice(0,8);assert.equal(run('K.GRPL.ground.v'),v,'run scripts/ground/pack.py');
+ const src=['agents','walk','places'].map(n=>file('src/world/'+n+'.js')).join(' '),need=new Set([...src.matchAll(/'g(sdown|sup|sit\w*|t[a-z]+|s[a-z]+|drink|sip|claph|cheer|laugh|phone|stretch|cross|wait|listen|nod)'/g)].map(m=>m[1]));assert.ok(need.size>15);for(const k of need)assert.ok(bin.c[k],'no recording of '+k)});

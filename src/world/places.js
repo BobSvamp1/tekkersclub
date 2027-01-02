@@ -3,7 +3,7 @@
    from which of them the others can be seen, the points people walk by, and the spots where they do something. The rest (view.js, walk.js, agents.js, talk.js) asks the place, and knows none
    of them by name. A new one, his flat or a hotel, is one more entry here and a file like building.js.
    spots: {id, x, z, a which way he looks, k how: stand, chair (he sits down on it) or bench (he slides in), g: those who share a letter talk to each other, d: what is done there} */
-const GRPL={ground:{n:'The training ground',file:'ground',build:()=>grBuild(),rooms:['Dressing room','The corridor','Training pitch','The lounge','Manager’s office'],out:2,
+const GRPL={ground:{n:'The training ground',file:'ground',/* changes with the two files (scripts/ground/pack.py writes it, a test counts it): a browser keeps them for a week, and old ones do not fit a new house */v:'b6dc16dc',build:()=>grBuild(),rooms:['Dressing room','The corridor','Training pitch','The lounge','Manager’s office'],out:2,
  room:(x,z)=>z>13.1?2:x>7.43?4:x>4.7?1:z>4.4?3:0,sees:[[0,1],[0,1,2,3,4],[1,2,3],[1,2,3],[1,4]],start:{x:2.1,z:.15,a:-Math.PI/2},
  walls:[[-5,-4.2,4.6,-3.14],[-5,3.14,4.6,5],[-5,-4,-3.94,4],[4.55,-4,4.8,-.74],[4.55,.74,4.8,8.56],[4.55,10.04,4.8,13.3],[3.95,-3.1,4.7,-2.2],[4.1,-2.1,4.7,-1],[4.5,-4.4,7.6,-3.8],[7.4,-4,7.5,3.06],[7.4,4.12,7.5,13.3],[7,9.1,7.5,11.3],
   /* the lounge */[-5,5,-3.6,13],[.97,5,4.43,5.66],[-2.75,7.52,-.15,8.3],[-3.52,5.75,-2.77,7.2],[-1.95,6.35,-.95,6.9],[-2.9,10.42,1.1,12.56],[3.7,12.15,4.1,12.55],[-3.35,12.3,-2.95,12.7],

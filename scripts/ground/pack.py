@@ -19,4 +19,6 @@ P=A[o:].reshape(-1,6);h=dict(H=H,S=S,pr=[[[round(v,2) for v in p],[round(float(x
 if os.path.exists('/tmp/gr/clips.npz'):
     z=np.load('/tmp/gr/clips.npz',allow_pickle=True);h['b']=55;h['c']=json.loads(str(z['c']));b=z['d'].astype('<i2').tobytes()
 j=json.dumps(h,separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4);open(OUT+'ground.bin','wb').write(struct.pack('<I',len(j))+j+b);print(im.shape,os.path.getsize(OUT+'ground.webp')//1024,'kB light',os.path.getsize(OUT+'ground.bin')//1024,'kB')
-
+import hashlib,re
+v=hashlib.sha256(open(OUT+'ground.bin','rb').read()+open(OUT+'ground.webp','rb').read()).hexdigest()[:8];F=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/world/places.js')
+t=open(F).read();open(F,'w').write(re.sub(r"v:'[0-9a-f]{8}'","v:'%s'"%v,t,count=1));print('version',v,'- build again')

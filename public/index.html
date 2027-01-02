@@ -9448,7 +9448,7 @@ deco([oX-.01,1.1,4.9],[0,0,1.6],[0,1.1,0],'board',{d:12});
    from which of them the others can be seen, the points people walk by, and the spots where they do something. The rest (view.js, walk.js, agents.js, talk.js) asks the place, and knows none
    of them by name. A new one, his flat or a hotel, is one more entry here and a file like building.js.
    spots: {id, x, z, a which way he looks, k how: stand, chair (he sits down on it) or bench (he slides in), g: those who share a letter talk to each other, d: what is done there} */
-const GRPL={ground:{n:'The training ground',file:'ground',build:()=>grBuild(),rooms:['Dressing room','The corridor','Training pitch','The lounge','Manager’s office'],out:2,
+const GRPL={ground:{n:'The training ground',file:'ground',/* changes with the two files (scripts/ground/pack.py writes it, a test counts it): a browser keeps them for a week, and old ones do not fit a new house */v:'b6dc16dc',build:()=>grBuild(),rooms:['Dressing room','The corridor','Training pitch','The lounge','Manager’s office'],out:2,
  room:(x,z)=>z>13.1?2:x>7.43?4:x>4.7?1:z>4.4?3:0,sees:[[0,1],[0,1,2,3,4],[1,2,3],[1,2,3],[1,4]],start:{x:2.1,z:.15,a:-Math.PI/2},
  walls:[[-5,-4.2,4.6,-3.14],[-5,3.14,4.6,5],[-5,-4,-3.94,4],[4.55,-4,4.8,-.74],[4.55,.74,4.8,8.56],[4.55,10.04,4.8,13.3],[3.95,-3.1,4.7,-2.2],[4.1,-2.1,4.7,-1],[4.5,-4.4,7.6,-3.8],[7.4,-4,7.5,3.06],[7.4,4.12,7.5,13.3],[7,9.1,7.5,11.3],
   /* the lounge */[-5,5,-3.6,13],[.97,5,4.43,5.66],[-2.75,7.52,-.15,8.3],[-3.52,5.75,-2.77,7.2],[-1.95,6.35,-.95,6.9],[-2.9,10.42,1.1,12.56],[3.7,12.15,4.1,12.55],[-3.35,12.3,-2.95,12.7],
@@ -9573,7 +9573,7 @@ function grMesh(g,B,R,w){const P=[],I=[[],[],[],[]],lin=h=>g3Hex(h).map(v=>v**2.
  const gl=g.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW);[[0,3,0],[1,3,12],[2,4,24],[3,4,40]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,56,o)});
  const all=[],at=I.map(L=>{const o=all.length;for(const i of L)all.push(i);return[o*4,L.length]});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(all),gl.STATIC_DRAW);gl.bindVertexArray(null);return{vao,at}}
 /* what has to be fetched: the light, and the recordings of how they sit and talk. Kept, so that the next visit starts at once */
-const GRD={},grLoad=pl=>GRD[pl.file]||(GRD[pl.file]=Promise.all([fetch(`/rooms/${pl.file}.bin`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`/rooms/${pl.file}.webp`}),...['/arena.webp','/stad.webp','/rooms/trophy.webp'].map(u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u}))]).then(([b,im,...ph])=>{const n=new Uint32Array(b,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));return{...h,d:new Int16Array(b,4+n),im,ph}}).catch(e=>{delete GRD[pl.file];throw e}));
+const GRD={},grLoad=pl=>GRD[pl.file]||(GRD[pl.file]=Promise.all([fetch(`/rooms/${pl.file}.bin?v=${pl.v}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`/rooms/${pl.file}.webp?v=${pl.v}`}),...['/arena.webp','/stad.webp','/rooms/trophy.webp'].map(u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u}))]).then(([b,im,...ph])=>{const n=new Uint32Array(b,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));return{...h,d:new Int16Array(b,4+n),im,ph}}).catch(e=>{delete GRD[pl.file];throw e}));
 /* how much light there is where somebody stands, from the six sides: the two nearest points that were measured, by how near they are */
 function grProbe(D,x,z,pl){const o=[0,0,0,0,0,0];let s=0;const k=pl.room(x,z);for(const[p,e]of D.pr){const q=pl.room(p[0],p[2]);if(q!==k&&!(pl.sees[k].includes(q)&&Math.hypot(p[0]-x,p[2]-z)<1.5))continue;const d=(p[0]-x)**2+(p[2]-z)**2;if(d>9&&k!==pl.out)continue;const w=1/(d*d+.03);s+=w;for(let i=0;i<6;i++)o[i]+=e[i]*w}return s?o.map(v=>v/s):[.4,.4,.4,.4,.4,.4]}
 /* the same light as the match engine wants it for its men: one strong side, and the rest from above and below */
@@ -14567,7 +14567,7 @@ function grOpen(at='ground'){if(GR||M||!C||C.end)return;const pl=GRPL[at];if(!pl
  document.body.append(box);const N=grNow(),K=grCast(N);GR={box,pl,N,K,ev:null,p:{...pl.start,v:0},c:{y:pl.start.a,e:.10,d:2.3,t:0},in:{x:0,y:0},k:new Set(),t:0,zone:-1,L:[]};const G=GR;G.rnd=rnd((t2n('go'+wkKey()+N.d+N.slot)+C.seed%9999)>>>0);G.ev=grEvent(N,K);G.L=grPeople(G);G.w=grWalls(G);
  const no=()=>{if(GR!==G)return;grOff();toast('The training ground cannot be shown on this device')};
  grLoad(pl).then(D=>{if(GR!==G)return;G.w.photos=D.ph;const ok=scOn(box.querySelector('.gr-v'),{k:C.my,men:[C.me,...K.all],wall:{lt:{sun:[0,1,0],sc:[1,1,1],sky:[.5,.5,.5],gnd:[.3,.3,.3],fog:'#aebccb',fd:0,ex:1,clr:[.1,.1,.11]}},
-  init:h=>{h.gr=1;grStart(h,G,D)},step:(h,t,dt,ar)=>grStep(h,G,t,dt,ar),fail:no});if(!ok)return no();G.h=SC},no);grInput(G)}
+  init:h=>{h.gr=1;grStart(h,G,D)},/* should something go wrong all the same, he is taken back to the home page and not left in front of a picture that stands still */step:(h,t,dt,ar)=>{try{grStep(h,G,t,dt,ar);G.bad=0}catch(e){console.error(e);if((G.bad=(G.bad||0)+1)>20)setTimeout(no,0)}},fail:no});if(!ok)return no();G.h=SC},no);grInput(G)}
 function grStart(h,G,D){const m=h.m,c=m.crest;m.real=1;m.lively=0;G.w.kit=m.kits[0];G.C=D.c;m.kits=[m.kits[0],kitTr(c),{...kitTr(c),body:'#2b303a',sl:'#2b303a',trim:'#d9dce1',shorts:'#1b1e25',sock:'#1b1e25',num:'#2b303a'}];m.room={D,w:G.w,at:[G.p.x,G.p.z]};
  /* the recordings from here join those of the match */G.mv=()=>{const q=m.g3&&m.g3.rb;if(q&&q.mv&&!q.mv.c.gsit)for(const k in D.c)q.mv.c['g'+k]={...D.c[k],d:D.d};return q&&q.mv&&q.mv.c.gsit};
  for(const i in G.K.num)if(P[PB+ +i])P[PB+ +i].num=G.K.num[i];h.men.forEach(p=>{p.side=1;p.slot=p.slot||1});G.me=h.men[0];G.staff={};grBodies(h,G);m.pl=h.men}
@@ -16328,4 +16328,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: a301352645a71dd1 -->
+<!-- built from src: 0152c6b1de7de36d -->
