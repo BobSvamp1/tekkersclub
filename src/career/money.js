@@ -1,6 +1,6 @@
 /* ---------- money: one account, and every line of it is kept ---------- */
 function cash(n,t){n=Math.round(n);if(!n)return;C.cash+=n;C.led.unshift([C.season,C.t,t,n]);C.led.length=Math.min(C.led.length,40)}
-const SHOP=[['food','Nutritionist','You recover faster between matches',3e3],['media','Media adviser','Followers grow twice as fast',9e3],['coach','Personal coach','You develop 8% faster',18e3],['home','House near the training ground','The manager is more patient',45e3],['gym','Your own gym','You develop 10% faster',16e4],['fund','Your own foundation','+40 Leader',45e4],['jet','Private jet','+40 Star',2e6]];
+const SHOP=[['food','Nutritionist','You recover faster between matches',8e3],['media','Media adviser','Followers grow twice as fast',3e4],['coach','Personal coach','You develop 8% faster',8e4],['home','House near the training ground','The manager is more patient',25e4],['gym','Your own gym','You develop 10% faster',7e5],['fund','Your own foundation','+40 Leader',25e5],['jet','Private jet','+40 Star',8e6]];
 const val=m=>{const v=9e4*Math.exp((m.o-56)*.185)*(m.a<=21?1.5:m.a<=25?1.25:m.a<=29?1:m.a<=32?.55:.2)*(1+cl((m.t-m.o)/60,0,.4)),q=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/q)*q};
 const fans=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':fmt(Math.round(n));
 const clubOf=i=>C.cl.findIndex(c=>c.sq.includes(+i)),BIG=['pro','debut','start','goal','hat','title','cup','up','boot','award','capt','cap','rec','rgames','champ','gold','dream'],

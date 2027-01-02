@@ -234,3 +234,9 @@ test('the first screen knows who is waiting and what comes next, and only reads 
   const h=gateHTML();o.gate=[/gateUp/.test(h),/gateIn/.test(h),/data-a="privacy"/.test(h),/undefined|NaN/.test(h),h.includes('ld-car')===CAREER];return o`),m=JSON.stringify(r);
  assert.deepEqual(r.q.slice(0,4),['Test','Man',true,true],m);assert.match(r.q[4],/^\d+(st|nd|rd|th) in /);assert.match(r.q[5],/Matchday \d+|Cup/i);assert.ok(r.same,m);assert.match(r.end,/is over/);assert.equal(r.ret,'Career over');assert.equal(r.none,null);assert.equal(r.bad,null);assert.deepEqual(r.gate,[true,true,true,false,true]);
 });
+test('nothing is a shortcut: the week, the shop and the clubs that call',()=>{
+ const r=J(`const G=(wk,shop,fit)=>{Math.random=mulberry(5);const w=born(6,2),m=w.pl[w.me];m.t=90;w.shop=shop;const o0=m.o;for(let k=0;k<12;k++){w.fit=fit;w.wkp=wk;K.ij=null;w.ij=null;K.dayOf().p=0;K.dayStep();K.grow(7,90);K.evening(1)}return m.o-o0};
+ const S=K.SHOP.map(x=>x[3]),w=born(9,0);w.fo=120;const far=k=>K.strOf(k)-K.strOf(w.my),top=w.div[0].slice().sort((a,b)=>K.strOf(b)-K.strOf(a))[0],lv=K.strOf(top);const a=K.wants(top,lv);const my=w.my;w.my=w.div[0].find(k=>k!==top);const b=K.wants(top,lv);w.my=my;
+ return{rest:G(0,[],90),usual:G(1,[],90),extra:G(2,[],90),tired:G(2,[],62),all:G(1,S.map((_,i)=>K.SHOP[i][0]),90),S,jump:b-a,far:far(top)}`);console.log(JSON.stringify(r));
+ assert.ok(r.rest<r.usual&&r.usual<r.extra&&r.tired<r.extra,JSON.stringify(r));assert.ok(r.extra<r.usual*1.25&&r.all>r.usual&&r.all<r.usual*1.3,JSON.stringify(r));assert.ok(r.S.every((v,i)=>!i||v>=r.S[i-1]*2),'every step in the shop is a bigger one');assert.ok(r.far>15&&r.jump>20,'a club far above waits until he has come closer: '+r.jump);
+});

@@ -1,6 +1,6 @@
 /* ---------- getting better ---------- */
 /* how much there is to gain: most while he is young and far from what he can become. Nothing is bought, everything comes from playing and training */
-const dev=m=>(m.a<=19?1.25:m.a<=22?1:m.a<=25?.72:m.a<=28?.4:m.a<=31?.18:.05)*cl((m.t-m.o)/11,.06,1.3);
+const dev=m=>(m.a<=19?.58:m.a<=22?.60:m.a<=25?.58:m.a<=28?.42:m.a<=31?.17:.05)*cl((m.t-m.o)/11,.06,1.3);
 /* the club runs the training week. How hard it is depends on the manager and on his legs: [growth, fitness, risk of injury] */
 const INT=[[.85,5,.7],[1,0,1],[1.12,-4,1.35]],hard=()=>{const c=coach(C.my),f=C.fit??100;return f<70||C.ij?0:c&&(c.i==='press'||c.i==='direct')&&f>=80?2:1};
 const own=k=>(C.shop||[]).includes(k);
@@ -18,7 +18,7 @@ const boost=()=>INT[hard()][0]*DVF.co()*DVF.tg()*DVF.fit()*DVF.me();
 /* a match: minutes first, then how well he played. A bad one still teaches something */
 const grow=(r,min=90)=>growBy(.155*yrK()*dev(meP())*Math.pow(min/90,.7)*(.25+cl(r-5.5,0,3)*.5)*boost()*level());
 /* a league that has become too easy teaches less, one that is a little too hard teaches more */
-const level=()=>cl(1.06-(meP().o-tgt(myDiv())-1)*.055,.38,1.15);
+const level=()=>cl(1.06-(meP().o-tgt(myDiv())-1)*.065,.12,1.15);
 /* the PlayStyle he is working on: a season or so of matches, never faster by doing the same thing over and over */
 const psNeed=k=>(meP().ps.find(x=>x[0]===k)?170:100);
 function learn(n){const L=C.lrn,m=meP();if(!L)return null;L.p+=n;if(L.p<psNeed(L.k))return null;const q=m.ps.find(x=>x[0]===L.k);if(q)q[1]=1;else m.ps.push([L.k,0]);C.lrn=null;mile(`${m.l} has learned ${PS[L.k].n}${q?'+':''}`);return PS[L.k].n+(q?'+':'')}
