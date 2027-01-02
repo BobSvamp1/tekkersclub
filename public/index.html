@@ -1916,6 +1916,8 @@ body.dblk #cr{visibility:visible!important;z-index:37}body.dblk #dbe{visibility:
 /* ---- the feed in the phone, see apps.css for the phone round it ---- */
 .fd-a{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;overflow:hidden;font:700 17px/1 var(--hd);font-style:normal;color:#fff}/* people are round, clubs and papers are square */.fd-a.pp{background:#3c4649 url(/people.webp) 0 0/800% 800%}.fd-a.cr_:not(.ro),.fd-a.sq{border-radius:9px}.fd-a>svg:not(.crs){width:25px;height:25px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.fd-a.cr_{background:#2d302e}.fd-a.cr_ svg{width:30px;height:33px}.fd-a .cr-f,.fd-a .cr-f>*{width:100%!important;height:100%!important;margin:0!important;border-radius:0!important}.fd-a .lgm,.fd-a .lgm img{width:32px;height:32px}.fd-a>img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}.fd-a.me{width:50px;height:50px;background:color-mix(in srgb,var(--k) 60%,#3a3d3b)}
 .fd-h{display:flex;align-items:center;gap:12px;padding:12px 16px 12px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--k) 45%,transparent))}.fd-h>div{flex:1;min-width:0}.fd-h b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 21px/1.15 var(--hd);color:#fff}.fd-h span{font:400 14.5px/1.3 var(--bd);color:#c4cbc7}.fd-h p{margin:0;text-align:right;font:400 13.5px/1.2 var(--bd);color:#c4cbc7}.fd-h p b{font-size:24px;line-height:1.05}
+/* which club somebody belongs to, when it is not his */.fd-k{display:flex;align-items:center;gap:6px;margin:3px 0 1px;font:400 13.5px/1.25 var(--bd);color:#c4cbc7}.fd-k .cr-c{width:15px;height:17px;margin:0}
+/* who he follows */.fd-w{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 16px;border:0;border-bottom:1px solid var(--line);background:#1c1e1c;color:#fff;text-align:left;font:500 15px/1.25 var(--bd);cursor:pointer}.fd-w>span{display:flex;gap:4px;flex:none}.fd-w .cr-c{width:24px;height:27px;margin:0}.fd-w>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.fd-w>em{flex:none;font-style:normal;font-weight:600;color:var(--gold)}.fd-a.wg{background:#22486b}.fw-m small{display:block;font:400 13px/1.2 var(--bd);opacity:.75}
 .fd-o{margin:0;padding:11px 16px;background:#1c1e1c;font:400 14px/1.2 var(--bd);text-align:center;color:#afb5b2}
 .fd-p{display:flex;gap:11px;padding:14px 14px 12px;border-bottom:1px solid var(--line)}.fd-p>div{flex:1;min-width:0}.fd-p header{display:flex;align-items:baseline;gap:6px;font:400 14px/1.3 var(--bd);color:#9da3a0}.fd-p header b{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15.5px;color:#fff}.fd-p header span{flex:0 9999 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fd-p header time{flex:none;margin-left:auto}.fd-p>div>p{margin:3px 0 0;font:400 16px/1.42 var(--bd);color:#e8f1ec;overflow-wrap:anywhere}
 .fd-p footer{display:flex;align-items:center;gap:6px;margin-top:9px;font:500 14px/1 var(--bd);color:#afb5b2;font-variant-numeric:tabular-nums}.fd-p footer svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.fd-p footer svg:nth-of-type(2){margin-left:14px}
@@ -12725,7 +12727,7 @@ function newSeason(){const m=meP(),d=myDiv(),near={ST:['ST'],LW:['LW','RW'],RW:[
 /* ---------- the people in the world ----------
    Everything that belongs to one human career lives in C.hu[n]: his man, club, contract, account, form, log. The world (clubs, fixtures, tables,
    everybody else) is shared. C.trust and the like read and write the one whose turn it is (C.hi), so a second human can be added without touching the rest */
-const HK=['fr','rp','rk','mo','mq','s0','prop','me','my','trust','rl','cash','form','susp','st','hist','pers','fo','shop','cap','ag','riv','wk','deb','fg','fs','fgx','last','gl','end','ret','ct','loan','int','told','fit','ij','ijh','log','lg0','led','plan','want','ask','lrn','ms','sv','stt','sb','off','no','wo','up','neg','rq','mk','sup','nt','kn','hr','bk','nc','tel','tlg','dy','f0','wkp','gs','bq','lq','bt','tu','fd','fu','fl','fn','ns','dif','kc','dm','dmd','kf'];
+const HK=['fr','rp','rk','mo','mq','s0','prop','me','my','trust','rl','cash','form','susp','st','hist','pers','fo','shop','cap','ag','riv','wk','deb','fg','fs','fgx','last','gl','end','ret','ct','loan','int','told','fit','ij','ijh','log','lg0','led','plan','want','ask','lrn','ms','sv','stt','sb','off','no','wo','up','neg','rq','mk','sup','nt','kn','hr','bk','nc','tel','tlg','dy','f0','wkp','gs','bq','lq','bt','tu','fd','fu','fl','fn','ns','dif','kc','dm','dmd','kf','fw'];
 const NK=['div','fx','res','cup','rec','yr'];
 function wire(w){if(!w||typeof w!=='object')return w;if(!Array.isArray(w.na)){/* a world with one country, from an earlier version */if(!Array.isArray(w.div))return w;const N={cn:w.cn||0};for(const k of NK)if(k in w){N[k]=w[k];delete w[k]}delete w.cn;w.na=[N]}
  const nb=()=>w.na[w.vb??(w.hu[w.hi].my!=null?naTab(w)[w.hu[w.hi].my]:0)]||w.na[0];if(!Object.getOwnPropertyDescriptor(w,'vb')){Object.defineProperty(w,'vb',{value:null,writable:true,enumerable:false,configurable:true});for(const k of NK)Object.defineProperty(w,k,{get(){return nb()[k]},set(v){nb()[k]=v},enumerable:false,configurable:true});Object.defineProperty(w,'cn',{get(){return nb().cn},enumerable:false,configurable:true})}
@@ -13950,6 +13952,710 @@ nt:['{l} for {n}! I have to sit down.','One of ours in the {n} team. Proud is no
 idle:['no match today. what do people do','{next} is the next one. I have already ironed the scarf.','Walked past the ground. It was closed. I stood there for a while.','Training was open today. {l} signed 40 shirts and one dog.','What is your starting eleven for {next}? Mine has {l} in it. Twice.','Does anybody else dream about corners','The new song needs one more verse. What rhymes with {l}?',['att','{l} stayed after training again. Forty shots. I counted from the fence.'],['def','{l} stayed after training again. Headers, headers, headers.']]};
 /* the front page */
 const HEAD=[['lost','NOT TODAY'],['lost','BACK TO WORK'],['lost','LONG WAY HOME'],['draw','NOTHING IN IT'],['draw','A POINT EACH'],['won&!cup','THREE MORE'],['won&away','JOB DONE AWAY'],['red','TEN MEN'],['top','{l} RUNS THE SHOW'],['hat','{l} TIMES {gw}'],['hat','NOBODY STOPS NUMBER {num}'],['late','{min} MINUTES'],['late','WORTH THE WAIT'],['derby&won','THE TOWN IS OURS'],['derby&won','ONE COLOUR TONIGHT'],['cup&won','STILL IN IT'],['first','OFF THE MARK'],['first','THE FIRST ONE'],['goal&won','{l} DOES IT'],['goal&won','ASK FOR {l}'],['two','{l}, TWICE'],['big','NO MERCY'],['heavy','AN EVENING TO FORGET'],['heavy','{sc}. HOW?'],['won','JOB DONE'],['','{sc}']];
+/* @file src/career/moreposts.js */
+/* ---------- more of what people write ----------
+   The same accounts and the same rules as in posts.js, one line for each text: when > text ~ picture. They are put last in each row, so that what an account has already used in an old save still means the same */
+const fdRows=t=>t.trim().split('\n').map(x=>{const i=x.indexOf(' > '),c=i<0?'':x.slice(0,i).trim(),[y,p]=(i<0?x:x.slice(i+3)).split(' ~ ');return p?[fdCup(c,y),y.trim(),p.trim()]:[fdCup(c,y),y.trim()]}),
+/* there are no points in a cup */fdCup=(c,x)=>c&&!/\bcup\b/.test(c)&&/\b(won|lost|draw)\b/.test(c)&&/\b(three|one|a|the|these|those|two|your|our) points?\b|\bthree more\b|\bpoints? (at|on|away|home|against|each)\b/i.test(x)?c+'&!cup':c;
+for(const[k,t]of Object.entries({
+loyal:`
+won > Rang my sister at full time. She hates football. She answered anyway.
+won > Walked home in the rain without noticing that it rained.
+won > I have put the kettle on, and I am going to watch all of it again.
+won&home > They turned the lights off and I was still in my seat.
+won&home > High five with the steward. He is not allowed to, but he did.
+won&away > A long way to go for ninety minutes. I would have gone twice as far.
+won&away > We were not many up in that corner. We sounded like many.
+draw > Ninety minutes, one point, no regrets.
+draw&home > I would have liked three. I will take one and a cup of tea.
+draw&away > One point in the bag and a sandwich left. It could have been worse.
+lost > My scarf has seen worse evenings than this one.
+lost > I have been doing this for thirty years. Tonight is not the night I stop.
+lost&home > I stayed until they had all gone in. Every one of them.
+lost&away > The bus was quiet. Somebody passed round a bag of sweets. That helped.
+ok > {l} did the running that nobody claps for. I clapped.
+ok > I have seen {l} better and I have seen {l} worse. I was glad to see him.
+good > If you only watch one player next time, watch number {num}.
+good > {l} gave everything again. You can tell from his socks.
+good&home > {l} came over to our corner at the end. Small thing. Big thing.
+top > I will be telling people about {l} tonight for years. They will be tired of it.
+top&home > The whole stand got up for {l}. Knees and all.
+goal > I knew it the moment {l} got the ball. My hands were already in the air. ~ photo
+goal > {l} scored and I dropped my glasses. Found them. Still works, both the glasses and {l}.
+goal&home > He scored at our end. I am choosing to take that personally.
+goal&away > {l} scored right in front of us. I have grass on my jacket and I do not know how.
+goal&draw > Without {l} we go home with nothing. Remember that.
+two > {l} twice! I had only planned to lose my voice once.
+hat > {gw} goals from {l}. I have bought the programme twice, one to read and one to keep.
+late > {min} minutes. I had my hands over my eyes. I saw it between my fingers.
+assist > That pass from {l}. I said “oh” out loud, before anybody else had seen it.
+bad > {l} will have a better week. I have had plenty of bad Mondays and nobody wrote about them.
+bad > Tonight is when he needs us. Anybody can sing when it goes well.
+miss > {l} was there every time. Being there is half of it.
+red > It is quiet at our end when the red card comes up. He will be back.
+sub > {l} came on and I sat up straighter. He does that to me.
+sub&good > Did you see how the whole team lifted when {l} came on?
+derby&won > I have waited a long time to walk past the other pub tonight. Slowly. ~ banner|WE ARE THIS TOWN
+derby&draw > A draw in the derby. Both sides can go to work tomorrow.
+derby&lost > I will be polite at work tomorrow. It will cost me.
+new > A new player needs three things: time, patience and somebody who sings his name. I have all three.
+new&good > {l} has only just come and I already miss him when he goes off.
+young > {age} years old. I have a coat that is older than {l}.
+old > {age} years old and {l} still runs for the others. That is how you do it.
+loved > Somebody has painted {l} on the wall by the bus stop. It even looks like him. ~ banner|{l}. ONE OF US
+loved > I heard three boys argue about who got to be {l} in the park. Lovely noise.
+booed > I do not boo. Not {l}, not anybody in our shirt.
+drought > {dr} matches without a goal and {l} still makes the run every time. That is character.
+waited > HE SCORED! I have saved a small cake for this day. It is a bit dry now. ~ photo
+clean > Nothing behind our keeper today. Beautiful to sit behind that goal.
+topt > I do not look at the table. I have only looked at it nine times today. ~ table
+bottomt > When it looks like this you find out who loves the club. See you on matchday.
+streakw > {st} in a row! I take the same seat on the bus every time now. It is my duty.
+streakl > {st} defeats in a row. I have bought my ticket for the next one already.
+cup&won > Through in the cup! I have started to look at hotels. Do not tell anybody.
+cup&lost > No cup this year. It was nice to dream for a while.
+rested > {l} has run a lot lately. Let the boy sleep.
+season > {sm} matches with {l} this season. I have written them all down in a small blue book.
+cold > My flask froze. I drank it anyway, with a spoon.
+heavy > {sc}. I am not going to pretend. But I am not going to leave either.
+big > {sc}!! I hugged the man who always sits in front of me and blocks the view.`,
+grump:`
+won > We won. I suppose somebody had to.
+won > Three points. The second half was still a crime against football.
+won > I have been told to enjoy it. I am enjoying it. This is my face.
+won&!big > One more goal would not have hurt anybody.
+won&home > We won, and it still took half an hour to get out of the car park.
+won&away > A win away from home. The toilets were shocking.
+won&late > Why do we have to do it in the last minute? I am not a young man.
+draw > {sc}. I could have stayed at home and been bored for free.
+draw&home > A point at home against {op}. People are clapping. WHY are they clapping?
+draw&away > They say that it is a good point. They said that the last time too.
+lost > I knew it on the way there. I knew it in the car. I paid for parking anyway.
+lost > Everybody tried their best. That is what worries me.
+lost > {mg} had a plan today. I would like to see it. I collect old jokes.
+lost > A defeat is one thing. Smiling at the coin toss is another.
+lost&home > The best pass today came from the ball boy.
+lost&away > They travelled all this way to lose {sc}. We could have done that at home.
+ok > {l} was neither good nor bad. He was like hotel coffee.
+ok > I looked at {l} for ten minutes. He looked at the ball. That is something.
+bad > If {l} had been a bus he would have driven past the stop.
+bad > {l} ran the wrong way so often that I thought he had a dog out there.
+bad > {l} and the ball: two people who used to know each other.
+bad&start > He picks {l} every week. Does nobody at the club have eyes?
+good > {l} was decent. I am going to lie down.
+good > Yes, {l} was good. The sun also comes up now and then.
+good&won > {l} played well. Now everybody will be unbearable until the weekend.
+top > {l}. Fine. FINE. He was the best on the pitch. Are you happy now?
+top&lost > The one man who could play football was {l}. One. Out of eleven.
+goal > A goal from {l}. From there even my wife scores, and she has a bad hip.
+goal > I missed the goal. I was telling the man next to me that {l} never scores.
+goal&late > {min} minutes before somebody bothered to win it.
+two > Two goals. Where was this in the rain?
+hat > {gw}. He will want more money now, mark my words.
+assist > Nice pass from {l}. My postman also delivers things, and nobody sings about him.
+miss > {sh} shots and no goal. At some point it is the shoes.
+miss&lost > Somebody tell {l} that it is the big white thing with the net.
+red > Red card. The referee was wrong about everything today, except that.
+sub > Ten minutes too late with {l}, as usual. I have sent them a clock.
+sub&bad > {l} came on. I hardly noticed. Then I noticed, and I wished that I had not.
+derby&won > We won the derby and my neighbour will not open the door. Good day.
+derby&lost > If anybody rings the bell tonight, I have moved.
+new > A new signing. He waved. They all wave.
+new&bad > {l} needs time, they say. I need it back.
+new&good > The new one is not hopeless. Write that down, I will not say it in the winter.
+old > {age} years old and {l} still has to show the young ones how to do it. Embarrassing for them.
+young > They are sending children out there now. {age}! Do his parents know?
+loved > They clap when {l} ties his laces.
+booed > I am not the only one any more. It is almost cosy.
+drought > {dr} matches. The goal is still where it was. I went and looked.
+drought&won > We win without goals from {l}. Imagine if he joined in.
+waited > He scored. So that is what it takes: {dr} matches of me complaining.
+clean > We kept a clean sheet, mostly because {op} did not want to score.
+topt > We are near the top. I give it three weeks. ~ table
+bottomt > I have turned the table upside down and now it looks good.
+streakw > {st} wins. I have nothing to do in the evenings.
+streakl > {st} defeats in a row. I have a loyalty card at the chemist.
+cup&won > Through in the cup. That means one more evening in the cold. Thank you very much.
+cup&draw > Extra time in the cup. I had a stew in the oven.
+season > {sm} matches from {l}. I have liked four of them.
+cold > They have heating under the pitch. Not under ME.
+heavy > {sc}. I have asked the club to send me a bill for the other half of the scoreboard.
+big > {sc}. Why not keep some of those for next week?
+rested > {l} looks tired. Of what?`,
+legend:`
+won > Good win. I rang the old captain. He had seen it too. We said nothing for a while. It was nice.
+won > You could see that they wanted it. You cannot train that.
+won&away > To win away you need eleven friends. Tonight they were.
+won&late > Never sit down before the referee has whistled. I learnt that in 1983.
+draw > They were tired in the last twenty minutes. I recognise it. My legs hurt from watching.
+draw&home > At home you should never be happy with one point. Polite, yes. Happy, no.
+lost > The dressing room is very small after a defeat. Somebody has to say something. Be that one.
+lost > I lost 140 matches in this shirt. I remember the food after every one of them.
+lost&away > The worst thing about losing away is the card game on the bus. Nobody lets you win.
+ok > {l} did not stand out. In some jobs that is the best mark you can get.
+ok > Ordinary days are what careers are made of, {l}.
+good > {l} looks over his shoulder before he gets the ball. That cannot be taught after twelve.
+good > I like how {l} talks to the others out there. It is heard all the way up to my seat.
+good&lost > You can play well and lose, {l}. It hurts more, and you learn more.
+bad > I once passed the ball to the referee twice in the same match. Sleep, {l}. It passes.
+bad&young > He is {age}. At that age I was put in goal because I was in the way.
+top > I have shown my grandson what {l} did in the second half. He asked if I could do that. I said yes.
+top&won > That was a performance to hang on the wall. ~ stat
+goal > Did you see where his standing foot was? THAT is why it went in.
+goal > One chance, one goal. {l} did not think. Thinking is for afterwards.
+goal&late > {min} minutes, and {l} still had his legs. That is from all the hard mornings.
+two > Two goals. I did that twice. I have the cuttings, if anybody wants to see them. Nobody wants to see them.
+hat > A man who scores {gw} should carry the ball home under his shirt like we did.
+assist > I would rather give one than score one, and I never got anybody to believe it.
+miss > I hit the corner flag once from five metres. The corner flag, {l}. Keep going.
+red > I was sent off once. My mother saw it on television. That was worse than the ban.
+sub > The bench is cold, and it teaches you to be hungry.
+derby > In a derby your heart beats in your boots.
+derby&lost > A lost derby sits in the body until the next one. I still have a few in there.
+derby&won > I used to buy my bread from a man who supported {op}. After a day like this I bought two.
+new > A word of advice, {l}: learn the name of the woman at reception first. She runs the club.
+new&good > It took me half a year to play like that here. {l} has done it in a few weeks.
+young > {age}. What I would give for {age} and two new knees.
+old > {age} years old. He stretches longer than the others. I see it, {l}. I know why.
+loved > When they sing your name you run three metres further. Always.
+booed > They whistled at me for a whole winter. In the spring they carried me. Hold on, {l}.
+drought > The goals come back when you stop looking for them. Like keys.
+waited > I got up when {l} scored. I had been sitting on my hands for {dr} matches.
+clean&def > {l} threw himself in front of everything today. I could feel it in my ribs.
+topt > We stood up there once, in October. Do not look down. Do not look up either.
+bottomt > We were last at Christmas in 1979 and stayed up. It can be done. It takes eleven stubborn men.
+streakw > {st} in a row. In my day we got a sausage each.
+cup > I would have given my car for a cup final. It was not a good car, but still.
+cup&lost > Out of the cup. I have been there fourteen times. You do not get used to it.
+season > {sm} matches already for {l}. We had fewer, but we also had to roll the pitch.
+heavy > I have lost by more than that. Somebody asked me for an autograph afterwards. I have never forgotten it.
+big > {sc}. Even the kit man was laughing, and he has not laughed since the key to the cupboard went missing.
+rested > Rest is also training, {l}. Nobody told us. That is why I walk the way I do.`,
+press:`
+won > {hs}. {mg} thanked the supporters, the staff and, for some reason, the weather.
+won > Three points for {club}. I counted eleven interviews and one answer.
+won&away > {club} win at {op}. The home press room had cake. The mood did not match the cake.
+won&!goal > It does not always take a goal from {l}. {hs}. ~ score
+draw > {mg}: “We go home with something.” {op}: “So do we.” That was the press conference.
+draw > {hs}. I have three hundred words to write, and the match gave me about forty.
+lost > {mg} was asked what went wrong. He asked how much time I had.
+lost > {hs}. The players walked past without stopping. {l} stopped. That says something.
+lost&home > {club} lose at home. The stand was half empty before the whistle. ~ score
+ok > {l} {rat}. Steady. I write that word a lot this {month}.
+ok > Nothing wrong with {l} today, nothing that I will remember on Monday either. {rat}.
+good > I asked {l} about his evening. “The others made it easy.” They did not. {rat}.
+good&away > Even the home supporters clapped when {l} went off. {rat}. ~ stat
+good&draw > {l} did enough to win it. The others did enough to draw it. {rat}.
+bad > {l} {rat}. He came out to us anyway and answered everything. Respect for that.
+bad&start > Questions for {mg} tonight about {l} and his place in the team. {rat}.
+top > {rat} for {l}. I have given higher marks twice in eleven years. ~ stat
+top&won > {club} {sc}, and everything good went through {l}. ~ paper
+goal > {l} on his goal: “I just hit it.” Thank you, {l}, that fills the page nicely. ~ photo
+goal&draw > {l} rescues a point for {club}. {hs}. ~ paper
+goal&lost > A goal from {l} was the only good news for {club}. {hs}.
+two > {l} twice. The second one is the picture on the front page. ~ paper
+hat > {gw} goals for {l}. He signed the ball, lost it in the corridor and found it again under a bench.
+late > My report was finished. Then came minute {min}. Thank you, {l}. I have to start again. ~ paper
+assist > {l} made the goal today and gave all the credit to the man who scored it. I have it on tape.
+miss > {l} had {sh} good looks at goal. He could describe every one of them afterwards, in detail.
+red > {l} left the stadium by the back door after his red card. {mg} came out by the front door and said nothing.
+sub > {l} had to wait for his chance today. {min2} minutes in the end.
+derby > Derby. I had earplugs, a notebook and a spare notebook.
+derby&lost > {op} take the derby. It is going to be a long week in the office of {mg}.
+new > {l} told me that the food is the best thing so far at {club}. I have tried the food. He is a polite man.
+young&good > {age} years old and already the first name in my notebook. {l}, {rat}.
+old&good > {l} is {age}. I asked about his secret. He said porridge and sleep. I had hoped for more.
+loved > They stayed behind to sing for {l} today. He came back out in his socks.
+booed > There were whistles for {l} when his name was read out. He looked up at the stand for a long time.
+waited > After {dr} matches: {l} scores again. He sat down in the grass and laughed. ~ photo
+clean > No goals against. The keeper asked me to write that, so I have written it.
+topt > {club} are up there with the best in {lg}. {mg} asks everybody to calm down. Nobody is calm. ~ table
+bottomt > {club} are in trouble in {lg}. Everybody at the club knows it. Nobody at the club says it. ~ table
+streakw > {st} wins in a row for {club}. {mg} has worn the same jacket to all of them. I have checked my photographs.
+streakl > {st} defeats in a row. {mg} did not take off his coat at the press conference.
+cup&won > A cup evening to remember for {club}. {hs}. ~ score
+season > {sm} matches, {sg}, {sa}. That is the season of {l} so far, on one line.
+heavy > {sc}. {mg} used the word “unacceptable” three times. The players used no words.
+big > {sc}. {mg} was asked what he was not happy about. He thought for a while. “The third throw-in.”`,
+stats:`
+won > {club} win {sc}. Goals remain the best way to win a match, according to my data.
+won&away > Away wins are harder than home wins. I have a graph. I always have a graph.
+draw > {sc}. In my model a draw is what happens when nobody does anything wrong enough.
+lost > I have run the match through the computer a hundred times. 41 times it ended well. Not this time.
+ok > {l}: {okp}% of his passes arrived. The others are still out there somewhere. ~ stat
+good > {l} against {op}, in numbers. Print it, frame it. ~ stat
+good&won3 > {won3n} times {l} won the ball back. I had to sharpen my pencil. ~ stat
+bad > {rat} for {l}. I have checked the formula. I have checked it again. ~ stat
+top > {rat}. My spreadsheet only colours a cell gold a few times a season. {l} is gold.
+goal > Goals from {l} this season, after {sm} matches: {sg}. Here is the line. ~ chart
+two > Two goals. If {l} did that every week he would have a silly number of goals. I have worked out the number. It is silly.
+hat > {gw} goals in one match. That is more than my whole school team had in a year. ~ stat
+assist > {sa} so far for {l}. I count those twice as much as other people do. ~ stat
+miss > {sh} shots without a goal is bad luck up to about six. After that I have no comment.
+late > Goals after minute 84 make up a small part of all goals and a large part of all shouting.
+season > {sm} matches from {l} in one picture. ~ chart
+clean > A clean sheet. My favourite number has always been zero.
+derby > Derbies break my model every time. I have a separate model for derbies. It is a coin.
+topt > I said in the summer that this could happen. I also said that eleven other things could happen. ~ table
+bottomt > It is not too late. It is only mathematically early. ~ table
+streakw > {st} wins in a row. The chance of that is small. The chance of me being unbearable is 100%.
+streakl > {st} defeats in a row. I have switched to a smaller font.
+drought > {dr} matches. The shots are there, the goals are not. Numbers can be patient. People cannot. ~ chart
+waited > The line has moved! After {dr} matches the line has MOVED. ~ chart
+sub > {min2} minutes for {l}. I have divided everything by it and nothing looks normal.
+cup > Cup matches do not go into my average. They go into my heart.
+red > Passes completed by {l} after the red card: 0. That is fair.
+young > {l} is {age}. My chart for him has a lot of empty space on the right. That is the good part.
+old > {l} is {age}, and his line refuses to go down. I respect that line. ~ chart`,
+club:`
+won > {sc}. That is how we do it. ~ score
+won > Three cheers, and then home to bed. {sc}. ~ score
+won&home > You sang. We heard you. {sc}. ~ score
+won&away > To everybody who travelled: this one was yours. {sc}. ~ score
+draw > All square. {sc}. ~ score
+draw&home > A point at home. Thank you for the support. ~ score
+draw&away > A point on the road. Travel home safely. ~ score
+lost > It did not go our way today. {sc}. ~ score
+lost&away > Thank you to everybody who came with us. Travel home safely. ~ score
+goal > {l}! ~ photo
+goal&home > Number {num}. In front of his own supporters. ~ photo
+goal&away > {l} finds the net away from home. ~ photo
+two > {l}. And {l} again. ~ photo
+hat > One ball. {gw} goals. {l}. ~ photo
+late&won > We never stop. {min}’. ~ photo
+assist&won > Eyes in the back of his head. {l} with the assist.
+mom > Your vote is in. Player of the match: {l}. ~ stat
+clean > Locked the door and hid the key. Clean sheet.
+derby&lost > A hard one to take. Thank you for your support. ~ score
+cup&won > The cup adventure goes on. {sc}. ~ score
+streakw > That is {st} in a row. ~ score
+waited > He waited. We waited. {l}! ~ photo
+topt&won > Another step. ~ table
+big > We could get used to this. {sc}. ~ score`,
+riv:`
+won > You were better in one half. We were better in the other. Sadly they count both.
+won > Fine. Take the points. They do not go with your curtains anyway.
+won > I have been to your ground. I would also celebrate if I had to sit there every week.
+won&home > Nice little stadium you have. Is there a big one behind it?
+won&goal > {l} again. Does he not have anything else to do?
+won&late > {min} minutes!! We had already sung the song about going home with the points
+won&!goal > We kept {l} quiet and still lost. Explain that to my children.
+won&derby > You have won one derby. There will be another one, and I have already taken the day off.
+won&derby > Enjoy the town tonight. We get it back next time.
+lost > I do not want to be rude, {club}, so I will just post the result. {sc}.
+lost&home > Thank you for having us, {club}. We left the points in the bag and took the bag.
+lost&home > Your stand was so quiet that I heard my own phone. It was my mum. She said well done.
+lost&home > We won at your place and they still let us use the toilets. Class.
+lost&bad > I have asked our left-back about {l}. “Who?”
+lost&start > {l} played ninety minutes of hide and seek. He won.
+lost&derby > I am going to wear my scarf to the shop tomorrow. All day. All shops.
+lost&heavy > {sc}. We should play you more often. It is good for my blood pressure.
+lost&red > You lost your head and then you lost the match, number {num}
+lost&goal > One for {l}, three points for us. Shake on it?
+lost&miss > {l} hit everything today. The bar, the boards, a seagull.
+draw > {club} played for a draw. We played for a win. We both ended up in the same queue.
+draw&derby > A draw in the derby. I have been ready to shout since breakfast. Now what.
+draw&late > A goal that late should only count as a half
+red > {l} gets an early shower. At least he is clean now.
+red&won > Ten men and you still won. I am going for a walk.
+top > Who let number {num} be that good? I would like to speak to somebody.
+good&won > If anybody asks, {l} was lucky. If nobody asks, he was excellent.
+sub > They brought on {l} and the whole stadium stood up. We thought that it was a fire drill.
+cup&won > Good luck in the cup. I hope that you draw somebody horrible.
+cup&lost > Bye bye cup, {club}! Send us a postcard!`,
+mate:`
+won > Three points, loud music, cold shower. Somebody used all the hot water. {f}.
+won > We said before the match that we would do it for each other. We did.
+won&away > Five hours home on the bus and nobody is asleep. {f} has found a microphone. ~ photo
+won&home > When you sing like that we run a bit faster. It is true. Ask my legs.
+won&good > {f} talked to me for the whole match. Some of it was even about football.
+won&goal > I told {f} to shoot. I always tell him to shoot. This time he listened. ~ photo
+draw > We wanted more. You could see it on everybody in there.
+draw&away > A point. We have to see it as a point and not as two lost ones. Ask me tomorrow.
+lost > Nobody said much on the way home. We know what we have to do.
+lost > Looked around in the dressing room. Nobody was hiding. We will be all right.
+lost&home > You came, you sang, we did not give you anything back. We owe you.
+ok > {f} has started to bring his own pillow on away trips. It has a name.
+ok > {f} lost a bet today. He is going to clean my boots for a month. He does not know about my sandals yet.
+good > It is easy to play next to {f}. I just point, and he is already there.
+good > {f} is the first one in and the last one out. We have given him a key.
+top > I get paid to stand next to that. ~ photo
+bad > {f} sat for a long time afterwards. I sat down next to him. That is all you can do.
+goal > He has watched his own goal six times on the bus. He thinks that nobody can see. ~ photo
+fed > {f} gave me that one on a plate. I am buying the coffee.
+two > Two goals. We have agreed to be normal around him. It is not going well.
+hat > We have all signed the ball. I also wrote “lucky”. ~ photo
+late > I have never run that fast to hug somebody. My knee wants to speak to {f}.
+assist > If you need something delivered on time, ask {f}.
+miss > {f} says that the goal was moving. I have told him that I believe him.
+red > {f} has said sorry to everybody in here. Twice to the man who washes the shirts.
+sub > {f} shouts louder than the coach from the bench. We hear you, {f}. All of us. All of the time.
+derby&lost > No words today. The town deserved more from us. So we will give it more.
+derby&won > {f} and I have agreed to walk through town tomorrow. Very slowly. ~ photo
+new > {f} sang his song for the new ones in front of everybody. I have never heard that song before. I do not think it is a song.
+new > {f} asked where he should sit on his first day. He chose the chair of our captain. Brave.
+young > {f} is {age}. He asked me who a singer was today. I felt my back.
+old > We call {f} “grandad”. He beat us all in the sprint test on Tuesday.
+drought > {f} hit the bar three times in training and then he moved the bar. It is coming.
+waited > You should have heard the dressing room when {f} walked in. Finally!! ~ photo
+clean > A clean sheet means cake on Monday. Those are the rules. {f} made the rules.
+topt > We have a deal: whoever says the word “table” has to pay. {f} has paid four times.
+streakw > {st} wins, and everybody is scared to change anything. We have used the same bus driver since the start.
+streakl > It is not fun right now. But nobody in there has let go of the rope.
+cup&won > Cup evenings are special. {f} ironed his shirt. His SHIRT. We play in other shirts.
+season > {sm} matches next to {f}. I know his shopping list by heart.
+big > Everything worked today. Even {f} did, on set pieces.
+rested > {f} fell asleep on the massage table. We turned the lights off and left him there.`,
+kid:`
+won > i slept in my scarf. it is a bit itchy but it was worth it
+won > dad let me stay up and watch the goals again and again and AGAIN
+won > we won and then we had ice cream. this is the best day of this year so far
+won&away > dad drove for three hours and i was sick in a bag but we WON
+draw > dad says a draw is like kissing your aunt. i do not understand
+draw > nobody lost so why does everybody look so sad
+lost > i asked if they can play again tomorrow so that they can win instead
+lost > dad turned off the radio and we listened to the road
+lost&home > i shouted as much as i could. maybe it was not enough
+ok > i looked at {l} the whole time and i think he looked at me once
+ok > {l} ran so much. i got tired just from sitting there
+good > i have the same hair as {l} now. mum did not know about it before
+good > i told my teacher that {l} is my cousin. he is not my cousin
+top > {l} was so good that dad forgot to be angry at the referee
+bad > it is ok {l}. i missed an open goal on sunday and i still got a biscuit
+goal > i KNEW it. i said to dad now {l} scores and then he SCORED
+goal > i jumped and hit my head on the lamp. i did not even cry
+goal&home > he ran to the corner where i sit!!! i touched the fence and he touched the fence
+two > TWO goals. one for me and one for my brother. mine was the first one
+hat > {gw} goals!!! i have to draw a new drawing now, the old one has only one goal in it
+late > dad said we go now so that we get to the car. I SAID NO. I WAS RIGHT
+assist > dad says the pass is as good as the goal. then why do they not run to him
+miss > i closed my eyes when {l} was going to shoot. maybe he did too
+red > a boy in my class also got sent out. he had to sit in the corridor
+sub > {l} did warm up right next to us. he smells like grass and toothpaste
+sub > why does {l} have to sit down. he was not naughty
+derby > everybody in town was wearing colours today. my teacher had the WRONG one
+new > i have put {l} in my album. i had to move somebody. sorry to him
+new > mum asked who is number {num}. i said MUM. that is {l}
+young > {l} is {age} and i am almost nine. so it is only some years until we play together
+old > dad says {l} is old. dad is older. he cannot even run to the bus
+loved > we were eleven in the garden and NINE of us were {l}
+drought > {l} can borrow my lucky sock. i only have one of them
+waited > HE DID IT HE DID IT. i have waited since before my tooth fell out
+clean > the other team got ZERO. that is also what i got in spelling
+topt > dad has put the table on the fridge. it was my drawing there before ~ table
+bottomt > we are almost last. dad says it is not where you start it is where you finish. we did not start last
+streakw > {st} in a row!!!! i can not count higher than that. i can. but still
+streakl > i asked santa for a win. it was not christmas but i asked
+cup&won > if we win the cup dad has promised to shave off his beard. i have never seen his chin
+cup&lost > is there not a cup for the ones who lose
+season > i have been to {many} matches and i have eaten a sausage at all of them
+cold > dad gave me his gloves and then he put his hands in his socks
+heavy > there was no more room for goals on the scoreboard i think
+big > {sc}!!! i ran out of fingers
+home > i found a coin under my seat. it is my lucky coin now`,
+pie:`
+won > Won {sc}. Pie eaten standing up, in joy. 9/10.
+won&home > The woman in the kiosk gave me an extra one when we scored. 10/10. I have never given a ten before.
+won&away > {op} away: the pie was nothing special. The win was the gravy.
+draw > A pie with no filling on one side. Just like the match. 5/10.
+draw&away > {op} away: one point, one pie, one receipt. All in order.
+lost > Lost. Dropped my pie as well. 0/10, and that is for both.
+lost&home > They ran out of pies at half-time and out of ideas a bit before that.
+ok > Chicken and leek today. Calm, reliable, a bit like {l}. 7/10.
+good > {l} is in the form of his life, and so is the pastry by Section 4.
+top > {l} 9/10. I do not give that to people.
+bad > Cold in the middle. I am talking about the pie, but {l} can listen too.
+goal > {l} scored while I was paying. I have asked for the goal back. They only gave me change.
+hat > {gw} goals and three pies. I see a pattern. I am going to have to eat more.
+late > I was saving the last bite for the whistle. It is on the back of the man in front of me now.
+sub > {l} came on and I came back with a second pie. Good changes all round.
+derby&won > I ate. On derby day. That is how calm I was at the end.
+derby&lost > Pie untouched. I have taken it home. We look at each other.
+new > New man {l} was seen looking at the pies before the warm-up. We are going to get along.
+cold > Used the pie as a hand warmer for the first half. Ate it in the second. Two uses, 9/10.
+clean > A clean sheet and a clean napkin. Rare double.
+cup&lost > Out of the cup. The special cup pie is now half price. I have four.
+bottomt > If pies gave points we would be champions.
+topt > High up in the table, and the prices are going the same way. 6/10.
+streakl > {st} defeats in a row. I have started to bring soup from home.
+season > A reader asks for the best pie of the season. I need more matches. I need MANY more matches.
+big > {sc}. I gave my second pie to a stranger. That is what football does to people.
+heavy > Went to get a pie at {sc}. Took the long way.
+home&draw > They have put a new sign on the kiosk. It says “Hot”. The pie had not read it.
+away&cold > {op} away: warm pie, cold seat. I sat on the pie for a while. No marks given.`,
+tac:`
+won > {club} won because they stood five metres higher than last time. I measured it with my thumb. 1/22
+won > It is never about the formation. It is about the distances. I have a mug with that on it.
+won&away > How do you win away? You make the pitch small. Then you make it big. Then you go home. 1/16
+draw > Two teams with the same idea is like two people in the same doorway.
+draw > I have paused the match 61 times. It is still a draw.
+lost > The left side was open all evening. I have drawn it in red. The paper is mostly red.
+lost > {mg} moved people around all evening. The hole in the middle moved with them.
+lost&home > We had the ball and they had the plan.
+ok > {l} closes a door that nobody sees. If he does not do it, you see it.
+good > Pause it just before {l} gets the ball. Look at his feet. He has already decided. 1/9
+good&won > Everything goes through {l}, because he always stands where the triangle needs a corner.
+good&lost > {l} did his job. Around him there were ten other jobs that nobody did.
+bad > {l} was always one second late. A whole match can live in that second.
+top > A full evening of {l}, in arrows. I need a bigger screen. 1/41
+goal > Two men follow the decoy. {l} is alone. I shouted at the screen in the library.
+goal&away > They press high, we go long, {l} arrives. Three passes. Lovely and rude.
+two > Same run, same space, two goals. {op} did not change anything. I would have liked a word.
+hat > {op} tried three different ways to stop {l}. They got one goal for each.
+assist > Before the pass {l} looks to the left. Everybody goes left. The ball does not go left.
+miss > {sh} shots, and the last pass was wrong every time. Do not look at {l}. Look one pass earlier.
+red > With ten men you have to choose what to give away. They gave away the middle. 1/12
+sub > {l} came on, and suddenly everybody had somebody to pass to. That is not magic. That is where he stands.
+sub&good > He had watched from the bench and knew exactly where the hole was.
+derby > In a derby the distances disappear after four minutes, and so do I.
+def > Watch {l} point and shout while the ball is on the other side. That is the whole job. 1/8
+clean > No goals against. Nobody will make a film about it, so I have. It is forty minutes long.
+new > It takes about ten matches to learn a new press. {l} seems to have read the book on the bus.
+young > {age} years old and {l} already knows when NOT to run. Most people never learn that.
+topt > You do not get up there with a system. You get up there with eleven people who understand the same system.
+bottomt > I have a plan for how to stay up. It has 31 pages. {mg} has not rung.
+streakw > {st} wins in a row with the same eleven shapes. Boring is beautiful. 1/63
+streakl > {st} in a row, and the same hole every time. I have given the hole a name. It is called Peter.
+cup > Cup football: throw away the plan at minute 70 and put the tall one up front.
+season > {sm} matches from {l}. I made a map of where he runs. My wife asked if it was a carpet.
+heavy > I closed the laptop at half-time.
+big > {sc}. Everybody says that {op} were bad. They were bad because of what we did. 1/29`,
+fan:`
+won > I told everybody at work that we would win. I also told them that we would lose. I was right
+won > a stranger bought me a drink. I love this town
+won > put the scarf on the dog. the dog looks better than me
+won > three points and I even found a parking space
+won > I have to get up at five and I do not care at all
+won > my mum rang to ask why I was shouting. she lives in another city
+won > we were not even that good and we WON. that is what the good teams do
+won > I have read every report. I am going to read them again
+won&home > that walk from the ground to the station when you have won. nothing like it
+won&home > the floodlights, the noise, the win. that is why I go
+won&away > we took over their station. in a nice way. we even picked up after us
+won&away > 300 of us in a corner and you could hear us all the way home
+won&!goal > {l} did not score but he made two men follow him everywhere. thank you {l}
+won&good > {l} plays as if it is the last day of school
+won&bad > {l} had a day to forget and we won anyway. now he can forget it with a smile
+draw > one point. I had already decided what to do with three
+draw > {sc}. I am going to say that I saw it coming, and I did not
+draw > somebody in front of me fell asleep. I covered him with his own scarf
+draw&home > we had them. we HAD them. and then we did not
+draw&away > {op} away is never easy. a point and a fridge magnet
+draw&good > {l} deserved a win. the rest of us deserved a draw
+lost > I said no more football this month. that was at five o’clock. I have looked up when the next one is
+lost > turned my phone off. turned it on again. the result was the same
+lost > my friend said “it is only a game”. I have one friend less
+lost > we looked tired after ten minutes. so did I
+lost > does anybody want to buy a season ticket. no. wait. I did not mean it
+lost > I am not sad, I have something in my eye. it is the table
+lost&home > paid, queued, sat, suffered, paid for parking
+lost&away > somebody left the scarf of the whole family on the bus. it was that sort of day
+lost&bad > {l} looked like me on the last kilometre of a school run
+lost&good > give {l} ten friends who play like {l}
+ok > {l} 6 out of 10. I give everybody 6 out of 10. I am a teacher
+ok > {l} had one good moment and I missed it because of a tall man
+ok&won > {l} did not need to do more than that today
+ok&lost > I cannot blame {l}. I can blame some of the others. I have a list
+good > is it just me or does {l} look faster than in the autumn
+good > {l} turned his man and the man is still turning
+good&home > {l} got a hug from the kit man on his way in. that is how you know
+good&away > {op} supporters asked me who number {num} was. I told them to remember it
+bad > {l} passed to somebody who was not there. maybe he sees ghosts
+bad > everybody is writing about {l}. he made four mistakes. I made six before lunch
+bad&start > {l} starts again next week and scores. I have a feeling. I often have feelings
+bad&young > he is {age}. let him have a bad day without a thousand people writing to him
+top > I have run out of ways to say that {l} is good. {l} is good
+top > pay {l} what he wants
+top > I was there when {l} did THAT. I have kept the ticket ~ ticket
+goal > {l} scored and my dad hugged me. my dad does not hug people
+goal > I spilled everything on everybody and nobody was angry
+goal > the sound when {l} hits it clean. I would like it as an alarm clock
+goal > {l} points at the badge, I point at {l}, my wife points at the clock
+goal&away > {l} silenced the whole stand with one foot
+goal&draw > the goal from {l} was worth the ticket. the rest was worth the bus
+goal&late > {min}! I have bruises from people I like
+two > {l} has two and I have no voice and no left shoe
+two&won > two goals and three points. somebody check if {l} is real
+hat > {gw}. {l} has scored more today than I have in my whole life, and I have played since I was five
+hat > I need to sit down. I AM sitting down. I need to sit down more
+late > I was in the car. I WAS IN THE CAR
+late&won > my granddad is 84 and he jumped. he says that he did not. I saw it
+assist > {l} sees people who do not even know that they are free
+assist&won > who needs to score when you can do that. {l}
+miss > {l} has hit the same advertising board three times. they should pay him
+miss > my whole row had their hands on their heads at the same time. it looked like a dance
+red > I understand why {l} did it. I also understand why he is in the shower
+red > ten men for the rest of it and my heart rate is still up there
+sub > {l} warms up and the whole stand starts to hum
+sub&goal > came on. scored. said nothing. {l}
+sub&!good > {min2} minutes is not enough to show anything. let him play
+start > {l} from the start. I read the team sheet twice to enjoy it
+derby > I have a cousin on the other side. we do not speak in this week. it is healthiest
+derby&won > going to work tomorrow for the first time with a smile ~ banner|GOOD MORNING, {op}
+derby&won > {op} {op} where are you. hello. it is so quiet
+derby&lost > I have ordered food so that I do not have to go out and meet anybody
+derby&draw > both pubs are full and both pubs are quiet
+new > who knows something about {l}? I have only found a video where he waves
+new&goal > {l} has been here for five minutes and he already scores. I like new people
+new&bad > give him time. {l} has not even found the good bakery yet
+first > first goal in our shirt for {l}. I saw his face. that one meant something ~ photo
+young&goal > {age} years old. he should be at home doing homework and instead he SCORES
+old&goal > {age} and still scoring. there is hope for all of us
+loved > if {l} leaves I am going with him
+loved > I have met {l} once. he asked how I was doing. I said “goal”
+booed > I know that not everybody likes {l}. I do not like olives. they are still on the pizza
+booed&good > and where are all of you who whistled at {l} now? exactly
+drought > I have stopped counting the matches without a goal. it is {dr}
+drought > the next one goes in off his backside and then he scores twenty. that is how it works
+waited > FINALLY. {l}! I have been nice for so long
+clean > nobody gets past us. nobody
+clean&def > {l} put his head where I would not put my foot
+topt > look at us. LOOK AT US ~ table
+topt > do not wake me up. I like it up here
+bottomt > I can see the bottom of the table without bending down
+bottomt > if we stay up I am going to walk to the ground in my pyjamas. write it down
+streakw > {st} in a row. I have not shaved. my boss has asked
+streakw > I have stopped saying it out loud. you know what
+streakl > {st} in a row. my wife has hidden the remote
+streakl > it turns. it always turns. please turn
+cup > cup evenings smell different
+cup&won > somebody has to win it. why not us. WHY NOT US
+cup&lost > well. then we have more time for the garden
+season > {l} after {sm} matches this season: {sg} and a lot of running
+rested > {l} had heavy legs today. give him a day off and a big dinner
+cold > I can not feel my feet but I can feel the three points. or whatever we got
+heavy > {sc}. if anybody finds our defence, please bring it back to the ground
+heavy > I counted their goals on my hand and then I needed the other one
+big > {sc}!!! I have hugged everybody in Section 7
+big > I left my umbrella at the ground. I do not care. I will never need it again
+home > two seats in front of me: three generations with the same scarf
+away > found out that the away end has a pillar. I was behind the pillar
+won3 > {l} won the ball {won3n} times. it is almost rude`,
+lg:`
+won&!cup > {club} take the points against {op}. {hs}. ~ score
+lost > {op} get the better of {club}. {hs}. ~ score
+two > Two goals for {l} ({club}) today.
+waited > Back among the goals: {l} ({club}).
+clean&!cup > A clean sheet today: {club}.
+heavy > Goals, goals, goals: {hs}. ~ score
+streakl > {club} are still looking for a way out of it: {st} defeats in a row. ~ table
+topt > It is tight at the top of {lg}. ~ table
+red > Sent off today: {l} ({club}).
+young&goal > {age} years old and on the scoresheet: {l} ({club}).
+cup&won > Through to the next round of the cup: {club}. ~ score`,
+out:`
+ijd > They had put {l}’s shirt on a hook in the dressing room today. I saw it in the corner of a photo.
+ijd&won > Three points that {l} will have felt in his sofa.
+ijd&still > {ijr} more without {l}. I have made a calendar. With small footballs on it.
+ijd&lost > Without {l} we are ten men and a question mark.
+ijd > {l} has written a message to everybody who asked how he is. All of them. It took him a whole day.
+susp > {l} had to watch from the stand today. He bit all his nails. I sat next to him.
+susp&lost > This is what one silly card costs. Learn from it, {l}.
+ijd&still > heal quickly {l}. but not too quickly. but quickly
+ijd > my son asked where number {num} was. I had to explain it. he asked if {l} had been given a plaster`}))POSTS[k].push(...fdRows(t));
+for(const k in POSTS)for(const x of POSTS[k])if(Array.isArray(x))x[0]=fdCup(x[0],x[1]);
+/* @file src/career/talkposts.js */
+/* ---------- and between the matches: more for TALK in posts.js ---------- */
+for(const[k,t]of Object.entries({
+idle:`
+I have moved a wedding because of {next}. It was not my wedding. They are angry.
+Saw {l} at the supermarket. He bought bananas. I also bought bananas.
+what do you eat on matchday? I have had the same sandwich since 2006
+Somebody has written {l} in the snow outside the ground. Well. In the sand. Spelt right, too.
+{next} is the next one. I have asked for the day off. I have not said why. They know why.
+the club shop has sold out of number {num} in size small. who is buying them? small people?
+Took my daughter to her first training today. She asked which one was the goalkeeper. All of them, some days.
+I walked past {l} in town and said “good luck”. He said “thank you”. That was the whole conversation and I am still thinking about it.
+I have found an old ticket from my first match here. I paid almost nothing, and I still felt cheated.
+I have a football sticker of {l}. I was offered three others for it. NO
+Does anybody know what {mg} writes in that notebook? I think that it is a shopping list.
+The grass has been cut. I could smell it from the road. I stopped the car for a bit.
+what is the best song we have? wrong answers also welcome
+My wife asked me what I think about. I said “{next}”. She had meant in general.
+They have painted the door to the main stand. It is the same colour as before. Good.
+I am going to be {l} at the school party. I only need the shirt and the muscles
+A man on my bus said that {l} is overrated. I got off one stop early. So did he. It was awkward.
+Quiz at the pub tonight. One of the answers was {l}. I have never been so quick.
+I have started to iron the away shirt as well. This is where I am in life.
+Who would you bring back from the old days? One name. I will start: the man who sold nuts.
+The training ground was full of children today. {l} stayed until the last autograph was written.
+I have a good feeling about {next}. I also had a good feeling about my last three cars.
+only some days left until {next}. I have already put my scarf by the door
+I dreamt that {l} scored from his own half. Then I woke up. Then I went back to sleep to see it again.
+there should be a national holiday after every win`,
+ij:`
+{ijn}. {ijr} without {l}. I need to sit down for a bit.
+Rest, {l}. Sofa, blanket, bad films. We take it from here.
+{ijr} out with {ijn}. His replacement has to grow up quickly now.
+I have drawn a get well card for {l}. it has a horse on it. I am good at horses
+Anybody who has been injured knows that the worst part is watching. Chin up, {l}.`,
+boss:`
+{mg} takes over. I have looked him up. He likes defending and dogs. Good start.
+Let us see what {mg} can do. I have cleared my diary until May.
+{mg} shook hands with the whole staff today, also with the man who had come to fix the printer.
+they have changed the manager again. I had just learnt to draw the old one
+{mg}, a tip: we do not need a revolution. We need somebody who can take a corner.`,
+join:`
+{l} has signed for {club}. I have refreshed the page so many times that my phone is warm.
+So this is {l}. Nice handshake, they say. I want to see his left foot.
+Number {num} has a new owner. Look after it, {l}. Good people have worn it.
+I already have a favourite and now I have to have two
+Welcome to {club}, {l}. We complain a lot. It means that we like you.`,
+left:`
+So {l} has left for {c}. I will be happy for him. Give me a week.
+Somebody has to tell my son that {l} has gone to {c}. I am not doing it.
+{l}, you always clapped us first. We noticed. Good luck at {c}.
+Number {num} is free. It is going to look strange on somebody else.`,
+home:`
+{l} is back where he belongs. I have taken the old shirt out of the drawer.
+They never really leave, do they? Welcome back, {l}.
+he came back!!! dad said that he would not and dad was WRONG`,
+kid:`
+{l} plays against {c}, the club he loved as a boy. Somewhere there is an old bedroom with an old poster.
+The family of {l} has a problem: who do you cheer for when he meets {c}?
+When {l} walks out against {c} he is going to feel nine years old again for a second. Only a second, please.`,
+back:`
+{l} trained with the others today. I have heard the physio laugh for the first time this year.
+Number {num} is ready again. Put the kettle on.
+Welcome back to the grass, {l}. It has missed you. So have we.`,
+nt:`
+{l} in the {n} squad. The whole street has put out a flag. It is a small street, but still.
+Go and show them, {l}. And come back in one piece.
+{n} have called for {l}. I have told everybody at work, and also some people at the bus stop.`,
+mile:`
+{ms}. I have saved the page.
+{ms}. Not bad for a boy who started with us as an unknown name on a list.
+{ms}. This one goes in the big book.`,
+buy:`
+{l} has bought a {thing}. My neighbour bought a hedge. We all do what we can.
+I have nothing against the new {thing} of {l}. I would only like to see it. From the inside. For a weekend.`,
+fund:`
+Good people do good things. {l} has started a foundation, and he did not make a big thing of it. So I will.
+{l} gives something back. That is worth more than a goal. Almost.`,
+insider:`
+{c} sent two people to look at {l}. Two. You do not send two to enjoy the weather.
+I hear that {l} has come up in a meeting at {c}. More than once. That is where we are.
+{c} have asked what it would take to get {l}. They did not like the answer, and they have not hung up.
+A name to remember for {c}: {l}. I would be surprised if this ends here.
+{l} is being talked about at {c}. Nothing is signed, nothing is agreed, something is going on.`,
+rumour:`
+URGENT!!! {l} has LIKED a picture of the sea. {c}?? It is quite near the sea!!!
+SOURCES (my uncle) say that {l} to {c} is VERY close
+I have seen a PLANE. {l}. {c}. I say no more
+{l} was wearing a hat today. WHAT IS HE HIDING?? {c}????
+{c} have ordered MORE PEGS for the dressing room. Think about it. {l}!!
+A barber in the town of {c} has a free time on Tuesday. {l} needs a haircut. COINCIDENCE???
+My contact at {c} says “who are you”. That is NOT a no!!! {l}`,
+rfan:`
+I have heard the same thing about four other clubs today
+My uncle has more reliable sources, and he lives in a forest
+I will believe it when I see the scarf
+Leave our boy alone
+He has just learnt the way to the training ground`,
+hello:`
+Welcome! The pies are good. The roof leaks a bit
+Good to have you here. We sing loudly and badly
+You are going to like it here`}))TALK[k].push(...fdRows(t).map(x=>x[0]?x:x[1]));
 /* @file src/career/photos.js */
 /* ---------- the photographer by the line ----------
    Now and then, when the ball is out of play, one more picture of the match is drawn from a camera on the grass, copied, and drawn over again with the ordinary camera before anybody has seen it.
@@ -13974,14 +14680,14 @@ function phKeep(c){const P0=c&&c.ph,out={};if(!P0)return out;const Q=phAll();for
    C.fd: the posts, newest first {s season, t round, a who, k club, n name of a team-mate, x text, l likes, r replies [who, text], i picture [kind, ...what it shows]}. What was written stays as it was written.
    C.fu: which lines each account has used, so that nobody says the same thing again before the rest of what fits is used up. C.fl: what the feed already knows about (club, manager, injury ...).
    C.fn: posts he has not seen. Nothing here is needed to play: what matters is always told somewhere else too */
-const FDN=40,
+const FDN=70,
 /* the pictures people chose, all on one sheet (public/people.webp, see scripts/avatars): 0-51 for anybody, then those who are always the same. The two last ones of the first lot never chose any */
  FDI={loyal:52,grump:53,legend:54,press:55,stats:56,pie:57,tac:58,kid:59,insider:60,rumour:61},FDX=52;
 const FDM=new Map(),fdNm=(sd,n=0)=>{const k=C.seed+'.'+sd+'.'+n;if(!FDM.has(k)){if(FDM.size>400)FDM.clear();FDM.set(k,nameOf(rnd(C.seed%99991*7+t2n(String(sd))%99991+n*131)))}return FDM.get(k)},fdH=t=>t.toLowerCase().replace(/[øœæłđıß]/g,c=>({ø:'o',œ:'oe',æ:'ae',ł:'l',đ:'d',ı:'i',ß:'ss'})[c]).normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,20),fdMe=()=>{const m=meP();return fdH(m.f[0]+m.l)+m.num};
 /* what he put up as his picture: his face mostly, or the dog, the ground, a sunset. Nobody round the same club has the same one, and some have the badge of the club */
 const fdPp=(t,x,k,q)=>/dog$/.test(q)?{pp:35+(x+k)%3}:t==='riv'?x%5<3?{ck:k}:{pp:(x*23+k*7+26)%FDX}:x>=FDX?{ck:k}:{pp:(x*23+k*7+C.seed%FDX)%FDX};
 /* who somebody is. The people round a club are the same people for as long as he is there, and still there if he comes back */
-function fdAcc(a,k,n){const[t,x]=a.split(':'),c=C.cl[k]||myC(),nm=fdNm(t+'.'+k,+x||0),[f,...l]=nm.split(' ');
+function fdAcc(a,k,n){const[t,x]=a.split(':');if(FDG[t])return{n:FDG[t][0],h:FDG[t][1],ic:FDG[t][2]};const c=C.cl[k]||myC(),nm=fdNm(t+'.'+k,+x||0),[f,...l]=nm.split(' ');
  if(t==='club')return{n:c.n,h:fdH(c.n),k};if(t==='lg'){const g=lgName(divOf(k),k);return{n:g,h:fdH(g),lg:k}}if(t==='mate')return{n:n||'Team-mate',h:fdH(n||'mate')+(+x%89+2),m:+x};
  if(t==='riv'||t==='fan'){const r=rnd(t2n(a+'.'+k)+C.seed%9973),S=[f+' '+l.join(' '),f,`${f}, Section ${2+Math.floor(r()*14)}`,`${c.ab} ${f}`,`${f.toLowerCase()} ${l.join(' ').toLowerCase()}`,nm,f+' '+l[0][0],nm.toLowerCase(),`${l.join(' ')} & sons`,`${c.ab} until I drop`,`Big ${f}`,`${f} ${1961+Math.floor(r()*44)}`,`Uncle ${f}`,`${f} and the dog`,`Away Day ${f}`,`The real ${f}`,`${f} (still angry)`,`Not ${f}`,`Row ${2+Math.floor(r()*28)}`,`The ${l.join(' ')} family`],q=S[Math.floor(r()*S.length)];return{n:q,h:fdH(q)+Math.floor(r()*90+7),...fdPp(t,+x||0,k,q)}}
  const N={loyal:[nm,'every_match_'+fdH(f)],grump:[nm,'not_angry_'+fdH(f)],legend:[nm,'old_number_'+(2+t2n(nm)%10)],press:[nm,'matchdaypost'],stats:['Per Ninety Minutes','per90minutes'],pie:['The Pie Report','thepiereport'],tac:['Between the Lines','between_the_lines'],kid:[`${f}, ${7+t2n(nm)%5}`,'dad_holds_the_phone'],insider:[fdNm('insider'),'heard_it_twice'],rumour:['TRANSFER THUNDER','transferthunder']}[t]||[nm,fdH(nm)];return{n:N[0],h:N[1],g:t}}
@@ -14000,7 +14706,7 @@ function fdPick(key,row,is,r,must){const U=C.fu=C.fu||{},u=U[key]=U[key]||[],ok=
 const fdT=(t,W)=>t.replace(/\{(\w+)\}/g,(a,k)=>W[k]??''),FDL={club:1,lg:1.3,press:.5,mate:.8,stats:.35,tac:.3,rumour:.9,insider:1.1,legend:.4,loyal:.12,grump:.1,pie:.3,riv:.05,kid:.35,fan:.05};
 /* some write as they speak, others have been taught how to do it */const fdSty=(t,x)=>t==='kid'?/[A-Z]{3}/.test(x)?x:x.toLowerCase():['legend','loyal','grump','press'].includes(t)?fdU(x)+(/[a-z0-9]$/i.test(x)&&t!=='loyal'&&t!=='grump'?'.':''):x;
 function fdPost(a,k,q,W,r,o={}){const t=a.split(':')[0],sz_=Math.exp((strOf(C.my)-55)*.085)*900,P0={s:o.s??C.season,t:o.t??Math.max(0,C.t-1),a,k,x:fdSty(t,fdT(q.x,W)),l:Math.max(3,Math.round(sz_*(FDL[t]||.05)*(.35+r()*1.2)*(1+q.s*.22)*(r()<.07?3:1)))};if(o.n)P0.n=o.n;if(q.p||o.i)P0.i=o.i||fdImg(q.p,W,o);if(!P0.i)delete P0.i;
- /* what others write under it */P0.r=[];const s=o.I&&o.I.is,Q=o.re?null:FDQ.find(z=>z[0].test(q.x)),K=Q?'q'+FDQ.indexOf(Q):o.re||(s?t+'.'+(t!=='club'&&!/\b(won|lost|draw|big|heavy|streak[wl]|cup)\b/.test((q.c||'').replace(/!\w+/g,''))?'any':s.won?'won':s.lost?'lost':'draw'):''),row=Q?Q[1]:K==='rfan'?TALK.rfan:o.re?TALK.hello:!/\?/.test(q.x)&&REPL[K];if(row&&r()<(Q?.8:.5))for(let i=r()<.3?2:1;i--;){const z=fdPick('r.'+K,row,{},r);if(z)P0.r.push(['fan:'+Math.floor(r()*60),fdT(z.x,W)])}return P0}
+ /* what others write under it */P0.r=[];const s=o.I&&o.I.is,Q=o.re||o.rp?null:FDQ.find(z=>z[0].test(q.x)),K=Q?'q'+FDQ.indexOf(Q):o.rp?o.rp[0]:o.re||(s?t+'.'+(t!=='club'&&!/\b(won|lost|draw|big|heavy|streak[wl]|cup)\b/.test((q.c||'').replace(/!\w+/g,''))?'any':s.won?'won':s.lost?'lost':'draw'):''),row=Q?Q[1]:o.rp?!/\?/.test(q.x)&&o.rp[1]:K==='rfan'?TALK.rfan:o.re?TALK.hello:!/\?/.test(q.x)&&REPL[K];if(row&&r()<(Q?.8:.5))for(let i=r()<.3?2:1;i--;){const z=fdPick('r.'+K,row,{},r);if(z)P0.r.push(['fan:'+Math.floor(r()*60),fdT(z.x,W)])}return P0}
 /* which picture. What it shows is kept with the post, all but the photographs themselves (photos.js) */
 function fdImg(p,W,o){const[k,...a]=p.split('|').map(x=>fdT(x,W)),L=o.L,I=o.I;if(k==='photo'){const id=fdPh(I,o.ph);return id?['photo',id]:W.min?['face',W.min+'’',W.sc]:['score',...o.sc]}if(k==='score')return['score',...o.sc];if(k==='banner')return['banner',a[0]];if(k==='poll')return['poll',a[0],a[1],a[2],38+t2n(a[0]+C.t)%37];if(k==='meme')return['meme',a[0],a[1],fdPh(I,o.ph,1)];if(k==='shirt')return['shirt'];if(k==='mock')return['mock',o.c];if(!L)return null;
  if(k==='stat'){const q=[[L[9]/10,'Rating']];if(L[10])q.push([L[10],L[10]>1?'Goals':'Goal']);if(L[11])q.push([L[11],L[11]>1?'Assists':'Assist']);q.push([`${L[12]}/${L[13]}`,'Passes'],[L[15],'Ball wins'],[L[16],L[16]===1?'Shot':'Shots']);return['stat',W.op,q.slice(0,5)]}
@@ -14020,7 +14726,7 @@ const fdPut=L=>{if(!L.length)return;C.fd=[...L,...(C.fd||[])].slice(0,FDN);C.fn=
 /* somebody says something about something that is not a match */
 function fdTalk(row,n,W,r,who,o={}){const out=[],acc=[...who];for(let i=0;i<n&&acc.length;i++){const a=acc.splice(Math.floor(r()*acc.length),1)[0],q=fdPick(row,TALK[row],o.is||{},r);if(q)out.push(fdPost(a==='fan'?'fan:'+Math.floor(r()*60):a,o.k??C.my,q,W,r,o))}return out}
 /* everything that has happened since the feed looked the last time */
-function feedSync(){const m=meP(),mo=(C.mo||[])[0],key=mo?mo.s+'.'+mo.t+mo.h:'',cur={my:C.my,mi:myC().mi??null,ij:C.ij?C.ij.n:'',mo:key,pr:(C.prop||[]).length,nt:C.nt&&C.nt.sq&&C.nt.sq.me?C.nt.sq.s+'.'+C.nt.sq.t:''},F0=C.fl,/* what was written before the answers had to do with the post is thrown away */F=F0&&F0.v!==2?null:F0;if(F0&&!F){C.fd=[];C.fu={};C.fn=0}if(F&&Object.keys(cur).every(k=>cur[k]===F[k]))return;const r=fdR(3),out=[],W=fdW(null,null),all=['fan','loyal','grump','legend','kid','fan'],T={t:Math.min(C.t,cal().length-1)};C.fl={...cur,v:2,la:F&&F.la||[]};
+function feedSync(){const m=meP(),mo=(C.mo||[])[0],key=mo?mo.s+'.'+mo.t+mo.h:'',cur={my:C.my,mi:myC().mi??null,ij:C.ij?C.ij.n:'',mo:key,pr:(C.prop||[]).length,nt:C.nt&&C.nt.sq&&C.nt.sq.me?C.nt.sq.s+'.'+C.nt.sq.t:''},F0=C.fl,/* what was written before the answers had to do with the post is thrown away */F=F0&&F0.v!==2?null:F0;if(F0&&!F){C.fd=[];C.fu={};C.fn=0}if(F&&Object.keys(cur).every(k=>cur[k]===F[k]))return;const r=fdR(3),out=[],W=fdW(null,null),all=['fan','loyal','grump','legend','kid','fan'],T={t:Math.min(C.t,cal().length-1)};C.fl={...cur,v:2,la:F&&F.la||[],wk:F&&F.wk||[]};
  if(!F&&C.log.length){/* a career from before there was a feed */const L=C.log[C.log.length-1];if(L[3]===C.my&&L[0]===C.season)out.push(...fdMatch(L,{},r));out.push(...fdTalk('idle',1,W,r,['fan','loyal'],T))}
  else if(!F||F.my!==C.my){const back=C.log.some(x=>x[3]===C.my);if(F&&C.cl[F.my])out.push(...fdTalk('left',2,{...W,c:myC().n},r,all,{...T,k:F.my}));out.unshift(...fdTalk(back?'home':'join',back?2:4,W,r,['club',...all],{...T,re:'hello'}));if(C.my===C.kc&&!back)out.unshift(...fdTalk('kidhome',2,W,r,all,T));const p=out.find(p=>p.k===C.my&&!p.i);if(p&&!back)p.i=['shirt']}
  else{if(cur.mi!==F.mi)out.push(...fdTalk('boss',2,W,r,['fan','grump','legend','loyal','kid'],T));
@@ -14033,16 +14739,18 @@ function feedSync(){const m=meP(),mo=(C.mo||[])[0],key=mo?mo.s+'.'+mo.t+mo.h:'',
 function fdRum(r){const win=winOpen(),I=Object.entries(C.int||{}).map(([k,v])=>[+k,v]).filter(x=>x[0]!==C.my&&C.cl[x[0]]).sort((a,b)=>b[1]-a[1]),out=[];if(C.loan||r()>(win?.55:.2)*(I.length?1:.35))return out;const hot=I.filter(x=>x[1]>=50||C.kn&&C.kn[x[0]]&&C.kn[x[0]][0]>2).slice(0,4),s0=strOf(C.my),any=C.cl.map((_,k)=>k).filter(k=>k!==C.my&&Math.abs(strOf(k)-s0-3)<7);
  const say_=(a,row,k)=>{if(k==null)return;const W=fdW(null,null,{c:C.cl[k].n}),q=fdPick(row,TALK[row],{win},r);if(q)out.push(fdPost(a,C.my,q,W,r,{c:k,re:'rfan'}))};
  if(hot.length&&r()<.5)say_('insider','insider',(r()<.85?hot[Math.floor(r()*hot.length)][0]:any[Math.floor(r()*any.length)]));else say_('rumour','rumour',r()<.2&&hot.length?hot[0][0]:any[Math.floor(r()*any.length)]);return out}
+/* news from elsewhere is laid in between what is about him: never first, never two after each other if it can be helped */
+const fdMix=(W,L)=>{if(!L.length)return W;const out=L.slice(),n=W.length;W.forEach((p,i)=>out.splice(Math.min(out.length,1+Math.floor((i+.6)*(L.length)/n)+i),0,p));return out};
 /* the evening after a round. FX: what happened in it, left there by after() or miss() */
 let FX=null;
 /* what only the match itself knows: when he scored, who gave him the ball, who scored from his pass, and the photographs */
 function fdFrom(id){const e={ph:phKeep(M.cr)},G0=M.gid&&M.gid[0]||[],D=M.duo&&M.duo[0]||[];G0.forEach((q,i)=>{if(q===id){const t=parseInt((String(M.scor[0][i]||'').match(/(\d+)[^\d]*$/)||[])[1]);if(t)e.min=t}});for(const[g,a]of D){if(g===id&&a!=null&&a>=PB)e.by=a-PB;else if(a===id&&g!=null&&g>=PB)e.to=g-PB}return e}
-function feedRound(){const x=FX;FX=null;if(!C||C.hi)return;const r=fdR(1),out=[];if(x&&x.L){out.push(...fdMatch(x.L,x.e,r))}else if(x&&x.res){const q=x.res,h=q[0]===C.my,gf=h?q[2]:q[3],ga0=h?q[3]:q[2],op=h?q[1]:q[0],w=q[4]!=null?Math.sign(h?q[4]-q[5]:q[5]-q[4]):Math.sign(gf-ga0),is={won:w>0,lost:w<0,ijd:!x.why,susp:x.why,still:!!C.ij},W={...fdW(null,null),ijr:C.ij?fdQ(C.ij.r,'match'):'',op:C.cl[op].n,sc:`${gf}–${ga0}`},sc=[q[0],q[1],q[2],q[3]],n=x.why?2:1+(r()<.5?1:0),acc=['fan','loyal','fan','legend','kid'];
+function feedRound(){const x=FX,t0=Math.max(0,(C&&C.t||0)-1);FX=null;if(!C||C.hi)return;const r=fdR(1),out=[];if(x&&x.L){out.push(...fdMatch(x.L,x.e,r))}else if(x&&x.res){const q=x.res,h=q[0]===C.my,gf=h?q[2]:q[3],ga0=h?q[3]:q[2],op=h?q[1]:q[0],w=q[4]!=null?Math.sign(h?q[4]-q[5]:q[5]-q[4]):Math.sign(gf-ga0),is={won:w>0,lost:w<0,ijd:!x.why,susp:x.why,still:!!C.ij},W={...fdW(null,null),ijr:C.ij?fdQ(C.ij.r,'match'):'',op:C.cl[op].n,sc:`${gf}–${ga0}`},sc=[q[0],q[1],q[2],q[3]],n=x.why?2:1+(r()<.5?1:0),acc=['fan','loyal','fan','legend','kid'];
    for(let i=0;i<n;i++){const z=fdPick('out',POSTS.out,is,r);if(z)out.push(fdPost(((a)=>a==='fan'?'fan:'+Math.floor(r()*60):a)(acc.splice(Math.floor(r()*acc.length),1)[0]),C.my,z,W,r,{sc}))}out.push(fdPost('club',C.my,{x:`Full time. {sc}.`,s:1},W,r,{i:['score',...sc]}))}
- if(r()<.3)out.unshift(...fdTalk('idle',1,fdW(null,null),r,['fan','loyal','kid','legend'],{is:{att:!'BSD'.includes(RG[meP().p]),def:'BSD'.includes(RG[meP().p])}}));{const n=C.end?null:next(),o=n&&!n.wait?n.h===C.my?n.a:n.h:null;if(C.kc!=null&&o===C.kc&&C.kf!==C.season*100+n.t){C.kf=C.season*100+n.t;out.unshift(...fdTalk('kid',2,fdW(null,null,{c:C.cl[o].n}),r,['fan','loyal','legend','grump','fan']))}}out.unshift(...fdRum(r));fdPut(out);feedSync()}
+ if(r()<.3)out.unshift(...fdTalk('idle',1,fdW(null,null),r,['fan','loyal','kid','legend'],{is:{att:!'BSD'.includes(RG[meP().p]),def:'BSD'.includes(RG[meP().p])}}));{const n=C.end?null:next(),o=n&&!n.wait?n.h===C.my?n.a:n.h:null;if(C.kc!=null&&o===C.kc&&C.kf!==C.season*100+n.t){C.kf=C.season*100+n.t;out.unshift(...fdTalk('kid',2,fdW(null,null,{c:C.cl[o].n}),r,['fan','loyal','legend','grump','fan']))}}out.unshift(...fdRum(r));out.splice(0,out.length,...fdMix(wfRound(fdR(5),t0),out));fdPut(out);feedSync()}
 /* ---------- how it looks ---------- */
 const fdSvg=(d,f)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${f?' class="f"':''}><path d="${d}"/></svg>`,fdSt=k=>{const c=C.cl[k];return`--a:${c.c1};--b:${c.c2};--ta:${lum(c.c1)>.55?'#11141c':'#fff'}`},
- fdAv=A=>{if(A.k!=null)return`<i class="fd-a cr_">${crest(C.cl[A.k])}</i>`;if(A.lg!=null)return`<i class="fd-a cr_">${lgMk(...lgIx(divOf(A.lg),A.lg))||fdSvg('M4 5h16M4 12h16M4 19h16M9 5v14')}</i>`;if(A.m!=null&&C.pl[A.m])return`<i class="fd-a">${av(C.pl[A.m])}</i>`;const n=A.g?FDI[A.g]:A.pp;if(n!=null)return`<i class="fd-a pp${A.g==='stats'||A.g==='rumour'?' sq':''}" style="background-position:${(n%8*100/7).toFixed(2)}% ${((n>>3)*100/7).toFixed(2)}%"></i>`;return A.ck!=null&&C.cl[A.ck]?`<i class="fd-a cr_ ro">${crest(C.cl[A.ck])}</i>`:`<i class="fd-a pp" style="background-position:28.57% 85.71%"></i>`},
+ fdAv=A=>{if(A.ic)return`<i class="fd-a sq wg">${fdSvg(A.ic)}</i>`;if(A.k!=null)return`<i class="fd-a cr_">${crest(C.cl[A.k])}</i>`;if(A.lg!=null)return`<i class="fd-a cr_">${lgMk(...lgIx(divOf(A.lg),A.lg))||fdSvg('M4 5h16M4 12h16M4 19h16M9 5v14')}</i>`;if(A.m!=null&&C.pl[A.m])return`<i class="fd-a">${av(C.pl[A.m])}</i>`;const n=A.g?FDI[A.g]:A.pp;if(n!=null)return`<i class="fd-a pp${A.g==='stats'||A.g==='rumour'?' sq':''}" style="background-position:${(n%8*100/7).toFixed(2)}% ${((n>>3)*100/7).toFixed(2)}%"></i>`;return A.ck!=null&&C.cl[A.ck]?`<i class="fd-a cr_ ro">${crest(C.cl[A.ck])}</i>`:`<i class="fd-a pp" style="background-position:28.57% 85.71%"></i>`},
  fdFace=()=>{const m=meP(),p=m.lk&&(m.pic||m.picB);return p?`<img alt="" src="${p}">`:av(m)},fdImgOf=id=>{const u=id&&phGet(id);return u?`<img alt="" decoding="async" src="${u}">`:''};
 function fdPic(p,small){const i=p.i;if(!i)return'';const k=C.cl[p.k]&&!p.a.startsWith('riv')?p.k:C.my,box=(c,h,st='')=>`<div class="fd-i ${c}"${st?` style="${st}"`:''}>${h}</div>`,m=meP(),face=(c,h='')=>box('fc '+c,`<div class="ff">${fdFace()}</div>${h}`,fdSt(k));
  switch(i[0]){case'photo':{const u=fdImgOf(i[1]);return u?box('ph',u):face('',`<b>${esc(m.l)}</b>`)}case'face':return face('',`<b>${esc(i[1])}</b><span>${esc(i[2])}</span>`);
@@ -14055,7 +14763,391 @@ function fdPic(p,small){const i=p.i;if(!i)return'';const k=C.cl[p.k]&&!p.a.start
  case'ticket':{const a=C.cl[i[1]],b=C.cl[i[2]];return a&&b?box('tk',`<div><p>${esc(a.n)}<br>${esc(b.n)}</p><small>${day(p.s,p.t)}</small></div><dl><div><dt>Section</dt><dd>${i[3]}</dd></div><div><dt>Row</dt><dd>${i[4]}</dd></div><div><dt>Seat</dt><dd>${i[5]}</dd></div></dl>`,fdSt(i[1])):''}
  case'banner':return box('bn',`<b>${esc(i[1])}</b>`,fdSt(p.k));case'poll':return small?'':`<div class="fd-pl"><p>${esc(i[1])}</p>${[[i[2],i[4]],[i[3],100-i[4]]].map(([t,v])=>`<div><s style="width:${v}%"></s><span>${esc(t)}</span><b>${v}%</b></div>`).join('')}</div>`;
  case'meme':return box('mm',`${fdImgOf(i[3])||`<div class="ff">${fdFace()}</div>`}<b>${esc(i[1])}</b><b class="d">${esc(i[2])}</b>`,fdSt(p.k));case'mock':return C.cl[i[1]]?box('fc mk',`<div class="ff">${fdFace()}</div>${cb(i[1])}<b>${esc(m.l)}</b><span>SOON?</span>`,fdSt(i[1])):''}return''}
-const fdWhen=p=>p.s===C.season&&C.t-p.t<=1?'Now':day(p.s,p.t,0),fdHTML=p=>{const A=fdAcc(p.a,p.k,p.n);return`<article class="fd-p">${fdAv(A)}<div><header><b>${esc(A.n)}</b><span>@${esc(A.h)}</span><time>${fdWhen(p)}</time></header><p>${esc(p.x)}</p>${fdPic(p)}<footer>${fdSvg('M12 20S3.500 15 3.500 8.800A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8.500 1.800C20.500 15 12 20 12 20z')}${fans(p.l)}${p.r.length?`${fdSvg('M4 5h16v11h-9l-5 4v-4H4z')}${p.r.length}`:''}</footer>${p.r.map(([a,x])=>{const B=fdAcc(a,p.k);return`<div class="fd-r">${fdAv(B)}<p><b>${esc(B.n)}</b>${esc(x)}</p></div>`}).join('')}</div></article>`};
+const fdWhen=p=>p.s===C.season&&C.t-p.t<=1?'Now':day(p.s,p.t,0),fdHTML=p=>{const A=fdAcc(p.a,p.k,p.n);return`<article class="fd-p">${fdAv(A)}<div><header><b>${esc(A.n)}</b><span>@${esc(A.h)}</span><time>${fdWhen(p)}</time></header>${/^(fan|riv|mate):/.test(p.a)&&p.k!==C.my&&C.cl[p.k]?`<small class="fd-k">${cb(p.k,'s')}${p.a[0]==='m'?'Plays for':'Supports'} ${esc(C.cl[p.k].n)}</small>`:''}<p>${esc(p.x)}</p>${fdPic(p)}<footer>${fdSvg('M12 20S3.500 15 3.500 8.800A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8.500 1.800C20.500 15 12 20 12 20z')}${fans(p.l)}${p.r.length?`${fdSvg('M4 5h16v11h-9l-5 4v-4H4z')}${p.r.length}`:''}</footer>${p.r.map(([a,x])=>{const B=fdAcc(a,p.k);return`<div class="fd-r">${fdAv(B)}<p><b>${esc(B.n)}</b>${esc(x)}</p></div>`}).join('')}</div></article>`};
+/* @file src/career/worldposts.js */
+/* ---------- what people write about the other clubs ----------
+   Written as in moreposts.js. Everything here is about matches that have really been played in his world: see worldfeed.js for what the words in front stand for.
+   club, op, hs, sc: the club, who they met, the result; pos, pts, gap, left: the table; sn, sg: their top scorer; mg: their manager; l: him, mine: his club */
+const WFAN=fdRows(`
+won > {club} won and I can breathe again
+won > {sc} against {op}. it is a good day to support {club}
+won > {club}. that is the post
+won > we take the three points and we say thank you
+won > the whole flat shook. the cat has moved out. {club}!!
+won > {sc}! I have sung in the shower, in the car and in a meeting
+won > not pretty. but {club} do not get paid for pretty
+won > I said {sc}. ask my brother. I said {sc}
+won > another win and I have promised to cook dinner for everybody
+won > I am wearing the {club} shirt to bed
+won > we looked like a real team today
+won&home > nobody comes to our ground and takes anything. nobody
+won&home > home win, full stand, hot drink. {club}
+won&home > {op} came with a bus and went home with nothing
+won&away > {op} away, three points, and the best chips of the season
+won&away > {club} on the road. I love this trip home
+won&away > we won at {op} and I had to be quiet about it on the train. hardest hour of my life
+draw > {sc} against {op}. I do not know what to feel, so I am having a sandwich
+draw > a point. {club} always have to make it exciting
+draw > we should win those. we should REALLY win those
+draw > {club} and {op} shared everything except the bill for my parking
+draw&home > {sc} at home. it feels like finding out that the shop has closed
+draw&away > a point away at {op}. I have calmed down now. I take it
+draw&nil > 0–0. I have seen paint with more plans
+draw&goals > {sc}?! who is playing in defence, me?
+lost > {club}, why do you do this to me
+lost > lost {sc}. I am going out for a walk. a long one
+lost > {op} wanted it more. I hate writing that
+lost > another weekend ruined by eleven men I have never met
+lost > it is fine. it is fine. it is not fine
+lost > {club} lost and my phone has never been so silent
+lost > if anybody from {club} reads this: I am free on Saturdays and I have boots
+lost > somebody at {club} has to shout at somebody
+lost > I had planned to be happy today
+lost&home > at HOME. against {op}. {sc}. I have no words, and I talk for a living
+lost&home > a whole stand went home without looking at each other
+lost&away > {op} away. long trip, short fun
+lost&away > the away end sang until the last minute anyway. proud of that, and only of that
+big > {sc}!!! {club} were from another planet today ~ score
+big > {sc}. I would like to thank {op} for coming
+big > is it allowed to win like that? {sc}!!
+big > I had to check the result twice. {sc}. it is real ~ score
+heavy > {sc}. do not ring me. do not write to me. do not look at me
+heavy > {sc}. I have seen better defending in a queue ~ score
+heavy > somebody stop the match. oh. it has stopped. {sc}
+heavy > I turned it off and washed all the windows. {sc}
+derby&won > THE DERBY IS OURS. good evening to everybody in our half of town ~ banner|{club}. ONLY {club}
+derby&won > we beat {op}. I am going to be unbearable until the next one
+derby&lost > lost the derby. I have called in sick. it is only half a lie
+derby&lost > {op} supporters are singing outside my window. I have asked them to stop. they sang my name
+derby&draw > a draw in the derby. nobody in town is happy. that is also a sort of peace
+cup&won > through in the cup! {club} on tour!
+cup&won > cup magic. {op} are out and we are not
+cup&won&pen > PENALTIES. I watched it from behind the sofa. {club} are through
+cup&lost > out of the cup. {op} go on and we go home
+cup&lost&pen > out on penalties. why is it always penalties
+shock > {op} are supposed to be better than us. somebody forgot to tell {club}
+shock > NOBODY believed in us today. I did not either, to be honest
+shock&away > we went to {op} and WON. I have taken a picture of the scoreboard
+flop > we have lost to {op}. {op}!! I need a minute
+flop > this is the sort of match you have to win if you want to be {club}
+flop > all that money and we lose against {op}
+streakw > {st} in a row!! {club} do not know how to stop
+streakw > {st} wins in a row. I have started to look at flights to cities where finals are played
+streakw > {st} straight wins. I am scared to change my socks
+streakl > {st} defeats in a row. I have read old newspapers to cheer myself up
+streakl > {st} in a row. I do not want to talk about {club}. {club} {club} {club}
+streakl > {st} defeats in a row. if it continues I will have to take up golf
+top > {club} are TOP OF THE LEAGUE ~ table
+top > look at that table. look at who is at the top of it ~ table
+top > top of {lg}. I have set an alarm so that I can wake up and look at it
+top&won > we win, we lead, we sing
+top&!won > still top. I would like to be nervous in peace, please
+top&late > top of {lg} with {left} to play. I have stopped sleeping
+topt&!top > {pos} in {lg}. I am not saying anything. I am just saying ~ table
+topt&!top&behind > only {gapq} up to first place. that is NOTHING
+mid > {pos} in {lg}. nobody writes songs about {pos} place
+mid > {club} are {pos}. not in danger, not in anything
+mid > {pos}. this season is like a long car journey with no stops
+bott > {pos}. I have to scroll to find us ~ table
+bott > {club} are {pos} in {lg}. this cannot be right. somebody check the computer ~ table
+bott > if {club} go down I am going with them. I will be at every ground
+bott&late > {left} to play and we are {pos}. I have started to believe in everything. stars. tea leaves. corners
+bott&won > is this where it turns? please let this be where it turns
+early > it is early. you cannot say anything yet. ({club} are going to win the league)
+early&lost > it is early in the season. I will panic in a few weeks, like an adult
+star > {sn} has {sg}. I am going to call my next child {sn}. my wife does not know
+star > {sn} for {club}. {sg} and he does not even look tired
+star > give the ball to {sn} and watch. it is not more difficult than that
+star&won > {sn}, {sn}, {sn}. what a player we have
+star&lost > {sg} from {sn} this season and we still find ways to lose
+star > who has the shirt of {sn} in extra large? asking for my dad
+press > {mg} has run out of excuses and I have run out of patience
+press > I like {mg} as a person. I would like him even more as a person somewhere else
+press > how many more chances is {mg} going to get? I did not get this many with my driving licence
+press > {mg} out. there. I said it. I feel better ~ poll|{mg} at {club}?|Stay|Go
+press&won > one win does not change what I think about {mg}. ok, it changes a bit
+boss > so we have a new manager. welcome to {club}, {mg}. it is not always like this. it is mostly like this
+boss > {mg}. I do not know him. I have read everything about him in ten minutes. now I know him
+boss > new man in charge: {mg}. I give him my full support until half-time
+boss > {mg} has held up the scarf. he held it the right way. we start from there
+samelg&above > {mine} can see us up there if they look hard
+samelg&below > ok, {mine} are ahead of us. for NOW
+nextus > {mine} next. {l} has not met a defence like ours yet
+nextus > we play {mine} next. I have friends there. I have friends there until kick-off
+nextus > {mine} next for {club}. somebody has to follow {l} around all evening. I volunteer
+done&top > CHAMPIONS. {club} ARE CHAMPIONS. I have to ring my dad ~ banner|CHAMPIONS
+done&top > we have won {lg}. I have cried on three people and a policeman ~ table
+done&topt&!top > {pos} when it is all over. so close. next year. it is always next year
+done&mid > the season is over. {pos}. see you in August, {club}
+done&down > down. {club} are down. I will be there next season as well, in the small grounds, in the rain
+done&bott&!down > WE STAYED UP. {club} stayed up. I have kissed the radio
+done&up&!top > GOING UP!!! {club} are going up ~ banner|WE ARE GOING UP`),
+/* when he has supported them since he was a boy */
+WKC=fdRows(`
+won > {l} had our poster on his wall as a boy. he must be smiling tonight. {club} {sc}
+won > three points for {club}, and somewhere {l} is pretending that he did not check the result
+won&big > {sc}. I bet that {l} has sung in the shower after this. once a {club} boy, always a {club} boy
+lost > even {l} must have turned it off today
+lost > {l} got out at the right time. then again, he was never in. {club} lose {sc}
+draw > {l}, if you ever miss home: we drew again. nothing has changed
+top > {club} are top, and the boy who used to sleep in our shirt plays for {mine}. come home, {l}
+bott > we need somebody who knows what this club means. {l}. I am only writing a name
+star > {sn} and {l} in the same team. I am allowed to dream
+press > {l} as player and manager. fixed it. you are welcome
+nextus > {l} against the club of his childhood. be nice to us, boy
+nextus > he has sung our songs. he knows our weak side. I am worried
+mid > somebody asked what {l} supports. {club}. look at the table and tell me that he has not suffered enough
+done&top > {club} are champions and I hope that {l} is standing on a table somewhere
+done&down > we are down. {l}, you said in an interview that you love this club. love us now`),
+WCLUB=fdRows(`
+won > FULL TIME. {hs}. ~ score
+won > Three points. {sc}. ~ score
+won&home > Won at home. Thank you for the noise. ~ score
+won&away > The points are coming home with us. {sc}. ~ score
+won&big > {sc}. What an evening. ~ score
+won&derby > The derby belongs to {club}. ~ score
+won&cup > Into the next round. {sc}. ~ score
+won&top > Three points, and still first. ~ table
+won&streakw > {st} in a row. ~ score
+draw > A point each. {hs}. ~ score
+draw > Full time: {sc}. ~ score
+lost > Full time. {hs}. ~ score
+lost&heavy > We have to say sorry for that one. ~ score
+lost&cup > Our cup ends here. ~ score
+won&star > {sn} has now scored {sg} this season.
+boss > Welcome to {club}, {mg}.
+done&top > CHAMPIONS OF {lg}. ~ banner|CHAMPIONS
+done&up&!top > Promoted. Thank you, all of you. ~ banner|GOING UP`),
+/* their own players */
+WSTAR=fdRows(`
+won > Three points today. Thank you to everybody who came. {club}!
+won > Good feeling in the dressing room tonight. {sc}.
+won&away > Hard ground to go to, and we got what we came for.
+won&derby > This one means more. You know it, we know it.
+won&star > Goals are nice. Winning is better. Both is best.
+won&streakw > {st} in a row. Nobody here is counting. Everybody here is counting.
+won&cup > Still in the cup. We want to go all the way.
+won&nextus > Good win. {mine} next, and I have heard a lot about {l}.
+draw > A point. We wanted all three.
+draw > Not enough today, but we keep going.
+lost > That is not us. We will show you the real {club} next time.
+lost > Nobody is more disappointed than we are. Head up.
+lost&heavy > There is nothing to say after that. I am sorry.
+lost&derby > I know what this match means to you. We let you down.
+lost&bott > We are in a fight now. I like this group in a fight.
+top > First place in {month} gives you nothing. We know that. But it is a nice view.
+done&top > CHAMPIONS. I have dreamt about writing that word. ~ banner|CHAMPIONS
+done&down > I have no words that are good enough. We come back.`),
+/* the league, the world, and three who live for it */
+WORLD={
+shock:fdRows(`
+SHOCK OF THE DAY: {hs}. Nobody saw that coming, and those who say that they did are lying. ~ score
+{hs}. Read it again. Yes. ~ score
+{op} against {club} was meant to be easy. It was easy. For {club}. {hs}.
+There are days when football makes no sense. Today: {hs}. ~ score
+{club} have beaten {op}. My coupon is in the bin and I am clapping. ~ score
+Somewhere a man has put ten on {club} to beat {op}. He is not at home. He is on a boat.
+{hs}. This is why nobody can work out this sport. ~ score
+The small one beat the big one today. {hs}. It never gets old.
+{hs}. Football still works. ~ score
+{op} had planned an easy evening. {club} had other plans. {hs}. ~ score
+I said on the programme that {op} would win this without getting tired. {hs}. I will read out your messages next time.
+{club}!! Take a bow. {hs}. ~ score`),
+rout:fdRows(`
+{hs}. The scoreboard man has asked for overtime. ~ score
+{hs}!! Did {op} get off the bus? ~ score
+Biggest win of the round anywhere: {hs}. ~ score
+{club} scored so many that they had to take turns celebrating. {hs}. ~ score
+{hs}. Somebody should go and check on the goalkeeper of {op}. ~ score
+I looked away for ten minutes, and I missed three goals. {hs}.
+{hs}. {op} are going to feel that one on the bus. ~ score
+What did {op} have for breakfast? {hs}. Do not eat it again. ~ score
+{hs}. There was a team out there, and there was {op}.
+Would somebody please give {op} a hug. {hs}. ~ score
+{club} today: merciless, hungry, a bit rude. {hs}. ~ score
+I have had to scroll sideways to read this result. {hs}.
+{hs}. The away team, the home team, everybody wanted it to end except {club}. ~ score
+{hs}. Training for {op} tomorrow: early, and quiet.`),
+fest:fdRows(`
+MATCH OF THE DAY: {hs}. I have watched it once and need to lie down. ~ score
+{hs}. Eleven attackers each and a goalkeeper who was there by mistake. ~ score
+Nobody in {hs} had heard of defending. I am not complaining. ~ score
+{hs}. That is not a football result, that is a phone number. ~ score
+{hs}. If you left to buy something to drink you missed two goals. ~ score
+{hs}!! The best match that nobody told you to watch. ~ score
+Both managers after {hs}: “We have to talk about the defence.” Yes. You do.
+{hs}. I would pay to hear what was said at half-time. ~ score
+Goals, goals, goals. {hs}. My neighbour came in and stayed. ~ score
+{hs}. Whoever kept the score deserves a medal.`),
+lead:fdRows(`
+{club} lead {lg} by {gap}. Who is going to stop them? ~ table
+Top of {lg}: {club}, {pts} points. ~ table
+If you want to know who is best in {lg} right now, it is {club}. It is not complicated. ~ table
+{club} are first in {lg} and they play as if they know it.
+Everybody in {lg} is looking at the same backs: {club}.
+I asked five people who wins {lg}. Four said {club}. The fifth was my mother. She said “the blue ones”.
+{club} first, the rest behind. That is {lg} in one line. ~ table
+I have tried to find a weak side at {club}. I have found a slightly ugly away shirt. Top of {lg}.
+{pts} points for {club}. {lg} is theirs to lose.`),
+race:fdRows(`
+{lg} is SO tight: {club} and {op} with {gapw} between them. ~ table
+{club} or {op}? I change my mind every week. ~ poll|Who wins {lg}?|{club}|{op}
+This is the best title race I have seen in {lg} for a long time. {club}, {op}, and nobody is blinking. ~ table
+{left} to play in {lg}, and {club} can feel {op} breathing down their neck. ~ table`),
+runw:fdRows(`
+{club} have won {st} in a row. In {lg}! Every week! How?
+{st} straight wins for {club}. Somebody is going to stop them one day. I would not like to be next.
+Nobody is talking about {club}, so I will: {st} wins in a row in {lg}.
+{club}: {st} wins in a row. The bus driver must be very happy.
+{st} wins in a row and {club} still say that they take it match by match. Of course they do.
+Dear everybody else in {lg}: what are you going to do about {club}? {st} in a row.
+I have put a small {club} flag on my desk. {st} straight wins. I am easy to impress.`),
+runl:fdRows(`
+{st} defeats in a row for {club}. Send flowers.
+Spare a thought for everybody who supports {club}. {st} defeats in a row.
+{club} have lost {st} in a row and {mg} has started to talk about the weather.
+It is not going well at {club}. {st} straight defeats, and the next one is never easy.
+{club}: {st} defeats in a row. Somebody has to say something nice to them. Nice grass.
+The supporters of {club} still fill the away end, after {st} straight defeats. That is love.
+{st} in a row without a point for {club}. The only way is up. I hope.`),
+unb:fdRows(`
+{club} have still not lost a match in {lg}. {pl} played. Not one.
+Unbeaten after {pl}: {club}. I have looked for a catch. There is no catch.
+Who beats {club} first? {pl} matches, no defeats. ~ poll|Will {club} lose this season?|Yes|Never`),
+winl:fdRows(`
+{club} have still not won a match in {lg}. {pl} tries. I am not even their supporter and I want it for them.
+{pl} matches without a win for {club}. When it comes they are going to ring the church bells.
+Day {pl} of waiting for the first win of {club}.
+{club}, {pl} matches, no wins. Hug somebody from there today.
+Maybe next week, {club}. I have written that {pl} times now.`),
+scor:fdRows(`
+{pn} ({pc}) has {pg} goals in {lg}. Nobody has more. Nobody is close to having as much fun either.
+Top scorer in {lg}: {pn}, {pg} goals. Next question.
+{pn} again. {pg} for the season now. Does he know that there are other things to do on a weekend?
+Every defender in {lg} dreams about {pn}. Not good dreams. {pg} goals.
+How do you stop {pn}? {pg} goals in, {lg} is still working on it.
+If {pn} keeps this up they will have to build him a bigger shelf. {pg} goals for {pc}.
+{pn}, {pc}, {pg} goals. Put it on a stamp.
+I have looked at every goal from {pn} this season. {pg} of them. He only needs half a second.
+{pg} goals. {pn} must have his own key to the goal.
+The list of scorers in {lg} starts with {pn}, {pg}. The rest of the list is looking at his back.`),
+teen:fdRows(`
+Remember the name: {pn}, {pa} years old, {pg} goals for {pc}.
+{pn} is {pa}. {pg} goals in {lg}. I was scared of the dark when I was {pa}.
+They all want {pn}. {pa} years old, {pg} goals, and {pc} are not picking up the phone.
+At {pa} you are supposed to forget your homework. {pn} has scored {pg} goals for {pc}.
+{pn} ({pc}) is {pa} and has {pg} goals. His mother still drives him to training. I have made that up. I hope that it is true.
+{pa} years old. {pg} goals. {pn}. In ten years you are going to say that you knew about him first.`),
+boss:fdRows(`
+JUST IN: {nw}.
+{nw}. Football does not wait for anybody.
+{nw}. Somewhere a cardboard box is being packed.
+Breaking from the world of football: {nw}.
+{nw}. I had just learnt how to spell the last one.
+New headline, same old story: {nw}.
+{nw}. There will be a press conference, and there will be a scarf.`),
+derby:fdRows(`
+Derby today: {hs}. Half a city is asleep, and the other half is singing. ~ score
+{club} win the derby. {hs}. I can hear the car horns from here. ~ score
+Bragging rights until further notice: {club}. {hs}.
+{hs}. Flags out in one half of the city, curtains closed in the other.
+The derby is over, and {club} have the bigger smile. {hs}. ~ score
+{hs}. Somewhere two brothers are not speaking to each other tonight.`),
+cup:fdRows(`
+{club} have won the cup in {cn}! Somebody has already dropped the lid. ~ banner|CUP WINNERS
+The cup in {cn} goes to {club}. Not everybody had that on their list.`),
+cupk:fdRows(`
+Cup drama: {hs}, and {club} go through on penalties. ~ score
+{hs} in the cup in {cn}. Penalties. Nails gone. {club} through.`),
+champ:fdRows(`
+{club} have won {lg}! Well played, all season long. ~ table
+Champions of {lg}: {club}. {pts} points. Nobody can say anything about that. ~ table
+It is over. {lg} belongs to {club} this year. ~ table
+{club}. Champions of {lg}. They can lie in tomorrow. ~ table
+The trophy in {lg} is going to {club}. Let the bus tour begin. ~ banner|CHAMPIONS`),
+/* his own league */
+near:fdRows(`
+ab&won > {club} win again, and they are just above {mine} in {lg}. Annoying.
+ab&lost > {club} lost! Everybody at {mine}, look at the table. Now. ~ table
+ab&draw > {club} only got a point. I have done the maths. I like the maths.
+be&won > {club} are right behind {mine} now. I can hear footsteps. ~ table
+be&lost > {club} lost as well, so nothing has really happened. Breathe.
+be&draw > {club} drew. {mine} still have them behind them. Just.`),
+nextop:fdRows(`
+won > {op} next for {mine}, and {op} have just won {sc}. Oh good.
+won > I had hoped that {op} would be in bad form when {mine} meet them. They won {sc} today.
+won&streakw > Next for {mine}: {op}, who have won {st} in a row. I am busy that evening.
+lost > Next for {mine}: {op}. They lost {sc} today. I say nothing. I just smile.
+lost > {op} lost {sc}, and {mine} are next. They are going to be angry. Or tired. Please be tired.
+lost&streakl > {op} have lost {st} in a row, and {mine} are next. This has all the makings of a trap.
+draw > {op} drew {sc} today. {mine} next. I have no idea what that tells us. ~ poll|{mine} against {op}?|We win|Do not ask
+bott > {op} next, {pos} in the table. Everybody says that {l} will score. That worries me.
+topt > {op} next. {pos} in {lg}. This is the sort of match where you find out something about {mine}.`)},
+/* answers */
+WREP={won:['Three points!','What a team','I was there. I cannot feel my hands','Same again next week please','I have missed this feeling','Carry on like that and I will stop complaining','My whole street is awake'],lost:['Next week','I have turned my phone off. This is my other phone','We have been worse. I think','Do not write to me until Tuesday','I still love them. Stupid heart','Who wants to talk about tennis?','We need a hug and a full-back'],draw:['We should win those','It is a point','Better than nothing. A bit','I had already celebrated','One point closer to May'],
+any:['True','I said this last week','Somebody had to write it','Please do not jinx it','Agree. And I never agree with anybody','My dad says the same thing'],match:['What a day of football','I had that on my coupon. No. I did not','Football, eh?','This is why I watch everything','I missed it. I was at a birthday party','Nobody tell my dad, he will talk about it all evening','Did somebody film it?','I turned it on for the last five minutes. Typical me'],
+table:['They are going to be hard to stop','It is May that counts','I would like to see them come to our ground','Somebody has to beat them. Please','Well deserved, if you ask me','Can we swap tables with them?'],
+low:['I feel for them. Almost','Been there. It is cold down there','It turns for everybody in the end','Their supporters deserve a medal','I bought a ticket to watch them. Nobody else was in the queue'],
+man:['What a player','Sign him. Sell the stadium if you have to','He scored against us last season. Of course he did','I have him in my fantasy team!','Our defenders cannot sleep','My son wants his haircut'],boss:['They always blame the manager','About time','Give the man some time','Who is next? I am free','He had a nice coat','Good luck to him']};
+/* @file src/career/worldfeed.js */
+/* ---------- the other clubs in the feed ----------
+   Everybody else plays as well: the results, the tables and the scorers are there already (world.js). Here somebody writes about them.
+   C.fw: {k: the clubs he follows (at most three, the club of his childhood from the start), m: who was their manager when the feed looked last}. Nothing is made up: a line is only used when it is true */
+const FWN=3,fwL=()=>C.fw&&C.fw.k||(C.kc!=null&&C.cl[C.kc]?[C.kc]:[]),
+/* accounts that live for football everywhere: [name, handle, the sign they have] */
+FDG={world:['Around the Grounds','around_the_grounds','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],pod:['Two Chairs, One Microphone','twochairs','M12 3.500a3 3 0 0 1 3 3V11a3 3 0 0 1-6 0V6.500a3 3 0 0 1 3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7'],owl:['Football After Midnight','stillawake90','M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500zM16 5.500h4l-4 4h4']};
+/* the match a club played on evening t: {m: [home, away, goals, goals, penalties], c: a cup match} */
+function wfMatch(k,t){const K=cal()[t];if(!K)return null;const has=L=>L&&L.find(m=>m[0]===k||m[1]===k);if(K[0]==='L'){const d=C.div.findIndex(D=>D.includes(k)),q=rdOf(d,K[1]),m=q>=0&&has(C.res[d][q]);return m?{m,c:0}:null}const q=cuOf(K[1]),m=q>=0&&C.cup&&has(C.cup.r[q]);return m?{m,c:1}:null}
+/* who he meets next */
+const wfNext=()=>inNa(naOf(C.my),()=>{const n=C.end?null:next();return n&&!n.wait?n.h===C.my?n.a:n.h:null});
+/* everything that can be said about one club tonight. Called inside its own country */
+function wfIs(k,t){const d=C.div.findIndex(D=>D.includes(k));if(d<0)return null;const c=C.cl[k],T=table(d),pos=T.findIndex(x=>x.i===k),me=T[pos],N=T.length,all=rndN(curN(),d),left=all-me.p,M1=wfMatch(k,t),H=C.res[d].filter(Boolean).map(R0=>R0.find(m=>m[0]===k||m[1]===k)).filter(Boolean).reverse(),sg=m=>Math.sign(m[0]===k?m[2]-m[3]:m[3]-m[2]),run=v=>{let n=0;for(const m of H){if(sg(m)!==v)break;n++}return n},U=upN(d),Dn=dnN(d),co=coach(k),
+ st=c.sq.filter(i=>C.pl[i]&&i!==C.me).sort((a,b)=>(C.sc[b]||0)-(C.sc[a]||0))[0],g=st!=null?C.sc[st]||0:0,own=C.div[d].includes(C.my),mp=own?T.findIndex(x=>x.i===C.my):-1,on=me.p>=5,done=left<=0&&me.p>0,
+ W={club:c.n,ab:c.ab,lg:lgName(d,k),pos:ord(pos+1),pts:me.s,left,leftw:left,gapq:fdQ(T[0].s-me.s,'point'),mg:co?co.n.split(' ').pop():'The manager',sn:st!=null?C.pl[st].l:'',sg:fdQ(g,'goal'),l:meP().l,mine:myC().n,month:MOF[dOf(C.season,Math.max(0,t)).getUTCMonth()],cn:cntIn(C.cn).n},
+ is={done,top:on&&pos===0,topt:on&&pos<Math.max(3,U),behind:T[0].s>me.s,mid:on&&!done&&pos>=Math.max(4,U+1)&&pos<N-Math.max(3,Dn+1),bott:on&&pos>=N-Math.max(2,Dn),early:me.p>0&&me.p<5,late:on&&!done&&left<=5,star:g>=5,press:!done&&!!co&&(c.pr||0)>.9,samelg:own&&on,above:own&&mp>pos,below:own&&mp>=0&&mp<pos,nextus:wfNext()===k,up:done&&U>0&&pos<U,down:done&&Dn>0&&pos>=N-Dn};if(done)is.mid=!is.topt&&!is.bott;
+ let sc=null,op=null;if(M1){const m=M1.m,h=m[0]===k,gf=h?m[2]:m[3],ga0=h?m[3]:m[2],w=m[4]!=null?Math.sign(h?m[4]-m[5]:m[5]-m[4]):Math.sign(gf-ga0);op=h?m[1]:m[0];sc=m.slice(0,4);const lv=(C.cl[op].lv||0)-(c.lv||0),sw=w>0?run(1):0,sl=w<0?run(-1):0;
+  Object.assign(W,{op:C.cl[op].n,sc:`${gf}–${ga0}`,hs:`${C.cl[m[0]].n} ${m[2]}–${m[3]} ${C.cl[m[1]].n}`,st:Math.max(sw,sl)});
+  Object.assign(is,{won:w>0,lost:w<0,draw:w===0,home:h,away:!h,big:w>0&&gf-ga0>=3,heavy:w<0&&ga0-gf>=3,nil:gf+ga0===0,goals:gf+ga0>=5,cup:!!M1.c,pen:m[4]!=null,derby:derby(op)===k,shock:w>0&&lv>=5,flop:w<0&&lv<=-5,streakw:!M1.c&&sw>=3,streakl:!M1.c&&sl>=3})}
+ return{is,W,I:{T,pos,is},sc,op,d,T,pos,st:W.st||0}}
+/* what is special tonight is rather said than what could be said on any */
+Object.assign(FDS,{done:30,shock:6,flop:5,pen:5,nextus:4,boss:20,top:1.2,bott:.8,press:.8,star:.6,down:10,up:10});
+function wfPost(a,k,key,row,Q,r,o={}){const q=fdPick(key,row,Q.is,r,o.must);if(!q)return null;const B=Q.is.won?'won':Q.is.lost?'lost':Q.is.draw?'draw':'any',rp=o.rp||(q.c&&!/\b(won|lost|draw|big|heavy|shock|flop|streak[wl])\b/.test(q.c.replace(/!\w+/g,''))?'any':B),p=fdPost(a,k,q,Q.W,r,{L:1,I:Q.I,sc:Q.sc||[],...o,rp:['w.'+rp,WREP[rp]]});
+ if(p.i&&p.i[0]==='score'&&p.i.length<5)delete p.i;/* as many as there are people who care about that club */p.l=Math.max(3,Math.round(p.l*Math.exp(cl(((C.cl[k].lv||strOf(C.my))-strOf(C.my))*.085,-3,4))));return p}
+/* one of the clubs he follows */
+function wfClub(k,r,n,t){return inNa(naOf(k),()=>{const Q=wfIs(k,t),out=[];if(!Q)return out;const F=C.fw=C.fw||{k:fwL(),m:{}},mi=C.cl[k].mi??null,was=F.m[k];F.m[k]=mi;
+ if(was!==undefined&&was!==mi&&mi!=null){const B={...Q,is:{boss:1}};const p=wfPost('fan:'+Math.floor(r()*60),k,'w.fan',WFAN,B,r,{must:1,rp:'boss'});if(p)out.push(p)}
+ if(!Q.sc&&!Q.is.done&&r()<.6)return out;const kid=k===C.kc;
+ for(let i=0;i<n;i++){const u=r();let p=null;if(u<.17&&Q.sc)p=wfPost('club',k,'w.club',WCLUB,Q,r);else if(u<.32&&Q.sc){const S=C.cl[k].sq.filter(j=>C.pl[j]&&!human(j)).sort((a,b)=>C.pl[b].o-C.pl[a].o).slice(0,5),id=S[Math.floor(r()*S.length)];if(id!=null)p=wfPost('mate:'+id,k,'w.star',WSTAR,Q,r,{n:`${C.pl[id].f} ${C.pl[id].l}`})}else if(kid&&u<.5)p=wfPost('fan:'+Math.floor(r()*60),k,'w.kc',WKC,Q,r);
+  p=p||wfPost('fan:'+Math.floor(r()*60),k,'w.fan',WFAN,Q,r,{must:1});if(p&&!out.some(q=>q.x===p.x||q.a===p.a))out.push(p)}return out})}
+/* what has happened in football tonight, the most remarkable first: [what, how remarkable, club, words, match, other] */
+function wfFacts(t,r){const F=[],my=C.my,put=(k,w,c,W,o={})=>F.push({k,w:w*(.6+r()*.8),c,W,...o}),K=cal()[t],home=naOf(my);if(!K)return F;
+ eachNa(b=>{const near=b===home?1.5:fwL().some(k=>naOf(k)===b)?1.2:1,cn=cntIn(C.cn).n;
+  C.div.forEach((D,d)=>{if(d>1&&b!==home)return;const z=near*(d?.45:1),q=K[0]==='L'?rdOf(d,K[1]):-1,R0=q>=0&&C.res[d][q],T=table(d),lg=lgName(d,D[0]),I={T,pos:0},n=T[0]?T[0].p:0,left=rndN(curN(),d)-n;if(!R0)return;
+   for(const m of R0){const[h,a,x,y]=m;if(h===my||a===my)continue;const w=x>y?h:a,l=x>y?a:h,W={club:C.cl[w].n,op:C.cl[l].n,hs:`${C.cl[h].n} ${x}–${y} ${C.cl[a].n}`,lg,cn},o={sc:[h,a,x,y],I},df=(C.cl[l].lv||0)-(C.cl[w].lv||0);if(x!==y&&df>=6)put('shock',z*(1+df/8),w,W,o);if(Math.abs(x-y)>=5)put('rout',z*Math.abs(x-y)/3,w,W,o);if(x+y>=7&&Math.abs(x-y)<4)put('fest',z*1.6,w,W,o);if(x!==y&&!d&&derby(h)===a)put('derby',z*.5,w,W,o)}
+   if(d)return;const A=T[0],B=T[1];if(!B)return;const wa=C.cl[A.i].n,wb=C.cl[B.i].n,gap=A.s-B.s,W={lg,cn,left};
+   if(left<=0){put('champ',z*6,A.i,{...W,club:wa,pts:A.s},{I});return}
+   if(n>=6&&gap>=2)put('lead',z*.5,A.i,{...W,club:wa,pts:A.s,gap:fdQ(gap,'point')},{I});if(n>=8&&gap<2&&left<=10)put('race',z*.8,A.i,{...W,club:wa,op:wb,gapw:gap?'one point':'nothing'},{I});
+   for(const x of T){let s=0,v=null;for(const R1 of C.res[d].filter(Boolean).slice().reverse()){const m=R1.find(m=>m[0]===x.i||m[1]===x.i);if(!m)continue;const g=Math.sign(m[0]===x.i?m[2]-m[3]:m[3]-m[2]);if(v==null)v=g;if(g!==v||!g)break;s++}const co=coach(x.i),c={...W,club:C.cl[x.i].n,st:s,pl:x.p,mg:co?co.n.split(' ').pop():'The manager'};if(x.i===my)continue;if(v>0&&s>=5)put('runw',z*s/7,x.i,c,{I});if(v<0&&s>=5)put('runl',z*s/7,x.i,c,{I});if(x.p>=8&&!x.l)put('unb',z*.9,x.i,c,{I});if(x.p>=7&&!x.w)put('winl',z*.9,x.i,c,{I})}
+   if(n>=6){let best=null,teen=null;for(const k of D)for(const i of C.cl[k].sq){const g=C.sc[i]||0,m=C.pl[i];if(!m||+i===C.me||human(i))continue;if(!best||g>best[1])best=[m,g,k];if(m.a<=19&&g>=Math.max(4,n*.4)&&(!teen||g>teen[1]))teen=[m,g,k]}const say1=(k,w,x)=>put(k,w,x[2],{...W,pn:x[0].f+' '+x[0].l,pc:C.cl[x[2]].n,pg:x[1],pa:x[0].a},{I});if(best&&best[1]>=6)say1('scor',z*.6,best);if(teen)say1('teen',z*.8,teen)}});
+  if(K[0]==='C'&&C.cup){const q=cuOf(K[1]),R0=q>=0&&C.cup.r[q];if(R0){if(C.cup.w!=null&&R0.length===1&&C.cup.w!==my)put('cup',near*4,C.cup.w,{club:C.cl[C.cup.w].n,cn});for(const m of R0)if(m[4]!=null&&m[0]!==my&&m[1]!==my){const w=m[4]>m[5]?m[0]:m[1];put('cupk',near*.5,w,{club:C.cl[w].n,cn,hs:`${C.cl[m[0]].n} ${m[2]}–${m[3]} ${C.cl[m[1]].n}`},{sc:m.slice(0,4)})}}}});
+ /* managers who came and went: as the news has it */for(const x of(C.news||[]).slice(0,8))if(x.s===C.season&&x.d>=t&&x.b!==2&&/ (sack|steps down|takes over)/.test(x.t)&&!x.t.includes(myC().n))put('boss',1.4,my,{nw:x.t.replace(/\.$/,'')});
+ return F.sort((a,b)=>b.w-a.w)}
+/* which sort of answer */
+const WFK={shock:'match',rout:'match',fest:'match',derby:'match',cupk:'match',lead:'table',race:'table',runw:'table',unb:'table',champ:'table',cup:'table',runl:'low',winl:'low',scor:'man',teen:'man',boss:'boss'};
+/* the evening after a round */
+function wfRound(r,t){const out=[],my=C.my,add=p=>{if(p)out.push(p)};
+ const L=fwL().filter(k=>k!==my&&C.cl[k]);L.forEach((k,i)=>{if(r()<(i?.7:.94))wfClub(k,r,k===C.kc&&r()<.45?2:1,t).forEach(add)});
+ const ten=C.fl&&C.fl.wk||[],F=wfFacts(t,r).filter(f=>!ten.includes(f.k+f.c)&&!L.includes(f.c)),n=1+(r()<.5?1:0),acc=['world','pod','owl'];const used=[];
+ for(const f of F){if(used.length>=n)break;if(used.some(x=>x.k===f.k))continue;const a=acc.splice(Math.floor(r()*acc.length),1)[0],q=wfPost(a,f.c,'w.'+f.k,WORLD[f.k],{is:{},W:f.W,I:f.I?{...f.I,pos:Math.max(0,f.I.T.findIndex(x=>x.i===f.c)),is:{}}:null,sc:f.sc},r,{must:1,rp:WFK[f.k]});if(q){add(q);used.push(f)}}
+ if(C.fl)C.fl.wk=[...used.map(f=>f.k+f.c),...ten].slice(0,6);
+ /* his own league: who is just above and just below, and the next one they meet */
+ if(!C.end&&r()<.7){const T=table(myDiv()),i=T.findIndex(x=>x.i===my),op=wfNext(),say1=(k,row,key,x)=>{const Q=wfIs(k,t);if(!Q||!Q.sc||Q.op===my||Q.is.cup)return;Object.assign(Q.is,x);if(key==='w.nextop')Q.W={...Q.W,op:Q.W.club};add(wfPost('fan:'+Math.floor(r()*60),my,key,row,Q,r,{rp:'any',L:1,I:{T,pos:i,is:Q.is}}))};
+  if(op!=null&&naOf(op)===naOf(my)&&r()<.55)say1(op,WORLD.nextop,'w.nextop',{});else if(T[i]&&T[i].p>=5){const up=i>0&&(i===T.length-1||r()<.6),x=T[up?i-1:i+1];if(x)say1(x.i,WORLD.near,'w.near',{ab:up,be:!up})}}
+ return out}
+/* who he follows. C.kc comes by itself, and may be taken away */
+function fwSheet(b=naOf(C.my)){b=+b;const L=fwL(),full=L.length>=FWN;inNa(b,()=>sheet(`<h3>Teams you follow</h3><p class="sub">Their results and supporters turn up on Blabber. Up to ${['no','one','two','three'][FWN]} clubs.</p>${L.length?`<div class="cr-dl fw-m">${L.map(k=>`<button data-a="crFwT" data-v="${k}|${b}">${cb(k,'s')}<span>${esc(C.cl[k].n)}${k===C.kc?'<small>Your childhood club</small>':''}</span><b>Unfollow</b></button>`).join('')}</div>`:''}${full?'<p class="sub">Unfollow one to make room for another.</p>':`${natSel().replace(/data-a="crWo"/g,'data-a="crFw"').replace(/ class="on"/,' class=""').replace(`data-v="${b}"`,`data-v="${b}" aria-current="true"`)}<div class="cr-dl">${C.div.map((D,d)=>`<h4>${esc(lgName(d,D[0]))}</h4>${D.filter(k=>k!==C.my&&!L.includes(k)).sort((x,y)=>C.cl[x].n.localeCompare(C.cl[y].n)).map(k=>`<button data-a="crFwT" data-v="${k}|${b}">${cb(k,'s')}<span>${esc(C.cl[k].n)}</span><b>Follow</b></button>`).join('')}`).join('')}</div>`}<button class="btn2 w" data-a="close" style="margin-top:14px">Done</button>`))}
+function fwTog(k){const F=C.fw=C.fw||{k:fwL(),m:{}},L=F.k.slice(),i=L.indexOf(k);if(i>=0){L.splice(i,1);delete F.m[k]}else if(L.length<FWN&&C.cl[k]){L.push(k);F.m[k]=C.cl[k].mi??null}F.k=L;keep();return i<0}
+const fwBar=()=>{const L=fwL().filter(k=>C.cl[k]);return`<button class="fd-w" data-a="crFw">${L.length?`<span>${L.map(k=>cb(k,'s')).join('')}</span><b>${L.map(k=>esc(C.cl[k].n)).join(', ')}</b>`:'<b>Follow other teams</b>'}<em>${L.length?'Edit':'Choose'}</em></button>`};
 /* @file src/career/apps.js */
 /* ---------- the telephone itself ----------
    A home screen with apps, as on any other. What belongs in a phone lives here and nowhere else: calls, the feed, photographs, the calendar, news, results, the bank, the shop, his legs.
@@ -14086,7 +15178,7 @@ const phLog=id=>{const[s,t,k]=id.split('.'),L=C.log.find(x=>x[0]===+s&&x[1]===+t
 const SHI={food:'M12 8c-3-3-8-1-8 4.500C4 17 7 21 9.500 21c1 0 1.500-.6 2.500-.6s1.500.6 2.500.6c2.500 0 5.500-4 5.500-8.500C20 7 15 5 12 8zM12 7.500c0-2.500 1.500-4 3.500-4.500',media:'M4 10v4h3l8 4.500v-13L7 10zM18.500 9a4.500 4.500 0 0 1 0 6M8 14v5',coach:'M10 9h11v4h-5.300A6 6 0 1 1 10 9zM10 15.500h.1M10 9V5.500',home:'M3.500 11.500 12 4l8.500 7.500M6 9.800V20h12V9.800M10 20v-5.500h4V20',gym:'M3 10v4M6 7.500v9M18 7.500v9M21 10v4M6 12h12',fund:'M12 12.500S5.500 9 5.500 5.700A2.900 2.900 0 0 1 12 5a2.900 2.900 0 0 1 6.500.7C18.500 9 12 12.500 12 12.500zM3 15.500h4l3 2h4M7 15.500l3-1 6 1.500 4-1.500-7 6H3',jet:'M12 2.500c1.200 0 1.800 1.600 1.800 3.500v3.500l7.200 4.500v2l-7.200-2v4l2.200 1.700v1.600L12 20.300l-4 1v-1.600L10.200 18v-4L3 16v-2l7.200-4.500V6c0-1.900.6-3.500 1.800-3.500z'};
 const APV={
  tel(){const L=C.tlg||[];return phBar('Calls')+`<div class="ap-l">${L.length?`<ul class="ap-r">${L.map((x,i)=>`<li class="${x.m?'ms':''}"><i class="fd-a" style="background:#3a4460">${esc(x.nm.split(' ').map(q=>q[0]).join('').slice(0,2))}</i><span><b>${esc(x.nm)}</b>${x.m?'Missed call':esc(x.sb)}, ${day(x.s,x.t,0)}</span>${telBack(x)?`<button class="ap-g" data-a="crTelB" data-v="${i}">${PHI(0)}Call back</button>`:''}</li>`).join('')}</ul>`:phNo('tel','Nobody has rung yet. Your agent and your manager do when they have something to say.')}</div>`},
- feed(){const m=meP(),L=C.fd||[];return phBar('Blabber')+`<div class="ap-l"><div class="fd-h"><i class="fd-a me">${fdFace()}</i><div><b>${esc(m.f)} ${esc(m.l)}</b><span>@${fdMe()}</span></div><p><b>${fans(C.fo)}</b>followers</p></div>${L.map((p,i)=>(i===FS.n&&i?'<p class="fd-o">You have seen the rest</p>':'')+fdHTML(p)).join('')}</div>`},
+ feed(){const m=meP(),L=C.fd||[];return phBar('Blabber')+`<div class="ap-l"><div class="fd-h"><i class="fd-a me">${fdFace()}</i><div><b>${esc(m.f)} ${esc(m.l)}</b><span>@${fdMe()}</span></div><p><b>${fans(C.fo)}</b>followers</p></div>${fwBar()}${L.map((p,i)=>(i===FS.n&&i?'<p class="fd-o">You have seen the rest</p>':'')+fdHTML(p)).join('')}</div>`},
  pics(){const Q=phAll().p.slice().reverse(),v=FS.pic&&Q.find(x=>x.id===FS.pic);if(v){const q=phLog(v.id),w=phWallId()===v.id;return`<header class="ap-h"><button data-a="crFdP" data-v="" aria-label="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.500 7.500 12l7.500 7.500"/></svg></button><div><b>${esc(q.t)}</b><span>${q.w}</span></div></header><div class="ap-v"><img alt="" src="${v.u}"></div><div class="ap-w"><button class="ap-g" data-a="crFdW" data-v="${v.id}"${w?' disabled':''}>${w?'This is your wallpaper':'Use as wallpaper'}</button></div>`}
   return phBar('Photos')+`<div class="ap-l">${Q.length?`<div class="ap-p">${Q.map(x=>`<button data-a="crFdP" data-v="${x.id}" aria-label="${esc(phLog(x.id).t)}"><img alt="" decoding="async" src="${x.u}"></button>`).join('')}</div><p class="ap-n">${Q.length===1?'1 photo':Q.length+' photos'}, saved on this device. The oldest make room for new ones.</p>`:phNo('pics','No photos yet. The club photographer sends you the best ones after every match you play.')}</div>`},
  cal(){const L=phFix();let mo='';const nx=L.find(x=>x.x==null);return phBar('Calendar')+`<div class="ap-l"><ol class="ap-c">${L.map(x=>{const d=dOf(C.season,x.t),M0=MOF[d.getUTCMonth()],hm=x.h===C.my,op=hm?x.a:x.h,g=x.x==null?null:hm?[x.x,x.y]:[x.y,x.x],w=g&&(x.p?Math.sign(hm?x.p[0]-x.p[1]:x.p[1]-x.p[0]):Math.sign(g[0]-g[1])),hd=M0!==mo?`<li class="mo">${mo=M0}</li>`:'';return`${hd}<li class="${x===nx?'nx':''}"><time><b>${d.getUTCDate()}</b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]}</time>${cb(op)}<span><b>${esc(C.cl[op].n)}</b>${hm?'Home':'Away'}${x.k==='C'?', cup':derby(op)===C.my?', derby':''}${x.rat?`, you got ${x.rat.toFixed(1)}`:''}</span>${g?`<em class="${w>0?'gd':w<0?'bd':''}">${g[0]}–${g[1]}</em>`:x===nx?'<em class="n">Next</em>':''}</li>`}).join('')}</ol></div>`},
@@ -14142,7 +15234,7 @@ const nameOk=()=>{if(draft.f.length<2||draft.l.length<2){toast('Give your player
 const names=()=>{const f=document.getElementById('crf'),l=document.getElementById('crl');if(f)draft.f=f.value.trim();if(l)draft.l=l.value.trim()};
 document.addEventListener('change',e=>{if(e.target.id==='crn'){names();draft.n=+e.target.value;if(!draft.own){/* until he has a look of his own he looks like his country */draft.fc=null;draft.k=null}createShow();csRe()}});
 document.addEventListener('input',e=>{const t=e.target,q=t.dataset&&t.dataset.cs;if(t.id==='cra'){if(!draft)return;draft.a=+t.value;t.nextElementSibling.textContent=draft.a;const h=document.getElementById('crah');if(h)h.textContent=ageTx(draft.a);return}if(t.id==='cranyq'){if(!draft||!C0)return;draft.q=t.value;const l=root.querySelector('.cr-any .cr-dl'),n=root.querySelector('.cr-any .cr-cs');if(l)l.innerHTML=anyList();if(n)n.hidden=draft.q.trim().length>1;return}if(t.id==='crf'||t.id==='crl'){if(!draft)return;names();csName();clearTimeout(nmT);nmT=setTimeout(csRe,250);return}if(!q||!draft||!draft.k)return;const v=+t.value;let ocm=draft.k.cm;if(q.startsWith('s.'))draft.k.s[q.slice(2)]=v;else draft.k[q]=v;if(q==='cm'||q==='kg'){const k=draft.k;if(q==='cm'){const b=(k.kg/(ocm/100)**2)||22.6;ocm=v;k.kg=Math.round(b*(v/100)**2);const w=document.querySelector('[data-cs=kg]');if(w){w.min=Math.round(18.6*(v/100)**2);w.max=Math.round(27.5*(v/100)**2);w.value=k.kg;w.nextElementSibling.textContent=k.kg+' kg'}}t.nextElementSibling.textContent=v+(q==='cm'?' cm':' kg');bodyOf(k)}csRe()});let nmT=0;
-Object.assign(ACT,{crPv:v=>{pv=v;render()},crTab:v=>{if(v==='player'&&tab!=='player')pv=!C.lrn&&PSP[meP().p].some(psOpen)?'ps':'at';tab=v;view=null;if(v==='table'){tdiv=null;lgb=null}render()},crDiv:v=>{tdiv=v==='cup'||v==='yr'?v:+v;render()},crPlay:async()=>{if(dxOn()&&!M){const n=next();if(n&&!n.wait&&!ntNext())await dxShirts([n.h,n.a])}kick()},crDay:()=>dayGo(),crFd:v=>phOpen(v),crFdA:v=>phApp(v),crFdH:()=>phApp(''),crFdX:()=>{FS=null;root.dataset.t='';render()},crFdP:v=>{if(FS){FS.pic=v;render()}},crFdW:v=>{phWall(v);toast('New wallpaper');phApp('')},crTp:v=>{C.wkp=cl(+v||0,0,2);keep();render()},crNt:()=>ntKick(),crNtS:()=>{const N=ntNext();if(!N)return;const n=NATIONS[meP().n],z=ntSim(N);keep();const b=root.querySelector('.cr-v');if(b)b.scrollTop=0;toast(`${n.n} ${z.x}–${z.y} ${NATIONS[N.op].n}${z.w!=null?z.w?', won on penalties':', lost on penalties':''}${z.g?`. You scored${z.g>1?' '+z.g:''}`:''}`);render()},crNtA:()=>{const T=C.nt;while(T&&T.c&&!T.c.st)ntSim(ntNext());keep();render()},crTelY:()=>{if(TS&&root.querySelector('.cr-ph.ring'))telOn()},crTelN:()=>{if(!TS)return;const q=TS.q;clearInterval(TS.iv);telLog(q,1);TS=null;root.dataset.t='';keep();render();toast('Missed call. You find it in your phone');dayOn()},crTelS:()=>{if(TS&&TS.an==null&&TS.n<TS.T.L.length)telNext();else if(TS&&TS.an==null)telNext()},crTelA:v=>telAns(+v),crTelX:()=>{const S=TS;if(!S)return;clearInterval(S.iv);clearTimeout(S.tm);TS=null;root.dataset.t='';if(S.T.A[S.an]&&S.T.A[S.an][3]&&S.T.go){tab=S.T.go;view=null;FS=null}render();dayOn()},crTelB:v=>{const x=(C.tlg||[])[+v];if(!x||!telBack(x))return;const q={...x};delete q.m;if(x.m0!=null)q.m=x.m0;phone(q)},
+Object.assign(ACT,{crPv:v=>{pv=v;render()},crTab:v=>{if(v==='player'&&tab!=='player')pv=!C.lrn&&PSP[meP().p].some(psOpen)?'ps':'at';tab=v;view=null;if(v==='table'){tdiv=null;lgb=null}render()},crDiv:v=>{tdiv=v==='cup'||v==='yr'?v:+v;render()},crPlay:async()=>{if(dxOn()&&!M){const n=next();if(n&&!n.wait&&!ntNext())await dxShirts([n.h,n.a])}kick()},crDay:()=>dayGo(),crFd:v=>phOpen(v),crFdA:v=>phApp(v),crFw:v=>{if(v)ACT.close();fwSheet(v||undefined)},crFwT:v=>{const[k,b]=String(v).split('|');fwTog(+k);ACT.close();render();fwSheet(b)},crFdH:()=>phApp(''),crFdX:()=>{FS=null;root.dataset.t='';render()},crFdP:v=>{if(FS){FS.pic=v;render()}},crFdW:v=>{phWall(v);toast('New wallpaper');phApp('')},crTp:v=>{C.wkp=cl(+v||0,0,2);keep();render()},crNt:()=>ntKick(),crNtS:()=>{const N=ntNext();if(!N)return;const n=NATIONS[meP().n],z=ntSim(N);keep();const b=root.querySelector('.cr-v');if(b)b.scrollTop=0;toast(`${n.n} ${z.x}–${z.y} ${NATIONS[N.op].n}${z.w!=null?z.w?', won on penalties':', lost on penalties':''}${z.g?`. You scored${z.g>1?' '+z.g:''}`:''}`);render()},crNtA:()=>{const T=C.nt;while(T&&T.c&&!T.c.st)ntSim(ntNext());keep();render()},crTelY:()=>{if(TS&&root.querySelector('.cr-ph.ring'))telOn()},crTelN:()=>{if(!TS)return;const q=TS.q;clearInterval(TS.iv);telLog(q,1);TS=null;root.dataset.t='';keep();render();toast('Missed call. You find it in your phone');dayOn()},crTelS:()=>{if(TS&&TS.an==null&&TS.n<TS.T.L.length)telNext();else if(TS&&TS.an==null)telNext()},crTelA:v=>telAns(+v),crTelX:()=>{const S=TS;if(!S)return;clearInterval(S.iv);clearTimeout(S.tm);TS=null;root.dataset.t='';if(S.T.A[S.an]&&S.T.A[S.an][3]&&S.T.go){tab=S.T.go;view=null;FS=null}render();dayOn()},crTelB:v=>{const x=(C.tlg||[])[+v];if(!x||!telBack(x))return;const q={...x};delete q.m;if(x.m0!=null)q.m=x.m0;phone(q)},
  crTo:v=>{const[src,cf,tb]=String(v).split('|'),same=view&&view.nt===2&&view.src===src;view={k:NT0+meP().n,nt:2,tab,y:0,src,cf,tb};const x=root.querySelector('.cr-cs'),sx=x&&same?x.scrollLeft:0;render();const z=root.querySelector('.cr-cs');if(z&&sx)z.scrollLeft=sx;{const e=root.querySelector('.cr-v');if(e&&!same)e.scrollTop=0}const me=root.querySelector('.cr-tree .me');if(me&&tb==='k'){const t=root.querySelector('.cr-tree'),L=root.querySelectorAll('.cr-tree .me'),l=L[L.length-1].closest('.col');t.scrollLeft=Math.max(0,l.offsetLeft-t.offsetLeft-24)}},crNat:()=>{view={k:NT0+meP().n,nt:1,tab,y:(root.querySelector('.cr-v')||{}).scrollTop||0};render()},crWo:v=>{lgb=+v;if(typeof tdiv==='number')tdiv=null;render()},crSit:()=>sitOut(),
  crStv:v=>{stv=v;render()},crFoc:()=>focSheet(),crFocY:k=>{if(FOC[k]&&C.plan.f!==k){C.plan=newFoc(k);keep()}ACT.close();render()},crLrn:k=>{if(!psOpen(k))return;const go=()=>{C.lrn={k,p:0};keep();render()};if(C.lrn&&C.lrn.p>5&&C.lrn.k!==k)toast('You start again from the beginning');go()},crSitAll:()=>sitOut(1),
  crSign:v=>{const o=v==='ren'?C.end.ren:C.end?C.end.off[+v]:C.off[+v];if(!o)return;pz={o,v,k:o.k,step:0,loan:o.loan,fee:o.fee,from:o.ren?null:C.my};render()},crNoPen:()=>{pz=null;render()},
@@ -14174,7 +15266,7 @@ CR={on:0,shoot:phStep,rating:()=>M&&M.cr?live().rat:null,lg:()=>C?String(cntIn(C
  /* the big pictures */pic:hrPic,team:(k,ids,club)=>hrTake('team',k,hrTeam(ids,club)),nobody:()=>hrTake('none','1',hrTeam([3],null)),
  sum(){if(C)return sumOf(C);const d=localRead(KEYC());return okSave(d)?sumOf(d):null},
  line(){const d=C||localRead(KEYC());return okSave(d)?`${d.pl[d.me].f} ${d.pl[d.me].l} · ${d.cl[d.my].n}`:''},
- /* for the tests and the studio */_:{kitTr,SIGNW,CUPAT,moodOf,weight,ntAll,momOf,firstG,dbParse,dbOfficial,dbWorld,dbSums,dbTx,dbMove,dbNew,dbImport,dbExport,dbSplit,dbJoin,lkGen,lkFrom,lkTo,lkClean,zipOpen,zipMake,imgSize,packScan,packFit,kitClean,kitOut,dxMake,dxLoad,dxLook,dxPic,clubObj,toP,packBuild,packSave,get DX(){return DX},dbCareer,dbBackup,dbPut,DBS,cloudOk,cloud,keep,fetchSave,cntIn,imgKind,ntHear,ntWhy,ntMg,ntName,ntStat,ntW,CF,CFO,cfN,ntB,ntLv,qPick,qSlots,fMine,fIn,tel,telNow,TELS,telTone,POSTS,FDQ,TALK,REPL,HEAD,phShow,phOpen,phApp,APS,APV,phHome,phNew,phWall,phFix,get FS_(){return FS},set FS_(v){FS=v},feedSync,fdAcc,fdHTML,fdMatch,fdPick,phAll,phStep,phKeep,fdIs,get FS(){return FS},telTone_:telTone,telTalk,telLog,tourHTML,treeHTML,vMan,VB,pmN,champ,ntDay,depth,coachSays,squadHTML,agentHTML,homeHTML,clubHTML,set view(v){view=v},FOC,newFoc,hard,ground,weekOf,clubNews,dayOf,dayStep,dayLine,fitNow,telDue,benchTalk,closer,capLine,coachSays_:coachSays,devRows,dOf,dev,DVF,moodPhoto,moods,get SC(){return SC},scStep,scOff,firstClubs,freeClub,suNew,suWorld,suOffers,suSign,suQuick,suNext,suGo,suBack,suClub,suMe,stepOpts,STP,SUO,DRM,DIF,dreamCheck,hardC,svList,svDel,svGo,svSync,slotOf,slotSet,KEYC,PHKEY,sumOf,get SV(){return SV},set SV(v){SV=v},set draft(v){draft=v},AGE,get C0(){return C0},set C0(v){C0=v},FIRST,grow,auto,miss,after,begin,wire,rateOf,seen,wants,need,market,offers,sign,renew,terms,evening,statusOf,formV,hurt,learn,psOpen,sumLog,growBy,RG,newSeason,okSave,RVA,stDraw,pickXI,duoV,rubV,derby,bond,mile,get pz(){return pz},set pz(v){pz=v},lack,trade,settle,avgOf,sz,day,fresh,goalsFor,glOk,photo,stOn,stOff,stDraw,stPhoto,hrTake,sheetC,hrMan,hrTeam,hrPic,HRL,HRC1,HRT,lookOf,mst,ovrOf,TYP,PSB,get ST(){return ST},get draft(){return draft},get C(){return C},set C(v){C=v},newWorld,newMe,addMan,play,next,finish,turn,table,ntNext,ntSim,ntB,ntIn,ntStart,ntRole,ntSide,gTab,natHTML,ntEndHTML,ntKick,role,strOf,done,pack,unpack,naOf,cnOf,inNa,eachNa,lgName,LVL,lvN,upN,dnN,rndN,firstClubs,tableHTML,clubHTML,endHTML,cupN,crn,rdOf,cal,ntFill,ntRank,ntWeek,ntSummer,ask,asks,odds,eager,talkSheet,hooks,hook,lend,cheer,supV,SUPT,suits,coach,hire,board,IDEA,rivals,trt,ideaOf,fmap,fmOf,repOf,TRK,dbMg,mgPut,coHTML,get DE(){return DE},setForm,rotXI,coPlan,chance,kick,get CAL(){return cal()},dbNorm,dbUp,dbProm,dbMeet,dbGen,deFit,PB,season,older,render,FPOS,load,simOne}};
+ /* for the tests and the studio */_:{kitTr,SIGNW,CUPAT,moodOf,weight,ntAll,momOf,firstG,dbParse,dbOfficial,dbWorld,dbSums,dbTx,dbMove,dbNew,dbImport,dbExport,dbSplit,dbJoin,lkGen,lkFrom,lkTo,lkClean,zipOpen,zipMake,imgSize,packScan,packFit,kitClean,kitOut,dxMake,dxLoad,dxLook,dxPic,clubObj,toP,packBuild,packSave,get DX(){return DX},dbCareer,dbBackup,dbPut,DBS,cloudOk,cloud,keep,fetchSave,cntIn,imgKind,ntHear,ntWhy,ntMg,ntName,ntStat,ntW,CF,CFO,cfN,ntB,ntLv,qPick,qSlots,fMine,fIn,tel,telNow,TELS,telTone,POSTS,WFAN,WKC,WCLUB,WSTAR,WORLD,WREP,wfRound,wfClub,wfIs,wfFacts,fwTog,fwL,fwBar,FDQ,TALK,REPL,HEAD,phShow,phOpen,phApp,APS,APV,phHome,phNew,phWall,phFix,get FS_(){return FS},set FS_(v){FS=v},feedSync,fdAcc,fdHTML,fdMatch,fdPick,phAll,phStep,phKeep,fdIs,get FS(){return FS},telTone_:telTone,telTalk,telLog,tourHTML,treeHTML,vMan,VB,pmN,champ,ntDay,depth,coachSays,squadHTML,agentHTML,homeHTML,clubHTML,set view(v){view=v},FOC,newFoc,hard,ground,weekOf,clubNews,dayOf,dayStep,dayLine,fitNow,telDue,benchTalk,closer,capLine,coachSays_:coachSays,devRows,dOf,dev,DVF,moodPhoto,moods,get SC(){return SC},scStep,scOff,firstClubs,freeClub,suNew,suWorld,suOffers,suSign,suQuick,suNext,suGo,suBack,suClub,suMe,stepOpts,STP,SUO,DRM,DIF,dreamCheck,hardC,svList,svDel,svGo,svSync,slotOf,slotSet,KEYC,PHKEY,sumOf,get SV(){return SV},set SV(v){SV=v},set draft(v){draft=v},AGE,get C0(){return C0},set C0(v){C0=v},FIRST,grow,auto,miss,after,begin,wire,rateOf,seen,wants,need,market,offers,sign,renew,terms,evening,statusOf,formV,hurt,learn,psOpen,sumLog,growBy,RG,newSeason,okSave,RVA,stDraw,pickXI,duoV,rubV,derby,bond,mile,get pz(){return pz},set pz(v){pz=v},lack,trade,settle,avgOf,sz,day,fresh,goalsFor,glOk,photo,stOn,stOff,stDraw,stPhoto,hrTake,sheetC,hrMan,hrTeam,hrPic,HRL,HRC1,HRT,lookOf,mst,ovrOf,TYP,PSB,get ST(){return ST},get draft(){return draft},get C(){return C},set C(v){C=v},newWorld,newMe,addMan,play,next,finish,turn,table,ntNext,ntSim,ntB,ntIn,ntStart,ntRole,ntSide,gTab,natHTML,ntEndHTML,ntKick,role,strOf,done,pack,unpack,naOf,cnOf,inNa,eachNa,lgName,LVL,lvN,upN,dnN,rndN,firstClubs,tableHTML,clubHTML,endHTML,cupN,crn,rdOf,cal,ntFill,ntRank,ntWeek,ntSummer,ask,asks,odds,eager,talkSheet,hooks,hook,lend,cheer,supV,SUPT,suits,coach,hire,board,IDEA,rivals,trt,ideaOf,fmap,fmOf,repOf,TRK,dbMg,mgPut,coHTML,get DE(){return DE},setForm,rotXI,coPlan,chance,kick,get CAL(){return cal()},dbNorm,dbUp,dbProm,dbMeet,dbGen,deFit,PB,season,older,render,FPOS,load,simOne}};
 })();
 /* @file src/core/end.js */
 ntLoad();
@@ -14186,4 +15278,4 @@ if(/[?&]studio\b/.test(location.search)){const q=document.createElement('script'
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body></html>
-<!-- built from src: 9b7b6cb8d7f74712 -->
+<!-- built from src: 1553e857fb6618a3 -->

@@ -147,3 +147,7 @@ How it is measured, what costs and what must not come back: docs/PERFORMANCE.md.
 The lean when he sets off and brakes is in `recorded.js` (`st.aD`), its numbers in the group `anim` of `Tuning.mjs`, and in Gameplay Studio under Animation.
 
 The clips are Mixamo's Running Turn 180 and Change Direction, baked by `scripts/mixamo/turn.py`. The FBX files may not be handed on and never go into the repo.
+
+## Blabber: the other clubs
+
+`src/career/worldfeed.js` writes two to four posts after each round about other clubs, out of results, tables and scorers that are already there (`worldposts.js` has the words). `C.fw` is who he follows: the club of his childhood from the start, three at most. Every condition in front of a line is worked out in `wfIs`; a test reads the posts back against the real results. More lines for the old accounts: `moreposts.js`, `talkposts.js`. New lines go last in a row, because saves remember which ones have been used by number.
