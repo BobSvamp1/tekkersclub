@@ -30,3 +30,24 @@ const SNOW_SURFACE=` if(uSnow>0.){vec2 q=mat2(.985,-.174,.174,.985)*wp,q2=mat2(.
   base=mix(base,lit*vec3(.50,.55,.57)*(.8+.3*crust),lay*thin);base=mix(base,lit*vec3(.60,.64,.70)*clamp(.90+.20*(crust-.5)+rel*mix(.9,1.9,near),.55,1.15),lay*thick*.94);
   N=normalize(mix(N,vec3(0.,1.,0.),lay*thick));spec*=1.-.8*lay*thick;grass*=1.-lay*thick;
   base=mix(base,vec3(.74,.77,.79),clamp(ln*1.2,0.,1.)*.72);}`;
+/* ---------- the snow that falls: flakes with places of their own in the ground, in front of a man and behind him, and not a layer on the glass.
+   Every flake lives in a box that repeats itself, so it stays where it is in the world when the camera moves. uB: size of the box, uC: its corner, uT: time, wind x, wind z, how many pixels a
+   metre is at one metre. A wide box over the pitch, and a smaller and denser one in front of a camera that is down among them. Nothing falls under the roofs, and none comes right up to the lens */
+const FLVS=`#version 300 es
+precision highp float;layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec3 uB,uC;uniform vec2 uPx;uniform vec4 uT;out vec2 vP;out float vA;
+float h(float n){return fract(sin(n*12.9898+4.1)*43758.5453);}
+void main(){float n=float(gl_InstanceID)+uB.x*3.,a=h(n+.5),f=.75+.5*h(n+91.7),t=uT.x;vec3 s=vec3(h(n),h(n+37.3),h(n+71.9))*uB;
+ s+=vec3(uT.y*t+sin(t*(.7+a*.6)+n)*.22,-f*1.15*t,uT.z*t+cos(t*(.6+a*.5)+n*2.)*.22);vec3 q=mod(s-uC,uB),p=q+uC;
+ vec3 e=min(q,uB-q);float A=smoothstep(0.,1.6,min(e.x,e.z))*smoothstep(-9.,-6.,min(p.x,p.z))*smoothstep(-9.,-6.,min(68.-p.x,105.-p.z))*step(0.,p.y);
+ vec4 c=uVP*vec4(p,1.);float w=max(c.w,.01),r=(.011+.010*a*a)*uT.w/w,R=clamp(r,.85,uT.w*.0042);A*=min(1.,r*r/(R*R)+.12)*smoothstep(1.6,4.,w);
+ vP=aP.xy;vA=A*.86;gl_Position=A<.01?vec4(2.,2.,2.,1.):c+vec4(aP.xy*(R+.5)*w*uPx,0.,0.);}`,
+FLFS=`#version 300 es
+precision highp float;in vec2 vP;in float vA;uniform vec3 uK;out vec4 o;void main(){o=vec4(uK,vA*(1.-smoothstep(.35,1.,length(vP))));}`;
+function flakeDraw(g,dt){if(M.wx!=='snow'||M.fall===0||M.solo||M.wall||M.room||g.noFl)return;const gl=g.gl,W=g.W,e=g.eye,V=g.V;if(!e||!V)return;/* it hangs still when the match does */if(!M.paused)g.flT=(g.flT||40)+Math.min(dt,60)/1000;
+ try{const K=g.fl||(g.fl=(()=>{const G=g3G();G.p.push(-1,-1,0,1,-1,0,1,1,0,-1,1,0);for(let i=0;i<4;i++){G.n.push(0,0,1);G.u.push(0,0);G.c.push(1,1,1)}G.i.push(0,1,2,0,2,3);return{m:g3Mesh(gl,G),p:g3Prog(gl,[],FLFS,FLVS)}})()),U=K.p.U,f=[-V[2],-V[6],-V[10]],few=GFX.v==='smooth'?.5:1;
+  gl.useProgram(K.p.p);gl.bindVertexArray(K.m.vao);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(U.uVP,false,g.VP);gl.uniform2f(U.uPx,2/g.cv.width,2/g.cv.height);gl.uniform4f(U.uT,g.flT,.55,.28,g.cv.height/2/Math.tan(g.fy/2));const k=W.lamps?[.80,.84,.92]:M.tod==='dusk'?[.95,.87,.85]:[.95,.97,1];gl.uniform3fv(U.uK,k);
+  /* what the camera looks at, on the grass */const d=f[1]<-.05?Math.min(75,e[1]/-f[1]):45,box=(n,b,x,y,z)=>{gl.uniform3fv(U.uB,b);gl.uniform3f(U.uC,x-b[0]/2,y,z-b[2]/2);gl.drawElementsInstanced(gl.TRIANGLES,6,gl.UNSIGNED_INT,0,Math.round(n*few))};
+  box(2600,[76,20,76],e[0]+f[0]*d,0,e[2]+f[2]*d);if(e[1]<9)box(520,[20,10,20],e[0]+f[0]*9,Math.max(0,e[1]+f[1]*9-5),e[2]+f[2]*9);
+  if(!K.ok){K.ok=1;if(gl.getError())g.noFl=1}}catch(x){/* a clear sky instead */g.noFl=1}
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.bindVertexArray(null)}

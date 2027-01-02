@@ -86,7 +86,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
  /* nets last, see-through */
  cur=use(pr.m);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);const nc=g3Hex((M.st||ST_DEF).net||'#ffffff');
  const nt=M.rep||M.shot||M.hq?g.tNetR:g.tNet;for(const n of g.nets){g3NetBulge(g,n);dr(n.m,null,{tex:nt,col:nc,a:1,spec:0,em:.22});dr(n.back,null,{tex:nt,col:nc,a:1,spec:0,em:.22})}
- gl.depthMask(true);gl.disable(gl.BLEND);if(M.conf3)confDraw(g);gl.bindVertexArray(null);dofDraw(g);postDraw(g);
+ gl.depthMask(true);gl.disable(gl.BLEND);flakeDraw(g,dt);if(M.conf3)confDraw(g);gl.bindVertexArray(null);dofDraw(g);postDraw(g);
  g3Over(now,rigs)}
 /* the lit boards: whose name is where changes, the boards do not. All with the same name go in one drawing */
 function boardSets(g){const gl=g.gl,T=[...new Set(g.boards.map(b=>b.t))],one=L=>L.length?g3Mesh(gl,L.reduce((G,b)=>g3Add(G,b.G),g3G())):null;if(g.pitch?.local)return{T,static:one(g.boards)};return{T,c:new Map(g.boards.map(b=>[b.t,b.c]).reverse()),all:one(g.boards.filter((b,i)=>i%11!==2)),us:one(g.boards.filter((b,i)=>i%11===2)),own:M.hq?T.map(t=>[t,one(g.boards.filter(b=>b.t===t))]):null}}

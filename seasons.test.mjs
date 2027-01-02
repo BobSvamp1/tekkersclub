@@ -15,3 +15,7 @@ test('the same match has the same weather each time, and everything in it can be
  for(let m=0;m<12;m++)for(const x of many(m,'Sweden')){assert.ok(['day','night','rain','snow'].includes(x.wx)&&['day','dusk','night'].includes(x.tod)&&['winter','spring','summer','autumn'].includes(x.szn));if(x.wx==='snow')assert.ok(x.sn>=.2&&x.sn<=.95&&(x.fall===0||x.fall===1),JSON.stringify(x));if(x.wx==='night')assert.equal(x.tod,'night')}
  assert.deepEqual(day(at(2027,0,9),'Sweden',20),day(at(2027,0,9),'Sweden',20));
 });
+test('falling snow is part of the ground: nothing of it is painted on the glass, and no roof or lens gets any',()=>{
+ const hud=readFileSync(new URL('./src/ui/hud.js',import.meta.url),'utf8'),sn=readFileSync(new URL('./src/graphics/snow.js',import.meta.url),'utf8'),fr=readFileSync(new URL('./src/graphics/frame.js',import.meta.url),'utf8');
+ assert.match(hud,/function wxDraw\(c,W,H\)\{[^\n]*if\(M\.wx!=='rain'\)return/);assert.ok(fr.indexOf('flakeDraw(g,dt)')>fr.indexOf('skDraw(g,rigs)')&&fr.indexOf('flakeDraw(g,dt)')<fr.indexOf('dofDraw(g);postDraw(g)'));
+ /* a flake stays in its place when the box moves with the camera */const mod=(a,b)=>a-b*Math.floor(a/b),at=(s,c)=>mod(s-c,76)+c;for(const s of[3,40,71])assert.ok(Math.abs(at(s,-20)-at(s,-18))<1e-9||Math.abs(Math.abs(at(s,-20)-at(s,-18))-76)<1e-9);assert.match(sn,/q=mod\(s-uC,uB\),p=q\+uC/)});

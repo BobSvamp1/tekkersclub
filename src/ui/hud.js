@@ -61,11 +61,10 @@ function radDraw(c,W,H){if(!RAD.v||!M.e2||!M.ctl||M.shot||M.intro||M.preIntro||M
  if(me&&!me.gone){const[x,y]=P(me.x,me.y);c.fillStyle='#ffd24a';c.strokeStyle='#0a1124';c.lineWidth=1.2;c.beginPath();c.arc(x,y,R*1.35,0,7);c.fill();c.stroke()}
  {const[x,y]=P(M.ball.x,M.ball.y);c.fillStyle='#fff';c.strokeStyle='#0a1124';c.lineWidth=1;c.beginPath();c.arc(x,y,R*.75,0,7);c.fill();c.stroke()}
  c.restore()}
-function wxDraw(c,W,H){if(M.wx!=='rain'&&(M.wx!=='snow'||M.fall===0))return;const t=performance.now();c.save();
+function wxDraw(c,W,H){/* (snow: flakeDraw in graphics/snow.js) */if(M.wx!=='rain')return;const t=performance.now();c.save();
  /* three depths, one path each: far drops are short, faint and slow, near ones long and fast. A bigger window gets more of them */
  const k=clamp(W*H/3.3e5,.8,2.4),near=M.shot?1.5:1;
- if(M.wx==='rain')for(const[n,v,l,w,a]of[[90,.62,8,.8,.20],[60,1.0,16,1,.30],[16,1.7,34,1.5,.20]]){c.strokeStyle=`rgba(210,224,242,${a})`;c.lineWidth=w;c.beginPath();for(let i=0;i<n*k;i++){const q=H+l*2,y=(i*71.317+(i%7)*133.1+t*v)%q-l,x=(i*137.508+(i%5)*61.7-y*.2+t*.02)%W;c.moveTo(x<0?x+W:x,y);c.lineTo((x<0?x+W:x)-l*.2*near,y+l*near)}c.stroke()}
- else for(const[n,v,r,a]of[[70,.032,1,.75],[36,.055,1.7,.85],[8,.095,3.1,.42]]){c.fillStyle=`rgba(255,255,255,${a})`;c.beginPath();for(let i=0;i<n*k;i++){const x=((i*97.31+(i%6)*41.3+Math.sin(t*.0009+i*1.7)*16+t*v*.35)%(W+8))-4,y=((i*53.17+(i%4)*117+t*v)%(H+8))-4;c.moveTo(x+r*near,y);c.arc(x,y,r*near,0,7)}c.fill()}
+ for(const[n,v,l,w,a]of[[90,.62,8,.8,.20],[60,1.0,16,1,.30],[16,1.7,34,1.5,.20]]){c.strokeStyle=`rgba(210,224,242,${a})`;c.lineWidth=w;c.beginPath();for(let i=0;i<n*k;i++){const q=H+l*2,y=(i*71.317+(i%7)*133.1+t*v)%q-l,x=(i*137.508+(i%5)*61.7-y*.2+t*.02)%W;c.moveTo(x<0?x+W:x,y);c.lineTo((x<0?x+W:x)-l*.2*near,y+l*near)}c.stroke()}
  c.restore()}
 document.addEventListener('visibilitychange',()=>{if(M)M.last=null});
 /* nobody walks out before everybody is dressed. With a friend on the line the match has its own time and cannot wait */
