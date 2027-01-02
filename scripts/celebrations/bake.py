@@ -53,9 +53,11 @@ def take(f,t0,t1,fps,face=None,travel=1,knees=0,s=.02):
 if __name__=='__main__':
     F=pathlib.Path(sys.argv[1]);L=dict(kslide=('12_Goal_Celebration_01.fbx',.28,2.95,24,1.4,0,1),sky=('13_Goal_Celebration_02.fbx',.12,3.45,24,1.8),leap=('14_Goal_Celebration_03.fbx',.30,3.1,30,2.4))
     h,b=hd(M/'moves.bin');w=h['b']*4+4;a=np.frombuffer(b,'<i2');assert h['b']==len(NM)
-    old=[h['c'].pop(k) for k in L if k in h['c']]
-    if old:a=a[:min(o['o'] for o in old)]
-    out=[a]
+    out=[];o=0
+    for k in [*h['c']]:  # the others stay as they are, one after another
+        c=h['c'][k]
+        if k in L:del h['c'][k];continue
+        z=a[c['o']:c['o']+c['n']*w];c['o']=o;o+=z.size;out.append(z)
     for k,(f,*q) in L.items():
         D,pe=take(F/f,*q);m=len(D);x=R.from_matrix(D.reshape(-1,3,3)).as_quat().reshape(m,-1,4)
         for i in range(1,m):x[i][(x[i]*x[i-1]).sum(1)<0]*=-1
