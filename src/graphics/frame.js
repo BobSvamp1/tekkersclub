@@ -51,7 +51,7 @@ function g3Frame(now){const g=M.g3,gl=g.gl,G=M.geo,W=g.W,b=M.ball,dt=Math.min(50
   const tx=o.tex||null;if(cur.c.tex!==tx){cur.c.tex=tx;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx||g.white);set('uTexOn',tx?1:0,f1)}const uv=o.uvt||UV1;if(cur.c.uvt!==uv){cur.c.uvt=uv;gl.uniform4fv(cur.U.uUVT,uv)}
   gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)},WH=[1,1,1],UV1=[1,1,0,0];
  if(M.solo){skDraw(g,rigs);if(M.wrap){/* a bandage with an ice pack on the knee */if(!g.wrM){const G=g3G();g3Add(G,g3Lathe([[-.095,.060],[-.09,.066],[-.055,.070],[-.02,.075],[.02,.078],[.055,.080],[.075,.079],[.08,.070]].map(([y,q])=>[y,q,q*1.06]),20));const I=g3G();g3Add(I,g3Lathe([[-.05,.001],[-.045,.030],[-.01,.044],[.03,.040],[.05,.012],[.052,.001]].map(([y,q])=>[y,q,q*.55]),14));g.wrM=[g3Mesh(gl,G),g3Mesh(gl,I)]}const O=rigs[0].O.shR,m=g3Cp(O);cur=use(pr.m);gl.disable(gl.CULL_FACE);dr(g.wrM[0],m,{col:[.93,.93,.90],spec:.05});const i=g3Cp(O);g3T(i,0,.012,.075);dr(g.wrM[1],i,{col:[.45,.68,.92],spec:.9,gloss:50,rim:.3});gl.enable(gl.CULL_FACE)}gl.bindVertexArray(null);return}
- if(M.room){grDraw(g,rigs,pp=>{cur=use(pp||pr.m)},dr);gl.bindVertexArray(null);return}
+ if(M.room){grDraw(g,rigs,pp=>{cur=use(pp||pr.m)},dr);gl.bindVertexArray(null);if(M.cam.dof)dofDraw(g);return}
  if(M.wall){wallDraw(g,()=>{cur=use(pr.m)},dr);skDraw(g,rigs);if(M.hold)hsDraw(g,()=>{cur=use(pr.m)},dr);gl.bindVertexArray(null);return}
  /* ground with contact shadows and the carrier ring */
  cur=use(pr.g);{const U=cur.U;const p=g.pitch;

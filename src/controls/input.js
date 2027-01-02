@@ -139,7 +139,7 @@ function inPadStep(now){const g=inPad();if(!g){if(IN.gpOn){IN.gpOn=0;IN.gpb=[];i
  let x=g.axes[0]||0,y=g.axes[1]||0,m=Math.hypot(x,y);if(m<.2)x=y=0;else{const k=Math.min(1,(m-.2)/.7)/m;x*=k;y*=k}
  const dx=(cur[15]?1:0)-(cur[14]?1:0),dy=(cur[13]?1:0)-(cur[12]?1:0);if(dx||dy){const k=Math.hypot(dx,dy);x=dx/k;y=dy/k}
  const any=cur.some((v,i)=>v&&!was[i])||x||y;if(any&&IN.dev!=='gp'){IN.ps=/054c|playstation|dualshock|dualsense|wireless controller/i.test(g.id)?1:0;inDev('gp')}
- if(IN.dev!=='gp')return;if(hit(9)){inPause();return}if(hit(8)&&inPlay()&&M.cr){ACT.camMode();return}
+ if(IN.dev!=='gp')return;/* somebody else reads it for a while: the training ground */if(IN.own){IN.own(hit,x,y,g,now);return}if(hit(9)){inPause();return}if(hit(8)&&inPlay()&&M.cr){ACT.camMode();return}
  if(inPlay()){const C=M.ctl;C.raw=[x,y];[C.jx,C.jy]=camStick(x,y);if(M.e2&&(M.e2.rep||M.shot)){if(hit(0)||hit(1))ACT.rskip();return}
   if(fcOn()){FC_PAD.forEach((k,i)=>{if(hit(i))fcDown(k);if(off(i))fcUp(k)});fcStick(g.axes[2]||0,g.axes[3]||0,now);return}
   if(C.mode==='att')skRead(C,g.axes[2]||0,g.axes[3]||0,now,{});

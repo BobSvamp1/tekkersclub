@@ -1,36 +1,87 @@
-/* the training ground: the picture fills the screen, and what is written lies on it */
-.grd{position:fixed;inset:0;z-index:60;background:#121419;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.grd .gr-v,.grd .gr-v canvas,.grd .gr-pad,.grd .gr-tags{position:absolute;inset:0;width:100%;height:100%}
-.grd .gr-tags{pointer-events:none}
-.grd .gr-tags span{position:absolute;left:0;top:0;font:600 14px/1 Inter,sans-serif;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .25s;margin:-16px 0 0 0}
-.grd .gr-tags span::before{content:'';position:absolute;left:0;top:20px;width:0;height:0}
-.grd .gr-tags span.on{opacity:.72}.grd .gr-tags span.on.new{opacity:1}
-.grd .gr-w{position:absolute;inset:0;background:#121419;display:grid;place-items:center;transition:opacity .6s;font:600 17px Inter,sans-serif}
-.grd.on .gr-w{opacity:0;pointer-events:none}
-.grd .gr-z{position:absolute;left:20px;top:calc(18px + env(safe-area-inset-top));margin:0;font:800 30px/1 'Big Shoulders TC','Arial Narrow',sans-serif;text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none}
-.grd .gr-z.on{animation:grz 3.4s both}@keyframes grz{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
-.grd .gr-x{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 16px;border:0;border-radius:8px;background:rgba(14,16,20,.62);color:#fff;font:600 15px Inter,sans-serif}
-.grd .gr-do{position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));min-height:52px;max-width:60%;padding:0 20px;border:0;border-radius:8px;background:#fff;color:#14171d;font:700 16px Inter,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-.grd .gr-j{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(14,16,20,.22);opacity:0;pointer-events:none}
-.grd .gr-j.on{opacity:1}.grd .gr-j i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85)}
-.grd .gr-say{position:absolute;left:0;right:0;bottom:0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));background:#14171d}
-.grd .gr-say h3{margin:0;font:800 26px/1 'Big Shoulders TC','Arial Narrow',sans-serif;display:flex;gap:10px;align-items:baseline}
-.grd .gr-say h3 small{font:500 14px Inter,sans-serif;color:#aab1bd}
-.grd .gr-say p{margin:10px 0 16px;font:500 17px/1.45 Inter,sans-serif;max-width:60ch;min-height:2.9em}
-.grd .gr-say div{display:grid;gap:8px;max-width:640px}
-.grd .gr-say button{min-height:48px;padding:10px 16px;border:1px solid #3a404c;border-radius:8px;background:#1f242d;color:#fff;text-align:left;font:500 15px Inter,sans-serif}
-.grd .gr-say button b{display:block;font-weight:650}.grd .gr-say button small{display:block;margin-top:3px;color:#b3bac6;font-size:13px;line-height:1.35}
-.grd .gr-say button:focus-visible,.grd .gr-x:focus-visible,.grd .gr-do:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
-.grd.talk .gr-tags,.grd.talk .gr-x,.grd.talk .gr-z{visibility:hidden}
-@media (orientation:landscape){.grd .gr-do{bottom:calc(28px + env(safe-area-inset-bottom));right:calc(24px + env(safe-area-inset-right))}.grd .gr-say{left:calc(24px + env(safe-area-inset-left));right:auto;bottom:24px;width:min(46%,520px);border-radius:10px;padding:18px 20px}.grd .gr-say p{min-height:0}}
-@media (orientation:landscape) and (max-height:480px){.grd .gr-say{bottom:10px;max-height:calc(100% - 20px);overflow:auto;padding:12px 16px}.grd .gr-say p{margin:6px 0 10px;font-size:15px}.grd .gr-say button{min-height:44px;padding:7px 14px}.grd .gr-say button small{display:none}}
-@media (prefers-reduced-motion:reduce){.grd .gr-w,.grd .gr-tags span{transition:none}}
-/* what they say to each other, heard in passing */
-.grd .gr-tags span{margin:0;text-align:center;width:max-content;max-width:184px}.grd .gr-tags span::before{content:none}
-.grd .gr-tags b{font-weight:600;display:block}.grd .gr-tags i{display:none;font:500 14px/1.35 Inter,sans-serif;font-style:normal;white-space:normal;margin-top:4px;padding:6px 10px;border-radius:8px;background:rgba(14,16,20,.72);text-shadow:none}
-.grd .gr-tags .sp i{display:block}
-/* the hours in between */
-.grd .gr-f{position:absolute;inset:0;z-index:3;background:#121419;display:flex;flex-direction:column;justify-content:center;padding:0 28px;opacity:0;transition:opacity .7s}
-.grd .gr-f.on{opacity:1}.grd .gr-f h3{margin:0 0 12px;font:800 44px/1 'Big Shoulders TC','Arial Narrow',sans-serif}.grd .gr-f p{margin:0;max-width:44ch;font:500 18px/1.5 Inter,sans-serif;color:#d4d8df}
-@media (orientation:landscape){.grd .gr-f{padding:0 12vw}}
-@media (prefers-reduced-motion:reduce){.grd .gr-f{transition:none}}
+/* ---------- the training ground ----------
+   The picture fills the screen and is left alone. What is written lies straight on it, in two sizes of the same type, and comes and goes. The two leaning strokes are those on the shirts.
+   --k: the colour of the club, --ki: what can be written on it, --lean: the angle of everything that leans */
+.grd{--lean:14deg;--ez:cubic-bezier(.2,.7,.2,1);--e:max(24px,env(safe-area-inset-left));--b:calc(24px + env(safe-area-inset-bottom));--sh:0 1px 2px rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.45);--hd:'Big Shoulders TC','Arial Narrow',sans-serif;--tx:'Inter TC',system-ui,sans-serif;position:fixed;inset:0;z-index:60;background:#101216;color:#fff;font:500 16px/1.4 var(--tx);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.grd :is(.gr-v,.gr-v canvas,.gr-pad,.gr-tags){position:absolute;inset:0;width:100%;height:100%}
+.grd .gr-tags{pointer-events:none}.grd :is(h2,h3,p,ol){margin:0;padding:0}.grd ol{list-style:none}
+.grd button{color:inherit;font:inherit;text-align:left}.grd button:focus{outline:0}.grd button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+/* where and when */
+.grd .gr-z{position:absolute;left:var(--e);top:calc(22px + env(safe-area-inset-top));padding-left:20px;text-shadow:var(--sh);pointer-events:none}
+.grd .gr-z::before,.grd .gr-menu h2::before{content:'';position:absolute;left:0;top:4px;bottom:3px;width:5px;background:var(--k);transform:skewX(calc(var(--lean)*-1)) scaleY(0);transform-origin:50% 100%;transition:transform .45s var(--ez)}
+.grd .gr-z :is(h2,p){opacity:0;transform:translateX(-10px);transition:opacity .35s,transform .5s var(--ez)}
+.grd .gr-z h2{font:800 34px/.95 var(--hd)}.grd .gr-z p{margin-top:5px;font:500 14px/1 var(--tx);font-variant-numeric:tabular-nums;transition-delay:.06s}
+.grd .gr-z.on::before{transform:skewX(calc(var(--lean)*-1))}.grd .gr-z.on :is(h2,p){opacity:1;transform:none}
+/* the buttons, as they look on what he holds */
+.grd .gk{display:inline-grid;place-items:center;box-sizing:border-box;min-width:26px;height:26px;padding:0 7px;border:1.5px solid rgba(255,255,255,.85);border-radius:5px;background:rgba(12,14,18,.55);color:#fff;font:600 13px/1 var(--tx);text-shadow:none;white-space:nowrap}
+.grd .gk.r{width:26px;padding:0;border-radius:50%;background:#fff;color:#12151a;border-color:#fff;font-weight:700}
+.grd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}.grd .gk svg{width:18px;height:18px}
+.grd .gh{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--tx);color:rgba(255,255,255,.82)}
+.grd .gr-m{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;border:0;background:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));transition:opacity .4s}
+.grd .gr-m svg{width:26px;height:26px}.grd .gr-m .gk{font-size:12px}.grd.quiet .gr-m{opacity:.42}
+/* names, marks, and what the button does */
+.grd .gr-tags span{position:absolute;left:0;top:0;white-space:nowrap;text-shadow:var(--sh);opacity:0;transition:opacity .28s;will-change:transform}.grd .gr-tags span.on{opacity:1}
+.grd .gr-tags .gnm{font:600 14px/1 var(--tx);color:rgba(255,255,255,.9);padding-bottom:4px}
+.grd .gr-tags .ask::after{content:'';position:absolute;left:50%;top:-19px;width:13px;height:12px;margin-left:-6px;background:linear-gradient(90deg,var(--k) 5px,transparent 5px 8px,var(--k) 8px);transform:skewX(calc(var(--lean)*-1));animation:grk 1.5s ease-in-out infinite}
+@keyframes grk{50%{translate:0 -4px}}
+.grd .gr-tags .gob{width:3px;height:15px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.6);rotate:14deg}.grd .gr-tags .gob.on{opacity:.8}
+.grd .gr-tags .gpr{display:flex;align-items:center;gap:9px;font:700 17px/1 var(--tx)}.grd .gr-tags .gpr small{font:500 14px/1 var(--tx);color:rgba(255,255,255,.82)}
+/* under the thumb: a cut of the club's colour */
+.grd .gr-do{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));min-height:56px;padding:9px 22px 9px 24px;border:0;background:none;color:var(--ki);isolation:isolate;animation:grin .32s var(--ez)}
+.grd .gr-do::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--k);transform:skewX(calc(var(--lean)*-1));box-shadow:0 4px 20px rgba(0,0,0,.28)}.grd .gr-do[hidden]{display:none}
+.grd .gr-do b{display:block;font:800 23px/1 var(--hd)}.grd .gr-do small{display:block;margin-top:3px;font:500 13px/1.1 var(--tx)}.grd .gr-do:active::before{filter:brightness(.88)}
+@keyframes grin{from{opacity:0;transform:translateX(14px)}}
+.grd .gr-j{position:absolute;width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);opacity:0;pointer-events:none;transition:opacity .15s}.grd .gr-j.on{opacity:1}
+.grd .gr-j i{position:absolute;left:32px;top:32px;width:41px;height:41px;border-radius:50%;background:rgba(255,255,255,.9)}
+/* what others say, and the one hint there is */
+.grd :is(.gr-ov,.gr-tip){position:absolute;left:var(--e);right:var(--e);bottom:var(--b);text-align:center;font:500 16px/1.4 var(--tx);text-shadow:var(--sh);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .4s var(--ez);pointer-events:none}.grd :is(.gr-ov,.gr-tip).on{opacity:1;transform:none}
+.grd .gr-ov b{margin-right:6px;color:rgba(255,255,255,.74);font-weight:600}.grd .gr-tip{text-wrap:balance}.grd .gr-tip .gk{margin:0 6px 0 14px;vertical-align:middle}
+.grd:is(.talk,.paused) :is(.gr-m,.gr-tip,.gr-do,.gr-j){opacity:0;pointer-events:none}
+/* a talk: the picture gets the shape of a film, and the words stand at its foot */
+.grd::before,.grd::after{content:'';position:absolute;z-index:1;left:0;right:0;pointer-events:none;transition:transform .7s var(--ez),opacity .5s}
+.grd::before{top:0;height:7vh;background:#08090b;transform:translateY(-101%)}
+.grd::after{bottom:0;height:46%;background:linear-gradient(0deg,rgba(6,7,10,.92) 0,rgba(6,7,10,.78) 34%,rgba(6,7,10,.34) 70%,transparent);opacity:0}
+.grd.talk::before{transform:none}.grd.talk::after{opacity:1}
+.grd .gr-say{position:absolute;z-index:2;left:var(--e);right:var(--e);bottom:var(--b);opacity:0;transition:opacity .28s}.grd .gr-say.on{opacity:1}.grd .gr-say[hidden]{display:none}
+.grd .gr-say h3{font:800 21px/1 var(--hd)}.grd .gr-say h3 small{margin-left:9px;font:500 13px/1 var(--tx);color:rgba(255,255,255,.66)}
+.grd .gr-say .gr-t{margin-top:7px;font:500 18px/1.42 var(--tx);max-width:46ch;text-wrap:pretty}
+.grd .gr-t span{display:inline;opacity:0;animation:grw .26s var(--d) forwards}.grd .gr-t.full span{animation:none;opacity:1}@keyframes grw{to{opacity:1}}
+.grd .gr-say .gr-r{position:relative;margin-top:14px}
+.grd .gr-r li{opacity:0;animation:grl .34s calc(var(--n)*55ms) var(--ez) forwards}@keyframes grl{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.grd .gr-r button{position:relative;display:block;width:100%;min-height:44px;padding:11px 18px;border:0;background:none;transition:color .16s}
+.grd .gr-r b{display:block;font:600 16px/1.35 var(--tx)}.grd .gr-r small{display:none;margin-top:2px;font:500 13px/1.35 var(--tx)}.grd .gr-r .on small,.grd[data-dev=touch] .gr-r small{display:block}
+.grd .gr-r .on{color:var(--ki)}
+.grd .gr-r .gbar{position:absolute;z-index:0;left:-60px;right:6px;top:0;height:44px;background:var(--k);transform-origin:0 0;transition:transform .2s var(--ez),height .2s var(--ez),opacity .2s;border-right:0}
+.grd .gr-r .gbar{clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%)}.grd .gr-r li{position:relative;z-index:1}
+.grd[data-dev=touch] .gr-r button{padding-left:16px;min-height:46px}.grd[data-dev=touch] .gr-r button::before{content:'';position:absolute;left:0;top:14px;width:3px;height:17px;background:var(--k);transform:skewX(calc(var(--lean)*-1))}.grd[data-dev=touch] .gr-r .on::before{opacity:0}
+.grd .gr-say[data-ph=sent] li:not(:has(.on)){opacity:0!important;animation:none;transition:opacity .18s}
+.grd .gr-n{display:flex;flex-wrap:wrap;gap:10px 22px;min-height:26px;margin-top:14px;align-items:center}.grd[data-dev=touch] .gr-say .gr-n{min-height:0;margin-top:10px}.grd[data-dev=touch] .gr-say[data-ph=pick] .gr-n{display:none}
+.grd .gr-say[data-ph=line] .gr-n,.grd .gr-say[data-ph=me] .gr-n,.grd .gr-say[data-ph=sent] .gr-n{opacity:.0}
+/* the menu, and the map */
+.grd .gr-menu{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;justify-content:center;padding:calc(30px + env(safe-area-inset-top)) var(--e) var(--b);background:linear-gradient(90deg,rgba(8,9,12,.93),rgba(8,9,12,.72));opacity:0;transition:opacity .24s}.grd .gr-menu.on{opacity:1}.grd .gr-menu[hidden]{display:none}
+.grd .gr-menu h2{position:relative;padding-left:22px;font:800 46px/.95 var(--hd)}.grd .gr-menu h2::before{transform:skewX(calc(var(--lean)*-1))}.grd .gr-c{margin:8px 0 0 22px!important;font-size:15px;color:rgba(255,255,255,.72)}
+.grd .gr-l{margin:34px 0 20px!important}.grd .gr-l button{position:relative;display:block;min-height:56px;padding:6px 40px 8px 22px;white-space:nowrap;border:0;background:none;font:700 27px/1.1 var(--hd);color:rgba(255,255,255,.78);isolation:isolate;transition:color .16s,padding .24s var(--ez)}
+.grd .gr-l button::before{content:'';position:absolute;z-index:-1;inset:0 0 0 -60px;background:var(--k);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);transform:scaleX(0);transform-origin:0 50%;transition:transform .24s var(--ez)}
+.grd .gr-l .on{color:var(--ki)}.grd .gr-l .on::before{transform:none}
+.grd .gr-menu .gr-n{margin-left:22px}.grd .gr-b{align-self:flex-start;min-height:48px;padding:8px 22px;border:0;background:none;font:700 23px/1 var(--hd)}
+.grd .gr-menu[data-k=map]{justify-content:flex-start}.grd .gr-map{flex:1;min-height:0;width:100%;height:auto;margin:20px 0 10px;stroke:none;overflow:visible}
+.gr-map rect{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.5);stroke-width:1.5;stroke-linecap:butt}.gr-map rect.o{fill:none;stroke:rgba(255,255,255,.28);stroke-dasharray:5 5}.gr-map rect.on{fill:color-mix(in srgb,var(--k) 42%,transparent);stroke:#fff}
+.gr-map .d{stroke:#101216;stroke-width:7}.gr-map text{fill:#fff;stroke:none;font:700 15px var(--hd);text-anchor:middle;dominant-baseline:middle}.gr-map .sm{font-size:12px}.gr-map circle{fill:rgba(255,255,255,.55)}.gr-map circle.ask{fill:var(--k);stroke:#fff;stroke-width:1.5}.gr-map .gme{fill:#fff}
+/* on the way in, and the hours in between */
+.grd .gr-w,.grd .gr-f{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--e) calc(var(--b) + 24px);background:#101216}
+.grd .gr-w{transition:opacity .8s .1s}.grd.on .gr-w{opacity:0;pointer-events:none}.grd .gr-w h2,.grd .gr-f h2{font:800 clamp(52px,15vw,120px)/.88 var(--hd);text-wrap:balance}
+.grd .gr-w i{display:block;width:74px;height:22px;margin-top:22px;background:repeating-linear-gradient(90deg,var(--k) 0 9px,transparent 9px 17px);transform:skewX(calc(var(--lean)*-1));clip-path:inset(0 100% 0 0);animation:grg 1.4s steps(5) infinite}@keyframes grg{to{clip-path:inset(0 0 0 0)}}.grd.on .gr-w i{animation:none}
+.grd .gr-f{opacity:0;transition:opacity .7s}.grd .gr-f.on{opacity:1}.grd .gr-f p{margin-top:16px;max-width:40ch;font:500 18px/1.5 var(--tx);color:rgba(255,255,255,.84)}
+@media(min-width:900px),(orientation:landscape){
+ .grd{--e:max(44px,env(safe-area-inset-left))}
+ .grd::before{height:8.5vh}.grd::after{height:52%}
+ .grd .gr-say{left:50%;right:auto;width:min(760px,64vw);transform:translateX(-50%);bottom:calc(5vh + env(safe-area-inset-bottom))}
+ .grd .gr-say .gr-t{max-width:58ch;font-size:20px}.grd .gr-r .gbar{left:-14px;right:18%;clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%)}.grd .gr-r button{padding-left:12px}
+ .grd .gr-menu{background:linear-gradient(90deg,rgba(8,9,12,.94) 0,rgba(8,9,12,.80) 34%,rgba(8,9,12,.18) 74%)}.grd .gr-menu h2{font-size:58px}.grd .gr-l button{font-size:32px}
+ .grd .gr-menu[data-k=map]{background:rgba(8,9,12,.9)}.grd .gr-menu[data-k=map] h2{position:absolute;font-size:40px}.grd .gr-map{margin:0 0 0 22%;width:78%;align-self:center}.grd .gr-menu[data-k=map] .gr-n{position:absolute;bottom:var(--b)}
+}
+@media(orientation:landscape) and (max-height:480px){
+ .grd .gr-do{bottom:calc(26px + env(safe-area-inset-bottom))}.grd .gr-say{width:min(620px,78vw);bottom:calc(12px + env(safe-area-inset-bottom))}.grd .gr-say .gr-t{font-size:16px;margin-top:4px}.grd .gr-say h3{font-size:18px}.grd .gr-say .gr-r{margin-top:6px}
+ .grd .gr-r button{min-height:40px!important;padding-top:8px;padding-bottom:8px}.grd .gr-r small{display:none!important}.grd .gr-n{margin-top:6px}.grd .gr-menu h2{font-size:36px}.grd .gr-l{margin:12px 0 6px!important}.grd .gr-l button{min-height:46px;font-size:24px}.grd::after{height:72%}
+ .grd .gr-menu[data-k=map] h2{position:absolute;font-size:30px}.grd .gr-map{margin:0}
+}
+@media(prefers-reduced-motion:reduce){.grd *,.grd::before,.grd::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-delay:0s!important}}
